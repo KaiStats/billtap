@@ -28,7 +28,7 @@ const INK = "#111";
 
 const FEATURES = [
   { icon: Bell, color: "#dc2626", title: "Catch bad nights before they go public",
-    body: "A guest rates you low? An email or text alert hits right away, so you can fix it first." },
+    body: "A guest rates you low? An email alert hits right away, so you can fix it first." },
   { icon: Star, color: GOLD, title: "More 5-star Google reviews",
     body: "Every guest gets a one-tap link to your Google review page, whatever they rate." },
   { icon: Users, color: "#15803d", title: "Build a customer list every night",
@@ -219,7 +219,7 @@ export default function Flyer() {
             <p style={{ color: GOLD, fontSize: 11, fontWeight: 800 }}>QUESTIONS? LET'S TALK.</p>
             <p style={{ fontSize: 14, fontWeight: 800, marginTop: 2, display: "flex", gap: 12, whiteSpace: "nowrap" }}>
               <span style={{ display: "flex", gap: 4, alignItems: "center" }}><Phone size={14} color={GOLD} />(702) 844-0938</span>
-              <span style={{ display: "flex", gap: 4, alignItems: "center" }}><Mail size={14} color={GOLD} />alerts@billtap.app</span>
+              <span style={{ display: "flex", gap: 4, alignItems: "center" }}><Mail size={14} color={GOLD} />hello@billtap.app</span>
             </p>
           </div>
         </footer>
