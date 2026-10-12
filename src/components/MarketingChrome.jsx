@@ -82,7 +82,7 @@ export function SiteNav({ audience, links = [] }) {
         <div className="flex items-center justify-between h-16 md:h-[68px]">
           <Link to="/" className="flex items-center gap-2.5">
             <Logo size={30} />
-            <span className="font-display font-bold text-lg tracking-tight text-foreground">BillTap</span>
+            <span className="font-display font-bold text-lg tracking-tight text-foreground hidden min-[360px]:inline">BillTap</span>
           </Link>
           <div className="hidden md:flex items-center gap-8">
             {links.map(l => (
@@ -90,7 +90,9 @@ export function SiteNav({ audience, links = [] }) {
             ))}
           </div>
           <div className="flex items-center gap-2.5">
-            <Link to={other.to} className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:block px-2">{other.label}</Link>
+            {/* Visible at every width: on a phone this is the only way from one
+                audience's page to the other without scrolling to the footer. */}
+            <Link to={other.to} className="press text-[13px] sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground px-1 sm:px-2 whitespace-nowrap">{other.label}</Link>
             <Link to="/login" className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:block px-2">Sign in</Link>
             <Link to={start.to} className="press bg-primary text-primary-foreground text-sm font-semibold rounded-lg px-4 py-2 shadow-glow transition hover:brightness-110">
               {start.label}

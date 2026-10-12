@@ -47,7 +47,7 @@ const BUILT = [
   { title: "Printable QR table tents", desc: "A print-ready tent per restaurant. Tape it down and you are live." },
   { title: "Three ways to split", desc: "By item, evenly, or custom amounts, on the guest's own phone." },
   { title: "Rating capture after payment", desc: "One question when the guest says they have paid, with a comment box for low scores." },
-  { title: "Manager email alerts", desc: "Table, server, check and comment in the subject and body, with a cap so one bad night cannot flood an inbox." },
+  { title: "Manager email alerts", desc: "Table, server, check and comment in the email body, with a cap so one bad night cannot flood an inbox." },
   { title: "Google review handoff", desc: "Every guest, happy or not, gets the same one-tap link to your Google listing." },
   { title: "Guest email list", desc: "Diners who leave an email land in your list, attached to the visit they rated." },
   { title: "Owner dashboard and monthly report", desc: "Ratings, alerts and recoveries in one place, and a recap emailed on the first of the month." },
