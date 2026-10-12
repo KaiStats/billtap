@@ -268,7 +268,7 @@ export default function Profile() {
 
       {/* Active Session Warning Dialog */}
       {activeSessionWarning && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm p-4 pb-8">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-4 pb-8">
           <div className="bg-card rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-warning-muted flex items-center justify-center shrink-0">
@@ -293,7 +293,7 @@ export default function Profile() {
 
       {/* Sign Out Confirmation Dialog */}
       {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm p-4 pb-8">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-4 pb-8">
           <div className="bg-card rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-danger-muted flex items-center justify-center shrink-0">

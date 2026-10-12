@@ -176,7 +176,7 @@ export default function Login() {
                     required
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="w-full h-11 rounded-xl px-4 text-sm outline-none"
+                    className="w-full h-11 rounded-xl px-4 text-sm outline-hidden"
                     style={{ background: "#1e2533", border: "1px solid #2d3748", color: "#f2f2f4" }}
                     placeholder="you@example.com"
                   />

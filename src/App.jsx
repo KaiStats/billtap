@@ -227,7 +227,7 @@ const AuthenticatedApp = () => {
       */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:rounded-lg focus:px-4 focus:py-2 focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:font-semibold"
         style={{ background: '#00c896', color: '#0a0e1a' }}
       >
         Skip to main content

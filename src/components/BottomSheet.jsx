@@ -77,7 +77,7 @@ export function BottomSheet({ open, onClose, title, children }) {
                 ref={closeButtonRef}
                 onClick={onClose}
                 aria-label="Close"
-                className="w-9 h-9 flex items-center justify-center rounded-full bg-muted active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-muted active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <X className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               </button>
@@ -100,7 +100,7 @@ export function BottomSheetOption({ label, description, selected, onSelect, icon
       onClick={onSelect}
       role="option"
       aria-selected={selected}
-      className={`w-full flex items-center gap-3 px-3 py-4 rounded-2xl text-left transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset
+      className={`w-full flex items-center gap-3 px-3 py-4 rounded-2xl text-left transition-colors active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset
         ${selected ? "bg-brand-muted" : ""}
         ${destructive ? "text-destructive" : "text-foreground"}
       `}

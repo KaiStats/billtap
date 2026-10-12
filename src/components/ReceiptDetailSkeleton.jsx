@@ -30,7 +30,7 @@ export default function ReceiptDetailSkeleton() {
       <Skeleton className="w-full h-44 rounded-2xl" />
 
       {/* Items card */}
-      <div className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
+      <div className="rounded-2xl bg-card shadow-xs p-5 space-y-3">
         <Skeleton className="h-5 w-16 rounded mb-1" />
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex justify-between items-center">
@@ -45,7 +45,7 @@ export default function ReceiptDetailSkeleton() {
       </div>
 
       {/* Participants card */}
-      <div className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
+      <div className="rounded-2xl bg-card shadow-xs p-5 space-y-3">
         <Skeleton className="h-5 w-32 rounded mb-1" />
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-center justify-between p-3 bg-surface rounded-xl">

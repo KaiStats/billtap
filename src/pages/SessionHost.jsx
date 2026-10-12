@@ -319,7 +319,7 @@ function SessionHostComponent() {
         >
           {/* Payment Setup Modal */}
           {showPaymentSetup && (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentSetup(false)}>
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentSetup(false)}>
               <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -329,7 +329,7 @@ function SessionHostComponent() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-3 gap-2">
                     {["venmo","cashapp","zelle"].map(m => (
-                      <Button key={m} variant={paymentMethod === m ? "default" : "outline"} onClick={() => setPaymentMethod(m)} className={`capitalize ${paymentMethod === m ? "bg-brand hover:bg-brand/90" : ""}`}>
+                      <Button key={m} variant={paymentMethod === m ? "default" : "outline-solid"} onClick={() => setPaymentMethod(m)} className={`capitalize ${paymentMethod === m ? "bg-brand hover:bg-brand/90" : ""}`}>
                         {m === "cashapp" ? "Cash App" : m.charAt(0).toUpperCase() + m.slice(1)}
                       </Button>
                     ))}
@@ -354,7 +354,7 @@ function SessionHostComponent() {
 
           {/* Custom Split Configuration Modal */}
           {showSplitConfig && (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto" onClick={() => setShowSplitConfig(false)}>
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto" onClick={() => setShowSplitConfig(false)}>
               <Card className="w-full max-w-lg rounded-2xl my-8" onClick={e => e.stopPropagation()}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -468,7 +468,7 @@ function SessionHostComponent() {
             </div>
             <div className="flex gap-1">
               {participants.slice(0, 6).map((p, i) => (
-                <div key={i} aria-label={p.name || "Guest"} className="w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold shadow-sm ring-2 ring-background">
+                <div key={i} aria-label={p.name || "Guest"} className="w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold shadow-xs ring-2 ring-background">
                   {(p.name || "?")[0].toUpperCase()}
                 </div>
               ))}
@@ -636,7 +636,7 @@ function SessionHostComponent() {
               splitMode: session.split_mode,
             });
             return (
-              <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end justify-center p-4 z-50" onClick={() => setShowSummaryCard(false)}>
+              <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-end justify-center p-4 z-50" onClick={() => setShowSummaryCard(false)}>
                 <div
                   className="w-full max-w-sm rounded-3xl p-6 space-y-4 text-center"
                   onClick={e => e.stopPropagation()}

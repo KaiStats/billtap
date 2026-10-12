@@ -137,7 +137,7 @@ const REPORT_SAMPLE = [
 const FAQ = [
   {
     q: "Does BillTap replace my POS?",
-    a: "No. BillTap runs alongside whatever you already use — Toast, Clover, Square, anything. There's no integration, no new hardware, and no changes to how your kitchen or servers ring in orders.",
+    a: "No. BillTap runs alongside whatever you already use — Toast, Clover, Square, anything. There's no integration, no new hardware, and no changes to how your kitchen or servers ring-3 in orders.",
   },
   {
     q: "What does my staff have to do differently?",
@@ -379,7 +379,7 @@ function RoleTabs() {
         <ul className="mt-5 grid sm:grid-cols-2 gap-3">
           {r.points.map((t) => (
             <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-              <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: GOLD }} aria-hidden="true" />
+              <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
               {t}
             </li>
           ))}
@@ -1139,7 +1139,7 @@ export default function Restaurants() {
             {BULLETS.map((b) => (
               <div key={b.title} className="p-5 flex flex-col justify-end" style={{ background: INK, minHeight: 148 }}>
                 <b.icon className="w-4 h-4 mb-3" style={{ color: GOLD }} aria-hidden="true" />
-                <p className="rst-eyebrow leading-[1.5]" style={{ color: "#f5f5f4" }}>{b.title}</p>
+                <p className="rst-eyebrow leading-normal" style={{ color: "#f5f5f4" }}>{b.title}</p>
                 <p className="mt-2 text-xs font-light" style={{ color: "rgba(245,245,244,.55)" }}>{b.desc}</p>
               </div>
             ))}
@@ -1291,7 +1291,7 @@ export default function Restaurants() {
                   "The FTC's rule on consumer reviews targets suppressing negative ones",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.72)" }}>
-                    <X className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#e5484d" }} aria-hidden="true" />
+                    <X className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#e5484d" }} aria-hidden="true" />
                     {t}
                   </li>
                 ))}
@@ -1309,7 +1309,7 @@ export default function Restaurants() {
                   "More genuine reviews give future guests more real experiences to judge you by when they find you on Google",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                    <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
+                    <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
                     {t}
                   </li>
                 ))}
@@ -1396,7 +1396,7 @@ export default function Restaurants() {
             <ol className="mt-8 space-y-5">
               {FINANCE_STEPS.map((s, i) => (
                 <li key={s.t} className="flex gap-4">
-                  <span className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
+                  <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
                     style={{ background: "rgba(240,180,41,.14)", color: GOLD }}>{i + 1}</span>
                   <div>
                     <p className="font-semibold" style={{ color: "#f5f5f4" }}>{s.t}</p>
@@ -1613,7 +1613,7 @@ export default function Restaurants() {
                 <ul className="mt-5 space-y-2.5">
                   {c.points.map((t) => (
                     <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                      <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: c.tone }} aria-hidden="true" />
+                      <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: c.tone }} aria-hidden="true" />
                       {t}
                     </li>
                   ))}
@@ -1648,7 +1648,7 @@ export default function Restaurants() {
                 "The table clears sooner, and the next party sits sooner",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                  <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
+                  <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
                   {t}
                 </li>
               ))}
@@ -1779,7 +1779,7 @@ export default function Restaurants() {
                 <ul className="mt-5 space-y-3">
                   {WITHOUT.map((t) => (
                     <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.72)" }}>
-                      <X className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#e5484d" }} aria-hidden="true" />
+                      <X className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#e5484d" }} aria-hidden="true" />
                       {t}
                     </li>
                   ))}
@@ -1790,7 +1790,7 @@ export default function Restaurants() {
                 <ul className="mt-5 space-y-3">
                   {WITH.map((t) => (
                     <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                      <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
+                      <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
                       {t}
                     </li>
                   ))}
@@ -1904,7 +1904,7 @@ export default function Restaurants() {
                   "Billing by Stripe \u2014 card details never touch BillTap",
                   "No merchant account \u2014 your money never passes through us"].map((f) => (
                   <li key={f} className="flex items-start gap-3">
-                    <Check className="w-4 h-4 mt-1 flex-shrink-0" style={{ color: GOLD }} aria-hidden="true" />
+                    <Check className="w-4 h-4 mt-1 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
                     <span className="text-sm font-light" style={{ color: "rgba(245,245,244,.8)" }}>{f}</span>
                   </li>
                 ))}
@@ -1925,7 +1925,7 @@ export default function Restaurants() {
                         </p>
                         <p className="mt-1.5 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>{p.desc}</p>
                       </div>
-                      <p className="font-display text-2xl leading-none flex-shrink-0" style={{ color: GOLD }}>
+                      <p className="font-display text-2xl leading-none shrink-0" style={{ color: GOLD }}>
                         ${p.price}<span className="font-body text-xs font-light" style={{ color: "rgba(245,245,244,.4)" }}>/mo</span>
                       </p>
                     </div>

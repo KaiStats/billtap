@@ -218,24 +218,6 @@ export default [
   },
 
   {
-    /**
-     * tailwind.config.js alone. package.json declares "type": "module", so
-     * every other root config here is ESM — this one file still uses
-     * `module.exports` and `require`, which the default ESM parse reports as
-     * two undefined globals. Matching `*.config.js` instead would flip
-     * vite/postcss/eslint's own config to CommonJS and fail them at parse.
-     */
-    files: ["tailwind.config.js"],
-    languageOptions: {
-      globals: globals.node,
-      sourceType: "commonjs",
-      parserOptions: {
-        ecmaVersion: 2022,
-      },
-    },
-  },
-
-  {
     // Node's built-in test runner. `describe`/`it` arrive via node:test imports,
     // but these files touch Node and browser globals throughout.
     files: ["**/*.test.mjs"],

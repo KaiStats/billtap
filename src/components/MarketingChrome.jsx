@@ -34,7 +34,7 @@ export function Logo({ size = 32 }) {
   if (!src || failed) {
     return (
       <div
-        className="rounded-lg flex items-center justify-center flex-shrink-0"
+        className="rounded-lg flex items-center justify-center shrink-0"
         style={{ background: "#00c896", width: size, height: size }}
       >
         <QrCode className="text-[#070b16]" style={{ width: size * 0.62, height: size * 0.62 }} />
@@ -51,7 +51,7 @@ export function Logo({ size = 32 }) {
       height={size}
       decoding="async"
       onError={() => setFailed(true)}
-      className="rounded-lg flex-shrink-0 object-cover"
+      className="rounded-lg shrink-0 object-cover"
       style={{ width: size, height: size }}
     />
   );
@@ -86,15 +86,15 @@ export function SiteNav({ audience, links = [] }) {
           </Link>
           <div className="hidden md:flex items-center gap-8">
             {links.map(l => (
-              <a key={l.label} href={l.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">{l.label}</a>
+              <a key={l.label} href={l.href} className="inline-flex items-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">{l.label}</a>
             ))}
           </div>
           <div className="flex items-center gap-2.5">
             {/* Visible at every width: on a phone this is the only way from one
                 audience's page to the other without scrolling to the footer. */}
-            <Link to={other.to} className="press text-[13px] sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground px-1 sm:px-2 whitespace-nowrap">{other.label}</Link>
-            <Link to="/login" className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:block px-2">Sign in</Link>
-            <Link to={start.to} className="press bg-primary text-primary-foreground text-sm font-semibold rounded-lg px-4 py-2 shadow-glow transition hover:brightness-110">
+            <Link to={other.to} className="press inline-flex items-center text-[13px] sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground px-1 sm:px-2 whitespace-nowrap">{other.label}</Link>
+            <Link to="/login" className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:inline-flex items-center px-2">Sign in</Link>
+            <Link to={start.to} className="press inline-flex items-center bg-primary text-primary-foreground text-sm font-semibold rounded-lg px-4 py-2 shadow-glow transition hover:brightness-110">
               {start.label}
             </Link>
           </div>

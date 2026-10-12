@@ -117,7 +117,7 @@ export default function Home() {
                 style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
               >
                 <div className="flex flex-col items-start gap-3">
-                  <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
+                  <div className={`w-9 h-9 rounded-xl bg-linear-to-br ${stat.color} flex items-center justify-center`}>
                     <Icon className="w-4 h-4 text-white" aria-hidden="true" />
                   </div>
                   <div>
@@ -157,7 +157,7 @@ export default function Home() {
                   <button
                     key={e.id}
                     onClick={() => navigate(sessionPath('/receipt-detail', e.id, { host: e.role === 'host' ? 1 : 0 }))}
-                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/[0.05] group"
+                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/5 group"
                     style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
                   >
                     <div className="min-w-0 flex-1">
@@ -215,7 +215,7 @@ export default function Home() {
                   <button
                     key={session.id}
                     onClick={() => navigate(sessionPath('/receipt-detail', session.id, { host: 1 }))}
-                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/[0.05] group"
+                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/5 group"
                     style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
                     onMouseEnter={e => e.currentTarget.style.borderColor = 'hsl(var(--primary) / 0.35)'}
                     onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}

@@ -770,7 +770,7 @@ export default function Claim() {
               placeholder="optional"
               autoComplete="nickname"
               aria-label="Your name (optional)"
-              className="flex-1 h-9 rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-white placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand"
+              className="flex-1 h-9 rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-white placeholder:text-white/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
               style={{ minHeight: "44px", fontSize: "16px" }}
             />
           </div>
@@ -785,7 +785,7 @@ export default function Claim() {
             reflows the list would move the next item out from under a thumb
             that is already on its way down.
           */}
-          <div className="min-h-[1.5rem]" role="status" aria-live="polite">
+          <div className="min-h-6" role="status" aria-live="polite">
             {taken && (
               <p className="text-sm font-medium text-amber-300">{taken}</p>
             )}
@@ -801,7 +801,7 @@ export default function Claim() {
                   onChange={e => setItemSearch(e.target.value)}
                   placeholder="Search items…"
                   aria-label="Search items"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-white/10 bg-white/5 text-sm text-white placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-white/10 bg-white/5 text-sm text-white placeholder:text-white/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
                   style={{ fontSize: "16px" }}
                 />
               </div>
@@ -1013,7 +1013,7 @@ export default function Claim() {
               onKeyDown={e => e.key === "Enter" && nameGateInput.trim().length >= 2 && handleNameGateSubmit()}
               placeholder="First name is fine"
               autoComplete="given-name"
-              className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 px-4 text-center text-lg text-white placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 px-4 text-center text-lg text-white placeholder:text-white/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
               style={{ fontSize: "16px" }}
             />
             <button
@@ -1035,7 +1035,7 @@ export default function Claim() {
 
       {/* Zelle Modal */}
       {zelleModalOpen && session.host_payment_info && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50" onClick={() => setZelleModalOpen(false)}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setZelleModalOpen(false)}>
           <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
             <CardHeader className="pb-3"><CardTitle className="text-lg">Send via Zelle</CardTitle></CardHeader>
             <CardContent className="space-y-4">
@@ -1080,7 +1080,7 @@ export default function Claim() {
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
           <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center gap-2"><Smartphone className="w-5 h-5" /> Payment</CardTitle>
@@ -1237,7 +1237,7 @@ export default function Claim() {
           {isHostOf(sessionId) && (
             <button
               onClick={() => navigate(sessionPath('/receipt-detail', sessionId))}
-              className="w-full h-12 rounded-2xl font-semibold text-sm bg-white/[0.06] border border-white/12 text-foreground active:scale-[0.99] transition-all"
+              className="w-full h-12 rounded-2xl font-semibold text-sm bg-white/6 border border-white/12 text-foreground active:scale-[0.99] transition-all"
             >
               Who&apos;s paid? →
             </button>

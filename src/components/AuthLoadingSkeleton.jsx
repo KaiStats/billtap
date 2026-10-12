@@ -20,7 +20,7 @@ export default function AuthLoadingSkeleton() {
         {/* Stat cards */}
         <div className="grid grid-cols-3 gap-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl bg-card shadow-sm p-5 flex items-center gap-4">
+            <div key={i} className="rounded-2xl bg-card shadow-xs p-5 flex items-center gap-4">
               <Skeleton className="w-12 h-12 rounded-xl shrink-0" />
               <div className="space-y-2 flex-1">
                 <Skeleton className="h-7 w-3/4 rounded" />
@@ -42,7 +42,7 @@ export default function AuthLoadingSkeleton() {
         {/* Content rows */}
         <div className="space-y-3">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="rounded-2xl bg-card shadow-sm p-5 flex items-center justify-between">
+            <div key={i} className="rounded-2xl bg-card shadow-xs p-5 flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Skeleton className="w-12 h-12 rounded-xl shrink-0" />
                 <div className="space-y-2">

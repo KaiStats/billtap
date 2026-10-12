@@ -27,7 +27,7 @@ function SessionCard({ session, onClick }) {
     <button
       onClick={onClick}
       aria-label={`${session.title}: $${(session.total_amount || 0).toFixed(2)} - ${paid} of ${total} paid`}
-      className="press w-full text-left rounded-2xl p-4 flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/[0.05]"
+      className="press w-full text-left rounded-2xl p-4 flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/5"
       style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = 'hsl(var(--primary) / 0.35)'}
       onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
@@ -201,7 +201,7 @@ export default function Dashboard() {
                   style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
                   aria-label={`${label}: ${value}`}
                 >
-                  <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center mb-3`}>
+                  <div className={`w-9 h-9 rounded-xl bg-linear-to-br ${color} flex items-center justify-center mb-3`}>
                     <Icon className="w-4 h-4 text-white" aria-hidden="true" />
                   </div>
                   <div className="mono text-xl font-semibold tabular-nums text-foreground">{value}</div>

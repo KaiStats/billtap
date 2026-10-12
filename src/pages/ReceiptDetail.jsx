@@ -189,7 +189,7 @@ export default function ReceiptDetail() {
   const rightAction = isHost ? (
     <button
       onClick={() => navigate(sessionPath('/session-host', sessionId))}
-      className="w-11 h-11 flex items-center justify-center rounded-xl text-brand active:bg-brand-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      className="w-11 h-11 flex items-center justify-center rounded-xl text-brand active:bg-brand-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
       aria-label="Show QR code"
     >
       <QrCode className="w-5 h-5" aria-hidden="true" />
