@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ScanLine, Mail, HeartHandshake, Check } from "lucide-react";
+import { ArrowRight, ScanLine, Mail, HeartHandshake, Check, Coffee, LineChart } from "lucide-react";
 import Seo from "@/components/Seo";
 import { SiteNav, SiteFooter } from "@/components/MarketingChrome";
 
@@ -51,6 +51,26 @@ const BUILT = [
   { title: "Google review handoff", desc: "Every guest, happy or not, gets the same one-tap link to your Google listing." },
   { title: "Guest email list", desc: "Diners who leave an email land in your list, attached to the visit they rated." },
   { title: "Owner dashboard and monthly report", desc: "Ratings, alerts and recoveries in one place, and a recap emailed on the first of the month." },
+  { title: "Rating without a check", desc: "Counter service gets a rate-only code: one scan, five stars, no receipt to split." },
+  { title: "Financial Intelligence", desc: "Upload a P&L, payroll or bank file. Confirm the figures and see prime cost, labor and margin each month." },
+];
+
+// Same plans and prices as /restaurants (PLANS in src/pages/Restaurants.jsx).
+const PLANS = [
+  { name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
+  { name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
+  { name: "Full platform", price: 349, desc: "Both, on one dashboard, with your money and your guest ratings side by side each month.", best: true },
+];
+
+// Answers match the /restaurants FAQ, shortened. Keep the two in step.
+const FAQS = [
+  { q: "Do I need to change my POS?", a: "No. BillTap runs alongside Toast, Clover, Square or anything else. No integration, no new hardware, no change to how orders are rung in." },
+  { q: "What does my staff have to do differently?", a: "Nothing. Put the table tents out. Guests who want to split and rate on their phones can; anyone who would rather pay the usual way still can." },
+  { q: "Who gets the alerts, and how?", a: "The alert email you set on your account, usually the manager on duty. A low rating sends an email with the table, server, check and what went wrong, capped so one bad night cannot flood an inbox." },
+  { q: "Is this review gating?", a: "No. Every guest gets the same one-tap link to your Google listing, whatever they rated. A low rating adds an alert to you; it never hides the review button." },
+  { q: "What does a guest see?", a: "Scan the code, split and pay their share on their own phone, then one question: how was it? No app and no account. At a counter there is nothing to split, so it is just the rating." },
+  { q: "Does BillTap handle any of the money?", a: "None of it. Guests pay you exactly as they do now. Nothing moves through BillTap, so there is no merchant account and nothing extra to reconcile." },
+  { q: "What does it cost, and can I cancel?", a: `A ${TRIAL_DAYS}-day free trial with no card up front, then $149, $249 or $349 a month. No contract, no cancellation fee.` },
 ];
 
 const TRUST = [
@@ -183,7 +203,8 @@ export default function OwnerLanding() {
   const navLinks = [
     { label: "How it works", href: "#loop" },
     { label: "What's built", href: "#built" },
-    { label: "Split a bill", href: "/split-bills" },
+    { label: "Pricing", href: "#pricing" },
+    { label: "FAQ", href: "#faq" },
   ];
 
   return (
@@ -256,6 +277,54 @@ export default function OwnerLanding() {
         </div>
       </section>
 
+      {/* ── COUNTER SERVICE ── */}
+      <section id="counter" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-10 items-center">
+          <div>
+            <Coffee className="w-6 h-6 text-primary mb-4" aria-hidden="true" />
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight">No check? Guests still rate.</h2>
+            <p className="text-lg text-muted-foreground mt-4">
+              Coffee, fast casual, bakeries, food trucks. Your guests pay before they eat, so there is nothing to split. They get a rate-only code instead: one scan, five stars, done.
+            </p>
+          </div>
+          <ul className="space-y-3 reveal" data-reveal>
+            {[
+              "Put the code where the meal ends: the order card, the cup, the bag, a sticker by the bins.",
+              "Not at the register. Nobody has eaten yet.",
+              "With no server checking back, the alert is often the only way you hear an unhappy guest before they go.",
+            ].map(t => (
+              <li key={t} className="flex gap-3 rounded-xl bg-card border border-border/70 p-4">
+                <Check className="w-4 h-4 text-primary mt-1 shrink-0" aria-hidden="true" />
+                <span className="text-foreground/90">{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── FINANCIAL INTELLIGENCE ── */}
+      <section id="finance" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-10 items-center">
+          <div>
+            <LineChart className="w-6 h-6 text-primary mb-4" aria-hidden="true" />
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight">Your money, next to your ratings.</h2>
+            <p className="text-lg text-muted-foreground mt-4">
+              Upload a month's P&amp;L, payroll report or bank export as PDF, CSV or Excel. BillTap reads it into a draft, you confirm the figures, and the dashboard shows prime cost, labor and margin month over month beside your guest ratings.
+            </p>
+            <p className="text-sm text-muted-foreground mt-4">The AI reads the documents and writes the summary. It never does the arithmetic. Originals delete after 90 days; the figures you confirmed stay.</p>
+          </div>
+          <div className="rounded-2xl border border-border/70 bg-card p-6 reveal" data-reveal aria-label="Sample monthly figures">
+            <p className="mono text-xs text-muted-foreground mb-4">sample month</p>
+            {[["Prime cost", "61%"], ["Labor", "29%"], ["Margin", "8%"], ["Avg. guest rating", "4.6"]].map(([k, v]) => (
+              <div key={k} className="flex justify-between py-2.5 border-b border-border/60 last:border-0">
+                <span className="text-muted-foreground">{k}</span>
+                <span className="mono font-semibold text-foreground">{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── BUILT AND RUNNING TODAY ── */}
       <section id="built" className="relative py-20 md:py-28 border-t border-border/60">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -275,6 +344,73 @@ export default function OwnerLanding() {
         </div>
       </section>
 
+      {/* ── PROOF ──
+          No customer is named here because none has agreed to be. See the
+          comment above #proof in src/pages/Restaurants.jsx for why a real
+          prospect was taken off that page. Facts only. */}
+      <section id="proof" className="relative py-16 md:py-20 border-t border-border/60">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="font-display text-2xl md:text-3xl font-semibold text-foreground">No customer logos yet. You'd be the first.</p>
+          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
+            BillTap is built and running today, and this page is not going to pretend it is in a hundred dining rooms. Being first means the founder answers the phone.
+          </p>
+          <div className="grid sm:grid-cols-3 gap-6 mt-10">
+            {[["$149", "flat monthly, no contract"], [`${TRIAL_DAYS} days`, "free trial, no card up front"], ["Founder-led", "you deal with the person who built it"]].map(([n, l]) => (
+              <div key={l}>
+                <div className="font-display text-3xl font-bold text-primary">{n}</div>
+                <div className="text-sm text-muted-foreground mt-1">{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── PRICING ── */}
+      <section id="pricing" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-12">
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight">Three plans. One flat price each.</h2>
+            <p className="text-lg text-muted-foreground mt-4">{TRIAL_DAYS}-day free trial on every plan. No contract, cancel anytime.</p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-5 reveal" data-reveal>
+            {PLANS.map(p => (
+              <div key={p.name} className={`rounded-2xl bg-card p-6 flex flex-col border ${p.best ? "border-primary/60 shadow-glow" : "border-border/70"}`}>
+                {p.best && <span className="mono text-[11px] uppercase tracking-[0.16em] text-primary mb-2">Best value</span>}
+                <h3 className="font-display text-xl font-semibold text-foreground">{p.name}</h3>
+                <p className="mt-3"><span className="font-display text-4xl font-bold text-foreground">${p.price}</span><span className="text-muted-foreground">/month</span></p>
+                <p className="text-sm text-muted-foreground mt-3 leading-relaxed flex-1">{p.desc}</p>
+                <Link to="/restaurants" className="press mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-accent">
+                  Start free <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground mt-8">
+            Not ready for a trial?{" "}
+            <Link to="/guest-recovery-audit" className="text-primary hover:underline">Take the 5-minute guest recovery audit</Link>{" "}
+            and find where unhappy guests slip out unheard.
+          </p>
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section id="faq" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-10">Owner questions</h2>
+          <div className="divide-y divide-border/60">
+            {FAQS.map((f, i) => (
+              <details key={f.q} className="group py-5" {...(i === 0 ? { open: true } : {})}>
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none">
+                  <h3 className="font-display text-base md:text-lg font-semibold text-foreground">{f.q}</h3>
+                  <span aria-hidden="true" className="shrink-0 w-6 h-6 grid place-items-center rounded-full border border-border text-muted-foreground transition-transform duration-200 group-open:rotate-45">+</span>
+                </summary>
+                <p className="text-sm md:text-[15px] leading-relaxed text-muted-foreground mt-3 pr-10">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── CLOSING ── */}
       <section className="relative py-24 md:py-32 border-t border-border/60 overflow-hidden bg-aurora">
         <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -290,7 +426,8 @@ export default function OwnerLanding() {
             Start free <ArrowRight className="w-5 h-5" />
           </Link>
           <p className="mt-5 text-sm text-muted-foreground">
-            Here to split a bill? <Link to="/split-bills" className="text-primary hover:underline">Scan a receipt instead</Link>.
+            Not ready? <Link to="/guest-recovery-audit" className="text-primary hover:underline">Take the 5-minute audit</Link>
+            {" · "}Here to split a bill? <Link to="/split-bills" className="text-primary hover:underline">Scan a receipt instead</Link>.
           </p>
         </div>
       </section>
