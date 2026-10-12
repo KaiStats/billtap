@@ -329,7 +329,7 @@ function SessionHostComponent() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-3 gap-2">
                     {["venmo","cashapp","zelle"].map(m => (
-                      <Button key={m} variant={paymentMethod === m ? "default" : "outline-solid"} onClick={() => setPaymentMethod(m)} className={`capitalize ${paymentMethod === m ? "bg-brand hover:bg-brand/90" : ""}`}>
+                      <Button key={m} variant={paymentMethod === m ? "default" : "outline"} onClick={() => setPaymentMethod(m)} className={`capitalize ${paymentMethod === m ? "bg-brand hover:bg-brand/90" : ""}`}>
                         {m === "cashapp" ? "Cash App" : m.charAt(0).toUpperCase() + m.slice(1)}
                       </Button>
                     ))}

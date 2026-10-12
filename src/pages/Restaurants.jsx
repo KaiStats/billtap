@@ -137,7 +137,7 @@ const REPORT_SAMPLE = [
 const FAQ = [
   {
     q: "Does BillTap replace my POS?",
-    a: "No. BillTap runs alongside whatever you already use — Toast, Clover, Square, anything. There's no integration, no new hardware, and no changes to how your kitchen or servers ring-3 in orders.",
+    a: "No. BillTap runs alongside whatever you already use — Toast, Clover, Square, anything. There's no integration, no new hardware, and no changes to how your kitchen or servers ring in orders.",
   },
   {
     q: "What does my staff have to do differently?",
