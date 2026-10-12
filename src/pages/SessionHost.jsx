@@ -505,7 +505,7 @@ function SessionHostComponent() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => navigate("/#pricing")}
+                  onClick={() => navigate("/split-bills#pricing")}
                   className="mt-3 px-4 py-2 rounded-xl font-semibold text-xs bg-primary text-primary-foreground"
                 >
                   See Pro

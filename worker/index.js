@@ -112,6 +112,7 @@ const SPA_ROUTES = new Set([
   '/changelog',
   '/claim',
   '/restaurants',
+  '/split-bills',
   '/privacy',
   '/terms',
   '/security',
@@ -211,6 +212,7 @@ const STATIC_HTML = new Set(['/offline.html', '/offline']);
 export const PRERENDERED = {
   '/': '/index-prerendered.html',
   '/restaurants': '/restaurants.html',
+  '/split-bills': '/split-bills.html',
   '/about': '/about.html',
   '/blog': '/blog.html',
   '/blog/podium-alternative': '/blog-podium-alternative.html',
