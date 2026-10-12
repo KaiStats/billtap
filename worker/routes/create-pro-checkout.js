@@ -141,7 +141,7 @@ export async function onRequestPost({ request, env }) {
     'subscription_data[metadata][kind]': 'pro',
 
     success_url: `${origin}/profile?pro=1`,
-    cancel_url: `${origin}/#pricing`,
+    cancel_url: `${origin}/split-bills#pricing`,
     allow_promotion_codes: 'true',
   });
 

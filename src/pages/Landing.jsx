@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router";
-import { Check, QrCode, Camera, Users, Shield, Smartphone, CreditCard, Zap, FileText, Lock, ArrowRight, ScanLine } from "lucide-react";
+import { Check, Camera, Users, Shield, Smartphone, CreditCard, Zap, FileText, Lock, ArrowRight, ScanLine } from "lucide-react";
 import Seo from "@/components/Seo";
+import { SiteNav, SiteFooter } from "@/components/MarketingChrome";
 import { accessToken } from "@/lib/supabase";
 import { art, artSrcSet, artSizes, video, videoPoster, VIDEO_MANIFEST } from "@/lib/landing-assets";
 
@@ -116,40 +117,6 @@ function Wash({ name, opacity = 0.14, position = "center", className = "", eager
 }
 
 /**
- * The BillTap mark. Falls back to the lucide glyph if the render fails to load,
- * because a nav with no logo at all is worse than a generic one.
- */
-/** @param {{ size?: any, [key: string]: any }} props */
-function Logo({ size = 32 }) {
-  const [failed, setFailed] = useState(false);
-  const src = art("logo");
-  if (!src || failed) {
-    return (
-      <div
-        className="rounded-lg flex items-center justify-center flex-shrink-0"
-        style={{ background: "#00c896", width: size, height: size }}
-      >
-        <QrCode className="text-[#070b16]" style={{ width: size * 0.62, height: size * 0.62 }} />
-      </div>
-    );
-  }
-  return (
-    <img
-      src={src}
-      srcSet={artSrcSet("logo") || undefined}
-      sizes={artSizes("logo") || undefined}
-      alt="BillTap"
-      width={size}
-      height={size}
-      decoding="async"
-      onError={() => setFailed(true)}
-      className="rounded-lg flex-shrink-0 object-cover"
-      style={{ width: size, height: size }}
-    />
-  );
-}
-
-/**
  * Counts a number up to `target` once, on mount, over `duration` ms with an
  * exponential ease-out — the fintech "total landing" tick. Honours reduced
  * motion by snapping straight to the value, and only runs when the element is
@@ -259,7 +226,6 @@ function SplitReceipt() {
 
 export default function Landing() {
   const navigate = useNavigate();
-  const [scrolled, setScrolled] = useState(false);
   const [waitlistEmail, setWaitlistEmail] = useState("");
   const [waitlistStatus, setWaitlistStatus] = useState(null); // null | "loading" | "done" | "error"
 
@@ -274,12 +240,6 @@ export default function Landing() {
   const handleSplitNow = () => {
     navigate("/new-receipt");
   };
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   // One orchestrated lift per section: every [data-reveal] rises once as it
   // enters the viewport. A single observer for the whole page rather than one
@@ -510,7 +470,7 @@ export default function Landing() {
       if (data.code === "unauthorized") {
         // Pro attaches to a person, so there has to be one. Come back to the
         // pricing block afterwards rather than dumping them on the home page.
-        navigate("/login?redirect=" + encodeURIComponent("/#pricing"));
+        navigate("/login?redirect=" + encodeURIComponent("/split-bills#pricing"));
         return;
       }
       if (data.code === "already_pro") {
@@ -566,7 +526,7 @@ export default function Landing() {
         earns a manual action.
       */}
       <Seo
-        path="/"
+        path="/split-bills"
         title="BillTap — Split the Bill in 30 Seconds, No App"
         description="Scan the receipt, share a QR code, everyone claims their items and pays their exact share. No app, no accounts, no math, no IOUs."
         schema={[
@@ -576,7 +536,7 @@ export default function Landing() {
             name: "BillTap",
             applicationCategory: "FinanceApplication",
             operatingSystem: "Web",
-            url: "https://billtap.app",
+            url: "https://billtap.app/split-bills",
             description:
               "Photograph a restaurant receipt, share a QR code, and everyone at the table claims what they ordered and pays their exact share. No app download and no account.",
             offers: [
@@ -595,7 +555,7 @@ export default function Landing() {
                 price: "3.99",
                 priceCurrency: "USD",
                 availability: "https://schema.org/InStock",
-                url: "https://billtap.app/#pricing",
+                url: "https://billtap.app/split-bills#pricing",
                 description:
                   "$3.99 per month after a 14-day free trial. Adds a running tab across meals and raises the limit to 50 people per split.",
                 priceSpecification: {
@@ -635,34 +595,7 @@ export default function Landing() {
       `}</style>
 
       {/* ── STICKY NAV ── */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "glass border-b border-border/70" : "border-b border-transparent"}`}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 md:h-[68px]">
-            <div className="flex items-center gap-2.5">
-              <Logo size={30} />
-              <span className="font-display font-bold text-lg tracking-tight text-foreground">BillTap</span>
-            </div>
-            <div className="hidden md:flex items-center gap-8">
-              {navLinks.map(l => (
-                <a key={l.label} href={l.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">{l.label}</a>
-              ))}
-            </div>
-            <div className="flex items-center gap-2.5">
-              {/*
-                /restaurants had no link anywhere on this page — the highest-
-                authority URL on the domain pointed nowhere at the $149/mo
-                product. An owner who hears "BillTap" at a table and types the
-                domain landed on the consumer app with no path to the pitch.
-              */}
-              <Link to="/restaurants" className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:block px-2">For Restaurants</Link>
-              <Link to="/login" className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:block px-2">Sign in</Link>
-              <button onClick={handleSplitNow} className="press bg-primary text-primary-foreground text-sm font-semibold rounded-lg px-4 py-2 shadow-glow transition hover:brightness-110">
-                Scan a receipt
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteNav audience="diner" links={navLinks} />
 
       {/* ── HERO ── */}
       <section className="relative min-h-[100dvh] flex items-center pt-24 pb-16 overflow-hidden bg-aurora">
@@ -1203,45 +1136,7 @@ export default function Landing() {
       </section>
 
       {/* ── FOOTER ── */}
-      <footer className="py-14 md:py-16 border-t border-border/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-4 gap-8 mb-10">
-            <div className="md:col-span-2">
-              <div className="flex items-center gap-2.5 mb-4">
-                <Logo size={30} />
-                <span className="font-display font-bold text-xl tracking-tight text-foreground">BillTap</span>
-              </div>
-              <p className="text-sm max-w-xs leading-relaxed text-muted-foreground">
-                The fastest way to split a bill. No math. No drama. No chasing anyone.
-              </p>
-            </div>
-            <div>
-              <h4 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground/80">Product</h4>
-              <ul>
-                {[...navLinks, { label: "FAQ", href: "#faq" }].map(l => (
-                  <li key={l.label}><a href={l.href} className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">{l.label}</a></li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h4 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground/80">Company</h4>
-              <ul>
-                <li><Link to="/about" className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">About</Link></li>
-                <li><Link to="/blog" className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">Blog</Link></li>
-                <li><a href="https://billtap.app" className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">billtap.app</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">© 2026 BillTap. Built in public by Kai Cogmon.</p>
-            <div className="flex items-center gap-6">
-              <Link to="/terms" className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">Terms</Link>
-              <Link to="/privacy" className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">Privacy</Link>
-              <Link to="/security" className="inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary">Security</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter audience="diner" />
     </div>
   );
 }

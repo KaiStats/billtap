@@ -184,7 +184,7 @@ export default function Home() {
         {!isPro && tab.count > 1 && (
           <section className="mb-6">
             <button
-              onClick={() => navigate('/#pricing')}
+              onClick={() => navigate('/split-bills#pricing')}
               className="press w-full rounded-2xl p-4 text-left flex items-center gap-3 transition-transform duration-200 hover:-translate-y-0.5"
               style={{ background: 'rgba(0,200,150,0.06)', border: '1px solid rgba(0,200,150,0.18)' }}
             >

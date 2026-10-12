@@ -49,6 +49,7 @@ const PWAInstallPrompt = lazy(() => import('@/components/PWAInstallPrompt'));
 
 const Home        = lazy(() => import('@/pages/Home'));
 const Landing     = lazy(() => import('@/pages/Landing'));
+const OwnerLanding = lazy(() => import('@/pages/OwnerLanding'));
 const Restaurants = lazy(() => import('@/pages/Restaurants'));
 const TableEntry  = lazy(() => import('@/pages/TableEntry'));
 const RestaurantDashboard = lazy(() => import('@/pages/RestaurantDashboard'));
@@ -235,7 +236,8 @@ const AuthenticatedApp = () => {
       <Suspense fallback={<PageLoader />}>
           <Routes location={location} key={location.pathname}>
             {/* Public routes */}
-            <Route path="/" element={<AnimatedPage direction={direction}><Landing /></AnimatedPage>} />
+            <Route path="/" element={<AnimatedPage direction={direction}><OwnerLanding /></AnimatedPage>} />
+            <Route path="/split-bills" element={<AnimatedPage direction={direction}><Landing /></AnimatedPage>} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/security" element={<Security />} />
