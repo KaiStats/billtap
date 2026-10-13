@@ -167,7 +167,7 @@ function SplitReceipt() {
     <div className="relative w-[300px] max-w-full">
       {/* one teal glow, offset so it reads as light not a flat halo */}
       <div aria-hidden="true" className="absolute -inset-10 -z-10 rounded-[3rem]" style={{ background: "radial-gradient(60% 55% at 50% 30%, rgba(0,200,150,0.22), transparent 70%)" }} />
-      <div className="glass-strong rounded-[2rem] p-3 shadow-float">
+      <div className="glass-strong rounded-4xl p-3 shadow-float">
         <div className="rounded-[1.5rem] bg-[#0a1120] ring-hairline overflow-hidden">
           {/* status strip */}
           <div className="flex items-center gap-2 px-5 pt-4 pb-3">
@@ -184,7 +184,7 @@ function SplitReceipt() {
           {/* line items — each settles in, then its claim mark pops */}
           <div className="px-3 py-2">
             {items.map((it, i) => (
-              <div key={i} className={`animate-settle flex items-center gap-3 rounded-xl px-2.5 py-2 ${it.mine ? "bg-primary/[0.06]" : ""}`} style={{ animationDelay: `${0.25 + i * 0.14}s` }}>
+              <div key={i} className={`animate-settle flex items-center gap-3 rounded-xl px-2.5 py-2 ${it.mine ? "bg-primary/6" : ""}`} style={{ animationDelay: `${0.25 + i * 0.14}s` }}>
                 <span className="grid place-items-center w-7 h-7 rounded-full text-[11px] font-bold shrink-0" style={{ background: `${it.tint}22`, color: it.tint, boxShadow: `inset 0 0 0 1px ${it.tint}55` }}>
                   {it.who === "You" ? "Y" : it.who}
                 </span>
@@ -203,7 +203,7 @@ function SplitReceipt() {
             </div>
           </div>
           {/* your total — ticks up as the split lands */}
-          <div className="mx-3 mb-3 rounded-xl bg-primary/[0.08] ring-hairline px-4 py-3 flex items-end justify-between">
+          <div className="mx-3 mb-3 rounded-xl bg-primary/8 ring-hairline px-4 py-3 flex items-end justify-between">
             {/*
               min-w-0 on the label column and shrink-0 on the figure.
 
@@ -598,12 +598,12 @@ export default function Landing() {
       <SiteNav audience="diner" links={navLinks} />
 
       {/* ── HERO ── */}
-      <section className="relative min-h-[100dvh] flex items-center pt-24 pb-16 overflow-hidden bg-aurora">
+      <section className="relative min-h-dvh flex items-center pt-24 pb-16 overflow-hidden bg-aurora">
         {/* Aurora + ledger grid only. The generated hero photo carried a baked-in
             watermark and product wordmark, and on a premium surface the receipt
             to the right is the real hero object — a stock scene only competes
             with it. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-grid opacity-[0.5] [mask-image:radial-gradient(75%_65%_at_35%_25%,#000,transparent)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-grid opacity-[0.5] mask-[radial-gradient(75%_65%_at_35%_25%,#000,transparent)]" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-10 items-center">
             {/* Left: copy */}
@@ -732,7 +732,7 @@ export default function Landing() {
             {/* demo video — no glow here; the hero receipt is the single aurora
                 anchor, and the framed clip carries its own light. */}
             <div className="relative mx-auto lg:mx-0 w-[min(72vw,280px)] lg:sticky lg:top-24">
-              <div className="glass-strong rounded-[2rem] p-2.5 shadow-float">
+              <div className="glass-strong rounded-4xl p-2.5 shadow-float">
                 <DemoVideo name="product-demo" className="rounded-[1.6rem]" />
               </div>
               {/*
@@ -806,7 +806,7 @@ export default function Landing() {
           </div>
           {/* Lead tile is a 2×2 block on desktop so the remaining five singles
               close a clean 3×3 (no orphaned trailing tile); one column on mobile. */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 auto-rows-[minmax(0,1fr)] reveal" data-reveal>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 auto-rows-fr reveal" data-reveal>
             <div className="lg:col-span-2 lg:row-span-2 rounded-2xl bg-card border border-border/70 p-7 flex flex-col justify-between overflow-hidden relative border-glow">
               <div>
                 <div className="w-11 h-11 rounded-xl bg-primary/10 grid place-items-center mb-4">
@@ -853,7 +853,7 @@ export default function Landing() {
               <ul className="space-y-3 mt-7 mb-8 flex-1">
                 {freeFeatures.map(f => (
                   <li key={f} className="flex items-start gap-3">
-                    <Check className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary" />
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
                     <span className="text-sm text-foreground/90">{f}</span>
                   </li>
                 ))}
@@ -929,7 +929,7 @@ export default function Landing() {
               <ul className="space-y-3 mt-7 mb-8 flex-1">
                 {proFeatures.map(f => (
                   <li key={f} className="flex items-start gap-3">
-                    <Check className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary" />
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
                     <span className="text-sm text-foreground/90">{f}</span>
                   </li>
                 ))}
@@ -1018,7 +1018,7 @@ export default function Landing() {
                   "Hosts settle everyone who paid in one tap, instead of one tap each.",
                 ].map(item => (
                   <li key={item} className="flex items-start gap-3">
-                    <Check className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary" aria-hidden="true" />
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
                     <span className="text-sm text-foreground/90">{item}</span>
                   </li>
                 ))}
@@ -1043,7 +1043,7 @@ export default function Landing() {
                       onChange={e => setWaitlistEmail(e.target.value)}
                       onKeyDown={e => e.key === "Enter" && handleWaitlist()}
                       placeholder="your@email.com"
-                      className="flex-1 h-11 rounded-xl border border-input bg-surface/60 px-4 text-sm text-foreground outline-none transition-colors focus:border-primary/60"
+                      className="flex-1 h-11 rounded-xl border border-input bg-surface/60 px-4 text-sm text-foreground outline-hidden transition-colors focus:border-primary/60"
                     />
                     <button
                       onClick={handleWaitlist}
@@ -1090,7 +1090,7 @@ export default function Landing() {
           <div className="grid sm:grid-cols-2 gap-x-10 gap-y-5">
             {trustBadges.map(badge => (
               <div key={badge.text} className="flex items-center gap-4 py-3 border-b border-border/50">
-                <div className="w-9 h-9 rounded-lg bg-primary/10 grid place-items-center flex-shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-primary/10 grid place-items-center shrink-0">
                   <badge.icon className="w-4 h-4 text-primary" />
                 </div>
                 <p className="text-sm text-foreground/90">{badge.text}</p>
@@ -1102,7 +1102,7 @@ export default function Landing() {
 
       {/* ── FINAL CTA ── */}
       <section className="relative py-24 md:py-32 border-t border-border/60 overflow-hidden bg-aurora">
-        <div aria-hidden="true" className="absolute inset-0 bg-grid opacity-40 [mask-image:radial-gradient(60%_60%_at_50%_50%,#000,transparent)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-grid opacity-40 mask-[radial-gradient(60%_60%_at_50%_50%,#000,transparent)]" />
         <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="font-display text-4xl md:text-6xl font-bold tracking-[-0.03em] leading-[1.02]">
             The bill just came.<br /><span className="text-primary">Don't do the math.</span>

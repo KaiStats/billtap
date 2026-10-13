@@ -46,7 +46,7 @@ export default function SplitModeSelector({ value, onChange }) {
             className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all active:scale-[0.99] ${
               selected
                 ? "border-brand bg-brand/10"
-                : "border-white/10 bg-white/[0.03] hover:border-brand/30"
+                : "border-white/10 bg-white/3 hover:border-brand/30"
             }`}
           >
             <span className="text-xl leading-none" aria-hidden="true">{mode.icon}</span>

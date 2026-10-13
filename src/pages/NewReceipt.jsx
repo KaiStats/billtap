@@ -687,7 +687,7 @@ export default function NewReceipt() {
               onDrop={handleDrop}
               onDragOver={(e) => e.preventDefault()}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && document.getElementById("file-input").click()}
-              className="border-2 border-dashed border-brand/30 rounded-2xl p-10 text-center cursor-pointer hover:border-brand/60 transition-colors bg-brand/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="border-2 border-dashed border-brand/30 rounded-2xl p-10 text-center cursor-pointer hover:border-brand/60 transition-colors bg-brand/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
               onClick={() => document.getElementById("file-input").click()}
             >
               {imageUrl ? (
@@ -772,7 +772,7 @@ export default function NewReceipt() {
                       value={restaurantQuery}
                       onChange={(e) => setRestaurantQuery(e.target.value)}
                       placeholder="Type a restaurant name"
-                      className="w-full px-3 py-2 text-sm rounded-xl bg-background border border-brand/40 text-foreground focus:outline-none focus:border-brand"
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-background border border-brand/40 text-foreground focus:outline-hidden focus:border-brand"
                     />
                     <div className="max-h-44 overflow-y-auto space-y-1">
                       {restaurants
@@ -898,7 +898,7 @@ export default function NewReceipt() {
                     </div>
                   </div>
                 ) : items.length > 0 ? (
-                  <ul className="divide-y divide-white/[0.06]">
+                  <ul className="divide-y divide-white/6">
                     {items.map((item, i) => (
                       <li key={i}>
                         <MoneyRow
@@ -929,7 +929,7 @@ export default function NewReceipt() {
 
             <button
               onClick={() => setEditing(v => !v)}
-              className="w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 font-semibold text-sm transition-all active:scale-[0.99] bg-white/[0.04] border border-white/10 text-foreground hover:bg-white/[0.08]"
+              className="w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 font-semibold text-sm transition-all active:scale-[0.99] bg-white/4 border border-white/10 text-foreground hover:bg-white/8"
             >
               {editing
                 ? <><Check className="w-4 h-4" aria-hidden="true" /> Looks good, I&apos;m done</>

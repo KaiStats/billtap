@@ -346,7 +346,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
   if (loadError) {
     return (
       <div className="mt-8 p-5 rounded-2xl flex gap-3" style={card}>
-        <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: "#e5484d" }} />
+        <AlertTriangle className="w-5 h-5 shrink-0" style={{ color: "#e5484d" }} />
         <p className="text-sm">{loadError}</p>
       </div>
     );

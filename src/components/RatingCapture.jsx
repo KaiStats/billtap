@@ -330,7 +330,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
     setPhase("review");
   };
 
-  const wrap = "fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4";
+  const wrap = "fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4";
   const sheet =
     "w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-2xl";
   const sheetStyle = { background: "#111827", border: "1px solid rgba(255,255,255,.08)" };

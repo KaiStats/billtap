@@ -218,8 +218,8 @@ export default function OwnerLanding() {
       <SiteNav audience="owner" links={navLinks} />
 
       {/* ── HERO ── */}
-      <section className="relative min-h-[100dvh] flex items-center pt-24 pb-16 overflow-hidden bg-aurora">
-        <div aria-hidden="true" className="absolute inset-0 bg-grid opacity-40 [mask-image:radial-gradient(70%_60%_at_50%_40%,#000,transparent)]" />
+      <section className="relative min-h-dvh flex items-center pt-24 pb-16 overflow-hidden bg-aurora">
+        <div aria-hidden="true" className="absolute inset-0 bg-grid opacity-40 mask-[radial-gradient(70%_60%_at_50%_40%,#000,transparent)]" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center w-full">
           <div>
             <h1 className="animate-rise font-display font-bold tracking-[-0.04em] text-[clamp(2.5rem,7vw,4.5rem)] leading-[0.98]">

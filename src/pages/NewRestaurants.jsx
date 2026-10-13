@@ -72,7 +72,7 @@ export default function NewRestaurants() {
               "$149/month after the trial. No contract, cancel anytime",
             ].map((t) => (
               <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />{t}
+                <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />{t}
               </li>
             ))}
           </ul>
