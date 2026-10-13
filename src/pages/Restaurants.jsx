@@ -184,8 +184,12 @@ const FAQ = [
     a: "They're stored privately to your account — only you see them. You can delete any file yourself, and the originals are deleted automatically after 90 days. The figures you confirmed stay.",
   },
   {
-    q: "Does BillTap handle any of the money?",
-    a: "None of it. Your guests pay you exactly the way they do now. BillTap splits the check on their phones so everyone knows their share, and tracks who has settled up with whoever is covering the bill. Nothing moves through us — no merchant account to open, no payout schedule, nothing extra to reconcile at close.",
+    q: "Do guests pay you through BillTap?",
+    a: "No. Your POS takes payment exactly as it does today, and the money goes straight to you. BillTap splits the bill between the guests and lets them pay each other back. That's why it needs no POS integration and takes no cut.",
+  },
+  {
+    q: "Can I text the guests on my list?",
+    a: "Not through BillTap. The list is built on email consent: guests type their email into an optional offers field. If texting is ever added, it will have its own separate opt-in, and email consent will never be reused for texts.",
   },
 ];
 
@@ -977,11 +981,14 @@ export default function Restaurants() {
               For Restaurants
             </span>
           </Link>
-          <button onClick={scrollToForm}
-            className="text-sm font-semibold px-4 py-2 rounded-full transition-transform hover:scale-[1.03]"
+          {/* The real trial: sign in, add the restaurant, and the 30 days start
+              (TRIAL_DAYS in worker/routes/functions.js). It used to open the
+              contact form, which only asks for a call back. */}
+          <Link to="/login?next=/restaurant-dashboard"
+            className="inline-flex items-center text-sm font-semibold px-4 py-2 rounded-full transition-transform hover:scale-[1.03]"
             style={{ background: GOLD, color: INK }}>
             Start free trial
-          </button>
+          </Link>
         </div>
       </nav>
 
@@ -1050,12 +1057,12 @@ export default function Restaurants() {
 
             <Reveal delay={0.18}>
               <div className="mt-10 flex flex-col sm:flex-row gap-3 sm:items-center">
-                <button onClick={() => chooseIntent("trial")}
+                <Link to="/login?next=/restaurant-dashboard"
                   className="group inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
                   style={{ background: GOLD, color: INK, boxShadow: "0 18px 50px -18px rgba(240,180,41,.8)" }}>
                   Start free trial
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                </button>
+                </Link>
                 <button onClick={() => chooseIntent("demo")}
                   className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-colors"
                   style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)", background: "rgba(255,255,255,.04)" }}>
@@ -1144,6 +1151,45 @@ export default function Restaurants() {
               </div>
             ))}
           </div>
+        </Reveal>
+      </section>
+
+      {/* ── How the split actually works ──
+          Each step is what the code does: guests claim items on /r/<slug>,
+          settle up with whoever paid by Venmo, Cash App or Zelle (Claim.jsx),
+          then RatingCapture asks for a rating and a low one emails the
+          manager. No money passes through BillTap. */}
+      <section id="how-split-works" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+        <Reveal>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>No POS connection</p>
+          <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
+            How the split actually works
+          </h2>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+            Your server runs the check exactly like tonight. Nothing changes at the register.
+          </p>
+        </Reveal>
+        <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            ["Your server drops the check.", "One card or several, the same way you do now. BillTap never touches your payments, and you keep 100% of every check."],
+            ["The table scans the code.", "Each guest taps the items they had. BillTap does the math: tax, tip, and who owes whom."],
+            ["Friends settle with each other.", "Whoever paid gets paid back through Venmo, Cash App or Zelle. No app to download, no account to create."],
+            ["Then they rate the visit.", "Five empty stars, and the guest picks one. A low rating emails your manager while that table is still in the room."],
+          ].map(([title, desc], i) => (
+            <Reveal key={title} delay={i * 0.06} className="h-full">
+              <li className="rst-card h-full p-6">
+                <p className="font-display text-3xl" style={{ color: GOLD }}>{i + 1}</p>
+                <h3 className="mt-3 font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+              </li>
+            </Reveal>
+          ))}
+        </ol>
+        <Reveal delay={0.1}>
+          <p className="mt-8 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>What this means for your staff:</span>{" "}
+            no more &ldquo;can you split this five ways?&rdquo; at 9pm on a Friday. One check, one card, and the table sorts it out on their phones.
+          </p>
         </Reveal>
       </section>
 
@@ -1321,6 +1367,50 @@ export default function Restaurants() {
         <Reveal delay={0.12}>
           <p className="mt-8 font-display text-[1.5rem] leading-snug max-w-2xl" style={{ color: "#f5f5f4" }}>
             The unhappy guests still get the button. They just reach you first.
+          </p>
+        </Reveal>
+      </section>
+
+      {/* ── Your guest list is clean ──
+          Every line is checked against the code (Oct 13):
+          - Opt-in is an optional, empty "Offers from <restaurant>" email field
+            in RatingCapture. A reply address typed into a complaint is NOT
+            added; only marketing_opt_in puts a guest on the list.
+          - GuestContact stores restaurant_id, email, opted_in and first_seen,
+            and the audit log records the opt-in. No table code is stored, so
+            the page does not claim one.
+          - BillTap sends guests no email at all, so there is no unsubscribe
+            link to promise; the owner's own email tool carries it.
+          - CSV export is on /restaurant-dashboard. */}
+      <section id="guest-list" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+        <Reveal>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Consent, built in</p>
+          <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
+            Your guest list is clean. Here&apos;s why.
+          </h2>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+            Every contact on your BillTap list asked to be there.
+          </p>
+        </Reveal>
+        <ul className="mt-10 grid sm:grid-cols-2 gap-4">
+          {[
+            ["Opt-in only.", "Guests type their email into an optional offers field themselves. It starts empty, it's never needed to pay or review, and nobody is added just for scanning or leaving a comment."],
+            ["Email only.", "Guests sign up to hear from you by email. BillTap collects no texting consent and sends no marketing texts, so your list carries no TCPA texting risk."],
+            ["Time-stamped.", "Each contact records which restaurant they opted in at and when. If anyone ever asks, you have the date."],
+            ["Your list is yours.", "Export it as a spreadsheet any time. BillTap never sells it, shares it, or emails your guests itself. You send from your own email tool, with its own unsubscribe link."],
+          ].map(([title, desc], i) => (
+            <Reveal key={title} delay={i * 0.05} className="h-full">
+              <li className="rst-card h-full p-6">
+                <h3 className="font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+              </li>
+            </Reveal>
+          ))}
+        </ul>
+        <Reveal delay={0.1}>
+          <p className="mt-8 max-w-3xl text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Why this matters:</span>{" "}
+            texting a guest without proper written consent can cost $500 to $1,500 per message under the TCPA. Tools that collect phone numbers at checkout can leave that risk on you. BillTap was built by a compliance professional, so it isn&apos;t your problem.
           </p>
         </Reveal>
       </section>
@@ -2137,30 +2227,77 @@ export default function Restaurants() {
           reviews captured, contacts collected, low ratings caught — pulled from
           a real account, with permission. Not before. */}
       <section id="proof" className="py-16 sm:py-20" style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 text-center">
-          <span className="rst-eyebrow inline-block px-3 py-1.5 rounded-full mb-6"
-            style={{ background: "rgba(240,180,41,.1)", color: GOLD, border: "1px solid rgba(240,180,41,.25)" }}>
-            Built in Las Vegas
-          </span>
-          <p className="font-display text-2xl sm:text-3xl leading-snug" style={{ color: "#f5f5f4" }}>
-            No customer logos yet — you&apos;d be the first.
-          </p>
-          <p className="mt-4 text-base leading-relaxed max-w-xl mx-auto" style={{ color: "rgba(245,245,244,.62)" }}>
-            BillTap is built and running today. It is not yet in a dining room, and
-            this page is not going to pretend otherwise. Being first means the
-            founder answers the phone.
-          </p>
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6">
-            {[
-              { n: "$149", l: "flat monthly, no contract" },
-              { n: "30 days", l: "free trial, no card up front" },
-              { n: "Founder-led", l: "you deal with the person who built it" },
-            ].map((s) => (
-              <div key={s.l}>
-                <div className="font-display text-3xl sm:text-4xl" style={{ color: GOLD }}>{s.n}</div>
-                <div className="mt-1.5 text-sm" style={{ color: "rgba(245,245,244,.58)" }}>{s.l}</div>
-              </div>
-            ))}
+        <div className="max-w-5xl mx-auto px-5 sm:px-8">
+          {/* Proof an owner can test, in place of quotes nobody has given yet.
+              The demo is the existing "demo" intent on the form below: built
+              by hand within a business day (NewDemo.jsx is operator-only),
+              live for 7 days (DEMO_TTL_HOURS = 168), no card. */}
+          <div className="text-center">
+            <span className="rst-eyebrow inline-block px-3 py-1.5 rounded-full mb-6"
+              style={{ background: "rgba(240,180,41,.1)", color: GOLD, border: "1px solid rgba(240,180,41,.25)" }}>
+              Built in Las Vegas
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl leading-tight" style={{ color: "#f5f5f4" }}>
+              Don&apos;t take our word for it. Watch it work with your name on it.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "rgba(245,245,244,.62)" }}>
+              Give us your restaurant&apos;s name and we&apos;ll build a live BillTap page with it on,
+              within one business day. Scan it, rate it two stars yourself, and watch the alert
+              land in your inbox. Free for 7 days, no card.
+            </p>
+            <button onClick={() => chooseIntent("demo")}
+              className="mt-7 inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
+              style={{ background: GOLD, color: INK }}>
+              See it with my restaurant&apos;s name <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="mt-14 grid md:grid-cols-2 gap-4 text-left">
+            {/* "Cancel in one click" is not on this list: there is no
+                self-serve cancel in the app today. The trial takes no card,
+                so it has nothing to cancel. */}
+            <div className="rst-card p-7">
+              <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>The BillTap promise</h3>
+              <ul className="mt-5 space-y-3 text-sm leading-relaxed" style={{ color: "rgba(245,245,244,.7)" }}>
+                {[
+                  "30 days free. No card. No contract. If it doesn't catch a single unhappy table in your trial, you've lost nothing.",
+                  "No card during the trial, so there's nothing to cancel. After it, cancel any time, with no fee.",
+                  "Setup in under 10 minutes. We bring the printed table tents.",
+                  "No cut of your sales. Ever.",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rst-card p-7">
+              <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>Who&apos;s behind BillTap</h3>
+              <p className="mt-5 text-sm leading-relaxed" style={{ color: "rgba(245,245,244,.7)" }}>
+                BillTap is built in Las Vegas by Kai Cogmon: 15+ years in safety and compliance
+                (PCI DSS, TCPA, Nevada privacy law), 8 years as a Clark County investigator, and
+                time on the floor at Fogo de Chão. It was built by someone who has worked a dining
+                room and knows what an unhappy table costs, and who builds compliance in from day one.
+              </p>
+            </div>
+          </div>
+
+          {/* No logo, quote or result goes here until a restaurant agrees in
+              writing (see the note above #proof). When a trial catches a table,
+              one line with the real numbers replaces this block. */}
+          <div className="mt-4 rst-card p-7 text-center">
+            <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>Founding restaurants</h3>
+            <p className="mt-3 text-sm leading-relaxed max-w-2xl mx-auto" style={{ color: "rgba(245,245,244,.7)" }}>
+              We&apos;re picking our first 10 Las Vegas restaurants. Founding restaurants get Kai&apos;s cell,
+              setup in person, and a say in what we build next. In return, we ask for an honest 30-day
+              review of the results, good or bad.
+            </p>
+            <button onClick={() => chooseIntent("trial")}
+              className="mt-6 inline-flex items-center justify-center gap-2 font-semibold px-6 py-3 rounded-full transition-colors"
+              style={{ border: "1px solid rgba(240,180,41,.45)", color: GOLD }}>
+              Apply to be a founding restaurant <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </section>
