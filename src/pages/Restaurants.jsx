@@ -1172,17 +1172,19 @@ export default function Restaurants() {
         <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             ["Your server drops the check.", "One card or several, the same way you do now. BillTap never touches your payments, and you keep 100% of every check."],
-            ["The table scans the code.", "Each guest taps the items they had. BillTap does the math: tax, tip, and who owes whom."],
+            ["The table scans the code.", "One guest photographs the check, and everyone else joins from their own phone and taps the items they had. BillTap does the math: tax, tip, and who owes whom."],
             ["Friends settle with each other.", "Whoever paid gets paid back through Venmo, Cash App or Zelle. No app to download, no account to create."],
             ["Then they rate the visit.", "Five empty stars, and the guest picks one. A low rating emails your manager while that table is still in the room."],
           ].map(([title, desc], i) => (
-            <Reveal key={title} delay={i * 0.06} className="h-full">
-              <li className="rst-card h-full p-6">
-                <p className="font-display text-3xl" style={{ color: GOLD }}>{i + 1}</p>
-                <h3 className="mt-3 font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
-              </li>
-            </Reveal>
+            <li key={title} className="h-full">
+              <Reveal delay={i * 0.06} className="h-full">
+                <div className="rst-card h-full p-6">
+                  <p className="font-display text-3xl" style={{ color: GOLD }}>{i + 1}</p>
+                  <h3 className="mt-3 font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+                </div>
+              </Reveal>
+            </li>
           ))}
         </ol>
         <Reveal delay={0.1}>
@@ -1374,8 +1376,9 @@ export default function Restaurants() {
       {/* ── Your guest list is clean ──
           Every line is checked against the code (Oct 13):
           - Opt-in is an optional, empty "Offers from <restaurant>" email field
-            in RatingCapture. A reply address typed into a complaint is NOT
-            added; only marketing_opt_in puts a guest on the list.
+            in RatingCapture, with its own state. A reply address typed into a
+            complaint is NOT added; only marketing_opt_in puts a guest on the
+            list. (Before Oct 13 the two shared one field; see RatingCapture.)
           - GuestContact stores restaurant_id, email, opted_in and first_seen,
             and the audit log records the opt-in. No table code is stored, so
             the page does not claim one.
@@ -1399,12 +1402,14 @@ export default function Restaurants() {
             ["Time-stamped.", "Each contact records which restaurant they opted in at and when. If anyone ever asks, you have the date."],
             ["Your list is yours.", "Export it as a spreadsheet any time. BillTap never sells it, shares it, or emails your guests itself. You send from your own email tool, with its own unsubscribe link."],
           ].map(([title, desc], i) => (
-            <Reveal key={title} delay={i * 0.05} className="h-full">
-              <li className="rst-card h-full p-6">
-                <h3 className="font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
-              </li>
-            </Reveal>
+            <li key={title} className="h-full">
+              <Reveal delay={i * 0.05} className="h-full">
+                <div className="rst-card h-full p-6">
+                  <h3 className="font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+                </div>
+              </Reveal>
+            </li>
           ))}
         </ul>
         <Reveal delay={0.1}>
@@ -2231,7 +2236,10 @@ export default function Restaurants() {
           {/* Proof an owner can test, in place of quotes nobody has given yet.
               The demo is the existing "demo" intent on the form below: built
               by hand within a business day (NewDemo.jsx is operator-only),
-              live for 7 days (DEMO_TTL_HOURS = 168), no card. */}
+              live for 7 days (DEMO_TTL_HOURS = 168), no card. A demo's alerts go
+              to whoever created it (createDemoRestaurant sets alert_email to the
+              operator), so the copy says they are forwarded, not that they land
+              in the prospect's inbox. */}
           <div className="text-center">
             <span className="rst-eyebrow inline-block px-3 py-1.5 rounded-full mb-6"
               style={{ background: "rgba(240,180,41,.1)", color: GOLD, border: "1px solid rgba(240,180,41,.25)" }}>
@@ -2242,8 +2250,9 @@ export default function Restaurants() {
             </h2>
             <p className="mt-4 text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "rgba(245,245,244,.62)" }}>
               Give us your restaurant&apos;s name and we&apos;ll build a live BillTap page with it on,
-              within one business day. Scan it, rate it two stars yourself, and watch the alert
-              land in your inbox. Free for 7 days, no card.
+              within one business day. Scan it, rate it two stars yourself, and see the alert
+              your manager would get: demo alerts come to us, and we&apos;ll send yours straight
+              on. Free for 7 days, no card.
             </p>
             <button onClick={() => chooseIntent("demo")}
               className="mt-7 inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"

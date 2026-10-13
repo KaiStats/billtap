@@ -114,6 +114,11 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
   const [comment, setComment] = useState("");
   const [issue, setIssue] = useState("");
   const [email, setEmail] = useState("");
+  // The offers address is its own field. It used to share `email` with the
+  // complaint's reply box, so a guest who typed a reply address, tapped Skip
+  // and then "No thanks" landed on the marketing list without ever touching
+  // the offers field. Only this one is consent to promotions.
+  const [offersEmail, setOffersEmail] = useState("");
   const [ratingId, setRatingId] = useState(null);
   const [phase, setPhase] = useState("rate"); // rate | feedback | review | done
   const [busy, setBusy] = useState(false);
@@ -250,7 +255,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
    * submitGuestRating, so the rules could be closed.
    */
   const saveContact = async (/** @type {{ comment?: any, issue?: any, marketing?: boolean }} */ { comment: text, issue: picked, marketing = false } = {}) => {
-    const clean = email.trim().toLowerCase();
+    const clean = (marketing ? offersEmail : email).trim().toLowerCase();
     /** @type {Record<string, any>} */
     const body = clean && EMAIL_RE.test(clean) ? { email: clean } : {};
     if (text) body.comment = text;
@@ -499,7 +504,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                 type="email" inputMode="email" autoComplete="email"
                 placeholder={`Offers from ${restaurant.name || "us"} (optional)`}
                 aria-describedby="offers-note"
-                value={email} onChange={(e) => setEmail(e.target.value)}
+                value={offersEmail} onChange={(e) => setOffersEmail(e.target.value)}
                 className="mt-6 w-full rounded-xl px-4 py-3 text-white text-sm"
                 style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)" }}
               />
