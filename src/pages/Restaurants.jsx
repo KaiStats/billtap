@@ -2285,7 +2285,7 @@ export default function Restaurants() {
               <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>Who&apos;s behind BillTap</h3>
               <p className="mt-5 text-sm leading-relaxed" style={{ color: "rgba(245,245,244,.7)" }}>
                 BillTap is built in Las Vegas by Kai Cogmon: 15+ years in safety and compliance
-                (PCI DSS, TCPA, Nevada privacy law), 8 years as a Clark County investigator, and
+                (PCI DSS, TCPA, Nevada privacy law), 8 years as a JPO/Investigator for Clark County, and
                 time on the floor at Fogo de Chão. It was built by someone who has worked a dining
                 room and knows what an unhappy table costs, and who builds compliance in from day one.
               </p>
