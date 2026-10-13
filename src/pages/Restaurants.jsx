@@ -325,7 +325,7 @@ function RegularCalculator() {
 }
 
 const FIRST_30 = [
-  ["Days 1–3", "Table tents arrive. You put them on tables. Your staff does nothing differently."],
+  ["Days 1–3", "Table tents arrive. You put them on tables. Service doesn't change; one optional line when the check drops helps (see below)."],
   ["Days 4–14", "Ratings start coming in. A low one alerts your manager with the table and what went wrong, while the guest is still there."],
   ["Days 15–30", "Your dashboard shows your recovery rate, the problems that keep coming up, and the guests who tapped through to Google."],
   ["Day 30", "You keep it because it's working, or you cancel. No contract, no hardware to send back."],
@@ -1446,6 +1446,9 @@ export default function Restaurants() {
             <figure>
               <div className="rounded-2xl p-5 sm:p-6" style={{ background: "#fff", color: "#111", boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)" }}>
                 <div className="rounded-xl p-5 mb-4" style={{ background: "#111827" }}>
+                  {/* The caption under this card was missed by an outside reviewer,
+                      who read these as claimed results. The tag sits with the numbers. */}
+                  <span className="float-right text-[10px] font-bold tracking-[.14em] px-2 py-0.5 rounded-full" style={{ background: "rgba(240,180,41,.18)", color: GOLD, border: "1px solid rgba(240,180,41,.4)" }}>SAMPLE</span>
                   <p className="text-[11px] uppercase tracking-[.12em]" style={{ color: GOLD }}>September</p>
                   <p className="mt-1 text-xl font-bold" style={{ color: "#fff" }}>{SAMPLE_RESTAURANT}</p>
                 </div>
@@ -1510,6 +1513,7 @@ export default function Restaurants() {
             <figure>
               <div className="rounded-2xl p-5 sm:p-6" style={{ background: "#fff", color: "#111", boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)" }}>
                 <div className="rounded-xl p-5 mb-4" style={{ background: "#111827" }}>
+                  <span className="float-right text-[10px] font-bold tracking-[.14em] px-2 py-0.5 rounded-full" style={{ background: "rgba(240,180,41,.18)", color: GOLD, border: "1px solid rgba(240,180,41,.4)" }}>SAMPLE</span>
                   <p className="text-[11px] uppercase tracking-[.12em]" style={{ color: GOLD }}>September · Finances</p>
                   <p className="mt-1 text-xl font-bold" style={{ color: "#fff" }}>{SAMPLE_RESTAURANT}</p>
                 </div>
@@ -1776,6 +1780,40 @@ export default function Restaurants() {
             ))}
           </ol>
         </Reveal>
+      </section>
+
+      {/* ── Getting guests to use it ──
+          The biggest risk an outside reviewer named: tents nobody scans. Every
+          step here is something the product supports today — printed tents,
+          the dashboard's "Send a test alert" (sendTestAlert), and the rate-only
+          code at /r/<slug>/rate for counters. Nothing here is a measured rate. */}
+      <section id="adoption" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+        <Reveal>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The part that decides whether it works</p>
+          <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
+            Getting guests to actually use it
+          </h2>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+            A table tent nobody scans catches nothing. Four things make the difference, and none of them slow service down.
+          </p>
+        </Reveal>
+        <ol className="mt-10 grid sm:grid-cols-2 gap-4">
+          {[
+            ["Put the code where the check lands.", "On the table, facing the guest, next to where your server drops the check. Not by the salt, not behind the menu stand. We bring the printed tents."],
+            ["Give your server one line.", "\u201cIf you're splitting, scan this, it does the math.\u201d Said once, when the check drops. That's the whole script, and it's optional."],
+            ["Counter service? Use the rate-only code.", "No check to split, so guests get a one-scan rating instead. Put it where the meal ends: the cup, the bag, the order-number card. Not at the register."],
+            ["Test it before your first shift.", "Your dashboard has a \u201cSend a test alert\u201d button. Press it with your manager watching, so the first real alert isn't the first one they've ever seen."],
+          ].map(([title, desc], i) => (
+            <li key={title} className="h-full">
+              <Reveal delay={i * 0.05} className="h-full">
+                <div className="rst-card h-full p-6">
+                  <h3 className="font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* ── What owners worry about ── */}
