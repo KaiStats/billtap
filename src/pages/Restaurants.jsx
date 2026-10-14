@@ -1061,7 +1061,7 @@ export default function Restaurants() {
               <p className="mt-8 text-lg sm:text-xl leading-relaxed max-w-xl font-light"
                 style={{ color: "rgba(245,245,244,.74)" }}>
                 BillTap emails your manager the moment a guest rates a visit low —{" "}
-                <em className="font-display not-italic" style={{ color: "#fff", fontSize: "1.12em" }}>while they&apos;re still in the room</em>.
+                <em className="font-display not-italic" style={{ color: "#fff", fontSize: "1.12em" }}>often while they&apos;re still in the room</em>.
                 Every guest can still leave an honest Google review.
               </p>
             </Reveal>
@@ -1070,7 +1070,7 @@ export default function Restaurants() {
               <ul className="mt-7 grid sm:grid-cols-3 gap-3 max-w-2xl">
                 {[
                   ["Instant alerts", "The table, the rating and what went wrong."],
-                  ["A chance to make it right", "Your manager reaches the guest before they leave."],
+                  ["A chance to make it right", "Your manager can reach the guest, often before they leave."],
                   ["Honest public reviews", "Every guest gets the same Google link."],
                 ].map(([t, d]) => (
                   <li key={t} className="text-sm leading-snug">
