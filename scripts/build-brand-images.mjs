@@ -100,9 +100,9 @@ const CARDS = {
   },
   "og-restaurants": {
     eyebrow: "FOR RESTAURANTS",
-    // Matches the /restaurants hero (#35). Was "Turn every split check / into
-    // more 5-star reviews.", which spoke only to table service.
-    lines: ["Your unhappy guests leave", "without a word. Now you’ll", "hear them first."],
+    // Matches the /restaurants hero (#61). Was "Your unhappy guests leave
+    // without a word. Now you'll hear them first."
+    lines: ["Find out when a guest", "is unhappy. While you can", "still make it right."],
   },
 };
 

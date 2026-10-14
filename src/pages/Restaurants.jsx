@@ -767,10 +767,10 @@ export default function Restaurants() {
       <Seo
         path="/restaurants"
         title="Guest Recovery for Restaurants: Catch Unhappy Guests Before They Leave | BillTap"
-        description="BillTap is a real-time guest recovery system for restaurant owners and GMs. A low rating alerts your manager with the table and what went wrong while the guest is still there, so you can recover the table before it becomes a bad review or a lost customer. Genuine Google reviews from every guest, no gating. Add Financial Intelligence for prime cost, labor and margin from your P&L. 30-day free trial, plans from $149/month."
+        description="BillTap is a real-time guest recovery system for restaurant owners and GMs. A low rating alerts your manager with the table and what went wrong, often while the guest is still there, so you have a chance to make it right. Genuine Google reviews from every guest, no gating. Add Financial Intelligence for prime cost, labor and margin from your P&L. 30-day free trial, plans from $149/month."
         // ?v= because Facebook, LinkedIn and Slack cache a preview by image URL.
         // Bump it whenever scripts/build-brand-images.mjs redraws this card.
-        image="https://billtap.app/img/og-restaurants.png?v=2"
+        image="https://billtap.app/img/og-restaurants.png?v=3"
         schema={[
           {
             "@context": "https://schema.org",
