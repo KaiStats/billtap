@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight, Check, X, Star, Bell, Mail, BarChart3, Smartphone,
-  Zap, ThumbsUp, Cpu, Clock, Phone, Loader2, ExternalLink,
+  Zap, ThumbsUp, Cpu, Clock, Phone, Loader2, ExternalLink, ChevronDown,
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import { art, artSrcSet, artSizes } from "@/lib/restaurant-assets";
@@ -259,7 +259,7 @@ function TurnCalculator() {
           : "Enter your numbers to see the payback."}
       </p>
       <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.45)" }}>
-        Your numbers, not ours — we haven&apos;t timed your room. Only the hours with guests
+        A projection from your numbers, not a BillTap result — we haven&apos;t timed your room. Only the hours with guests
         waiting count; a minute freed at an empty table earns nothing.
       </p>
     </div>
@@ -317,7 +317,7 @@ function RegularCalculator() {
           : "Enter your numbers to see what a regular is worth."}
       </p>
       <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.45)" }}>
-        Your numbers, not ours. &ldquo;One a week&rdquo; counts each regular only from the week you keep
+        A projection from your numbers, not a BillTap result. &ldquo;One a week&rdquo; counts each regular only from the week you keep
         them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep — your dashboard will show you.
       </p>
     </div>
@@ -355,7 +355,7 @@ const ROLES = {
     label: "For owners",
     title: "Protect the rating. Keep the regulars.",
     points: [
-      "Catch bad experiences before they become Google reviews",
+      "Hear about a bad experience while you can still fix it",
       "A monthly report: recovery rate, top problems, worst shift",
       "A guest email list, built every service",
       "$149 flat a month — no contract, no new hardware",
@@ -682,6 +682,18 @@ export default function Restaurants() {
    * build a page at /new first.
    */
   const [intent, setIntent] = useState("trial");
+  // Opens a folded "More" panel when the URL points into it.
+  const moreRefs = useRef({});
+  useEffect(() => {
+    const open = () => {
+      const key = window.location.hash.slice(1);
+      const el = moreRefs.current[key];
+      if (el) { el.open = true; requestAnimationFrame(() => document.getElementById(key)?.scrollIntoView()); }
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
   // Set once from the URL: the monthly report's "forward this to an owner"
   // link carries utm_campaign=owner_referral (worker/routes/monthly-report.js).
   const [referral, setReferral] = useState(false);
@@ -1033,14 +1045,14 @@ export default function Restaurants() {
               */}
               <h1 className="leading-[0.94]" style={{ fontSize: "clamp(2.4rem, 6.2vw, 4.6rem)" }}>
                 <span className="font-body font-semibold tracking-[-0.04em] block">
-                  Your unhappy guests leave without a word.
+                  Find out when a guest is unhappy.
                 </span>
                 <span className="font-display italic block mt-2" style={{
                   fontSize: "1.12em",
                   background: "linear-gradient(100deg, #f0b429 0%, #ffd97a 45%, #e0952a 100%)",
                   WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
                 }}>
-                  Now you&apos;ll hear them first.
+                  While you can still make it right.
                 </span>
               </h1>
             </Reveal>
@@ -1048,11 +1060,27 @@ export default function Restaurants() {
             <Reveal delay={0.12}>
               <p className="mt-8 text-lg sm:text-xl leading-relaxed max-w-xl font-light"
                 style={{ color: "rgba(245,245,244,.74)" }}>
-                BillTap alerts your manager the moment a guest has a bad experience —{" "}
-                <em className="font-display not-italic" style={{ color: "#fff", fontSize: "1.12em" }}>while there&apos;s still time</em>
-                {" "}to recover the table, protect the relationship, and learn what went wrong.
-                Every guest still gets a one-tap route to your Google listing.
+                BillTap emails your manager the moment a guest rates a visit low —{" "}
+                <em className="font-display not-italic" style={{ color: "#fff", fontSize: "1.12em" }}>while they&apos;re still in the room</em>.
+                Every guest can still leave an honest Google review.
               </p>
+            </Reveal>
+
+            <Reveal delay={0.15}>
+              <ul className="mt-7 grid sm:grid-cols-3 gap-3 max-w-2xl">
+                {[
+                  ["Instant alerts", "The table, the rating and what went wrong."],
+                  ["A chance to make it right", "Your manager reaches the guest before they leave."],
+                  ["Honest public reviews", "Every guest gets the same Google link."],
+                ].map(([t, d]) => (
+                  <li key={t} className="text-sm leading-snug">
+                    <span className="flex items-center gap-1.5 font-semibold" style={{ color: "#f5f5f4" }}>
+                      <Check className="w-4 h-4 shrink-0" style={{ color: GOLD }} aria-hidden="true" />{t}
+                    </span>
+                    <span className="block mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>{d}</span>
+                  </li>
+                ))}
+              </ul>
             </Reveal>
 
             <Reveal delay={0.18}>
@@ -1082,6 +1110,12 @@ export default function Restaurants() {
         </div>
       </header>
 
+      {/* ── Demo loop ── */}
+      <section id="demo" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20">
+        <p className="rst-eyebrow mb-6" style={{ color: GOLD }}>See it in 20 seconds</p>
+        <DemoLoop />
+      </section>
+
       {/* ── One recovered regular ── */}
       <section id="roi" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
@@ -1101,11 +1135,6 @@ export default function Restaurants() {
         </div>
       </section>
 
-      {/* ── Demo loop ── */}
-      <section id="demo" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20">
-        <p className="rst-eyebrow mb-6" style={{ color: GOLD }}>See it in 20 seconds</p>
-        <DemoLoop />
-      </section>
 
       {/* ── Four pillars ────────────────────────────────────── */}
       <section className="relative max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-28">
@@ -1191,6 +1220,12 @@ export default function Restaurants() {
           <p className="mt-8 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
             <span style={{ color: "#f5f5f4", fontWeight: 600 }}>What this means for your staff:</span>{" "}
             no more &ldquo;can you split this five ways?&rdquo; at 9pm on a Friday. One check, one card, and the table sorts it out on their phones.
+          </p>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Splitting is optional.</span>{" "}
+            Guests who&apos;d rather pay the usual way just do. Your restaurant is paid through your own
+            POS exactly as it is today; any paying back happens between friends, so there&apos;s no payment
+            dispute for your manager to sort out.
           </p>
         </Reveal>
       </section>
@@ -1474,70 +1509,6 @@ export default function Restaurants() {
         </div>
       </section>
 
-      {/* ── Financial Intelligence ───────────────────────────
-          The second module (docs/FINANCIAL-INTELLIGENCE.md). Described as it
-          works: the AI drafts, the owner confirms, the arithmetic is ours.
-          The sample card is labelled a sample, like the report above. */}
-      <section id="finances" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          <Reveal>
-            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>New · Financial Intelligence</p>
-            <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
-              Your P&amp;L, read for you.
-            </h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
-              Drop in last month&apos;s P&amp;L and get back the numbers that decide whether the month
-              worked — prime cost, labor and margin — without retyping a spreadsheet. Then see them
-              beside your guest ratings for the same month, so the money and the dining room are on
-              one page.
-            </p>
-            <ol className="mt-8 space-y-5">
-              {FINANCE_STEPS.map((s, i) => (
-                <li key={s.t} className="flex gap-4">
-                  <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
-                    style={{ background: "rgba(240,180,41,.14)", color: GOLD }}>{i + 1}</span>
-                  <div>
-                    <p className="font-semibold" style={{ color: "#f5f5f4" }}>{s.t}</p>
-                    <p className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>{s.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-7 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.45)" }}>
-              Your files stay private to your account and the originals are deleted after 90 days.
-              The AI never does the sums — every ratio is calculated from figures you confirmed.
-            </p>
-          </Reveal>
-
-          <Reveal delay={0.08}>
-            <figure>
-              <div className="rounded-2xl p-5 sm:p-6" style={{ background: "#fff", color: "#111", boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)" }}>
-                <div className="rounded-xl p-5 mb-4" style={{ background: "#111827" }}>
-                  <span className="float-right text-[10px] font-bold tracking-[.14em] px-2 py-0.5 rounded-full" style={{ background: "rgba(240,180,41,.18)", color: GOLD, border: "1px solid rgba(240,180,41,.4)" }}>SAMPLE</span>
-                  <p className="text-[11px] uppercase tracking-[.12em]" style={{ color: GOLD }}>September · Finances</p>
-                  <p className="mt-1 text-xl font-bold" style={{ color: "#fff" }}>{SAMPLE_RESTAURANT}</p>
-                </div>
-                <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}>
-                  <tbody>
-                    {FINANCE_SAMPLE.map(([k, v]) => (
-                      <tr key={k}>
-                        <td className="py-2.5 pr-3" style={{ color: "#666", borderBottom: "1px solid #eee" }}>{k}</td>
-                        <td className="py-2.5 text-right font-bold" style={{ borderBottom: "1px solid #eee" }}>{v}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="mt-4 text-xs leading-relaxed" style={{ color: "#888" }}>
-                  In the same month, your average rating was 4.6 and three unhappy guests reached a manager in time.
-                </p>
-              </div>
-              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.45)" }}>
-                Sample month for a sample restaurant — illustrative numbers, not a customer&apos;s results.
-              </figcaption>
-            </figure>
-          </Reveal>
-        </div>
-      </section>
 
       {/* ── What keeps owners up at night ─────────────────────
           Three of the pains owners and GMs name most, and only the three this
@@ -1723,44 +1694,6 @@ export default function Restaurants() {
         </div>
       </section>
 
-      {/* ── Turn tables faster ──────────────────────────────
-          The revenue argument for table service. Mechanism in words, money in
-          the owner's own arithmetic — see TurnCalculator for why no number
-          on this section is ours. */}
-      <section id="turns" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-start">
-          <Reveal>
-            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Turn tables faster</p>
-            <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
-              The meal is over. The table isn&apos;t.
-            </h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
-              The slowest part of a table is the end. Flag the server. Wait for the check.
-              Work out who had what. Wait for the cards. Wait to sign. Meanwhile your
-              host is quoting a wait to the party at the door.
-            </p>
-            <ul className="mt-6 space-y-3">
-              {[
-                "Guests split on their own phones the moment they're ready — no waiting to be noticed",
-                "No server standing at the table doing math on six cards",
-                "Your servers are back on the floor, not stuck at the terminal",
-                "The table clears sooner, and the next party sits sooner",
-              ].map((t) => (
-                <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                  <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 text-sm font-light" style={{ color: "rgba(245,245,244,.5)" }}>
-              Counter service already turns on its own — there, BillTap is about the reviews.
-            </p>
-          </Reveal>
-          <Reveal delay={0.08}>
-            <TurnCalculator />
-          </Reveal>
-        </div>
-      </section>
 
       {/* ── The first 30 days ── */}
       <section id="first-30-days" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
@@ -1878,6 +1811,122 @@ export default function Restaurants() {
             </table>
           </div>
         </Reveal>
+      </section>
+
+      {/* ── More detail, folded ──────────────────────────────
+          Table turns and Financial Intelligence are real, but secondary to
+          guest recovery; folded so the main story reads in one pass. Opens
+          itself when linked to #turns or #finances (blog posts link #turns). */}
+      <section id="more" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+        <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>If you want the detail</p>
+        {[
+          { key: "turns", label: "Faster table turns, and the calculator", body: (
+<section id="turns" className="px-6 pb-8">
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+          <Reveal>
+            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Turn tables faster</p>
+            <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
+              The meal is over. The table isn&apos;t.
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+              The slowest part of a table is the end. Flag the server. Wait for the check.
+              Work out who had what. Wait for the cards. Wait to sign. Meanwhile your
+              host is quoting a wait to the party at the door.
+            </p>
+            <ul className="mt-6 space-y-3">
+              {[
+                "Guests split on their own phones the moment they're ready — no waiting to be noticed",
+                "No server standing at the table doing math on six cards",
+                "Your servers are back on the floor, not stuck at the terminal",
+                "The table clears sooner, and the next party sits sooner",
+              ].map((t) => (
+                <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
+                  <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-sm font-light" style={{ color: "rgba(245,245,244,.5)" }}>
+              Counter service already turns on its own — there, BillTap is about the reviews.
+            </p>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <TurnCalculator />
+          </Reveal>
+        </div>
+      </section>
+          ) },
+          { key: "finances", label: "Optional add-on: Financial Intelligence (your P&L, read for you)", body: (
+<section id="finances" className="px-6 pb-8">
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <Reveal>
+            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>New · Financial Intelligence</p>
+            <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
+              Your P&amp;L, read for you.
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+              Drop in last month&apos;s P&amp;L and get back the numbers that decide whether the month
+              worked — prime cost, labor and margin — without retyping a spreadsheet. Then see them
+              beside your guest ratings for the same month, so the money and the dining room are on
+              one page.
+            </p>
+            <ol className="mt-8 space-y-5">
+              {FINANCE_STEPS.map((s, i) => (
+                <li key={s.t} className="flex gap-4">
+                  <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
+                    style={{ background: "rgba(240,180,41,.14)", color: GOLD }}>{i + 1}</span>
+                  <div>
+                    <p className="font-semibold" style={{ color: "#f5f5f4" }}>{s.t}</p>
+                    <p className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>{s.d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-7 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.45)" }}>
+              Your files stay private to your account and the originals are deleted after 90 days.
+              The AI never does the sums — every ratio is calculated from figures you confirmed.
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <figure>
+              <div className="rounded-2xl p-5 sm:p-6" style={{ background: "#fff", color: "#111", boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)" }}>
+                <div className="rounded-xl p-5 mb-4" style={{ background: "#111827" }}>
+                  <span className="float-right text-[10px] font-bold tracking-[.14em] px-2 py-0.5 rounded-full" style={{ background: "rgba(240,180,41,.18)", color: GOLD, border: "1px solid rgba(240,180,41,.4)" }}>SAMPLE</span>
+                  <p className="text-[11px] uppercase tracking-[.12em]" style={{ color: GOLD }}>September · Finances</p>
+                  <p className="mt-1 text-xl font-bold" style={{ color: "#fff" }}>{SAMPLE_RESTAURANT}</p>
+                </div>
+                <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}>
+                  <tbody>
+                    {FINANCE_SAMPLE.map(([k, v]) => (
+                      <tr key={k}>
+                        <td className="py-2.5 pr-3" style={{ color: "#666", borderBottom: "1px solid #eee" }}>{k}</td>
+                        <td className="py-2.5 text-right font-bold" style={{ borderBottom: "1px solid #eee" }}>{v}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-4 text-xs leading-relaxed" style={{ color: "#888" }}>
+                  In the same month, your average rating was 4.6 and three unhappy guests reached a manager in time.
+                </p>
+              </div>
+              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+                Sample month for a sample restaurant — illustrative numbers, not a customer&apos;s results.
+              </figcaption>
+            </figure>
+          </Reveal>
+        </div>
+      </section>
+          ) },
+        ].map(({ key, label, body }) => (
+          <details key={key} ref={(el) => { moreRefs.current[key] = el; }} className="rst-card mb-4 group">
+            <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
+              {label}
+              <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
+            </summary>
+            <div className="pt-6">{body}</div>
+          </details>
+        ))}
       </section>
 
       {/* ── Without / With ──────────────────────────────────── */}
