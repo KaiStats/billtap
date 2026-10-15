@@ -116,7 +116,6 @@ function TargetStrip({ k, targets }) {
 /** Six calendar months ending at the latest confirmed one; gaps stay gaps. */
 function Trend({ snapshots, targets }) {
   const rows = trend(snapshots, 6);
-  if (rows.filter((r) => r.confirmed).length < 2) return null;
   const cols = [["prime_cost_pct", "Prime cost"], ["labor_pct", "Labor"], ["cogs_pct", "Food & bev"], ["net_margin", "Net margin"]];
   const colour = (id, v) => {
     const t = targets?.[id];
@@ -127,9 +126,12 @@ function Trend({ snapshots, targets }) {
   const latest = rows[rows.length - 1];
   const lastYear = snapshots.find((s) => String(s.month).slice(0, 10) === shiftMonth(latest.month, -12));
   const ly = lastYear ? kpis(lastYear) : null;
+  const showTable = rows.filter((r) => r.confirmed).length >= 2;
+  if (!showTable && !ly) return null;
   return (
     <section className="mt-6 p-5 rounded-2xl overflow-x-auto" style={card}>
-      <h3 className="font-bold">Last six months</h3>
+      <h3 className="font-bold">{showTable ? "Last six months" : "Compared with last year"}</h3>
+      {showTable && (<>
       <p className="text-xs mt-1" style={muted}>Months you haven&apos;t confirmed show as —.{targets && Object.keys(targets).length ? " Green is on your target, red is off it." : ""}</p>
       <table className="mt-3 w-full text-sm min-w-[480px]">
         <thead>
@@ -147,6 +149,7 @@ function Trend({ snapshots, targets }) {
           ))}
         </tbody>
       </table>
+      </>)}
       {ly && (
         <p className="mt-3 text-xs" style={muted}>
           Same month last year: revenue {usd(ly.revenue)}, prime cost {pct(ly.prime_cost_pct)}, labor {pct(ly.labor_pct)}.

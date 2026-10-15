@@ -145,7 +145,7 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
         snapshots: snapshots.map(snapshotView),
         uploads: uploads.map(uploadView),
         // Dropped once the month it describes was re-confirmed with new figures.
-        latest_insight: insights[0] && insightIsCurrent(insights[0], snapshots)
+        latest_insight: insights[0] && insightIsCurrent(insights[0], snapshots, restaurant.finance_targets || null)
           ? { month: String(insights[0].month).slice(0, 10), facts: insights[0].facts, insights: insights[0].insights, created_at: insights[0].created_at }
           : null,
         // The owner's own targets, as fractions; {} when none are set.

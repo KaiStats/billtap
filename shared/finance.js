@@ -325,14 +325,24 @@ export function combinedFacts({ snapshots, ratings, threshold = 3, timeZone, tar
  * month they cover, or the month before it, was confirmed again after they
  * were written.
  */
-export function insightIsCurrent(insight, snapshots) {
+export function insightIsCurrent(insight, snapshots, targets) {
   if (!insight) return false;
   const month = String(insight.month).slice(0, 10);
-  const [y, m] = month.split('-').map(Number);
-  const prev = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`;
-  return !(snapshots || []).some((s) => {
-    const sm = String(s.month).slice(0, 10);
-    return (sm === month || sm === prev) && Number(s.confirmed_at) > Number(insight.created_at);
+  // The months its facts were drawn from: this one, the one before, and the
+  // same month last year.
+  const sources = new Set([month, shiftMonth(month, -1), shiftMonth(month, -12)]);
+  const reconfirmed = (snapshots || []).some((s) => sources.has(String(s.month).slice(0, 10))
+    && Number(s.confirmed_at) > Number(insight.created_at));
+  if (reconfirmed) return false;
+  // Targets changed since: the insight's target facts must match what the
+  // owner has set now, for every number that month has a value for.
+  if (targets === undefined) return true;
+  const cur = (snapshots || []).find((s) => String(s.month).slice(0, 10) === month);
+  const facts = Object.fromEntries((insight.facts || []).map((f) => [f.key, f.value]));
+  const k = cur ? kpis(cur) : null;
+  return TARGET_FIELDS.every((f) => {
+    const now = typeof targets?.[f.id] === 'number' && k && k[f.id] != null ? targets[f.id] : undefined;
+    return facts[`${f.id}_target`] === now;
   });
 }
 

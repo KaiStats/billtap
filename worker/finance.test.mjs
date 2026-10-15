@@ -378,3 +378,16 @@ test('targets are refused when the module is off', async () => {
     assert.equal((await call('saveFinanceTargets', { targets: { labor_pct: '30' } })).status, 403);
   } finally { s.restore(); }
 });
+
+test('an insight goes stale when last year is re-confirmed or a target changes', async () => {
+  const { insightIsCurrent } = await import('../shared/finance.js');
+  const snap = { month: '2026-09-01', revenue: 100, food_cost: 25, beverage_cost: 5, labor_cost: 35, net_income: 4, confirmed_at: 900 };
+  const insight = { month: '2026-09-01', created_at: 1000, facts: [{ key: 'prime_cost_pct_target', value: 0.6 }] };
+  assert.equal(insightIsCurrent(insight, [snap], { prime_cost_pct: 0.6 }), true);
+  assert.equal(insightIsCurrent(insight, [snap], { prime_cost_pct: 0.7 }), false, 'target moved');
+  assert.equal(insightIsCurrent(insight, [snap], {}), false, 'target cleared');
+  assert.equal(insightIsCurrent(insight, [snap, { month: '2025-09-01', confirmed_at: 1100 }], { prime_cost_pct: 0.6 }), false, 'last year corrected');
+  const noTargets = { month: '2026-09-01', created_at: 1000, facts: [] };
+  assert.equal(insightIsCurrent(noTargets, [snap], { labor_pct: 0.3 }), false, 'target added');
+  assert.equal(insightIsCurrent(noTargets, [snap], null), true);
+});

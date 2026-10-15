@@ -367,10 +367,11 @@ export async function scheduled(env, now = new Date()) {
       // Isolated: a finance read that fails must not cost the restaurant its
       // guest report.
       try {
-        const recent = await svc.entity('MonthlySnapshot').filter({ restaurant_id: restaurant.id }, { order: '-month', limit: 2 });
+        // 13 months: the insight's freshness also depends on the same month last year.
+        const recent = await svc.entity('MonthlySnapshot').filter({ restaurant_id: restaurant.id }, { order: '-month', limit: 13 });
         const [snapshot] = recent;
         const [insight] = await svc.entity('CombinedInsight').filter({ restaurant_id: restaurant.id }, { order: '-created_at', limit: 1 });
-        const section = financeSection(snapshot, insightIsCurrent(insight, recent) ? insight : null, restaurant.finance_targets);
+        const section = financeSection(snapshot, insightIsCurrent(insight, recent, restaurant.finance_targets || null) ? insight : null, restaurant.finance_targets);
         if (section) report.finance = section;
       } catch (error) {
         console.error('monthly-report: finance section skipped for', restaurant.id, error?.message);
