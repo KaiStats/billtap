@@ -519,7 +519,10 @@ export default function FinanceModule({ view, ratings, threshold }) {
         </button>
       )}
       {!review && (
-        <TargetsForm targets={data.targets} onSaved={(targets) => setData((d) => ({ ...d, targets }))} />
+        <TargetsForm targets={data.targets}
+          // Reloaded, not patched: the server drops a briefing written
+          // against the old targets, so the page must not keep showing it.
+          onSaved={(targets) => { setData((d) => ({ ...d, targets })); load(); }} />
       )}
       {review && (
         <ReviewForm initialUploads={review.uploads} canUpload={data.claude_configured}
