@@ -105,7 +105,8 @@ Rules:
 - Every insight cites the keys of the facts it uses in fact_keys.
 - Where guest data and financial data move together, you may point it out, but say "at the same time as", never that one caused the other.
 - Write 2 to 4 insights. Each body is one or two plain sentences an owner can act on. No jargon, no hype.
-- If the facts are too thin to say anything useful, return fewer insights rather than padding.`;
+- If the facts are too thin to say anything useful, return fewer insights rather than padding.
+- Targets in the facts are the owner's own. When a number is over (or, for margin, under) its target, say so plainly with both figures. Never suggest a target, a benchmark or an industry norm of your own.`;
 
 function readJsonText(response) {
   if (response.stop_reason === 'refusal') {

@@ -26,6 +26,7 @@ import { readFinancialDocument, writeCombinedInsights, claudeConfigured, ClaudeE
 import {
   hasModule, isUploadKind, UPLOAD_MEDIA_TYPES, MAX_UPLOAD_BYTES, MONEY_FIELDS,
   normalizeMonth, validateSnapshot, combinedFacts, validateInsights, insightIsCurrent, monthBounds,
+  validateTargets,
 } from '../../shared/finance.js';
 
 const BUCKET = 'finance-uploads';
@@ -147,11 +148,24 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
         latest_insight: insights[0] && insightIsCurrent(insights[0], snapshots)
           ? { month: String(insights[0].month).slice(0, 10), facts: insights[0].facts, insights: insights[0].insights, created_at: insights[0].created_at }
           : null,
+        // The owner's own targets, as fractions; {} when none are set.
+        targets: restaurant.finance_targets && typeof restaurant.finance_targets === 'object' ? restaurant.finance_targets : {},
         claude_configured: claudeConfigured(env),
         // The zone month boundaries are drawn in, so Overview matches insights
         // and the monthly report.
         time_zone: env.RESTAURANT_TZ || 'America/Los_Angeles',
       });
+    },
+
+    /** The owner sets or clears their own targets. Percent in, fractions stored. */
+    async saveFinanceTargets({ env, request, body }) {
+      const o = await owner(env, request);
+      if (o.error) return o.error;
+      const { svc, restaurant } = o;
+      const checked = validateTargets(body?.targets);
+      if (!checked.ok) return json({ error: 'Some targets need fixing', fields: checked.errors }, 400);
+      await svc.entity('Restaurant').update(restaurant.id, { finance_targets: checked.targets });
+      return json({ targets: checked.targets });
     },
 
     async uploadFinancialDocument({ env, request, body }) {
@@ -255,12 +269,14 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       const { svc, restaurant } = o;
 
       const timeZone = env.RESTAURANT_TZ || 'America/Los_Angeles';
-      const snapshots = await svc.entity('MonthlySnapshot').filter({ restaurant_id: restaurant.id }, { order: '-month', limit: 2 });
+      // 13 months back, so the same month last year can be compared when it was confirmed.
+      const snapshots = await svc.entity('MonthlySnapshot').filter({ restaurant_id: restaurant.id }, { order: '-month', limit: 13 });
       if (!snapshots.length) return json({ error: 'Confirm at least one month of figures first', code: 'no_snapshots' }, 400);
       // Only the ratings in the months being compared, read by date rather than
       // through the capped dashboard history, so a busy restaurant's recent
       // months are never the ones cut off.
-      const months = snapshots.map((s) => String(s.month).slice(0, 10)).sort();
+      // Ratings are only needed for the latest month and the one before it.
+      const months = snapshots.slice(0, 2).map((s) => String(s.month).slice(0, 10)).sort();
       const from = monthBounds(months[0], timeZone).start;
       const to = monthBounds(months[months.length - 1], timeZone).end;
       const ratings = [];
@@ -278,6 +294,7 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
         ratings,
         threshold: view.rating_threshold,
         timeZone,
+        targets: restaurant.finance_targets,
       });
       if (!month) return json({ error: 'Confirm at least one month of figures first', code: 'no_snapshots' }, 400);
 

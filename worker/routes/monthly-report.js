@@ -10,7 +10,7 @@
  *
  * Bindings: REPORT_WEBHOOK_SECRET (required), plus the usual email bindings.
  */
-import { hasModule, kpis, insightIsCurrent } from '../../shared/finance.js';
+import { hasModule, kpis, insightIsCurrent, targetStatus } from '../../shared/finance.js';
 import { json, esc, EMAIL_RE, sendEmail } from '../lib/email.js';
 import { serviceRole } from '../lib/data.js';
 import { isEntitled } from '../../shared/entitlement.js';
@@ -323,7 +323,7 @@ async function allRows(svc, entity, restaurantId) {
  * insights stored for that same month. No new model call here — the cron runs
  * for every restaurant at once, and the owner already saw these on screen.
  */
-export function financeSection(snapshot, insight) {
+export function financeSection(snapshot, insight, targets = null) {
   if (!snapshot) return null;
   const month = String(snapshot.month).slice(0, 10);
   const k = kpis(snapshot);
@@ -336,6 +336,11 @@ export function financeSection(snapshot, insight) {
       ['Prime cost (food, bev & labor)', pct(k.prime_cost_pct)],
       ['Labor', pct(k.labor_pct)],
       ['Net margin', pct(k.net_margin)],
+      // The owner's own targets, one line each, only where one is set.
+      ...targetStatus(k, targets).map((t) => [
+        `${t.label} vs your ${pct(t.target)} target`,
+        t.on_track ? 'On track' : `${t.direction === 'max' ? 'Over' : 'Under'} by ${(Math.abs(t.gap) * 100).toFixed(1)} pts`,
+      ]),
     ],
     insights: insight && String(insight.month).slice(0, 10) === month
       ? (insight.insights || []).map((i) => ({ title: i.title, body: i.body }))
@@ -365,7 +370,7 @@ export async function scheduled(env, now = new Date()) {
         const recent = await svc.entity('MonthlySnapshot').filter({ restaurant_id: restaurant.id }, { order: '-month', limit: 2 });
         const [snapshot] = recent;
         const [insight] = await svc.entity('CombinedInsight').filter({ restaurant_id: restaurant.id }, { order: '-created_at', limit: 1 });
-        const section = financeSection(snapshot, insightIsCurrent(insight, recent) ? insight : null);
+        const section = financeSection(snapshot, insightIsCurrent(insight, recent) ? insight : null, restaurant.finance_targets);
         if (section) report.finance = section;
       } catch (error) {
         console.error('monthly-report: finance section skipped for', restaurant.id, error?.message);

@@ -13,7 +13,9 @@ import assert from 'node:assert/strict';
 import { HANDLERS } from './routes/functions.js';
 import {
   validateSnapshot, kpis, normalizeMonth, guestMonth, combinedFacts, validateInsights, monthBounds, hasModule,
+  validateTargets, targetStatus, trend, shiftMonth,
 } from '../shared/finance.js';
+import { financeSection } from './routes/monthly-report.js';
 
 // ── Arithmetic ──────────────────────────────────────────────────────────────
 
@@ -297,5 +299,82 @@ test('re-confirming a month keeps the documents it was built from', async () => 
     const updated = s.writes.find((w) => w.table === 'monthly_snapshots');
     assert.equal(updated.method, 'PATCH');
     assert.deepEqual(updated.data.source_upload_ids, ['u_old', 'u_new']);
+  } finally { s.restore(); }
+});
+
+// ── Owner targets and trend ─────────────────────────────────────────────────
+
+test('targets are taken in percent, stored as fractions, and blank clears one', () => {
+  assert.deepEqual(validateTargets({ prime_cost_pct: '60', labor_pct: '30.5%', net_margin: '' }),
+    { ok: true, targets: { prime_cost_pct: 0.6, labor_pct: 0.305 } });
+  assert.equal(validateTargets({ labor_pct: '140' }).ok, false);
+  assert.equal(validateTargets({ labor_pct: '-5' }).ok, false);
+  assert.deepEqual(validateTargets({ net_margin: '-2' }), { ok: true, targets: { net_margin: -0.02 } });
+});
+
+test('a cost over its target and a margin under its target are both off track', () => {
+  const k = kpis({ revenue: 100, food_cost: 25, beverage_cost: 5, labor_cost: 35, net_income: 4 });
+  const rows = Object.fromEntries(targetStatus(k, { prime_cost_pct: 0.6, labor_pct: 0.4, net_margin: 0.08 }).map((t) => [t.id, t]));
+  assert.equal(rows.prime_cost_pct.on_track, false);
+  assert.ok(Math.abs(rows.prime_cost_pct.gap - 0.05) < 1e-9);
+  assert.equal(rows.labor_pct.on_track, true);
+  assert.equal(rows.net_margin.on_track, false);
+  assert.equal(rows.cogs_pct, undefined, 'no target, no row');
+});
+
+test('the trend is six calendar months and a missing month stays a gap', () => {
+  assert.equal(shiftMonth('2026-01-01', -1), '2025-12-01');
+  const rows = trend([
+    { month: '2026-09-01', revenue: 100, labor_cost: 30 },
+    { month: '2026-07-01', revenue: 100, labor_cost: 40 },
+  ], 6);
+  assert.deepEqual(rows.map((r) => r.month), ['2026-04-01', '2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01']);
+  assert.equal(rows[4].confirmed, false);
+  assert.equal(rows[4].labor_pct, null);
+  assert.equal(rows[5].labor_pct, 0.3);
+});
+
+test('facts carry the owner\'s targets and the same month last year', () => {
+  const { facts } = combinedFacts({
+    snapshots: [
+      { month: '2026-09-01', revenue: 1000, food_cost: 250, beverage_cost: 50, labor_cost: 350, net_income: 50 },
+      { month: '2025-09-01', revenue: 900, food_cost: 200, beverage_cost: 50, labor_cost: 300, net_income: 90 },
+    ],
+    ratings: [],
+    targets: { prime_cost_pct: 0.6 },
+  });
+  const byKey = Object.fromEntries(facts.map((f) => [f.key, f]));
+  assert.equal(byKey.prime_cost_pct_target.display, '60.0%');
+  assert.equal(byKey.prime_cost_pct_vs_target.display, '+5.0 pts');
+  assert.match(byKey.prime_cost_pct_vs_target.label, /over target/);
+  assert.equal(byKey.revenue_yoy_change.display, '+$100');
+  assert.equal(byKey.labor_pct_vs_target, undefined);
+});
+
+test('the monthly email lists each target the owner set', () => {
+  const section = financeSection({ month: '2026-09-01', revenue: 100, food_cost: 25, beverage_cost: 5, labor_cost: 35, net_income: 4 }, null, { prime_cost_pct: 0.6 });
+  const row = section.rows.find(([label]) => label.startsWith('Prime cost vs'));
+  assert.deepEqual(row, ['Prime cost vs your 60.0% target', 'Over by 5.0 pts']);
+  assert.equal(financeSection({ month: '2026-09-01', revenue: 100 }, null).rows.length, 4);
+});
+
+test('targets are saved to the caller\'s restaurant, and bad ones are refused', async () => {
+  const s = stub();
+  try {
+    const bad = await call('saveFinanceTargets', { targets: { labor_pct: 'lots' } });
+    assert.equal(bad.status, 400);
+    assert.equal(s.writes.length, 0);
+    const res = await call('saveFinanceTargets', { targets: { prime_cost_pct: '62' }, restaurant_id: 'r2' });
+    assert.equal(res.status, 200);
+    const w = s.writes.find((x) => x.table === 'restaurants');
+    assert.equal(w.id, 'r1');
+    assert.deepEqual(w.data.finance_targets, { prime_cost_pct: 0.62 });
+  } finally { s.restore(); }
+});
+
+test('targets are refused when the module is off', async () => {
+  const s = stub({ modules: ['guest_recovery'] });
+  try {
+    assert.equal((await call('saveFinanceTargets', { targets: { labor_pct: '30' } })).status, 403);
   } finally { s.restore(); }
 });
