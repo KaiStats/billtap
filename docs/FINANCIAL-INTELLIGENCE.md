@@ -34,6 +34,20 @@ exactly what it was.
   individual table spent, or labor by day of the week, so nothing compares
   them.
 
+## Targets and trend
+
+- The owner sets their own targets on the Finances tab: prime cost, labor and
+  food + beverage cost (at most) and net margin (at least), in percent. Stored
+  as fractions in `restaurants.finance_targets` (migration 0029) by
+  `saveFinanceTargets`. BillTap never suggests a number.
+- Overview shows each targeted number as on track or over/under by how many
+  points, and a six-month table (unconfirmed months stay blank, never filled
+  in), plus the same month last year when it was confirmed.
+- The insight facts include each target and the gap to it, and year-over-year
+  changes. The prompt tells Claude to state a miss with both figures and never
+  to add a benchmark of its own.
+- The monthly email adds one line per target.
+
 ## Plans
 
 | Plan | Price | Modules | Worker binding |
@@ -78,8 +92,8 @@ month's stored insights. The cron makes no new model calls.
 
 ## Turning it on
 
-1. Run `0028_financial_intelligence.sql` in the Supabase SQL editor (staging
-   first).
+1. Run `0028_financial_intelligence.sql`, then `0029_finance_targets.sql`, in
+   the Supabase SQL editor (staging first).
 2. Worker secrets (and the same with `--env staging`):
    ```
    npx wrangler secret put ANTHROPIC_API_KEY

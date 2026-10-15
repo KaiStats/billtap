@@ -4,6 +4,7 @@ import { invoke } from "@/api/functions";
 import {
   UPLOAD_KINDS, MONEY_FIELDS, UPLOAD_MEDIA_TYPES, MAX_UPLOAD_BYTES,
   kpis, guestMonth, normalizeMonth, mergeDrafts,
+  TARGET_FIELDS, targetStatus, trend, shiftMonth,
 } from "../../shared/finance.js";
 import { excelFileToCsv } from "@/lib/excelToCsv";
 
@@ -85,6 +86,126 @@ function Tile({ label, value, hint = "" }) {
       <div className="mt-1 text-sm font-semibold">{label}</div>
       {hint && <div className="mt-0.5 text-xs" style={muted}>{hint}</div>}
     </div>
+  );
+}
+
+const ON = "#30a46c";
+const OFF = "#e5484d";
+const pts = (d) => `${(Math.abs(d) * 100).toFixed(1)} pts`;
+
+/** The owner's targets for the latest month: on track, or over/under by how much. */
+function TargetStrip({ k, targets }) {
+  const rows = targetStatus(k, targets);
+  if (!rows.length) {
+    return <p className="mt-4 text-xs" style={muted}>Set your own targets on the Finances tab to see which numbers are on track.</p>;
+  }
+  return (
+    <ul className="mt-4 grid sm:grid-cols-2 gap-2">
+      {rows.map((t) => (
+        <li key={t.id} className="p-3 rounded-xl text-sm flex items-center justify-between gap-3" style={card}>
+          <span>{t.label} <span style={muted}>· target {t.direction === "max" ? "≤" : "≥"} {pct(t.target)}</span></span>
+          <span className="font-semibold whitespace-nowrap" style={{ color: t.on_track ? ON : OFF }}>
+            {t.on_track ? "On track" : `${t.direction === "max" ? "Over" : "Under"} by ${pts(t.gap)}`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Six calendar months ending at the latest confirmed one; gaps stay gaps. */
+function Trend({ snapshots, targets }) {
+  const rows = trend(snapshots, 6);
+  const cols = [["prime_cost_pct", "Prime cost"], ["labor_pct", "Labor"], ["cogs_pct", "Food & bev"], ["net_margin", "Net margin"]];
+  const colour = (id, v) => {
+    const t = targets?.[id];
+    if (typeof t !== "number" || v == null) return undefined;
+    const ok = id === "net_margin" ? v >= t : v <= t;
+    return ok ? ON : OFF;
+  };
+  const latest = rows[rows.length - 1];
+  const lastYear = snapshots.find((s) => String(s.month).slice(0, 10) === shiftMonth(latest.month, -12));
+  const ly = lastYear ? kpis(lastYear) : null;
+  const showTable = rows.filter((r) => r.confirmed).length >= 2;
+  if (!showTable && !ly) return null;
+  return (
+    <section className="mt-6 p-5 rounded-2xl overflow-x-auto" style={card}>
+      <h3 className="font-bold">{showTable ? "Last six months" : "Compared with last year"}</h3>
+      {showTable && (<>
+      <p className="text-xs mt-1" style={muted}>Months you haven&apos;t confirmed show as —.{targets && Object.keys(targets).length ? " Green is on your target, red is off it." : ""}</p>
+      <table className="mt-3 w-full text-sm min-w-[480px]">
+        <thead>
+          <tr style={muted}>
+            <th className="text-left py-2 font-normal">Month</th>
+            {cols.map(([, l]) => <th key={l} className="text-right font-normal">{l}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.month} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
+              <td className="py-2">{monthLabel(r.month)}</td>
+              {cols.map(([id]) => <td key={id} className="text-right" style={{ color: colour(id, r[id]) }}>{pct(r[id])}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </>)}
+      {ly && (
+        <p className="mt-3 text-xs" style={muted}>
+          Same month last year: revenue {usd(ly.revenue)}, prime cost {pct(ly.prime_cost_pct)}, labor {pct(ly.labor_pct)}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The owner sets their own targets, in percent. Blank means no target. */
+function TargetsForm({ targets, onSaved }) {
+  const [values, setValues] = useState(() => Object.fromEntries(
+    TARGET_FIELDS.map((f) => [f.id, typeof targets?.[f.id] === "number" ? String(Math.round(targets[f.id] * 1000) / 10) : ""]),
+  ));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(""); setSaved(false);
+    try {
+      const res = await invoke("saveFinanceTargets", { targets: values });
+      onSaved(res.data.targets);
+      setSaved(true);
+    } catch (err) {
+      const fields = err?.data?.fields;
+      setError(fields ? Object.values(fields).join(". ") : errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={save} className="p-5 rounded-2xl" style={card}>
+      <h3 className="font-bold">Your targets</h3>
+      <p className="mt-1 text-xs" style={muted}>Your own goals, as a % of revenue. Leave one blank for no target. BillTap doesn&apos;t suggest numbers.</p>
+      <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {TARGET_FIELDS.map((f) => (
+          <label key={f.id} className="text-sm">
+            <span className="block mb-1">{f.label} <span style={muted}>({f.direction === "max" ? "at most" : "at least"})</span></span>
+            <span className="flex items-center gap-1">
+              <input type="text" inputMode="decimal" value={values[f.id]} aria-label={`${f.label} target, percent`}
+                onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
+                className="w-full rounded-lg px-3 py-2 bg-transparent" style={{ border: "1px solid rgba(255,255,255,.15)" }} />
+              <span style={muted}>%</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && <p className="mt-3 text-sm" style={{ color: OFF }}>{error}</p>}
+      <div className="mt-4 flex items-center gap-3">
+        <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg font-semibold text-sm" style={{ background: "#f0b429", color: "#0b0b0d" }}>
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save targets"}
+        </button>
+        {saved && <span className="text-sm flex items-center gap-1" style={{ color: ON }}><Check className="w-4 h-4" /> Saved</span>}
+      </div>
+    </form>
   );
 }
 
@@ -370,6 +491,8 @@ export default function FinanceModule({ view, ratings, threshold }) {
               <Tile label="Recovery rate" value={pct(latestGuests.recovery_rate)} hint={`${latestGuests.untouched_alerts} not handled`} />
               <Tile label="Google taps" value={latestGuests.google_taps} />
             </div>
+            <TargetStrip k={latestKpis} targets={data.targets} />
+            <Trend snapshots={data.snapshots} targets={data.targets} />
           </>
         ) : (
           <p className="text-sm" style={muted}>No confirmed months yet. Open the Finances tab to add your first one.</p>
@@ -394,6 +517,12 @@ export default function FinanceModule({ view, ratings, threshold }) {
         <button type="button" onClick={() => setReview({ uploads: [] })} className="text-sm underline" style={muted}>
           Enter a month by hand
         </button>
+      )}
+      {!review && (
+        <TargetsForm targets={data.targets}
+          // Reloaded, not patched: the server drops a briefing written
+          // against the old targets, so the page must not keep showing it.
+          onSaved={(targets) => { setData((d) => ({ ...d, targets })); load(); }} />
       )}
       {review && (
         <ReviewForm initialUploads={review.uploads} canUpload={data.claude_configured}

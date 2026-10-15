@@ -174,6 +174,80 @@ export function guestMonth(ratings, month, threshold = 3, timeZone) {
   };
 }
 
+/**
+ * The numbers an owner can set a target for. `max` means at or under the
+ * target is on track (a cost); `min` means at or over is (margin). Targets are
+ * the owner's own; BillTap never supplies a benchmark.
+ */
+export const TARGET_FIELDS = [
+  { id: 'prime_cost_pct', label: 'Prime cost', direction: 'max' },
+  { id: 'labor_pct', label: 'Labor', direction: 'max' },
+  { id: 'cogs_pct', label: 'Food + beverage cost', direction: 'max' },
+  { id: 'net_margin', label: 'Net margin', direction: 'min' },
+];
+
+/**
+ * Owner input in percent (60, "30.5", "") to stored fractions. Blank clears a
+ * target. Costs must be 0–100%; margin may be -100–100%.
+ */
+export function validateTargets(input) {
+  const targets = {};
+  const errors = {};
+  for (const f of TARGET_FIELDS) {
+    const raw = input?.[f.id];
+    if (raw === undefined || raw === null || String(raw).trim() === '') continue;
+    const n = Number(String(raw).replace(/[%\s]/g, ''));
+    const lo = f.direction === 'min' ? -100 : 0;
+    if (!Number.isFinite(n) || n < lo || n > 100) {
+      errors[f.id] = `${f.label} target must be between ${lo}% and 100%`;
+      continue;
+    }
+    targets[f.id] = Math.round(n * 10) / 1000;
+  }
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, targets };
+}
+
+/**
+ * Each targeted number for one month: its value, the target, and whether it
+ * is on track. Numbers with no target, or no value that month, are left out.
+ */
+export function targetStatus(k, targets) {
+  const out = [];
+  for (const f of TARGET_FIELDS) {
+    const target = targets?.[f.id];
+    const value = k?.[f.id];
+    if (typeof target !== 'number' || value === null || value === undefined) continue;
+    const gap = value - target;
+    const onTrack = f.direction === 'max' ? gap <= 0 : gap >= 0;
+    out.push({ id: f.id, label: f.label, direction: f.direction, value, target, gap, on_track: onTrack });
+  }
+  return out;
+}
+
+/** "YYYY-MM-01" shifted by whole months. */
+export function shiftMonth(month, by) {
+  const [y, m] = String(month).slice(0, 10).split('-').map(Number);
+  const i = y * 12 + (m - 1) + by;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-01`;
+}
+
+/**
+ * The last `n` calendar months ending at the latest confirmed one, oldest
+ * first. A month nobody confirmed is a gap (null figures), never interpolated.
+ */
+export function trend(snapshots, n = 6) {
+  const byMonth = new Map((snapshots || []).map((s) => [String(s.month).slice(0, 10), s]));
+  const latest = [...byMonth.keys()].sort().pop();
+  if (!latest) return [];
+  const rows = [];
+  for (let i = n - 1; i >= 0; i -= 1) {
+    const month = shiftMonth(latest, -i);
+    const s = byMonth.get(month);
+    rows.push({ month, confirmed: Boolean(s), ...(s ? kpis(s) : { revenue: null, cogs_pct: null, labor_pct: null, prime_cost_pct: null, net_margin: null, revenue_per_cover: null }) });
+  }
+  return rows;
+}
+
 const pct = (v) => (v === null ? 'n/a' : `${(v * 100).toFixed(1)}%`);
 const usd = (v) => (v === null ? 'n/a' : `$${Math.round(v).toLocaleString('en-US')}`);
 
@@ -182,7 +256,7 @@ const usd = (v) => (v === null ? 'n/a' : `$${Math.round(v).toLocaleString('en-US
  * the month before it. Each fact has a stable key, a label, a raw value and a
  * display string; the model is given exactly this list and must cite keys.
  */
-export function combinedFacts({ snapshots, ratings, threshold = 3, timeZone }) {
+export function combinedFacts({ snapshots, ratings, threshold = 3, timeZone, targets = null }) {
   const sorted = [...(snapshots || [])].sort((a, b) => (a.month < b.month ? 1 : -1));
   const [cur, prev] = sorted;
   if (!cur) return { month: null, facts: [] };
@@ -206,6 +280,23 @@ export function combinedFacts({ snapshots, ratings, threshold = 3, timeZone }) {
   add('untouched_alerts', 'Low ratings nobody marked as handled', g.untouched_alerts, String(g.untouched_alerts));
   add('google_taps', 'Guests who tapped through to Google', g.google_taps, String(g.google_taps));
   if (g.top_issue) add('top_issue', 'Most common problem guests picked', g.top_issue.count, `${g.top_issue.label} (${g.top_issue.count})`);
+
+  // The owner's own targets, only for numbers that have one.
+  const ptsSigned = (d) => `${d >= 0 ? '+' : ''}${(d * 100).toFixed(1)} pts`;
+  for (const t of targetStatus(k, targets)) {
+    add(`${t.id}_target`, `Owner's target for ${t.label.toLowerCase()}`, t.target, pct(t.target));
+    add(`${t.id}_vs_target`, `${t.label} vs the owner's target (${t.on_track ? 'on track' : t.direction === 'max' ? 'over target' : 'under target'})`, t.gap, ptsSigned(t.gap));
+  }
+
+  // The same month a year earlier, when it was confirmed: seasonality makes
+  // this the fairer comparison for revenue.
+  const lastYear = (snapshots || []).find((s) => String(s.month).slice(0, 10) === shiftMonth(cur.month, -12));
+  if (lastYear) {
+    const ly = kpis(lastYear);
+    if (k.revenue !== null && ly.revenue !== null) add('revenue_yoy_change', 'Revenue change vs the same month last year', k.revenue - ly.revenue, `${k.revenue - ly.revenue >= 0 ? '+' : '-'}${usd(Math.abs(k.revenue - ly.revenue))}`);
+    if (k.prime_cost_pct !== null && ly.prime_cost_pct !== null) add('prime_cost_yoy_change', 'Prime cost % change vs the same month last year', k.prime_cost_pct - ly.prime_cost_pct, ptsSigned(k.prime_cost_pct - ly.prime_cost_pct));
+    if (k.labor_pct !== null && ly.labor_pct !== null) add('labor_pct_yoy_change', 'Labor % change vs the same month last year', k.labor_pct - ly.labor_pct, ptsSigned(k.labor_pct - ly.labor_pct));
+  }
 
   // Compared only against the month immediately before. With a gap (June and
   // September confirmed), "vs last month" would describe a three-month move.
@@ -234,14 +325,24 @@ export function combinedFacts({ snapshots, ratings, threshold = 3, timeZone }) {
  * month they cover, or the month before it, was confirmed again after they
  * were written.
  */
-export function insightIsCurrent(insight, snapshots) {
+export function insightIsCurrent(insight, snapshots, targets) {
   if (!insight) return false;
   const month = String(insight.month).slice(0, 10);
-  const [y, m] = month.split('-').map(Number);
-  const prev = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`;
-  return !(snapshots || []).some((s) => {
-    const sm = String(s.month).slice(0, 10);
-    return (sm === month || sm === prev) && Number(s.confirmed_at) > Number(insight.created_at);
+  // The months its facts were drawn from: this one, the one before, and the
+  // same month last year.
+  const sources = new Set([month, shiftMonth(month, -1), shiftMonth(month, -12)]);
+  const reconfirmed = (snapshots || []).some((s) => sources.has(String(s.month).slice(0, 10))
+    && Number(s.confirmed_at) > Number(insight.created_at));
+  if (reconfirmed) return false;
+  // Targets changed since: the insight's target facts must match what the
+  // owner has set now, for every number that month has a value for.
+  if (targets === undefined) return true;
+  const cur = (snapshots || []).find((s) => String(s.month).slice(0, 10) === month);
+  const facts = Object.fromEntries((insight.facts || []).map((f) => [f.key, f.value]));
+  const k = cur ? kpis(cur) : null;
+  return TARGET_FIELDS.every((f) => {
+    const now = typeof targets?.[f.id] === 'number' && k && k[f.id] != null ? targets[f.id] : undefined;
+    return facts[`${f.id}_target`] === now;
   });
 }
 
