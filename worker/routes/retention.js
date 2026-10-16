@@ -474,7 +474,7 @@ function deleteChildren(env, table, restaurantId) {
  * Postgres at the moment of the delete, so an id that has somehow stopped being
  * a demo since it was read matches nothing and comes back as zero rows.
  */
-function deleteRestaurant(env, restaurantId) {
+export function deleteRestaurant(env, restaurantId) {
   const params = new URLSearchParams();
   params.append('id', `eq.${restaurantId}`);
   params.append('demo', 'eq.true');

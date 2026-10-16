@@ -2258,7 +2258,7 @@ test('typing a name produces a page, a QR and a readable URL', async () => {
     await page.getByRole('button', { name: /Create demo page/i }).click();
 
     await page.getByRole('heading', { name: 'Herb and Rye' }).waitFor({ timeout: 15000 });
-    assert.deepEqual(createCalls, [{ name: 'Herb and Rye' }], 'the name, and nothing else');
+    assert.deepEqual(createCalls, [{ name: 'Herb and Rye', service_style: 'table' }], 'the name and the room style, and nothing else');
 
     // A QR that renders as an empty <svg> would look right in a screenshot and
     // scan as nothing, so this asserts it has actual modules in it.

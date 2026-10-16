@@ -1074,3 +1074,55 @@ test('a restaurant table never sees a consumer upsell', async () => {
     assert.equal(out.party.full, false, 'twelve is fine in a dining room');
   });
 });
+
+// ── Multi-room demos ────────────────────────────────────────────────────────
+
+test('rooms make one demo page per room, each named for its room', async () => {
+  await withStub({}, async ({ tables }) => {
+    const { res, json, audited } = await create({ name: "Winchell's", rooms: ['Henderson', ' Summerlin ', 'Henderson', ''] });
+    assert.equal(res.status, 200);
+    assert.deepEqual(json.demos.map((d) => d.name), ["Winchell's – Henderson", "Winchell's – Summerlin"]);
+    assert.equal(tables.restaurants.length, 2);
+    assert.ok(tables.restaurants.every((r) => r.demo === true && r.google_review_url === null));
+    assert.notEqual(json.demos[0].slug, json.demos[1].slug);
+    assert.equal(audited.length, 2);
+  });
+});
+
+test('no rooms keeps the single-demo response, and counter style is stored', async () => {
+  await withStub({}, async ({ tables }) => {
+    const { json } = await create({ name: 'DIY Poki', service_style: 'counter' });
+    assert.equal(json.name, 'DIY Poki');
+    assert.equal(json.demos, undefined);
+    assert.equal(tables.restaurants[0].service_style, 'counter');
+  });
+});
+
+test('more than five rooms, or rooms that are not a list, create nothing', async () => {
+  await withStub({}, async ({ tables }) => {
+    assert.equal((await create({ name: 'Big Group', rooms: ['a', 'b', 'c', 'd', 'e', 'f'] })).res.status, 400);
+    assert.equal((await create({ name: 'Big Group', rooms: 'a,b' })).res.status, 400);
+    assert.equal(tables.restaurants.length, 0);
+  });
+});
+
+test('if a later room fails, the rooms already made are removed', async () => {
+  await withStub({}, async ({ tables }) => {
+    const inner = globalThis.fetch;
+    let posts = 0;
+    globalThis.fetch = async (url, init = {}) => {
+      if ((init.method || 'GET') === 'POST' && String(url).includes('/rest/v1/restaurants')) {
+        posts += 1;
+        if (posts === 2) return new Response('{"message":"boom"}', { status: 500 });
+      }
+      return inner(url, init);
+    };
+    try {
+      // The handler rethrows; the router turns that into a 500.
+      await assert.rejects(create({ name: 'Two Rooms', rooms: ['North', 'South'] }));
+      assert.equal(tables.restaurants.length, 0, 'and the first room is not left live');
+    } finally {
+      globalThis.fetch = inner;
+    }
+  });
+});

@@ -17,6 +17,7 @@
  * so every call site is unchanged and the SDK's { data } response shape is
  * preserved.
  */
+import { deleteRestaurant } from './retention.js';
 import { json, sendEmail, sendSms } from '../lib/email.js';
 import { serviceRole, currentUser, dataMisconfiguration, backendName } from '../lib/data.js';
 // Straight from db.js rather than through the backend switch: storage is
@@ -706,6 +707,20 @@ export function demoTtlHours(env) {
 
 /** Longest restaurant name a demo will accept. Plenty for any real sign. */
 const DEMO_NAME_MAX = 120;
+/** A multi-room demo: one page per room, at most this many in one go. */
+const DEMO_ROOMS_MAX = 5;
+
+/**
+ * Room names for a multi-room demo, trimmed and de-duplicated, or an error.
+ * Empty means a single-room demo, exactly as before.
+ */
+export function demoRooms(value) {
+  if (value === undefined || value === null) return { rooms: [] };
+  if (!Array.isArray(value)) return { error: 'Rooms must be a list.' };
+  const rooms = [...new Set(value.map((r) => (typeof r === 'string' ? r.trim() : '')).filter(Boolean))];
+  if (rooms.length > DEMO_ROOMS_MAX) return { error: `Up to ${DEMO_ROOMS_MAX} rooms per demo.` };
+  return { rooms };
+}
 
 /**
  * The addresses allowed to stand up a page in a stranger's name.
@@ -3166,80 +3181,113 @@ const HANDLERS = {
 
     const parsed = demoName(body?.name);
     if (parsed.error) return json({ error: parsed.error }, 400);
+    const roomList = demoRooms(body?.rooms);
+    if (roomList.error) return json({ error: roomList.error }, 400);
+    // A multi-room operator gets one page per room, each named
+    // "<restaurant> – <room>", so every QR shows the prospect his own room.
+    const names = [];
+    for (const room of roomList.rooms) {
+      const checked = demoName(`${parsed.name} – ${room}`);
+      if (checked.error) return json({ error: checked.error }, 400);
+      names.push(checked.name);
+    }
+    if (!names.length) names.push(parsed.name);
+    // Table or counter, so the demo shows the flow that room actually has.
+    const style = serviceStyle(body?.service_style);
 
     const svc = serviceRole(env);
-    const slug = await demoSlug(svc, parsed.name);
-    if (!slug) {
-      return json({ error: 'Could not reserve an address for that demo. Try again.' }, 409);
-    }
-
+    const origin = env.PUBLIC_BASE_URL || new URL(request.url).origin;
     const now = Date.now();
     const expiresAt = now + demoTtlHours(env) * 60 * 60 * 1000;
+    const made = [];
+    const createdIds = [];
+    // All or nothing: if a later room fails, the rooms already made are
+    // removed, so a retry never leaves duplicate live pages behind.
+    const undo = async () => {
+      for (const id of createdIds) {
+        // Demo-only delete: the row must still be a demo for Postgres to remove it.
+        await deleteRestaurant(env, id).catch(() => {});
+      }
+    };
+    try {
+      for (const demoNameValue of names) {
+        const slug = await demoSlug(svc, demoNameValue);
+        if (!slug) {
+          await undo();
+          return json({ error: 'Could not reserve an address for that demo. Try again.' }, 409);
+        }
 
-    const row = await svc.entity('Restaurant').create({
-      name: parsed.name,
-      slug,
-      owner_id: user.id,
-      /**
-       * The operator's own address, never the prospect's.
-       *
-       * If a real guest ever finds this page — a demo left on a table, a QR
-       * photographed and scanned later — the alert has to land on the person
-       * who created the demo. Sending it to the restaurant means emailing a
-       * business that never signed up, about a rating system it has never
-       * heard of, from a domain it does not recognise. That is the first
-       * contact they would have with us and it is indistinguishable from spam.
-       */
-      //
-      // Lowercased, because every other write to this column is: restaurantPatch
-      // folds it and migration 0010 folded the rows that predate that. The
-      // lookups elsewhere compare it as an exact match on the strength of that
-      // invariant, and one endpoint writing mixed case is how such an invariant
-      // stops being one.
-      alert_email: (user.email || '').trim().toLowerCase() || null,
-      // Nothing to page. A demo is watched, not monitored, and an SMS costs
-      // money against an account with no spend cap.
-      alert_phone: null,
-      /**
-       * Null, always, and this is the line worth arguing about.
-       *
-       * Since migration 0012 the Google handoff is shown to every guest
-       * regardless of rating — that was the entire point of it. On a demo for
-       * a business the operator does not represent, a real passer-by tapping
-       * that button means we have solicited a review on that business's behalf
-       * without their knowledge, on their real listing. The FTC's rule on
-       * consumer reviews is next door to that and Google's own policy is
-       * closer still.
-       *
-       * Null costs the demo nothing. What is being sold is the rating flow and
-       * the alert; the Google button is the half that touches a third party's
-       * property, and it is the half a prospect is not being shown anyway.
-       */
-      google_review_url: null,
-      // Left to the column default, which 0012 put back to three. The demo
-      // wants whatever a real restaurant would get, because that is what is
-      // being demonstrated.
-      plan: 'trial',
-      // Explicitly null, against the default 0011 gave this column. A demo has
-      // its own clock and must not also be on a fourteen-day one — though the
-      // demo arm in shared/entitlement.js answers first regardless, so this is
-      // the row telling the truth rather than the thing that makes it work.
-      trial_ends_at: null,
-      demo: true,
-      demo_expires_at: expiresAt,
-      created_at: now,
-    });
+        const row = await svc.entity('Restaurant').create({
+          name: demoNameValue,
+          slug,
+          service_style: style,
+          owner_id: user.id,
+          /**
+           * The operator's own address, never the prospect's.
+           *
+           * If a real guest ever finds this page — a demo left on a table, a QR
+           * photographed and scanned later — the alert has to land on the person
+           * who created the demo. Sending it to the restaurant means emailing a
+           * business that never signed up, about a rating system it has never
+           * heard of, from a domain it does not recognise. That is the first
+           * contact they would have with us and it is indistinguishable from spam.
+           */
+          //
+          // Lowercased, because every other write to this column is: restaurantPatch
+          // folds it and migration 0010 folded the rows that predate that. The
+          // lookups elsewhere compare it as an exact match on the strength of that
+          // invariant, and one endpoint writing mixed case is how such an invariant
+          // stops being one.
+          alert_email: (user.email || '').trim().toLowerCase() || null,
+          // Nothing to page. A demo is watched, not monitored, and an SMS costs
+          // money against an account with no spend cap.
+          alert_phone: null,
+          /**
+           * Null, always, and this is the line worth arguing about.
+           *
+           * Since migration 0012 the Google handoff is shown to every guest
+           * regardless of rating — that was the entire point of it. On a demo for
+           * a business the operator does not represent, a real passer-by tapping
+           * that button means we have solicited a review on that business's behalf
+           * without their knowledge, on their real listing. The FTC's rule on
+           * consumer reviews is next door to that and Google's own policy is
+           * closer still.
+           *
+           * Null costs the demo nothing. What is being sold is the rating flow and
+           * the alert; the Google button is the half that touches a third party's
+           * property, and it is the half a prospect is not being shown anyway.
+           */
+          google_review_url: null,
+          // Left to the column default, which 0012 put back to three. The demo
+          // wants whatever a real restaurant would get, because that is what is
+          // being demonstrated.
+          plan: 'trial',
+          // Explicitly null, against the default 0011 gave this column. A demo has
+          // its own clock and must not also be on a fourteen-day one — though the
+          // demo arm in shared/entitlement.js answers first regardless, so this is
+          // the row telling the truth rather than the thing that makes it work.
+          trial_ends_at: null,
+          demo: true,
+          demo_expires_at: expiresAt,
+          created_at: now,
+        });
 
-    const origin = env.PUBLIC_BASE_URL || new URL(request.url).origin;
+        await audit({
+          action: ACTIONS.DEMO_CREATED,
+          restaurantId: row.id,
+          actorUserId: user.id,
+          detail: { slug, name: demoNameValue, expires_at: expiresAt },
+        });
+        createdIds.push(row.id);
+        made.push(demoView({ ...row, slug, name: demoNameValue, demo_expires_at: row.demo_expires_at ?? expiresAt }, origin));
+      }
+    } catch (error) {
+      await undo();
+      throw error;
+    }
 
-    await audit({
-      action: ACTIONS.DEMO_CREATED,
-      restaurantId: row.id,
-      actorUserId: user.id,
-      detail: { slug, name: parsed.name, expires_at: expiresAt },
-    });
-
-    return json(demoView(row, origin));
+    // One room keeps the original response shape; several come back as a list.
+    return json(made.length === 1 ? made[0] : { demos: made });
   },
 
   /**
