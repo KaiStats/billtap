@@ -212,7 +212,7 @@ export default function OwnerLanding() {
       <Seo
         path="/"
         title="BillTap — Hear the Bad Night Before the Internet Does"
-        description={`Real-time guest recovery for restaurants. Guests split and pay at the table, rate the visit, and a low rating emails your manager with the table and what went wrong while the guest is still there. ${TRIAL_DAYS}-day free trial.`}
+        description={`Real-time guest recovery for restaurants. Guests split and pay at the table, rate the visit, and a low rating emails your manager with the table and what went wrong, often while the guest is still there. ${TRIAL_DAYS}-day free trial.`}
       />
 
       <SiteNav audience="owner" links={navLinks} />

@@ -169,11 +169,15 @@ const FAQ = [
   },
   {
     q: "What happens if a guest leaves a bad rating?",
-    a: "Every guest gets the same Google link — nothing is gated or hidden by rating. A low rating instead triggers a real-time alert to you while the guest is still there, so a manager can walk over and make it right in person.",
+    a: "Every guest gets the same Google link — nothing is gated or hidden by rating. A low rating instead emails you right away, often while the guest is still there, so a manager can walk over and make it right in person.",
+  },
+  {
+    q: "I have more than one location. How does pricing work?",
+    a: "Your first location is on the plan you choose. Each additional room or location is $99 a month, and every location gets its own QR codes, alerts and ratings. Call or email and we'll set them up together.",
   },
   {
     q: "Can I cancel anytime?",
-    a: "Yes. Start with a 30-day free trial, and once you're on a plan — $149, $249 or $349 a month — you can cancel whenever. No contract, no cancellation fee.",
+    a: "Yes. Start with a 30-day free trial, and once you're on a plan — $149, $249 or $349 a month — you can cancel whenever: email hello@billtap.app or call (702) 844-0938 and it's done the same day. No contract, no cancellation fee.",
   },
   {
     q: "What is Financial Intelligence?",
@@ -326,7 +330,7 @@ function RegularCalculator() {
 
 const FIRST_30 = [
   ["Days 1–3", "Table tents arrive. You put them on tables. Service doesn't change; one optional line when the check drops helps (see below)."],
-  ["Days 4–14", "Ratings start coming in. A low one alerts your manager with the table and what went wrong, while the guest is still there."],
+  ["Days 4–14", "Ratings start coming in. A low one alerts your manager with the table and what went wrong, often while the guest is still there."],
   ["Days 15–30", "Your dashboard shows your recovery rate, the problems that keep coming up, and the guests who tapped through to Google."],
   ["Day 30", "You keep it because it's working, or you cancel. No contract, no hardware to send back."],
 ];
@@ -399,7 +403,7 @@ function RoleTabs() {
  * comparison lives in /blog/podium-alternative.
  */
 const COMPARE = [
-  ["Catches the problem while the guest is still there", "Rarely — they ask after the visit", "Yes"],
+  ["Can catch the problem while the guest is still there", "Rarely — they ask after the visit", "Yes, often"],
   ["Real-time alert with the table number", "No", "Yes"],
   ["Staff has to do something new", "Often", "No"],
   ["Hides the Google link from unhappy guests", "Some still do", "Never"],
@@ -1141,7 +1145,7 @@ export default function Restaurants() {
             {[
               ["Guest rates the visit", "One tap, as they finish — at the table or the counter."],
               ["Unhappy? Asked what went wrong", "In their own words, while it's fresh."],
-              ["Your manager is alerted", "With the table and the comment, while the guest is still there."],
+              ["Your manager is alerted", "With the table and the comment, often while the guest is still there."],
               ["You recover the table", "Tap \u201cI\u2019m handling it,\u201d walk over, then mark how it went."],
               ["Every guest can still review you", "Same Google button for everyone. Genuine, never gated."],
               ["You see what keeps going wrong", "Top problems and your recovery rate, in the dashboard and the monthly report."],
@@ -1315,7 +1319,7 @@ export default function Restaurants() {
                 {[
                   "Every guest gets the same one-tap Google button, whatever they rated",
                   "An unhappy guest is asked what went wrong — and you get an email right then",
-                  "A manager can walk over while the guest is still there",
+                  "A manager can often walk over while the guest is still there",
                   "More genuine reviews give future guests more real experiences to judge you by when they find you on Google",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
@@ -1590,7 +1594,7 @@ export default function Restaurants() {
                   ))}
                 </div>
                 <p className="mt-3 text-xs font-light" style={{ color: "rgba(245,245,244,.45)" }}>
-                  Every plan: 30-day free trial, no contract, cancel anytime. Already on a trial? Switch Financial Intelligence on from your dashboard.
+                  Every plan: 30-day free trial, no contract, cancel anytime. More than one location? Each additional room or location is $99 a month. Already on a trial? Switch Financial Intelligence on from your dashboard.
                 </p>
               </div>
 
@@ -1999,8 +2003,8 @@ export default function Restaurants() {
           {/* 3 — the alert. Mirrors the alert in worker/routes/rating-alert.js. */}
           <Reveal delay={0.19}>
             <PhoneFrame
-              label="On your phone, instantly"
-              caption="A low rating pages you while the guest is still sitting there — with the table number, so a manager knows where to walk.">
+              label="On your phone, by email"
+              caption="A low rating emails your manager right away, often while the guest is still sitting there — with the table number, so they know where to walk.">
               <div className="flex-1 flex flex-col justify-center px-4">
                 <div className="rounded-2xl p-3.5 backdrop-blur-md"
                   style={{ background: "rgba(229,72,77,.13)", border: "1px solid rgba(229,72,77,.4)" }}>
@@ -2020,7 +2024,7 @@ export default function Restaurants() {
                 </div>
                 <p className="mt-5 text-[10px] text-center leading-relaxed font-light"
                   style={{ color: "rgba(255,255,255,.4)" }}>
-                  Email, the moment it lands. Arrives before they ask for the check.
+                  Email, the moment it lands. Often while the guest is still there.
                 </p>
               </div>
             </PhoneFrame>
@@ -2177,7 +2181,7 @@ export default function Restaurants() {
               tone: "#e5484d",
               pain: "\u201cHow many will tell the internet before they tell me?\u201d",
               title: "Unhappy guests and bad reviews",
-              fix: "A low rating alerts your manager with the table and what went wrong, while the guest is still there. Every guest still gets the same Google button: no gating, just a chance to make it right first.",
+              fix: "A low rating alerts your manager with the table and what went wrong, often while the guest is still there. Every guest still gets the same Google button: no gating, just a chance to make it right first.",
               proof: "Real-time alert · \u201cI\u2019m handling it\u201d · recovery outcome",
             },
             {
