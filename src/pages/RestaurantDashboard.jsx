@@ -225,6 +225,27 @@ export default function RestaurantDashboard() {
     }
   };
 
+  // Stripe's customer portal: cancel, change card, invoices. Self-serve.
+  const openPortal = async () => {
+    setBilling("portal");
+    try {
+      const token = await accessToken();
+      const res = await fetch("/api/billing-portal", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ restaurant_id: restaurant.id }),
+      });
+      const data = await res.json();
+      if (data.url) { window.location.href = data.url; return; }
+      setBilling(data.code === "not_yours" || data.code === "unauthorized" ? "not_yours" : "portal_failed");
+    } catch {
+      setBilling("portal_failed");
+    }
+  };
+
   /**
    * The two counts are no longer complements of each other, and should not be.
    *
@@ -806,7 +827,21 @@ export default function RestaurantDashboard() {
                   Sign in as its owner and try again — nothing was charged.
                 </p>
               )}
+              {billing === "portal_failed" && (
+                <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>
+                  Couldn't open billing just now. Email hello@billtap.app or call (702) 844-0938 and we'll handle it the same day.
+                </p>
+              )}
             </div>
+
+            {(restaurant.plan === "active" || restaurant.plan === "past_due") && (
+              <button onClick={openPortal} disabled={billing === "portal"}
+                className="px-6 py-3 rounded-2xl font-bold flex items-center gap-2 disabled:opacity-60"
+                style={{ border: "1px solid rgba(255,255,255,.25)", color: "#fff" }}>
+                {billing === "portal" && <Loader2 className="w-4 h-4 animate-spin" />}
+                Manage billing or cancel
+              </button>
+            )}
 
             {restaurant.plan !== "active" && restaurant.plan !== "past_due" && (
               <div className="flex flex-col gap-2">

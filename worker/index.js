@@ -18,6 +18,7 @@ import { onRequestPost as restaurantLead } from './routes/restaurant-lead.js';
 import { onRequestPost as waitlist } from './routes/waitlist.js';
 import { onRequestPost as ratingAlert } from './routes/rating-alert.js';
 import { onRequestPost as createCheckout } from './routes/create-checkout.js';
+import { onRequestPost as billingPortal } from './routes/billing-portal.js';
 import { onRequestPost as verifyCheckout } from './routes/verify-checkout.js';
 import { onRequestPost as createProCheckout } from './routes/create-pro-checkout.js';
 import { onRequestPost as stripeWebhook } from './routes/stripe-webhook.js';
@@ -69,6 +70,8 @@ const POST_ROUTES = {
   '/api/waitlist': waitlist,
   '/api/rating-alert': ratingAlert,
   '/api/create-checkout': createCheckout,
+  // Stripe-hosted page where an owner cancels or updates their card.
+  '/api/billing-portal': billingPortal,
   '/api/verify-checkout': verifyCheckout,
   // Consumer Pro. Authenticated, unlike the restaurant one above -- the plan
   // attaches to a person, so who it is for must come from a verified session.
