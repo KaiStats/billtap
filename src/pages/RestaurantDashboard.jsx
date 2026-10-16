@@ -1070,8 +1070,8 @@ function RoomSwitcher({ currentId }) {
   if (rooms.length < 2) return null;
   const choose = (id) => {
     if (id === currentId) return;
-    // The main restaurant is the default, so choosing it clears the setting.
-    setRoom(rooms.find((r) => r.id === id)?.main ? "" : id);
+    // Stored even for a main restaurant: an owner can have more than one.
+    setRoom(id);
     window.location.reload();
   };
   return (

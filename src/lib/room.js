@@ -1,19 +1,37 @@
 /**
- * Which of a multi-room owner's restaurants the dashboard is showing.
+ * Which of a multi-room owner's restaurants this dashboard tab is showing.
  *
- * Kept in this browser only. The Worker reads it from a header and only ever
- * picks among rooms the signed-in owner already owns, so a stale or tampered
- * value falls back to the main restaurant rather than reaching anyone else's.
+ * Pinned per tab: the choice is read once when the tab opens (from the last
+ * choice made in any tab) and kept in sessionStorage after that, so picking a
+ * room in a second tab can never make the first tab's next save land on the
+ * other room. The Worker reads it from a header and only ever picks among
+ * rooms the signed-in owner already owns, so a stale or tampered value falls
+ * back to the main restaurant rather than reaching anyone else's.
  */
 const KEY = "billtap.room";
 
+function read(store) {
+  try { return store?.getItem(KEY) || ""; } catch { return ""; }
+}
+function write(store, id) {
+  try {
+    if (!store) return;
+    if (id) store.setItem(KEY, id);
+    else store.removeItem(KEY);
+  } catch { /* private mode: the switcher just won't remember */ }
+}
+
+const session = typeof sessionStorage === "undefined" ? null : sessionStorage;
+const local = typeof localStorage === "undefined" ? null : localStorage;
+let pinned = read(session) || read(local);
+write(session, pinned);
+
 export function getRoom() {
-  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
+  return pinned;
 }
 
 export function setRoom(id) {
-  try {
-    if (id) localStorage.setItem(KEY, id);
-    else localStorage.removeItem(KEY);
-  } catch { /* private mode: the switcher just won't remember */ }
+  pinned = id || "";
+  write(session, pinned);
+  write(local, pinned);
 }
