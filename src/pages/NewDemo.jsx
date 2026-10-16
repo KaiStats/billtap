@@ -37,6 +37,9 @@ const GOLD = "#f0b429";
  */
 export default function NewDemo() {
   const [name, setName] = useState("");
+  // Optional: "Henderson, Summerlin" makes one page per room.
+  const [rooms, setRooms] = useState("");
+  const [style, setStyle] = useState("table");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
@@ -73,7 +76,7 @@ export default function NewDemo() {
       const res = await invoke("extendDemoRestaurant", { slug });
       const updated = res?.data || null;
       if (updated) {
-        setCreated((c) => (c?.slug === slug ? { ...c, ...updated } : c));
+        setCreated((list) => (list ? list.map((c) => (c.slug === slug ? { ...c, ...updated } : c)) : list));
       }
       await refresh();
     } catch {
@@ -90,9 +93,15 @@ export default function NewDemo() {
     setError(null);
     setBusy(true);
     try {
-      const res = await invoke("createDemoRestaurant", { name });
-      setCreated(res?.data || null);
+      const roomList = rooms.split(",").map((r) => r.trim()).filter(Boolean);
+      const res = await invoke("createDemoRestaurant", {
+        name, service_style: style, ...(roomList.length ? { rooms: roomList } : {}),
+      });
+      const data = res?.data || null;
+      // Several rooms come back as a list; one keeps the single-demo shape.
+      setCreated(data?.demos ? data.demos : data ? [data] : null);
       setName("");
+      setRooms("");
       refresh();
     } catch (e) {
       setError(e?.message || "Couldn't create that demo.");
@@ -126,6 +135,35 @@ export default function NewDemo() {
             className="mt-2 w-full px-4 py-4 rounded-2xl text-lg font-semibold"
             style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}
           />
+          <label htmlFor="demo-rooms" className="mt-4 block text-xs uppercase tracking-[0.2em]" style={{ color: "rgba(255,255,255,.5)" }}>
+            Rooms <span className="normal-case tracking-normal">(optional, comma-separated, up to 5)</span>
+          </label>
+          <input
+            id="demo-rooms"
+            value={rooms}
+            onChange={(e) => setRooms(e.target.value)}
+            placeholder="Henderson, Summerlin"
+            autoCapitalize="words"
+            autoComplete="off"
+            className="mt-2 w-full px-4 py-3 rounded-2xl"
+            style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}
+          />
+          {/* Native radios, styled as buttons: arrow keys and a single tab stop
+              come for free. */}
+          <fieldset className="mt-3 grid grid-cols-2 gap-2">
+            <legend className="sr-only">Service style</legend>
+            {[["table", "Table service"], ["counter", "Counter"]].map(([value, label]) => (
+              <label key={value}
+                className="py-3 rounded-2xl text-sm font-semibold text-center cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2"
+                style={style === value
+                  ? { background: "rgba(240,180,41,.15)", color: GOLD, border: `1px solid ${GOLD}` }
+                  : { background: "rgba(255,255,255,.04)", color: "rgba(255,255,255,.7)", border: "1px solid rgba(255,255,255,.14)" }}>
+                <input type="radio" name="service-style" value={value} checked={style === value}
+                  onChange={() => setStyle(value)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </fieldset>
           <button
             type="submit"
             disabled={busy || !name.trim()}
@@ -133,7 +171,7 @@ export default function NewDemo() {
             style={{ background: GOLD, color: "#1a1200" }}
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            Create demo page
+            {rooms.split(",").filter((r) => r.trim()).length > 1 ? "Create demo pages" : "Create demo page"}
           </button>
         </form>
 
@@ -141,9 +179,9 @@ export default function NewDemo() {
           <p className="mt-4 text-sm" style={{ color: "#e5484d" }}>{error}</p>
         ) : null}
 
-        {created ? (
-          <DemoCard demo={created} highlight onExtend={extend} extending={extending === created.slug} />
-        ) : null}
+        {created ? created.map((d) => (
+          <DemoCard key={d.slug} demo={d} highlight onExtend={extend} extending={extending === d.slug} />
+        )) : null}
 
         {demos.length ? (
           <div className="mt-9">
@@ -151,7 +189,7 @@ export default function NewDemo() {
               Still live
             </p>
             {demos
-              .filter((d) => d.slug !== created?.slug)
+              .filter((d) => !created?.some((c) => c.slug === d.slug))
               .map((d) => (
                 <DemoCard key={d.slug} demo={d} onExtend={extend} extending={extending === d.slug} />
               ))}
