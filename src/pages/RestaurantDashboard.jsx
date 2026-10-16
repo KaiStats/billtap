@@ -186,7 +186,10 @@ export default function RestaurantDashboard() {
         // asks Stripe and writes the row itself now — this used to read "paid"
         // and then write plan: "active" from the browser, which meant the client
         // that could write the row did not really have to ask.
-        if (data.paid && data.restaurant_id === restaurant.id) {
+        // A room's checkout is paid on its main restaurant (create-checkout),
+        // so either id confirms this payment.
+        if (data.paid && (data.restaurant_id === restaurant.id
+          || (restaurant.parent_restaurant_id && data.restaurant_id === restaurant.parent_restaurant_id))) {
           setBilling(null);
           await load();
         } else {

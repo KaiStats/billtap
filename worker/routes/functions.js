@@ -583,6 +583,8 @@ export function ownerView(r) {
     // Which modules are switched on (migration 0028). Missing on rows read
     // before that migration ran, which means Guest Recovery only.
     modules: Array.isArray(r.modules) ? r.modules : ['guest_recovery'],
+    // The main restaurant this room is billed on, or null for a main one.
+    parent_restaurant_id: r.parent_restaurant_id ?? null,
     /**
      * The review lift, both ends of it.
      *
