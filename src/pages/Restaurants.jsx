@@ -2024,7 +2024,7 @@ export default function Restaurants() {
                 </div>
                 <p className="mt-5 text-[10px] text-center leading-relaxed font-light"
                   style={{ color: "rgba(255,255,255,.4)" }}>
-                  Email, the moment it lands. Often lands before they've asked for the check.
+                  Email, the moment it lands. Often while the guest is still there.
                 </p>
               </div>
             </PhoneFrame>
