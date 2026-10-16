@@ -12,7 +12,7 @@
 -- Idempotent, like every migration here: safe to paste twice.
 
 alter table public.restaurants
-  add column if not exists parent_restaurant_id uuid
+  add column if not exists parent_restaurant_id text
     references public.restaurants(id) on delete set null;
 
 create index if not exists restaurants_parent_restaurant_id_idx
