@@ -68,7 +68,7 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
     const user = await currentUser(env, request);
     if (!user) return { error: json({ error: 'Unauthorized' }, 401) };
     const svc = serviceRole(env);
-    const restaurant = await findOrAdoptRestaurant(svc, user);
+    const restaurant = await findOrAdoptRestaurant(svc, user, undefined, request);
     if (!restaurant) return { error: json({ error: 'No restaurant' }, 404) };
     if (!hasModule(restaurant, 'finance')) {
       return { error: json({ error: 'Financial Intelligence is not switched on for this restaurant', code: 'module_off' }, 403) };
@@ -100,7 +100,7 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       const user = await currentUser(env, request);
       if (!user) return json({ error: 'Unauthorized' }, 401);
       const svc = serviceRole(env);
-      const restaurant = await findOrAdoptRestaurant(svc, user);
+      const restaurant = await findOrAdoptRestaurant(svc, user, undefined, request);
       if (!restaurant) return json({ error: 'No restaurant' }, 404);
       if (hasModule(restaurant, 'finance')) return json({ ok: true, modules: restaurant.modules });
       if ((restaurant.plan ?? 'trial') !== 'trial' || !isEntitled(restaurant)) {

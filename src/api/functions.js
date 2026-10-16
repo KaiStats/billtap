@@ -20,6 +20,7 @@
 
 // Relative rather than through the @ alias, so this module can be loaded by
 // the tests without a bundler resolving paths for them.
+import { getRoom } from '../lib/room.js';
 import { accessToken } from '../lib/supabase.js';
 import { getParticipantKey, rememberParticipantKey } from '../lib/participantKey.js';
 
@@ -78,6 +79,11 @@ export async function invoke(name, body = {}, { ifNoneMatch = null } = {}) {
   // that line for joinSession, markMePaid and getSplitStatus.
   const token = await accessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
+
+  // A multi-room owner's chosen room. Only consulted where the Worker resolves
+  // "the signed-in owner's restaurant", and only among rooms they own.
+  const room = token ? getRoom() : "";
+  if (room) headers['X-BillTap-Room'] = room;
 
   // The previous response's tag, when the caller kept one. See the doc
   // comment above and etagJson() in the Worker.

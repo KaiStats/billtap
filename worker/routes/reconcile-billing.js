@@ -35,6 +35,7 @@
  * even that comes from Stripe's own status string rather than from arithmetic
  * here.
  */
+import { syncRoomBilling } from '../lib/rooms.js';
 import { serviceRole } from '../lib/data.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
 import { audit as recordAudit, ACTIONS } from '../lib/audit.js';
@@ -122,10 +123,10 @@ export async function scheduled(env) {
       const periodChanged = periodEnd && periodEnd !== Number(r.current_period_end);
       if (!planChanged && !periodChanged) continue;
 
-      await svc.entity('Restaurant').update(r.id, {
-        plan,
-        ...(periodEnd ? { current_period_end: periodEnd } : {}),
-      });
+      const billing = { plan, ...(periodEnd ? { current_period_end: periodEnd } : {}) };
+      await svc.entity('Restaurant').update(r.id, billing);
+      // Extra rooms are billed on this row; their plan follows it.
+      if (!r.parent_restaurant_id) await syncRoomBilling(svc, r.id, billing);
       changed += 1;
 
       // Only when the plan itself moved. A period end sliding forward on a

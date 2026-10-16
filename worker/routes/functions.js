@@ -913,7 +913,10 @@ function demoView(r, origin) {
  * a duplicate that can be merged by hand and one whose dashboard changes
  * between refreshes.
  */
-async function findOrAdoptRestaurant(svc, user, audit = NO_AUDIT) {
+/** The header the dashboard sends to say which of the owner's rooms it is showing. */
+export const ROOM_HEADER = 'x-billtap-room';
+
+async function findOrAdoptRestaurant(svc, user, audit = NO_AUDIT, request = null) {
   const owned = await svc.entity('Restaurant')
     .filter({ owner_id: user.id }, { order: 'created_date' });
   // Demo rows are owned by the operator who created them and carry his address,
@@ -930,7 +933,17 @@ async function findOrAdoptRestaurant(svc, user, audit = NO_AUDIT) {
   // refusing. A filter shaped that way would work on Supabase and throw on the
   // rollback path.
   const real = owned.filter((row) => !row.demo);
-  if (real[0]) return real[0];
+  // A multi-room owner picks a room on the dashboard. Only rows this user
+  // already owns can be picked, so the header can narrow the choice but never
+  // widen it; an unknown or stale id falls back to the main restaurant.
+  const picked = request?.headers?.get?.(ROOM_HEADER);
+  if (picked) {
+    const hit = real.find((row) => row.id === picked);
+    if (hit) return hit;
+  }
+  // The main restaurant first: the one rooms hang off, not a room itself.
+  const main = real.find((row) => !row.parent_restaurant_id) || real[0];
+  if (main) return main;
 
   const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
   if (!email) return null;
@@ -3019,7 +3032,7 @@ const HANDLERS = {
     // Adopts an unclaimed row that is already this operator's before deciding
     // this is a create — otherwise a hand-made row goes on existing beside the
     // duplicate this would have minted. See findOrAdoptRestaurant.
-    const existing = await findOrAdoptRestaurant(svc, user, audit);
+    const existing = await findOrAdoptRestaurant(svc, user, audit, request);
 
     const parsed = restaurantPatch(body, { creating: !existing });
     if ('error' in parsed) return json({ error: parsed.error }, 400);
@@ -3296,6 +3309,24 @@ const HANDLERS = {
    * nightly, and a demo that expired at lunchtime should stop being offered at
    * lunchtime rather than at 09:30 tomorrow.
    */
+  /**
+   * The signed-in owner's rooms, for the dashboard's room switcher: the main
+   * restaurant first, then its rooms. Demos are left out, as everywhere an
+   * owner's own restaurant is resolved.
+   */
+  async listMyRooms({ env, request }) {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+    const svc = serviceRole(env);
+    const owned = (await svc.entity('Restaurant').filter({ owner_id: user.id }, { order: 'created_date' }))
+      .filter((row) => !row.demo);
+    const rooms = [
+      ...owned.filter((row) => !row.parent_restaurant_id),
+      ...owned.filter((row) => row.parent_restaurant_id),
+    ].map((row) => ({ id: row.id, name: row.name ?? '', slug: row.slug, main: !row.parent_restaurant_id }));
+    return json({ rooms });
+  },
+
   async listMyDemoRestaurants({ env, request }) {
     const user = await currentUser(env, request);
     if (!user) return json({ error: 'Unauthorized' }, 401);
@@ -3347,7 +3378,7 @@ const HANDLERS = {
     // an anonymous caller is an ordinary diner rather than a failure.
     if (!user) return json({ restaurant: null });
 
-    const restaurant = await findOrAdoptRestaurant(serviceRole(env), user, audit);
+    const restaurant = await findOrAdoptRestaurant(serviceRole(env), user, audit, request);
     // Two fields: what to label the link, and nothing else. A response this
     // cheap to ask for should not carry a row.
     return json({
@@ -3424,7 +3455,7 @@ const HANDLERS = {
     // The same lookup the write path uses, so an operator whose row was made by
     // hand sees their restaurant on the first load rather than a create form
     // offering to make them a second one.
-    const restaurant = await findOrAdoptRestaurant(svc, user, audit);
+    const restaurant = await findOrAdoptRestaurant(svc, user, audit, request);
     if (!restaurant) return json({ restaurant: null, ratings: [], contacts: [] });
 
     /**
@@ -3503,7 +3534,7 @@ const HANDLERS = {
     if (!isRecoveryStatus(status)) return json({ error: 'Unknown recovery status' }, 400);
 
     const svc = serviceRole(env);
-    const restaurant = await findOrAdoptRestaurant(svc, user);
+    const restaurant = await findOrAdoptRestaurant(svc, user, NO_AUDIT, request);
     if (!restaurant) return json({ error: 'No restaurant' }, 404);
     const rating = (await svc.entity('GuestRating').filter({ id: rating_id }))[0];
     // Not found and not yours answer the same, so ids cannot be probed.
@@ -3534,7 +3565,7 @@ const HANDLERS = {
     const user = await currentUser(env, request);
     if (!user) return json({ error: 'Unauthorized' }, 401);
     const svc = serviceRole(env);
-    const restaurant = await findOrAdoptRestaurant(svc, user);
+    const restaurant = await findOrAdoptRestaurant(svc, user, NO_AUDIT, request);
     if (!restaurant) return json({ error: 'No restaurant' }, 404);
     const to = String(restaurant.alert_email || '').trim();
     const phone = String(restaurant.alert_phone || '').trim();
