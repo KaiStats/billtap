@@ -15,6 +15,7 @@ import { currentUser, serviceRole } from '../lib/data.js';
 
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
 import { tierById } from '../../shared/finance.js';
+import { roomPriceId } from '../lib/rooms.js';
 
 export async function onRequestPost({ request, env }) {
   let body;
@@ -174,6 +175,21 @@ export async function onRequestPost({ request, env }) {
      */
   });
   if (EMAIL_RE.test(email)) params.set('customer_email', email);
+
+  // Rooms added during the trial are billed from the first invoice: one $99
+  // line per room, on the same subscription (worker/lib/rooms.js).
+  const rooms = (await serviceRole(env).entity('Restaurant')
+    .filter({ parent_restaurant_id: restaurantId }, { select: 'id,owner_id,parent_restaurant_id,demo' }))
+    .filter((r) => r.parent_restaurant_id === restaurantId && !r.demo && String(r.owner_id || '') === String(user.id));
+  if (rooms.length) {
+    const roomPrice = roomPriceId(env);
+    if (!roomPrice) {
+      console.error('create-checkout: restaurant has rooms but STRIPE_ROOM_PRICE_ID is unset');
+      return json({ error: 'Billing is not configured yet.' }, 503);
+    }
+    params.set('line_items[1][price]', roomPrice);
+    params.set('line_items[1][quantity]', String(rooms.length));
+  }
 
   try {
     const res = await fetchWithTimeout('https://api.stripe.com/v1/checkout/sessions', {

@@ -23,6 +23,7 @@ import { onRequestPost as verifyCheckout } from './routes/verify-checkout.js';
 const ENV = {
   STRIPE_SECRET_KEY: 'sk_test_x',
   STRIPE_PRICE_ID: 'price_149',
+  STRIPE_ROOM_PRICE_ID: 'price_room_99',
   DATA_BACKEND: 'supabase',
   SUPABASE_URL: 'https://p.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'service',
@@ -181,6 +182,9 @@ test('a checkout started from a room pays for its main restaurant', async () => 
     assert.equal(res.status, 200);
     assert.equal(sent[0].get('client_reference_id'), 'r_main');
     assert.equal(sent[0].get('subscription_data[metadata][restaurant_id]'), 'r_main');
+    // The room is billed from the first invoice: one $99 line per room.
+    assert.equal(sent[0].get('line_items[1][price]'), 'price_room_99');
+    assert.equal(sent[0].get('line_items[1][quantity]'), '1');
   });
 });
 

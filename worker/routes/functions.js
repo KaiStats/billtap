@@ -34,6 +34,7 @@ import { isIssue, isRecoveryStatus } from '../../shared/guest-recovery.js';
 // The same clamp the scan applies to the model's output, applied again to the
 // browser's. See ticketColumns below for why it is shared rather than copied.
 import { ticketFrom } from './scan-receipt.js';
+import { setRoomQuantity, roomPriceId, roomStats } from '../lib/rooms.js';
 
 /**
  * The audit hook when nobody supplied one.
@@ -709,6 +710,9 @@ export function demoTtlHours(env) {
 const DEMO_NAME_MAX = 120;
 /** A multi-room demo: one page per room, at most this many in one go. */
 const DEMO_ROOMS_MAX = 5;
+
+/** Rooms an owner can add online; more by email. */
+const MAX_ROOMS = 10;
 
 /**
  * Room names for a multi-room demo, trimmed and de-duplicated, or an error.
@@ -3375,6 +3379,109 @@ const HANDLERS = {
       ...owned.filter((row) => row.parent_restaurant_id),
     ].map((row) => ({ id: row.id, name: row.name ?? '', slug: row.slug, main: !row.parent_restaurant_id }));
     return json({ rooms });
+  },
+
+  /**
+   * Self-serve "Add a room". The room is a new restaurants row under the
+   * owner's main restaurant, with its own slug and QR codes, and copies the
+   * main restaurant's billing. On a paid subscription the $99/month room line
+   * is set in Stripe first; if Stripe refuses, no room is created, so a room
+   * is never free service. During the trial nothing is charged; checkout adds
+   * the room lines when the owner subscribes (create-checkout).
+   */
+  async addRoom({ env, request, body, audit = NO_AUDIT }) {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+    const roomName = clean(body?.name, 60);
+    if (!roomName) return json({ error: 'Give the room a name, like "Patio" or "Downtown".' }, 400);
+
+    const svc = serviceRole(env);
+    const owned = (await svc.entity('Restaurant').filter({ owner_id: user.id }, { order: 'created_date' }))
+      .filter((row) => !row.demo);
+    const main = owned.find((row) => !row.parent_restaurant_id);
+    if (!main) return json({ error: 'Set up your restaurant first.', code: 'no_restaurant' }, 409);
+    const rooms = owned.filter((row) => row.parent_restaurant_id === main.id);
+    if (rooms.length >= MAX_ROOMS) {
+      return json({ error: `That's the most rooms we set up online. Email hello@billtap.app for more.`, code: 'too_many' }, 409);
+    }
+
+    const paying = ['active', 'past_due'].includes(main.plan) && main.stripe_subscription_id;
+    if (paying) {
+      if (!roomPriceId(env)) {
+        console.error('addRoom: STRIPE_ROOM_PRICE_ID is unset');
+        return json({ error: 'Adding rooms is not switched on yet. Email hello@billtap.app.' }, 503);
+      }
+      const billed = await setRoomQuantity(env, main.stripe_subscription_id, rooms.length + 1);
+      if (!billed.ok) return json({ error: 'Could not add the room to your billing. Nothing was charged.', code: 'billing_failed' }, 502);
+    }
+
+    const name = `${main.name || 'Restaurant'} – ${roomName}`.slice(0, 120);
+    const slug = await reserveSlug(svc, name);
+    let row = null;
+    if (slug) {
+      try {
+        row = await svc.entity('Restaurant').create({
+          name,
+          slug,
+          owner_id: user.id,
+          parent_restaurant_id: main.id,
+          alert_email: main.alert_email ?? null,
+          service_style: main.service_style ?? DEFAULT_SERVICE_STYLE,
+          rating_threshold: main.rating_threshold ?? DEFAULT_RATING_THRESHOLD,
+          google_review_url: main.google_review_url ?? null,
+          plan: main.plan ?? 'trial',
+          trial_ends_at: main.trial_ends_at ?? null,
+          current_period_end: main.current_period_end ?? null,
+          stripe_subscription_id: main.stripe_subscription_id ?? null,
+          modules: main.modules ?? null,
+          created_at: Date.now(),
+        });
+      } catch (error) {
+        console.error('addRoom: create failed', error?.message);
+      }
+    }
+    if (!row) {
+      // Undo the charge: the room it paid for does not exist.
+      if (paying) await setRoomQuantity(env, main.stripe_subscription_id, rooms.length);
+      return json({ error: 'Could not create the room. Nothing was charged.' }, 500);
+    }
+
+    await audit({
+      action: ACTIONS.RESTAURANT_CREATED,
+      restaurantId: row.id,
+      actorUserId: user.id,
+      detail: { slug, room_of: main.id },
+    });
+    return json({ room: { id: row.id, name: row.name, slug: row.slug }, billed: Boolean(paying) });
+  },
+
+  /**
+   * The all-rooms view: last 30 days for the main restaurant and each room,
+   * plus totals. Only the signed-in owner's own non-demo rows.
+   */
+  async getRoomsSummary({ env, request }) {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+    const svc = serviceRole(env);
+    const owned = (await svc.entity('Restaurant').filter({ owner_id: user.id }, { order: 'created_date' }))
+      .filter((row) => !row.demo);
+    const main = owned.find((row) => !row.parent_restaurant_id);
+    if (!main) return json({ rooms: [], totals: null });
+    const family = [main, ...owned.filter((row) => row.parent_restaurant_id === main.id)];
+    const rooms = [];
+    for (const r of family) {
+      const { rows } = await readAll(svc, 'GuestRating', r.id);
+      rooms.push({ id: r.id, name: r.name ?? '', main: r.id === main.id, ...roomStats(r, rows) });
+    }
+    const n = rooms.reduce((t, r) => t + r.ratings, 0);
+    const stars = rooms.reduce((t, r) => t + r.stars, 0);
+    const totals = {
+      ratings: n,
+      average: n ? Math.round((stars / n) * 10) / 10 : null,
+      low: rooms.reduce((t, r) => t + r.low, 0),
+      google: rooms.reduce((t, r) => t + r.google, 0),
+    };
+    return json({ rooms, totals });
   },
 
   async listMyDemoRestaurants({ env, request }) {
