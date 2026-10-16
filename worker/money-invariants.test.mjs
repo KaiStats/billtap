@@ -113,6 +113,7 @@ test('Stripe stays confined to subscription billing', () => {
   // functions.js and only functions.js.
   const ALLOWED = [
     'lib/environment.js',
+    'lib/rooms.js',
     'routes/billing-portal.js',
     'routes/create-checkout.js',
     'routes/reconcile-billing.js',

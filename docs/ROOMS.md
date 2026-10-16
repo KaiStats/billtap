@@ -15,26 +15,21 @@ points it at the owner's main restaurant.
   write the main restaurant. `worker/lib/rooms.js` copies plan, period end,
   subscription id and modules down to its rooms, so every per-row check keeps
   working.
-- **Charging for rooms.** Each extra room is the $99/month "BillTap Additional
-  Room" price, added to the owner's Stripe subscription by hand for now.
+- **Adding a room (self-serve).** Dashboard → "Rooms and locations" → Add
+  room (`addRoom`). On a paid plan the "BillTap Additional Room" line
+  ($99/month, `STRIPE_ROOM_PRICE_ID`, falling back to the live price
+  `price_1UPrUKRiJY0jzqFsu53LL4Gp` with a live key) is set to the new room
+  count, prorated, *before* the row is created; if Stripe refuses, no room is
+  created. After the create, the line is set again to the rooms that actually
+  exist, which settles concurrent adds and undoes the charge if the create
+  failed. On the trial nothing is charged, and create-checkout adds one room
+  line per room when the owner subscribes. Up to 10 rooms online.
+- **Combined view.** The same panel shows every room's last 30 days and a
+  total (`getRoomsSummary`). The monthly email to the main restaurant has an
+  "All rooms" table (`combineRooms`); each room still gets its own full
+  report as well.
 
-## Adding a room (founder, for now)
+## Not built yet
 
-There is no self-serve "add a room" yet, on purpose: a room nobody is billed
-for would be free service. After adding the $99 line to their subscription,
-run in the Supabase SQL editor:
-
-```sql
-insert into restaurants (name, slug, owner_id, alert_email, service_style,
-  plan, trial_ends_at, current_period_end, stripe_subscription_id, modules,
-  parent_restaurant_id)
-select '<Restaurant> – <Room>', '<new-unique-slug>', owner_id, alert_email,
-  service_style, plan, trial_ends_at, current_period_end,
-  stripe_subscription_id, modules, id
-from restaurants where slug = '<main-slug>';
-```
-
-## Still to build
-
-- One combined monthly report across rooms.
-- Self-serve "add a room" that adds the $99 line in Stripe at the same time.
+- Removing a room online (email hello@billtap.app; lower the room line in
+  Stripe by hand).

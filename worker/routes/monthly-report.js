@@ -197,6 +197,19 @@ export async function deliverReports(env, body) {
         ...(finance.insights || []).flatMap((i) => ['', i.title, i.body])]
       : [];
 
+    // Multi-room owners: every room's month side by side (combineRooms).
+    const rooms = Array.isArray(r.rooms) && r.rooms.length > 1 ? r.rooms : null;
+    const roomLine = (x) => `${x.ratings} rating${x.ratings === 1 ? '' : 's'}${x.average != null ? `, ${x.average} / 5` : ''}, ${x.caught} low, ${x.routed} to Google`;
+    const roomsHtml = rooms ? `
+        <p style="margin:26px 0 8px;color:#111;font-size:15px;font-weight:700">All rooms</p>
+        <table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">
+          ${rooms.map((x) => row(x.name, roomLine(x))).join('')}
+          ${r.rooms_total ? row('All rooms together', roomLine(r.rooms_total)) : ''}
+        </table>` : '';
+    const roomsText = rooms
+      ? ['', 'All rooms', ...rooms.map((x) => `${x.name}: ${roomLine(x)}`), ...(r.rooms_total ? [`All rooms together: ${roomLine(r.rooms_total)}`] : [])]
+      : [];
+
     const html = `
       <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:540px">
         <div style="background:#111827;border-radius:12px;padding:22px;margin-bottom:20px">
@@ -209,6 +222,7 @@ export async function deliverReports(env, body) {
         <p style="margin:22px 0 0;color:#888;font-size:12px;line-height:1.6">
           ${esc(lowRatingLine(r.caught))}
         </p>
+        ${roomsHtml}
         ${financeHtml}
         <p style="margin:26px 0 0;padding-top:18px;border-top:1px solid #eee;color:#555;font-size:13px;line-height:1.6">
           ${esc(REFERRAL_TEXT)} at
@@ -220,6 +234,7 @@ export async function deliverReports(env, body) {
       ...rows.map(([k, v]) => `${k}: ${v}`),
       '',
       lowRatingLine(r.caught),
+      ...roomsText,
       ...financeText,
       '',
       `${REFERRAL_TEXT}: ${REFERRAL_URL}`,
@@ -275,6 +290,7 @@ export function buildReport(restaurant, ratings, contacts, window, timeZone = 'A
     to: restaurant.alert_email,
     label: window.label,
     average: avg === null ? null : Math.round(avg * 10) / 10,
+    stars_total: month.reduce((n, g) => n + Number(g.stars || 0), 0),
     ratings: month.length,
     routed: month.filter((g) => g.routed_to_google).length,
     caught: low.length,
@@ -348,6 +364,37 @@ export function financeSection(snapshot, insight, targets = null) {
   };
 }
 
+/**
+ * Multi-room owners: the main restaurant's report gains an "All rooms" table
+ * (each room's month, plus a total). Every room still gets its own full
+ * report too, so nothing a room's email carried (recovery, finance, guest
+ * list) is lost. Pure, so it is tested without a database.
+ */
+export function combineRooms(restaurants, reports) {
+  const byId = new Map(restaurants.map((x) => [x.id, x]));
+  for (const report of reports) {
+    const restaurant = byId.get(report.restaurant_id);
+    if (!restaurant || restaurant.parent_restaurant_id) continue;
+    const rooms = reports.filter((x) => byId.get(x.restaurant_id)?.parent_restaurant_id === restaurant.id);
+    if (!rooms.length) continue;
+    const family = [report, ...rooms];
+    const ratings = family.reduce((n, x) => n + (x.ratings || 0), 0);
+    // From the raw star sums, so the total is exact rather than an average of
+    // rounded averages.
+    const stars = family.reduce((n, x) => n + (x.stars_total || 0), 0);
+    report.rooms = family.map((x) => ({
+      name: x.restaurant_name || '(unnamed)', ratings: x.ratings || 0, average: x.average, caught: x.caught || 0, routed: x.routed || 0,
+    }));
+    report.rooms_total = {
+      ratings,
+      average: ratings ? Math.round((stars / ratings) * 10) / 10 : null,
+      caught: family.reduce((n, x) => n + (x.caught || 0), 0),
+      routed: family.reduce((n, x) => n + (x.routed || 0), 0),
+    };
+  }
+  return reports;
+}
+
 export async function scheduled(env, now = new Date()) {
   if (!mayRunScheduledWork(env)) return { skipped: 'environment', environment: environmentName(env) };
   const svc = serviceRole(env);
@@ -379,6 +426,6 @@ export async function scheduled(env, now = new Date()) {
     }
     reports.push(report);
   }
-  const result = await deliverReports(env, { reports, window: window.label });
+  const result = await deliverReports(env, { reports: combineRooms(restaurants, reports), window: window.label });
   return { job: 'monthly-report', month: window.label, restaurants: reports.length, ...result };
 }

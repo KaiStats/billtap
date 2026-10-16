@@ -797,6 +797,8 @@ export default function RestaurantDashboard() {
         {/* Billing, codes and settings: outside the Guest Recovery wrapper, so
             they are reachable from every tab — a Finance-only plan has no
             Guest Recovery tab to reveal them from. */}
+        <RoomsPanel paying={restaurant.plan === "active" || restaurant.plan === "past_due"} />
+
         {/* Billing */}
         <section className="mt-12">
           <div className="p-6 rounded-2xl flex flex-wrap gap-5 items-center justify-between"
@@ -1093,6 +1095,106 @@ export default function RestaurantDashboard() {
  * For an owner with more than one room: pick which one this dashboard shows.
  * Hidden for everyone with a single restaurant, which is almost everyone.
  */
+/**
+ * Every room's last 30 days side by side, and self-serve "Add a room".
+ * Adding a room on a paid plan puts the $99/month room line on the
+ * subscription (worker/lib/rooms.js); during the trial it is free until
+ * checkout, which bills the rooms from the first invoice.
+ */
+function RoomsPanel({ paying }) {
+  const [summary, setSummary] = useState(null);
+  const [name, setName] = useState("");
+  const [status, setStatus] = useState(null); // null | "adding" | { error } | { added }
+  const load = useCallback(() => {
+    invoke("getRoomsSummary", {})
+      .then((res) => setSummary(res?.data || null))
+      .catch(() => { /* the panel is extra; the dashboard still works */ });
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const add = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (paying && !window.confirm(`Add "${name.trim()}"? $99/month is added to your subscription, prorated for this month.`)) return;
+    setStatus("adding");
+    try {
+      const res = await invoke("addRoom", { name: name.trim() });
+      setStatus({ added: res?.data?.room?.name || name.trim(), id: res?.data?.room?.id });
+      setName("");
+      load();
+    } catch (err) {
+      setStatus({ error: err?.message || "Could not add the room." });
+    }
+  };
+
+  const rooms = summary?.rooms || [];
+  const line = (x) => `${x.ratings} rating${x.ratings === 1 ? "" : "s"}${x.average != null ? ` · ${x.average}★` : ""} · ${x.low} low · ${x.google} to Google`;
+  return (
+    <section className="mt-12">
+      <h2 className="text-lg font-bold">Rooms and locations</h2>
+      {rooms.length > 1 && (
+        <div className="mt-4 rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,.08)" }}>
+          <table className="w-full text-sm">
+            <caption className="sr-only">Last 30 days, every room</caption>
+            <thead>
+              <tr style={{ background: "rgba(255,255,255,.04)" }}>
+                <th className="text-left px-4 py-3 font-semibold">Room</th>
+                <th className="text-left px-4 py-3 font-semibold">Last 30 days</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rooms.map((x) => (
+                <tr key={x.id} style={{ borderTop: "1px solid rgba(255,255,255,.06)" }}>
+                  <td className="px-4 py-3">{x.name}{x.main ? " (main)" : ""}</td>
+                  <td className="px-4 py-3" style={{ color: "rgba(255,255,255,.7)" }}>{line(x)}</td>
+                </tr>
+              ))}
+              {summary?.totals && (
+                <tr style={{ borderTop: "1px solid rgba(255,255,255,.12)" }}>
+                  <td className="px-4 py-3 font-semibold">All rooms</td>
+                  <td className="px-4 py-3 font-semibold">{line(summary.totals)}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <form onSubmit={add} className="mt-4 flex flex-wrap gap-2 items-end">
+        <label className="flex flex-col gap-1 text-sm" style={{ color: "rgba(255,255,255,.6)" }}>
+          Add a room or location
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60}
+            placeholder="Patio, Bar, Downtown…"
+            className="rounded-lg px-3 py-2 text-sm"
+            style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }} />
+        </label>
+        <button type="submit" disabled={status === "adding" || !name.trim()}
+          className="px-5 py-2 rounded-xl font-bold flex items-center gap-2 disabled:opacity-60"
+          style={{ border: "1px solid rgba(255,255,255,.25)", color: "#fff" }}>
+          {status === "adding" && <Loader2 className="w-4 h-4 animate-spin" />}
+          Add room
+        </button>
+      </form>
+      <p className="mt-2 text-xs" style={{ color: "rgba(255,255,255,.45)" }}>
+        Each room gets its own QR codes, alerts and ratings. $99/month per room{paying ? ", added to your subscription." : ", free during your trial and billed when you subscribe."}
+      </p>
+      {status?.added && (
+        <p className="mt-2 text-sm" role="status" style={{ color: "#30a46c" }}>
+          Added {status.added}.{" "}
+          {status.id && (
+            <button type="button" className="underline font-semibold"
+              onClick={() => { setRoom(status.id); window.location.reload(); }}>
+              Open it to print its QR codes
+            </button>
+          )}
+        </p>
+      )}
+      {status?.error && (
+        <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>{status.error}</p>
+      )}
+    </section>
+  );
+}
+
 function RoomSwitcher({ currentId }) {
   const [rooms, setRooms] = useState([]);
   useEffect(() => {
