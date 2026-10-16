@@ -172,3 +172,24 @@ test('a trial restaurant can still check out', async () => {
     assert.equal(s.sent.length, 1);
   });
 });
+
+test('a checkout started from a room pays for its main restaurant', async () => {
+  const MAIN = { id: 'r_main', owner_id: 'user_owner' };
+  const ROOM = { id: 'r_room', owner_id: 'user_owner', parent_restaurant_id: 'r_main' };
+  await withStub({ restaurants: [MAIN, ROOM] }, async ({ sent }) => {
+    const res = await startCheckout('r_room');
+    assert.equal(res.status, 200);
+    assert.equal(sent[0].get('client_reference_id'), 'r_main');
+    assert.equal(sent[0].get('subscription_data[metadata][restaurant_id]'), 'r_main');
+  });
+});
+
+test('a room whose main restaurant belongs to someone else cannot check out', async () => {
+  const MAIN = { id: 'r_main', owner_id: 'user_someone' };
+  const ROOM = { id: 'r_room', owner_id: 'user_owner', parent_restaurant_id: 'r_main' };
+  await withStub({ restaurants: [MAIN, ROOM] }, async ({ sent }) => {
+    const res = await startCheckout('r_room');
+    assert.equal(res.status, 403);
+    assert.equal(sent.length, 0);
+  });
+});
