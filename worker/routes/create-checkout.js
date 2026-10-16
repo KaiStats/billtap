@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Invalid JSON' }, 400);
   }
 
-  const restaurantId = clean(body.restaurant_id, 64);
+  let restaurantId = clean(body.restaurant_id, 64);
   const email = clean(body.email, 200).toLowerCase();
   if (!restaurantId) return json({ error: 'restaurant_id is required' }, 400);
 
@@ -58,11 +58,25 @@ export async function onRequestPost({ request, env }) {
   const user = await currentUser(env, request);
   if (!user) return json({ error: 'Sign in first.', code: 'unauthorized' }, 401);
 
-  const owned = await serviceRole(env).entity('Restaurant')
-    .filter({ id: restaurantId }, { select: 'id,owner_id,plan,stripe_subscription_id' });
+  let owned = await serviceRole(env).entity('Restaurant')
+    .filter({ id: restaurantId }, { select: 'id,owner_id,plan,stripe_subscription_id,parent_restaurant_id' });
   if (!owned.length || String(owned[0].owner_id || '') !== String(user.id)) {
     console.error(`create-checkout: ${user.id} tried to pay for restaurant ${restaurantId}`);
     return json({ error: 'That restaurant is not on your account.', code: 'not_yours' }, 403);
+  }
+  // A room is billed on its main restaurant, so a checkout started while the
+  // dashboard shows a room pays for the main restaurant instead; its rooms
+  // then follow it (worker/lib/rooms.js). Ownership is checked again on the
+  // main row.
+  if (owned[0].parent_restaurant_id) {
+    const parentId = String(owned[0].parent_restaurant_id);
+    const main = await serviceRole(env).entity('Restaurant')
+      .filter({ id: parentId }, { select: 'id,owner_id,plan,stripe_subscription_id,parent_restaurant_id' });
+    if (!main.length || String(main[0].owner_id || '') !== String(user.id)) {
+      return json({ error: 'That restaurant is not on your account.', code: 'not_yours' }, 403);
+    }
+    owned = main;
+    restaurantId = parentId;
   }
 
   // A restaurant already paying must not open a second subscription: Stripe

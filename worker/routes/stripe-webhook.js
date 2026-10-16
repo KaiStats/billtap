@@ -32,6 +32,7 @@
  *   STRIPE_WEBHOOK_SECRET  required. From the Stripe dashboard, `whsec_...`
  *   STRIPE_SECRET_KEY      required, to read the subscription back
  */
+import { syncRoomBilling } from '../lib/rooms.js';
 import { tierById } from '../../shared/finance.js';
 import { json } from '../lib/email.js';
 import { serviceRole } from '../lib/data.js';
@@ -251,12 +252,15 @@ async function applySubscription(env, subject, subscription) {
   // modules as they were and the plan gate does the cutting off, so a lapsed
   // owner who resubscribes finds their months still there.
   const tier = tierById(subscription?.metadata?.tier);
-  await svc.entity('Restaurant').update(subject.id, {
+  const billing = {
     plan: nextPlan,
     stripe_subscription_id: subscription?.id || '',
     current_period_end: periodEnd,
     ...(entitled && tier ? { modules: tier.modules } : {}),
-  });
+  };
+  await svc.entity('Restaurant').update(subject.id, billing);
+  // Extra rooms are billed on this row; their plan follows it.
+  await syncRoomBilling(svc, subject.id, billing);
   return { kind: 'restaurant', id: subject.id, plan: nextPlan };
 }
 

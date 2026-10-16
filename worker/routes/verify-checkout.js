@@ -18,6 +18,7 @@
  *
  * Bindings: STRIPE_SECRET_KEY (required)
  */
+import { syncRoomBilling } from '../lib/rooms.js';
 import { tierById } from '../../shared/finance.js';
 import { json, clean } from '../lib/email.js';
 import { audit, ACTIONS } from '../lib/audit.js';
@@ -126,16 +127,21 @@ export async function onRequestPost({ request, env, ctx, requestId = null }) {
 
     if (paid && restaurantId) {
       const tier = tierById(sub?.metadata?.tier || data.metadata?.tier);
-      await serviceRole(env).entity('Restaurant').update(restaurantId, {
+      const billing = {
         plan: 'active',
         // The modules the chosen plan pays for. See create-checkout.
         ...(tier ? { modules: tier.modules } : {}),
         stripe_subscription_id: subscriptionId || '',
         current_period_end: currentPeriodEnd,
+      };
+      await serviceRole(env).entity('Restaurant').update(restaurantId, {
+        ...billing,
         // Only written when Stripe actually returned one, so a partial read
         // never blanks an address already on file.
         ...(billingAddress?.state ? { billing_address: billingAddress } : {}),
       });
+      // Extra rooms are billed on this row; their plan follows it.
+      await syncRoomBilling(serviceRole(env), restaurantId, billing);
     }
 
     // A subscription changing state is a sensitive action by the same test as

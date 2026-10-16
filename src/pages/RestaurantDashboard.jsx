@@ -6,6 +6,7 @@ import { planSummary } from "@/lib/plan";
 import { reviewLift } from "@/lib/reviewLift";
 import { shareCardLines, drawShareCard, shareCardImage } from "@/lib/shareCard";
 import { accessToken } from "@/lib/supabase";
+import { setRoom } from "@/lib/room";
 import FinanceModule from "@/components/FinanceModule";
 import { hasModule, TIERS } from "../../shared/finance.js";
 import { OUTCOMES, issueLabel, outcomeLabel, summarizeRecovery, worstPeriod, returnVisits } from "../../shared/guest-recovery.js";
@@ -185,7 +186,10 @@ export default function RestaurantDashboard() {
         // asks Stripe and writes the row itself now — this used to read "paid"
         // and then write plan: "active" from the browser, which meant the client
         // that could write the row did not really have to ask.
-        if (data.paid && data.restaurant_id === restaurant.id) {
+        // A room's checkout is paid on its main restaurant (create-checkout),
+        // so either id confirms this payment.
+        if (data.paid && (data.restaurant_id === restaurant.id
+          || (restaurant.parent_restaurant_id && data.restaurant_id === restaurant.parent_restaurant_id))) {
           setBilling(null);
           await load();
         } else {
@@ -513,6 +517,7 @@ export default function RestaurantDashboard() {
         <header className="flex flex-wrap gap-3 items-baseline justify-between">
           <div>
             <h1 className="text-3xl font-black">{restaurant.name}</h1>
+            <RoomSwitcher currentId={restaurant.id} />
             <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,.5)" }}>
               {plan.headline}
             </p>
@@ -1046,5 +1051,38 @@ export default function RestaurantDashboard() {
         </section>
       </div>
     </div>
+  );
+}
+
+/**
+ * For an owner with more than one room: pick which one this dashboard shows.
+ * Hidden for everyone with a single restaurant, which is almost everyone.
+ */
+function RoomSwitcher({ currentId }) {
+  const [rooms, setRooms] = useState([]);
+  useEffect(() => {
+    let live = true;
+    invoke("listMyRooms", {})
+      .then((res) => { if (live) setRooms(res?.data?.rooms || []); })
+      .catch(() => { /* the switcher is a convenience; the dashboard still works */ });
+    return () => { live = false; };
+  }, []);
+  if (rooms.length < 2) return null;
+  const choose = (id) => {
+    if (id === currentId) return;
+    // Stored even for a main restaurant: an owner can have more than one.
+    setRoom(id);
+    window.location.reload();
+  };
+  return (
+    <label className="mt-2 inline-flex items-center gap-2 text-sm" style={{ color: "rgba(255,255,255,.6)" }}>
+      Room
+      <select value={currentId} onChange={(e) => choose(e.target.value)}
+        aria-label="Which room to show"
+        className="rounded-lg px-3 py-1.5 text-sm font-semibold"
+        style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}>
+        {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.main ? " (main)" : ""}</option>)}
+      </select>
+    </label>
   );
 }

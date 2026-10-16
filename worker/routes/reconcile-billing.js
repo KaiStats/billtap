@@ -35,6 +35,7 @@
  * even that comes from Stripe's own status string rather than from arithmetic
  * here.
  */
+import { syncRoomBilling } from '../lib/rooms.js';
 import { serviceRole } from '../lib/data.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
 import { audit as recordAudit, ACTIONS } from '../lib/audit.js';
@@ -120,12 +121,24 @@ export async function scheduled(env) {
       const periodEnd = subscriptionPeriodEnd(sub);
       const planChanged = plan !== r.plan;
       const periodChanged = periodEnd && periodEnd !== Number(r.current_period_end);
+
+      // Every night, changed or not, a main restaurant's full billing state is
+      // copied to its rooms. This is the repair for a copy that failed at
+      // checkout or in the webhook (those log and carry on rather than fail
+      // the payment), including modules and the subscription id.
+      if (!r.parent_restaurant_id) {
+        await syncRoomBilling(svc, r.id, {
+          plan,
+          current_period_end: periodEnd || r.current_period_end || null,
+          stripe_subscription_id: r.stripe_subscription_id,
+          modules: r.modules,
+          trial_ends_at: r.trial_ends_at ?? null,
+        });
+      }
       if (!planChanged && !periodChanged) continue;
 
-      await svc.entity('Restaurant').update(r.id, {
-        plan,
-        ...(periodEnd ? { current_period_end: periodEnd } : {}),
-      });
+      const billing = { plan, ...(periodEnd ? { current_period_end: periodEnd } : {}) };
+      await svc.entity('Restaurant').update(r.id, billing);
       changed += 1;
 
       // Only when the plan itself moved. A period end sliding forward on a
