@@ -177,7 +177,7 @@ const FAQ = [
   },
   {
     q: "Can I cancel anytime?",
-    a: "Yes. Start with a 30-day free trial, and once you're on a plan — $149, $249 or $349 a month — you can cancel whenever: email hello@billtap.app or call (702) 844-0938 and it's done the same day. No contract, no cancellation fee.",
+    a: "Yes. Start with a 30-day free trial, and once you're on a plan — $149, $249 or $349 a month — you can cancel whenever: click \"Manage billing or cancel\" on your dashboard, or email hello@billtap.app or call (702) 844-0938 and it's done the same day. No contract, no cancellation fee.",
   },
   {
     q: "What is Financial Intelligence?",
@@ -1414,15 +1414,15 @@ export default function Restaurants() {
           </div>
 
           <div className="mt-14 grid md:grid-cols-2 gap-4 text-left">
-            {/* "Cancel in one click" is not on this list: there is no
-                self-serve cancel in the app today. The trial takes no card,
+            {/* Self-serve cancel is "Manage billing or cancel" on the dashboard
+                (Stripe's portal, /api/billing-portal). The trial takes no card,
                 so it has nothing to cancel. */}
             <div className="rst-card p-7">
               <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>The BillTap promise</h3>
               <ul className="mt-5 space-y-3 text-sm leading-relaxed" style={{ color: "rgba(245,245,244,.7)" }}>
                 {[
                   "30 days free. No card. No contract. If it doesn't catch a single unhappy table in your trial, you've lost nothing.",
-                  "No card during the trial, so there's nothing to cancel. After it, cancel any time, with no fee.",
+                  "No card during the trial, so there's nothing to cancel. After it, cancel yourself from your dashboard any time, with no fee.",
                   "Setup in under 10 minutes. We bring the printed table tents.",
                   "No cut of your sales. Ever.",
                 ].map((t) => (
