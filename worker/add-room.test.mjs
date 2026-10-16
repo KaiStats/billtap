@@ -19,7 +19,7 @@ const ENV = {
   STRIPE_ROOM_PRICE_ID: 'price_room',
 };
 
-function stub(restaurants, { stripeOk = true, items = [], ratings = [] } = {}) {
+function stub(restaurants, { stripeOk = true, items = [], ratings = [], createFails = false } = {}) {
   const original = globalThis.fetch;
   const created = [];
   const stripe = [];
@@ -36,8 +36,10 @@ function stub(restaurants, { stripeOk = true, items = [], ratings = [] } = {}) {
     }
     const table = u.pathname.replace('/rest/v1/', '');
     if (method === 'POST') {
+      if (createFails) return new Response('{"message":"boom"}', { status: 500 });
       const row = { id: `new${created.length}`, ...JSON.parse(init.body) };
       created.push(row);
+      restaurants.push(row);
       return new Response(JSON.stringify([row]), { status: 201 });
     }
     const source = table === 'restaurants' ? restaurants : table === 'guest_ratings' ? ratings : [];
@@ -75,15 +77,47 @@ test('on the trial, a room is created with the main restaurant\'s plan and nothi
   } finally { s.restore(); }
 });
 
-test('on a paid plan, the $99 line is set to the new room count before the room is created', async () => {
+test('on a paid plan, the $99 line is set before the room is created, then settled on the real count', async () => {
   const s = stub([PAID, { id: 'r1', owner_id: 'owner', parent_restaurant_id: 'main', slug: 'w-1' }], { items: [{ id: 'si_room', price: { id: 'price_room' } }] });
   try {
     const res = await addRoom(ENV, 'Bar');
     assert.equal(res.status, 200);
-    const update = s.stripe.find((x) => x.path === '/v1/subscription_items/si_room');
-    assert.equal(update.body.quantity, '2');
-    assert.equal(update.body.proration_behavior, 'create_prorations');
+    const updates = s.stripe.filter((x) => x.path === '/v1/subscription_items/si_room');
+    assert.deepEqual(updates.map((u) => u.body.quantity), ['2', '2'], 'charged for 2, then confirmed at the 2 that exist');
+    assert.equal(updates[0].body.proration_behavior, 'create_prorations');
     assert.equal(s.created[0].stripe_subscription_id, 'sub_1');
+  } finally { s.restore(); }
+});
+
+test('a room another request added meanwhile is billed too: the line ends at the real count', async () => {
+  const rows = [PAID, { id: 'r1', owner_id: 'owner', parent_restaurant_id: 'main', slug: 'w-1' }];
+  const s = stub(rows, { items: [{ id: 'si_room', price: { id: 'price_room' } }] });
+  // A concurrent add lands between this request's count and its recount.
+  const original = globalThis.fetch;
+  let once = false;
+  globalThis.fetch = async (url, init) => {
+    if (!once && String(url).includes('/v1/subscription_items/si_room')) {
+      once = true;
+      rows.push({ id: 'r_other', owner_id: 'owner', parent_restaurant_id: 'main', slug: 'w-x' });
+    }
+    return original(url, init);
+  };
+  try {
+    assert.equal((await addRoom(ENV, 'Bar')).status, 200);
+    const updates = s.stripe.filter((x) => x.path === '/v1/subscription_items/si_room');
+    assert.equal(updates.at(-1).body.quantity, '3');
+  } finally { globalThis.fetch = original; s.restore(); }
+});
+
+test('when the room cannot be created, the charge is put back to the rooms that exist', async () => {
+  const s = stub([PAID, { id: 'r1', owner_id: 'owner', parent_restaurant_id: 'main', slug: 'w-1' }],
+    { items: [{ id: 'si_room', price: { id: 'price_room' } }], createFails: true });
+  try {
+    const res = await addRoom(ENV, 'Bar');
+    assert.equal(res.status, 500);
+    assert.match((await res.json()).error, /Nothing was charged/);
+    const updates = s.stripe.filter((x) => x.path === '/v1/subscription_items/si_room');
+    assert.deepEqual(updates.map((u) => u.body.quantity), ['2', '1']);
   } finally { s.restore(); }
 });
 
@@ -138,15 +172,17 @@ test('roomStats counts only the last 30 days', () => {
   assert.equal(stats.low, 1);
 });
 
-test('combineRooms gives the main report an All rooms table and folds rooms sent to the same inbox', () => {
+test('combineRooms gives the main report an exact All rooms table and keeps every room\'s own report', () => {
   const restaurants = [{ id: 'm' }, { id: 'r1', parent_restaurant_id: 'm' }, { id: 'r2', parent_restaurant_id: 'm' }];
   const reports = [
-    { restaurant_id: 'm', restaurant_name: 'Main', to: 'a@x.com', ratings: 2, average: 4, caught: 0, routed: 1 },
-    { restaurant_id: 'r1', restaurant_name: 'Patio', to: 'A@x.com', ratings: 2, average: 2, caught: 2, routed: 0 },
-    { restaurant_id: 'r2', restaurant_name: 'Downtown', to: 'mgr@x.com', ratings: 0, average: null, caught: 0, routed: 0 },
+    // [1,1,2] and [1]: averages round to 1.3 and 1, but the true total is 1.3 (5/4 = 1.25).
+    { restaurant_id: 'm', restaurant_name: 'Main', to: 'a@x.com', ratings: 3, average: 1.3, stars_total: 4, caught: 3, routed: 1 },
+    { restaurant_id: 'r1', restaurant_name: 'Patio', to: 'a@x.com', ratings: 1, average: 1, stars_total: 1, caught: 1, routed: 0, finance: { rows: [] } },
+    { restaurant_id: 'r2', restaurant_name: 'Downtown', to: 'mgr@x.com', ratings: 0, average: null, stars_total: 0, caught: 0, routed: 0 },
   ];
   const out = combineRooms(restaurants, reports);
-  assert.deepEqual(out.map((r) => r.restaurant_id), ['m', 'r2'], 'Patio is folded; Downtown keeps its own email');
+  assert.deepEqual(out.map((r) => r.restaurant_id), ['m', 'r1', 'r2'], 'every room keeps its own full report');
+  assert.ok(out[1].finance, 'a room\'s finance section is untouched');
   assert.equal(out[0].rooms.length, 3);
-  assert.deepEqual(out[0].rooms_total, { ratings: 4, average: 3, caught: 2, routed: 1 });
+  assert.deepEqual(out[0].rooms_total, { ratings: 4, average: 1.3, caught: 4, routed: 1 });
 });

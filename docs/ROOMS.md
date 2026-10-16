@@ -20,12 +20,14 @@ points it at the owner's main restaurant.
   ($99/month, `STRIPE_ROOM_PRICE_ID`, falling back to the live price
   `price_1UPrUKRiJY0jzqFsu53LL4Gp` with a live key) is set to the new room
   count, prorated, *before* the row is created; if Stripe refuses, no room is
-  created. On the trial nothing is charged, and create-checkout adds one room
+  created. After the create, the line is set again to the rooms that actually
+  exist, which settles concurrent adds and undoes the charge if the create
+  failed. On the trial nothing is charged, and create-checkout adds one room
   line per room when the owner subscribes. Up to 10 rooms online.
 - **Combined view.** The same panel shows every room's last 30 days and a
   total (`getRoomsSummary`). The monthly email to the main restaurant has an
-  "All rooms" table (`combineRooms`); a room whose alerts go to the same
-  address is folded into it instead of being sent separately.
+  "All rooms" table (`combineRooms`); each room still gets its own full
+  report as well.
 
 ## Not built yet
 

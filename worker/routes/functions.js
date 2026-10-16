@@ -72,6 +72,20 @@ const DASHBOARD_MAX = 20000;
  * Falls back to the single read on a backend that cannot express a limit, which
  * is the behaviour that was there before.
  */
+/** Every row for one restaurant since `since` (epoch ms), paged. */
+async function recentRows(svc, entity, restaurantId, since) {
+  const rows = [];
+  for (let offset = 0; offset < DASHBOARD_MAX; offset += DASHBOARD_PAGE) {
+    const page = await svc.entity(entity).filter(
+      { restaurant_id: restaurantId, created_at: { gte: since } },
+      { limit: DASHBOARD_PAGE, offset, order: 'created_date' },
+    );
+    rows.push(...page);
+    if (page.length < DASHBOARD_PAGE) break;
+  }
+  return rows;
+}
+
 async function readAll(svc, entity, restaurantId) {
   if (!svc.queryOperators) {
     return { rows: await svc.entity(entity).filter({ restaurant_id: restaurantId }), truncated: false };
@@ -3400,10 +3414,19 @@ const HANDLERS = {
       .filter((row) => !row.demo);
     const main = owned.find((row) => !row.parent_restaurant_id);
     if (!main) return json({ error: 'Set up your restaurant first.', code: 'no_restaurant' }, 409);
-    const rooms = owned.filter((row) => row.parent_restaurant_id === main.id);
-    if (rooms.length >= MAX_ROOMS) {
+    const countRooms = async () => (await svc.entity('Restaurant')
+      .filter({ parent_restaurant_id: main.id }, { select: 'id,owner_id,parent_restaurant_id,demo' }))
+      .filter((row) => row.parent_restaurant_id === main.id && !row.demo && String(row.owner_id || '') === String(user.id))
+      .length;
+    const rooms = await countRooms();
+    if (rooms >= MAX_ROOMS) {
       return json({ error: `That's the most rooms we set up online. Email hello@billtap.app for more.`, code: 'too_many' }, 409);
     }
+
+    // The web address first: nothing has been charged yet if it fails.
+    const name = `${main.name || 'Restaurant'} – ${roomName}`.slice(0, 120);
+    const slug = await reserveSlug(svc, name);
+    if (!slug) return json({ error: 'Could not reserve a web address for that room. Try a different name.' }, 409);
 
     const paying = ['active', 'past_due'].includes(main.plan) && main.stripe_subscription_id;
     if (paying) {
@@ -3411,39 +3434,54 @@ const HANDLERS = {
         console.error('addRoom: STRIPE_ROOM_PRICE_ID is unset');
         return json({ error: 'Adding rooms is not switched on yet. Email hello@billtap.app.' }, 503);
       }
-      const billed = await setRoomQuantity(env, main.stripe_subscription_id, rooms.length + 1);
+      const billed = await setRoomQuantity(env, main.stripe_subscription_id, rooms + 1);
       if (!billed.ok) return json({ error: 'Could not add the room to your billing. Nothing was charged.', code: 'billing_failed' }, 502);
     }
 
-    const name = `${main.name || 'Restaurant'} – ${roomName}`.slice(0, 120);
-    const slug = await reserveSlug(svc, name);
     let row = null;
-    if (slug) {
-      try {
-        row = await svc.entity('Restaurant').create({
-          name,
-          slug,
-          owner_id: user.id,
-          parent_restaurant_id: main.id,
-          alert_email: main.alert_email ?? null,
-          service_style: main.service_style ?? DEFAULT_SERVICE_STYLE,
-          rating_threshold: main.rating_threshold ?? DEFAULT_RATING_THRESHOLD,
-          google_review_url: main.google_review_url ?? null,
-          plan: main.plan ?? 'trial',
-          trial_ends_at: main.trial_ends_at ?? null,
-          current_period_end: main.current_period_end ?? null,
-          stripe_subscription_id: main.stripe_subscription_id ?? null,
-          modules: main.modules ?? null,
-          created_at: Date.now(),
-        });
-      } catch (error) {
-        console.error('addRoom: create failed', error?.message);
+    try {
+      row = await svc.entity('Restaurant').create({
+        name,
+        slug,
+        owner_id: user.id,
+        parent_restaurant_id: main.id,
+        alert_email: main.alert_email ?? null,
+        service_style: main.service_style ?? DEFAULT_SERVICE_STYLE,
+        rating_threshold: main.rating_threshold ?? DEFAULT_RATING_THRESHOLD,
+        google_review_url: main.google_review_url ?? null,
+        plan: main.plan ?? 'trial',
+        trial_ends_at: main.trial_ends_at ?? null,
+        current_period_end: main.current_period_end ?? null,
+        stripe_subscription_id: main.stripe_subscription_id ?? null,
+        modules: main.modules ?? null,
+        created_at: Date.now(),
+      });
+    } catch (error) {
+      console.error('addRoom: create failed', error?.message);
+    }
+
+    /**
+     * Settle the bill on the rooms that actually exist, counted after this
+     * request's own write. Two requests racing each set the line to the count
+     * they read before creating; each then recounts after its create, and the
+     * later recount sees both rooms, so the line ends at the true number. The
+     * same recount undoes this request's charge when its room was not created.
+     */
+    let settled = { ok: true };
+    if (paying) {
+      const actual = await countRooms().catch(() => null);
+      settled = actual === null ? { ok: false } : await setRoomQuantity(env, main.stripe_subscription_id, actual);
+      if (!settled.ok) {
+        console.error(`addRoom: room line on ${main.stripe_subscription_id} may not match the rooms of ${main.id}; fix it in Stripe`);
       }
     }
+
     if (!row) {
-      // Undo the charge: the room it paid for does not exist.
-      if (paying) await setRoomQuantity(env, main.stripe_subscription_id, rooms.length);
-      return json({ error: 'Could not create the room. Nothing was charged.' }, 500);
+      return json({
+        error: settled.ok
+          ? 'Could not create the room. Nothing was charged.'
+          : 'Could not create the room, and we could not confirm your bill was put back. Email hello@billtap.app and we will correct it.',
+      }, 500);
     }
 
     await audit({
@@ -3468,9 +3506,14 @@ const HANDLERS = {
     const main = owned.find((row) => !row.parent_restaurant_id);
     if (!main) return json({ rooms: [], totals: null });
     const family = [main, ...owned.filter((row) => row.parent_restaurant_id === main.id)];
+    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const rooms = [];
     for (const r of family) {
-      const { rows } = await readAll(svc, 'GuestRating', r.id);
+      // The window is applied in the database, so a restaurant with a long
+      // history never pushes its recent ratings past the page limit.
+      const rows = svc.queryOperators
+        ? await recentRows(svc, 'GuestRating', r.id, since)
+        : (await readAll(svc, 'GuestRating', r.id)).rows;
       rooms.push({ id: r.id, name: r.name ?? '', main: r.id === main.id, ...roomStats(r, rows) });
     }
     const n = rooms.reduce((t, r) => t + r.ratings, 0);

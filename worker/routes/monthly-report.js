@@ -290,6 +290,7 @@ export function buildReport(restaurant, ratings, contacts, window, timeZone = 'A
     to: restaurant.alert_email,
     label: window.label,
     average: avg === null ? null : Math.round(avg * 10) / 10,
+    stars_total: month.reduce((n, g) => n + Number(g.stars || 0), 0),
     ratings: month.length,
     routed: month.filter((g) => g.routed_to_google).length,
     caught: low.length,
@@ -364,16 +365,13 @@ export function financeSection(snapshot, insight, targets = null) {
 }
 
 /**
- * One email for a multi-room owner. The main restaurant's report gains an
- * "All rooms" table (each room's month, plus a total); a room whose alerts go
- * to the same address as the main restaurant is folded into it rather than
- * sent as its own email. A room with its own manager's address keeps its own
- * report as well. Pure, so it is tested without a database.
+ * Multi-room owners: the main restaurant's report gains an "All rooms" table
+ * (each room's month, plus a total). Every room still gets its own full
+ * report too, so nothing a room's email carried (recovery, finance, guest
+ * list) is lost. Pure, so it is tested without a database.
  */
 export function combineRooms(restaurants, reports) {
   const byId = new Map(restaurants.map((x) => [x.id, x]));
-  const out = [];
-  const folded = new Set();
   for (const report of reports) {
     const restaurant = byId.get(report.restaurant_id);
     if (!restaurant || restaurant.parent_restaurant_id) continue;
@@ -381,7 +379,9 @@ export function combineRooms(restaurants, reports) {
     if (!rooms.length) continue;
     const family = [report, ...rooms];
     const ratings = family.reduce((n, x) => n + (x.ratings || 0), 0);
-    const stars = family.reduce((n, x) => n + (x.average ?? 0) * (x.ratings || 0), 0);
+    // From the raw star sums, so the total is exact rather than an average of
+    // rounded averages.
+    const stars = family.reduce((n, x) => n + (x.stars_total || 0), 0);
     report.rooms = family.map((x) => ({
       name: x.restaurant_name || '(unnamed)', ratings: x.ratings || 0, average: x.average, caught: x.caught || 0, routed: x.routed || 0,
     }));
@@ -391,12 +391,8 @@ export function combineRooms(restaurants, reports) {
       caught: family.reduce((n, x) => n + (x.caught || 0), 0),
       routed: family.reduce((n, x) => n + (x.routed || 0), 0),
     };
-    for (const room of rooms) {
-      if (String(room.to || '').toLowerCase() === String(report.to || '').toLowerCase()) folded.add(room);
-    }
   }
-  for (const report of reports) if (!folded.has(report)) out.push(report);
-  return out;
+  return reports;
 }
 
 export async function scheduled(env, now = new Date()) {
