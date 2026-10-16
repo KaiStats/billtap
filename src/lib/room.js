@@ -21,8 +21,12 @@ function write(store, id) {
   } catch { /* private mode: the switcher just won't remember */ }
 }
 
-const session = typeof sessionStorage === "undefined" ? null : sessionStorage;
-const local = typeof localStorage === "undefined" ? null : localStorage;
+// Touching the storage objects themselves can throw when a browser blocks
+// site data, and this module loads on every page, guests' included.
+let session = null;
+let local = null;
+try { session = typeof sessionStorage === "undefined" ? null : sessionStorage; } catch { /* storage disabled */ }
+try { local = typeof localStorage === "undefined" ? null : localStorage; } catch { /* storage disabled */ }
 let pinned = read(session) || read(local);
 write(session, pinned);
 
