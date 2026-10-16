@@ -148,18 +148,22 @@ export default function NewDemo() {
             className="mt-2 w-full px-4 py-3 rounded-2xl"
             style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}
           />
-          <div role="radiogroup" aria-label="Service style" className="mt-3 grid grid-cols-2 gap-2">
+          {/* Native radios, styled as buttons: arrow keys and a single tab stop
+              come for free. */}
+          <fieldset className="mt-3 grid grid-cols-2 gap-2">
+            <legend className="sr-only">Service style</legend>
             {[["table", "Table service"], ["counter", "Counter"]].map(([value, label]) => (
-              <button key={value} type="button" role="radio" aria-checked={style === value}
-                onClick={() => setStyle(value)}
-                className="py-3 rounded-2xl text-sm font-semibold"
+              <label key={value}
+                className="py-3 rounded-2xl text-sm font-semibold text-center cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2"
                 style={style === value
                   ? { background: "rgba(240,180,41,.15)", color: GOLD, border: `1px solid ${GOLD}` }
                   : { background: "rgba(255,255,255,.04)", color: "rgba(255,255,255,.7)", border: "1px solid rgba(255,255,255,.14)" }}>
+                <input type="radio" name="service-style" value={value} checked={style === value}
+                  onChange={() => setStyle(value)} className="sr-only" />
                 {label}
-              </button>
+              </label>
             ))}
-          </div>
+          </fieldset>
           <button
             type="submit"
             disabled={busy || !name.trim()}

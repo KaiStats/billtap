@@ -1105,3 +1105,24 @@ test('more than five rooms, or rooms that are not a list, create nothing', async
     assert.equal(tables.restaurants.length, 0);
   });
 });
+
+test('if a later room fails, the rooms already made are removed', async () => {
+  await withStub({}, async ({ tables }) => {
+    const inner = globalThis.fetch;
+    let posts = 0;
+    globalThis.fetch = async (url, init = {}) => {
+      if ((init.method || 'GET') === 'POST' && String(url).includes('/rest/v1/restaurants')) {
+        posts += 1;
+        if (posts === 2) return new Response('{"message":"boom"}', { status: 500 });
+      }
+      return inner(url, init);
+    };
+    try {
+      // The handler rethrows; the router turns that into a 500.
+      await assert.rejects(create({ name: 'Two Rooms', rooms: ['North', 'South'] }));
+      assert.equal(tables.restaurants.length, 0, 'and the first room is not left live');
+    } finally {
+      globalThis.fetch = inner;
+    }
+  });
+});
