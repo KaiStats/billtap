@@ -219,7 +219,7 @@ export default function Flyer() {
             <p style={{ color: GOLD, fontSize: 11, fontWeight: 800 }}>QUESTIONS? LET'S TALK.</p>
             <p style={{ fontSize: 14, fontWeight: 800, marginTop: 2, display: "flex", gap: 12, whiteSpace: "nowrap" }}>
               <span style={{ display: "flex", gap: 4, alignItems: "center" }}><Phone size={14} color={GOLD} />(702) 844-0938</span>
-              <span style={{ display: "flex", gap: 4, alignItems: "center" }}><Mail size={14} color={GOLD} />alerts@billtap.app</span>
+              <span style={{ display: "flex", gap: 4, alignItems: "center" }}><Mail size={14} color={GOLD} />hello@billtap.app</span>
             </p>
           </div>
         </footer>
