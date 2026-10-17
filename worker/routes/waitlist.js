@@ -97,7 +97,7 @@ export async function onRequestPost({ request, env }) {
     </div>`;
 
   const result = await sendEmail(env, {
-    to: env.LEAD_NOTIFY_TO || 'alerts@billtap.app',
+    to: env.LEAD_NOTIFY_TO || 'hello@billtap.app',
     subject: 'New BillTap waitlist sign-up',
     html,
     text: `Email: ${email}\nSource: ${source}`,

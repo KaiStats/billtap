@@ -11,7 +11,7 @@
  * in the form and never heard back.
  *
  * Bindings: POSTMARK_SERVER_TOKEN or RESEND_API_KEY (one required),
- * LEAD_NOTIFY_TO (default alerts@billtap.app), LEAD_NOTIFY_FROM (must be a
+ * LEAD_NOTIFY_TO (default hello@billtap.app), LEAD_NOTIFY_FROM (must be a
  * sender the chosen provider has verified).
  */
 import { json, clean, esc, EMAIL_RE, sendEmail } from '../lib/email.js';
@@ -98,7 +98,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const result = await sendEmail(env, {
-    to: env.LEAD_NOTIFY_TO || 'alerts@billtap.app',
+    to: env.LEAD_NOTIFY_TO || 'hello@billtap.app',
     subject: `New restaurant lead — ${restaurantName}`,
     html,
     text,

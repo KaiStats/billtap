@@ -3,7 +3,7 @@
  *
  * Sends the month-end performance report. The aggregation happens where the data
  * lives; this endpoint owns delivery, so every BillTap email — alerts, leads and
- * reports alike — leaves from Cloudflare via Postmark as alerts@billtap.app.
+ * reports alike — leaves from Cloudflare via Postmark as hello@billtap.app.
  *
  * Guarded by a shared secret in X-Report-Secret. Without it anyone who found the
  * URL could send mail from your domain.

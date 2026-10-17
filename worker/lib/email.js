@@ -36,7 +36,7 @@ export const esc = (s) =>
  * Send one email.
  *
  * Postmark is used when POSTMARK_SERVER_TOKEN is set — that is the account that
- * owns billtap.app, so mail can come from alerts@billtap.app rather than a
+ * owns billtap.app, so mail can come from hello@billtap.app rather than a
  * second brand. Resend is the fallback for environments that only have that.
  *
  * Returns {ok:true} or {ok:false, reason} — it never throws, because every
@@ -103,7 +103,7 @@ export async function sendEmail(env, /** @type {{ to: string, subject: string, h
     return { ok: false, reason: 'email_not_configured' };
   }
 
-  const from = fromOverride || env.LEAD_NOTIFY_FROM || 'BillTap <alerts@billtap.app>';
+  const from = fromOverride || env.LEAD_NOTIFY_FROM || 'BillTap <hello@billtap.app>';
 
   /**
    * Every provider this environment can send through, in preference order.

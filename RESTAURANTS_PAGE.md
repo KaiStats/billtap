@@ -227,8 +227,8 @@ did — that is the endpoint rejecting an empty body, which is correct.
 | `POSTMARK_SERVER_TOKEN` | yes* | — |
 | `POSTMARK_MESSAGE_STREAM` | no | `outbound` |
 | `RESEND_API_KEY` | yes* | — |
-| `LEAD_NOTIFY_TO` | no | `alerts@billtap.app` |
-| `LEAD_NOTIFY_FROM` | no | `BillTap <alerts@billtap.app>` |
+| `LEAD_NOTIFY_TO` | no | `hello@billtap.app` |
+| `LEAD_NOTIFY_FROM` | no | `BillTap <hello@billtap.app>` |
 | `RESTAURANT_TZ` | no | `America/Los_Angeles` |
 | `TWILIO_ACCOUNT_SID` | for SMS | — |
 | `TWILIO_AUTH_TOKEN` | for SMS | — |
@@ -289,7 +289,7 @@ confused.
 
 \* One email provider is required, not both. Postmark wins when its token is
 present — that account owns `billtap.app`, so mail comes from
-`alerts@billtap.app`. Resend is the fallback and can only send from
+`hello@billtap.app`. Resend is the fallback and can only send from
 `grandeza.io`, so with Resend alone set `LEAD_NOTIFY_FROM` accordingly.
 
 SMS is dormant until all three Twilio values are set; operators then get a text
@@ -306,10 +306,10 @@ while another runs twice.
 ### All mail leaves from Cloudflare
 
 Alerts, lead notifications and reports go out from the Worker as
-`alerts@billtap.app`. There is one mail path and one sender.
+`hello@billtap.app`. There is one mail path and one sender.
 
 **Sender:** Postmark owns `billtap.app`, so alerts and reports come from
-`alerts@billtap.app`. Falling back to Resend means sending from `grandeza.io`,
+`hello@billtap.app`. Falling back to Resend means sending from `grandeza.io`,
 since that is the only domain verified there.
 
 Persistence never depends on email: ratings, contacts and leads are written
