@@ -258,3 +258,15 @@ test('neither route lets an upstream message reach the caller', async () => {
     } finally { s.restore(); }
   }
 });
+
+test('with no LEAD_NOTIFY_TO or LEAD_NOTIFY_FROM set, the lead goes to and from hello@billtap.app', async () => {
+  const s = stub();
+  const { LEAD_NOTIFY_TO, LEAD_NOTIFY_FROM, ...env } = ENV;
+  try {
+    const res = await waitlist({ request: req({ email: 'diner@example.com', source: 'landing' }), env });
+    assert.equal(res.status, 200);
+    const sent = JSON.parse(s.mail[0].body);
+    assert.equal(sent.To, 'hello@billtap.app');
+    assert.equal(sent.From, 'BillTap <hello@billtap.app>');
+  } finally { s.restore(); }
+});
