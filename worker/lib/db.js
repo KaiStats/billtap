@@ -168,6 +168,10 @@ function entityApi(env, authHeaders, apikey) {
         for (const [column, value] of Object.entries(query)) {
           if (value && typeof value === 'object' && !Array.isArray(value)) {
             for (const [op, operand] of Object.entries(value)) {
+              // Only the comparisons this codebase uses. A request body that
+              // reaches filter() as an object must not be able to choose a
+              // pattern operator (like, ilike, or) and walk the table.
+              if (!FILTER_OPS.has(op)) throw new Error(`filter: operator "${op}" is not allowed`);
               params.append(column, `${op}.${operand}`);
             }
           } else {
@@ -493,6 +497,9 @@ export function asCaller(env, request_) {
  * been revoked still looks valid. If this shows up in a latency profile, verify
  * the JWT against SUPABASE_JWT_SECRET here and keep this as the fallback.
  */
+/** Comparison operators filter() accepts in `{ column: { op: value } }` form. */
+const FILTER_OPS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'is', 'in', 'not']);
+
 export async function currentUser(env, request_) {
   const auth = request_?.headers?.get('authorization');
   if (!auth) return null;

@@ -35,7 +35,7 @@
  * even that comes from Stripe's own status string rather than from arithmetic
  * here.
  */
-import { syncRoomBilling } from '../lib/rooms.js';
+import { syncRoomBilling, setRoomQuantity, roomPriceId } from '../lib/rooms.js';
 import { serviceRole } from '../lib/data.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
 import { audit as recordAudit, ACTIONS } from '../lib/audit.js';
@@ -58,6 +58,20 @@ export const PLAN_FOR = {
   canceled: 'cancelled',
   incomplete_expired: 'cancelled',
 };
+
+/**
+ * The rooms a main restaurant has, read fresh for that restaurant rather than
+ * counted from the capped nightly page (which can leave rooms out). Null when
+ * the read fails, so a failed read never lowers a bill.
+ */
+async function roomCount(svc, mainId) {
+  try {
+    const rows = await svc.entity('Restaurant').filter({ parent_restaurant_id: mainId }, { select: 'id,parent_restaurant_id,demo' });
+    return rows.filter((x) => x.parent_restaurant_id === mainId && !x.demo).length;
+  } catch {
+    return null;
+  }
+}
 
 /** How many restaurants one nightly invocation will reconcile. */
 const MAX_PER_RUN = 200;
@@ -90,10 +104,14 @@ export async function scheduled(env) {
   // Stripe about a page we stood up for a stranger is one wasted call at best
   // and, if the id came from a real restaurant, this job writing that
   // restaurant's plan onto a row that is deleted tonight.
-  const subscribed = restaurants.filter((r) => r.stripe_subscription_id && !r.demo);
+  // Rooms carry a copy of the main restaurant's subscription id, but the main's
+  // own sync below covers them; checking each room separately would repeat the
+  // same Stripe call and write duplicate audit rows.
+  const subscribed = restaurants.filter((r) => r.stripe_subscription_id && !r.demo && !r.parent_restaurant_id);
 
   let checked = 0;
   let changed = 0;
+  let roomLinesFixed = 0;
   const failures = [];
 
   for (const r of subscribed) {
@@ -135,6 +153,26 @@ export async function scheduled(env) {
           trial_ends_at: r.trial_ends_at ?? null,
         });
       }
+      // The $99 room line must match the rooms that exist. It can drift: a
+      // room added while a checkout was open, a failed recount in addRoom, a
+      // row removed by hand. Repaired here, nightly, from the real count.
+      if (!r.parent_restaurant_id && (plan === 'active' || plan === 'past_due') && roomPriceId(env)) {
+        const line = (sub.items?.data || []).find((i) => i?.price?.id === roomPriceId(env));
+        const billed = Number(line?.quantity || 0);
+        const rooms = await roomCount(svc, r.id);
+        if (rooms !== null && billed !== rooms) {
+          const fixed = await setRoomQuantity(env, r.stripe_subscription_id, rooms);
+          // An addRoom that landed between our count and our write has already
+          // set the line to its own, newer count; we must not leave ours on
+          // top. Recount after writing and settle on the latest number.
+          const after = fixed.ok ? await roomCount(svc, r.id) : null;
+          const settled = after !== null && after !== rooms
+            ? await setRoomQuantity(env, r.stripe_subscription_id, after)
+            : fixed;
+          if (settled.ok) roomLinesFixed += 1;
+          else failures.push({ restaurant_id: r.id, room_quantity: { billed, rooms, reason: settled.reason } });
+        }
+      }
       if (!planChanged && !periodChanged) continue;
 
       const billing = { plan, ...(periodEnd ? { current_period_end: periodEnd } : {}) };
@@ -156,10 +194,20 @@ export async function scheduled(env) {
     }
   }
 
+  // Mains with no subscription (trial, or an operator-extended trial) still
+  // have rooms whose plan and trial end must follow them; only the subscribed
+  // loop above used to repair rooms, so these could drift and lose service.
+  const unsubscribedMains = restaurants.filter((r) => !r.stripe_subscription_id && !r.demo && !r.parent_restaurant_id
+    && restaurants.some((x) => x.parent_restaurant_id === r.id));
+  for (const r of unsubscribedMains) {
+    await syncRoomBilling(svc, r.id, { plan: r.plan ?? 'trial', trial_ends_at: r.trial_ends_at ?? null });
+  }
+
   return {
     job: 'reconcile-billing',
     checked,
     changed,
+    ...(roomLinesFixed ? { room_lines_fixed: roomLinesFixed } : {}),
     ...(failures.length ? { failures } : {}),
     ...(subscribed.length === MAX_PER_RUN ? { truncated: MAX_PER_RUN } : {}),
   };

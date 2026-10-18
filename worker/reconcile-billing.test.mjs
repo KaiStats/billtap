@@ -186,3 +186,66 @@ test('no Stripe key is a skip, not a failure', async () => {
   const summary = await reconcile({ ...ENV, STRIPE_SECRET_KEY: '' });
   assert.equal(summary.skipped, 'no_stripe_key');
 });
+
+test('the room line is set to the rooms that exist, and rooms are not checked as subscribers', async () => {
+  const env = { ...ENV, STRIPE_ROOM_PRICE_ID: 'price_room' };
+  const main = SUBSCRIBED();
+  const room = (id) => ({ id, parent_restaurant_id: 'r1', plan: 'active', stripe_subscription_id: 'sub_live_1' });
+  const sub = {
+    status: 'active',
+    current_period_end: Math.floor(Date.UTC(2026, 7, 20) / 1000),
+    items: { data: [{ id: 'si_room', price: { id: 'price_room' }, quantity: 1 }] },
+  };
+  await withStub({ restaurants: [main, room('a'), room('b')], subs: { sub_live_1: sub } }, async ({ asked }) => {
+    const sent = [];
+    const inner = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      if (String(url).includes('/v1/subscription_items/') && init.method === 'POST') sent.push(String(init.body));
+      return inner(url, init);
+    };
+    try {
+      const out = await reconcile(env);
+      assert.equal(asked.filter((id) => id === 'sub_live_1').length, 2, 'the main once, plus the quantity lookup — not once per room');
+      assert.equal(sent.length, 1);
+      assert.match(sent[0], /quantity=2/);
+      assert.equal(out.room_lines_fixed, 1);
+    } finally { globalThis.fetch = inner; }
+  });
+});
+
+test('rooms of a main with no subscription follow its plan and trial end', async () => {
+  const main = { id: 'm', plan: 'trial', trial_ends_at: 999 };
+  const room = { id: 'x', parent_restaurant_id: 'm', plan: 'trial', trial_ends_at: 1 };
+  await withStub({ restaurants: [main, room] }, async ({ tables }) => {
+    await reconcile(ENV);
+    assert.equal(tables.restaurants.find((r) => r.id === 'x').trial_ends_at, 999);
+  });
+});
+
+test('a room added while the nightly fix runs is billed: the job settles on the newer count', async () => {
+  const env = { ...ENV, STRIPE_ROOM_PRICE_ID: 'price_room' };
+  const sub = {
+    status: 'active',
+    current_period_end: Math.floor(Date.UTC(2026, 7, 20) / 1000),
+    items: { data: [{ id: 'si_room', price: { id: 'price_room' }, quantity: 0 }] },
+  };
+  const room = (id) => ({ id, parent_restaurant_id: 'r1', plan: 'active' });
+  await withStub({ restaurants: [SUBSCRIBED(), room('a')], subs: { sub_live_1: sub } }, async ({ tables }) => {
+    const sent = [];
+    const inner = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      if (String(url).includes('/v1/subscription_items/') && init.method === 'POST') {
+        sent.push(String(init.body));
+        // addRoom lands right after our first write.
+        if (sent.length === 1) tables.restaurants.push(room('b'));
+      }
+      return inner(url, init);
+    };
+    try {
+      await reconcile(env);
+      assert.equal(sent.length, 2);
+      assert.match(sent[0], /quantity=1/);
+      assert.match(sent[1], /quantity=2/, 'the newer count wins');
+    } finally { globalThis.fetch = inner; }
+  });
+});

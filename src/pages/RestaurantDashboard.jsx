@@ -798,7 +798,7 @@ export default function RestaurantDashboard() {
         {/* Billing, codes and settings: outside the Guest Recovery wrapper, so
             they are reachable from every tab — a Finance-only plan has no
             Guest Recovery tab to reveal them from. */}
-        <RoomsPanel paying={restaurant.plan === "active" || restaurant.plan === "past_due"} />
+        <RoomsPanel />
 
         {/* Billing */}
         <section className="mt-12">
@@ -1102,20 +1102,24 @@ export default function RestaurantDashboard() {
  * subscription (worker/lib/rooms.js); during the trial it is free until
  * checkout, which bills the rooms from the first invoice.
  */
-function RoomsPanel({ paying }) {
+function RoomsPanel() {
   const [summary, setSummary] = useState(null);
+  const [summaryFailed, setSummaryFailed] = useState(false);
   const [name, setName] = useState("");
   const [status, setStatus] = useState(null); // null | "adding" | { error } | { added }
   const load = useCallback(() => {
+    setSummaryFailed(false);
     invoke("getRoomsSummary", {})
       .then((res) => setSummary(res?.data || null))
-      .catch(() => { /* the panel is extra; the dashboard still works */ });
+      // Adding a room waits on this: it says whether a room is charged now,
+      // and guessing "free" would skip the charge warning for a paying owner.
+      .catch(() => setSummaryFailed(true));
   }, []);
   useEffect(() => { load(); }, [load]);
 
   const add = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !summary) return;
     if (paying && !window.confirm(`Add "${name.trim()}"? $99/month is added to your subscription, prorated for this month.`)) return;
     setStatus("adding");
     try {
@@ -1129,6 +1133,8 @@ function RoomsPanel({ paying }) {
   };
 
   const rooms = summary?.rooms || [];
+  // From the server, so the warning matches what addRoom will charge.
+  const paying = Boolean(summary?.paying);
   const line = (x) => `${x.ratings} rating${x.ratings === 1 ? "" : "s"}${x.average != null ? ` · ${x.average}★` : ""} · ${x.low} low · ${x.google} to Google`;
   return (
     <section className="mt-12">
@@ -1168,15 +1174,21 @@ function RoomsPanel({ paying }) {
             className="rounded-lg px-3 py-2 text-sm"
             style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }} />
         </label>
-        <button type="submit" disabled={status === "adding" || !name.trim()}
+        <button type="submit" disabled={status === "adding" || !name.trim() || !summary}
           className="px-5 py-2 rounded-xl font-bold flex items-center gap-2 disabled:opacity-60"
           style={{ border: "1px solid rgba(255,255,255,.25)", color: "#fff" }}>
           {status === "adding" && <Loader2 className="w-4 h-4 animate-spin" />}
           Add room
         </button>
       </form>
+      {summaryFailed && (
+        <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>
+          Couldn&apos;t load your rooms.{" "}
+          <button type="button" className="underline font-semibold" onClick={load}>Try again</button>
+        </p>
+      )}
       <p className="mt-2 text-xs" style={{ color: "rgba(255,255,255,.45)" }}>
-        Each room gets its own QR codes, alerts and ratings. $99/month per room{paying ? ", added to your subscription." : ", free during your trial and billed when you subscribe."}
+        Each room gets its own QR codes, alerts and ratings. $99/month per room{!summary ? "." : paying ? ", added to your subscription." : ", free during your trial and billed when you subscribe."}
       </p>
       {status?.added && (
         <p className="mt-2 text-sm" role="status" style={{ color: "#30a46c" }}>
