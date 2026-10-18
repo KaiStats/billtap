@@ -59,6 +59,20 @@ export const PLAN_FOR = {
   incomplete_expired: 'cancelled',
 };
 
+/**
+ * The rooms a main restaurant has, read fresh for that restaurant rather than
+ * counted from the capped nightly page (which can leave rooms out). Null when
+ * the read fails, so a failed read never lowers a bill.
+ */
+async function roomCount(svc, mainId) {
+  try {
+    const rows = await svc.entity('Restaurant').filter({ parent_restaurant_id: mainId }, { select: 'id,parent_restaurant_id,demo' });
+    return rows.filter((x) => x.parent_restaurant_id === mainId && !x.demo).length;
+  } catch {
+    return null;
+  }
+}
+
 /** How many restaurants one nightly invocation will reconcile. */
 const MAX_PER_RUN = 200;
 
@@ -143,13 +157,20 @@ export async function scheduled(env) {
       // room added while a checkout was open, a failed recount in addRoom, a
       // row removed by hand. Repaired here, nightly, from the real count.
       if (!r.parent_restaurant_id && (plan === 'active' || plan === 'past_due') && roomPriceId(env)) {
-        const rooms = restaurants.filter((x) => x.parent_restaurant_id === r.id && !x.demo).length;
         const line = (sub.items?.data || []).find((i) => i?.price?.id === roomPriceId(env));
         const billed = Number(line?.quantity || 0);
-        if (billed !== rooms) {
+        const rooms = await roomCount(svc, r.id);
+        if (rooms !== null && billed !== rooms) {
           const fixed = await setRoomQuantity(env, r.stripe_subscription_id, rooms);
-          if (fixed.ok) roomLinesFixed += 1;
-          else failures.push({ restaurant_id: r.id, room_quantity: { billed, rooms, reason: fixed.reason } });
+          // An addRoom that landed between our count and our write has already
+          // set the line to its own, newer count; we must not leave ours on
+          // top. Recount after writing and settle on the latest number.
+          const after = fixed.ok ? await roomCount(svc, r.id) : null;
+          const settled = after !== null && after !== rooms
+            ? await setRoomQuantity(env, r.stripe_subscription_id, after)
+            : fixed;
+          if (settled.ok) roomLinesFixed += 1;
+          else failures.push({ restaurant_id: r.id, room_quantity: { billed, rooms, reason: settled.reason } });
         }
       }
       if (!planChanged && !periodChanged) continue;
