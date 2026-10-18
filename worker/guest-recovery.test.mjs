@@ -81,6 +81,16 @@ test('recording an outcome does not overwrite when it was picked up', async () =
   } finally { s.restore(); }
 });
 
+test('an outcome recorded without "I\'m handling it" is not a pick-up', async () => {
+  const s = stub({ ratings: [{ id: 'g1', restaurant_id: 'r1', stars: 2 }] });
+  try {
+    const res = await call({ rating_id: 'g1', status: 'guest_left' });
+    assert.equal(res.status, 200);
+    assert.equal(s.patches[0].data.recovery_claimed_at, undefined, 'no pick-up time is stamped');
+    assert.equal((await res.json()).recovery_claimed_at, null);
+  } finally { s.restore(); }
+});
+
 test("another restaurant's rating answers exactly like a missing one, and is not written", async () => {
   const s = stub({ ratings: [{ id: 'g9', restaurant_id: 'r2', stars: 1 }] });
   try {
@@ -144,10 +154,10 @@ test('the shared lists match what migration 0027 allows', async () => {
 
 test('report rows: absent fields add nothing, and the rate needs something resolved', () => {
   assert.deepEqual(recoveryRows({}), []);
-  assert.deepEqual(recoveryRows({ recovered: 0, resolved: 0 }), [['Recovered before they left', 0]]);
+  assert.deepEqual(recoveryRows({ recovered: 0, resolved: 0 }), [['Tables saved this month', 0]]);
   const rows = recoveryRows({ recovered: 14, resolved: 18, top_issues: [{ label: 'Slow service', count: 8 }, { label: 'x', count: 0 }] });
   assert.deepEqual(rows, [
-    ['Recovered before they left', 14],
+    ['Tables saved this month', 14],
     ['Recovery rate', '78%'],
     ['Top problem: Slow service', 8],
   ]);
@@ -195,4 +205,61 @@ test('returnVisits counts only what an email proves, with its denominator', asyn
   ];
   const contacts = [{ visits: 2 }, { visits: 1 }, { visits: 3 }];
   assert.deepEqual(returnVisits(ratings, contacts, 3), { returning: 2, unhappyTracked: 2, unhappyReturned: 1 });
+});
+
+// ── Tables saved, time to pick up, and problems by shift ────────────────────
+
+test('pickupMinutes is the median wait, and null when nothing was picked up', async () => {
+  const { pickupMinutes } = await import('../shared/guest-recovery.js');
+  const t = Date.UTC(2026, 8, 18, 3);
+  const at = (min) => ({ created_at: t, recovery_claimed_at: t + min * 60000 });
+  assert.equal(pickupMinutes([at(5), at(15), at(40)]), 15, 'odd count: the middle one');
+  assert.equal(pickupMinutes([at(5), at(15)]), 10, 'even count: halfway between');
+  assert.equal(pickupMinutes([{ created_at: t, recovery_status: 'recovered' }]), null, 'no claim time is not zero');
+  assert.equal(pickupMinutes([{ created_at: t, recovery_claimed_at: t - 1000 }]), null, 'a claim before the rating is ignored');
+});
+
+test('summarizeRecovery counts tables saved as fully recovered, and reports pick-up time', async () => {
+  const { summarizeRecovery } = await import('../shared/guest-recovery.js');
+  const t = Date.UTC(2026, 8, 18, 3);
+  const s = summarizeRecovery([
+    { created_at: t, stars: 2, recovery_status: 'recovered', recovery_claimed_at: t + 60000 },
+    { created_at: t, stars: 2, recovery_status: 'partial', recovery_claimed_at: t + 120000 },
+    { created_at: t, stars: 1 },
+  ]);
+  assert.equal(s.tablesSaved, 1, 'partly recovered is not a table saved');
+  assert.equal(s.pickedUp, 2);
+  assert.equal(s.pickupMinutes, 2, 'median of 1 and 2 minutes is 1.5, rounded to 2');
+});
+
+test('topIssueByPeriod names the problem for a shift only with two low ratings and two naming it', async () => {
+  const { topIssueByPeriod } = await import('../shared/guest-recovery.js');
+  // Fri 2026-09-18 at 18:00 Pacific is dinner; 14:00 Pacific is lunch.
+  const dinner = Date.UTC(2026, 8, 19, 1);
+  const lunch = Date.UTC(2026, 8, 18, 21);
+  const rows = [
+    { created_at: dinner, issue: 'slow_service' },
+    { created_at: dinner + 1000, issue: 'slow_service' },
+    { created_at: dinner + 2000, issue: 'food_quality' },
+    { created_at: lunch, issue: 'billing' },
+    { created_at: lunch + 1000, issue: 'billing' },
+  ];
+  const out = topIssueByPeriod(rows, 'America/Los_Angeles');
+  assert.deepEqual(out, [{ label: 'Friday dinner', issue: 'Slow service', count: 2 }, { label: 'Friday lunch', issue: 'Bill or payment', count: 2 }]);
+  assert.deepEqual(topIssueByPeriod([{ created_at: dinner, issue: 'staff' }, { created_at: dinner + 1, issue: 'billing' }], 'America/Los_Angeles'), [], 'two ratings, but no problem named twice');
+});
+
+test('report rows lead with tables saved, then the pick-up time and the shift problems', async () => {
+  const { recoveryRows } = await import('./routes/monthly-report.js');
+  const rows = recoveryRows({
+    recovered: 6, resolved: 8, pickup_minutes: 12,
+    top_issues: [{ label: 'Slow service', count: 5 }],
+    by_shift: [{ label: 'Friday dinner', issue: 'Slow service', count: 3 }],
+  });
+  assert.deepEqual(rows.slice(0, 3), [
+    ['Tables saved this month', 6],
+    ['Recovery rate', '75%'],
+    ['Median time to pick up', '12 min'],
+  ]);
+  assert.ok(rows.some((r) => r[0] === 'Friday dinner: Slow service' && r[1] === '3 times'));
 });

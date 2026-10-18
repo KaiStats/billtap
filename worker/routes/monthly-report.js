@@ -14,7 +14,7 @@ import { hasModule, kpis, insightIsCurrent, targetStatus } from '../../shared/fi
 import { json, esc, EMAIL_RE, sendEmail } from '../lib/email.js';
 import { serviceRole } from '../lib/data.js';
 import { isEntitled } from '../../shared/entitlement.js';
-import { summarizeRecovery, worstPeriod, returnVisits } from '../../shared/guest-recovery.js';
+import { summarizeRecovery, worstPeriod, topIssueByPeriod, returnVisits } from '../../shared/guest-recovery.js';
 import { mayRunScheduledWork, environmentName } from '../lib/environment.js';
 
 const MAX_BODY_BYTES = 262144; // ~250KB — comfortably more than a few hundred restaurants
@@ -76,15 +76,27 @@ export function recoveryRows(r) {
   const out = [];
   const recovered = Number(r.recovered);
   const resolved = Number(r.resolved);
-  if (Number.isFinite(recovered) && r.recovered != null) out.push(['Recovered before they left', recovered]);
+  // The headline for the month: tables a manager recorded as fully recovered.
+  if (Number.isFinite(recovered) && r.recovered != null) out.push(['Tables saved this month', recovered]);
   if (resolved > 0 && Number.isFinite(recovered)) {
     out.push(['Recovery rate', `${Math.round((recovered / resolved) * 100)}%`]);
+  }
+  const pickup = Number(r.pickup_minutes);
+  if (Number.isFinite(pickup) && r.pickup_minutes != null) {
+    out.push(['Median time to pick up', `${pickup} min`]);
   }
   const issues = Array.isArray(r.top_issues) ? r.top_issues : [];
   issues
     .filter((i) => i && typeof i.label === 'string' && Number(i.count) > 0)
     .slice(0, 5)
     .forEach((i, n) => out.push([`${n === 0 ? 'Top problem' : `Problem #${n + 1}`}: ${i.label.slice(0, 60)}`, Number(i.count)]));
+  // The shift-level version: what keeps going wrong on which night.
+  const shifts = Array.isArray(r.by_shift) ? r.by_shift : [];
+  for (const s of shifts.slice(0, 3)) {
+    if (s && typeof s.label === 'string' && typeof s.issue === 'string' && Number(s.count) > 0) {
+      out.push([`${s.label.slice(0, 40)}: ${s.issue.slice(0, 40)}`, `${Number(s.count)} times`]);
+    }
+  }
   if (r.worst_period && typeof r.worst_period.label === 'string' && Number(r.worst_period.count) > 0) {
     out.push([`Most affected: ${r.worst_period.label.slice(0, 40)}`, `${Number(r.worst_period.count)} low ratings`]);
   }
@@ -300,7 +312,11 @@ export function buildReport(restaurant, ratings, contacts, window, timeZone = 'A
     ...(low.length ? {
       recovered: recovery.recovered,
       resolved: recovery.resolved,
+      tables_saved: recovery.tablesSaved,
+      picked_up: recovery.pickedUp,
+      pickup_minutes: recovery.pickupMinutes,
       top_issues: recovery.topIssues.map(({ label, count }) => ({ label, count })),
+      by_shift: topIssueByPeriod(low, timeZone),
       ...(worstPeriod(low, timeZone) ? { worst_period: worstPeriod(low, timeZone) } : {}),
     } : {}),
     // This month's unhappy guests, checked against every later visit up to

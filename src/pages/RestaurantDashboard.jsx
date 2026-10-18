@@ -663,9 +663,10 @@ export default function RestaurantDashboard() {
           </h2>
           {stats.low.length > 0 && (
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              <Stat label="Unhappy guests caught" value={stats.recovery.low} accent="#ff8080" />
-              <Stat label="Recovered" value={stats.recovery.recovered}
-                hint={stats.recovery.partial ? `+${stats.recovery.partial} partly` : undefined} accent="#00c896" />
+              <Stat label="Unhappy guests caught" value={stats.recovery.low} accent="#ff8080"
+                hint={stats.recovery.pickupMinutes !== null ? `Median pick-up ${stats.recovery.pickupMinutes} min` : "Tap “I’m handling it” to start the clock"} />
+              <Stat label="Tables saved" value={stats.recovery.tablesSaved}
+                hint={stats.recovery.partial ? `+${stats.recovery.partial} partly recovered` : "Recorded as recovered"} accent="#00c896" />
               <Stat label="Recovery rate"
                 value={stats.recovery.recoveryRate === null ? "—" : `${Math.round(stats.recovery.recoveryRate * 100)}%`}
                 hint={stats.recovery.resolved ? `of ${stats.recovery.resolved} with an outcome` : "Mark outcomes below"} />
