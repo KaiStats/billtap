@@ -797,7 +797,7 @@ export default function RestaurantDashboard() {
         {/* Billing, codes and settings: outside the Guest Recovery wrapper, so
             they are reachable from every tab — a Finance-only plan has no
             Guest Recovery tab to reveal them from. */}
-        <RoomsPanel paying={restaurant.plan === "active" || restaurant.plan === "past_due"} />
+        <RoomsPanel />
 
         {/* Billing */}
         <section className="mt-12">
@@ -1101,7 +1101,7 @@ export default function RestaurantDashboard() {
  * subscription (worker/lib/rooms.js); during the trial it is free until
  * checkout, which bills the rooms from the first invoice.
  */
-function RoomsPanel({ paying }) {
+function RoomsPanel() {
   const [summary, setSummary] = useState(null);
   const [name, setName] = useState("");
   const [status, setStatus] = useState(null); // null | "adding" | { error } | { added }
@@ -1128,6 +1128,8 @@ function RoomsPanel({ paying }) {
   };
 
   const rooms = summary?.rooms || [];
+  // From the server, so the warning matches what addRoom will charge.
+  const paying = Boolean(summary?.paying);
   const line = (x) => `${x.ratings} rating${x.ratings === 1 ? "" : "s"}${x.average != null ? ` · ${x.average}★` : ""} · ${x.low} low · ${x.google} to Google`;
   return (
     <section className="mt-12">

@@ -982,6 +982,10 @@ async function findOrAdoptRestaurant(svc, user, audit = NO_AUDIT, request = null
 
   const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
   if (!email) return null;
+  // Adoption hands over a restaurant's guests and settings on the strength of
+  // an email match, so the address must be proven. Supabase reports an
+  // unconfirmed address as email_confirmed_at: null.
+  if ('email_confirmed_at' in user && !user.email_confirmed_at) return null;
 
   // Matched on the address in the database and narrowed to unclaimed here,
   // rather than sending `owner_id=is.null` — worker/lib/base44.js cannot
@@ -1335,6 +1339,21 @@ const needsKey = (participant) => Boolean(participant) && !participant.participa
 
 // ── The functions ───────────────────────────────────────────────────────────
 
+/**
+ * The main restaurant behind the one the owner is looking at: the room picked
+ * in the switcher (X-BillTap-Room, owned rows only), its parent if it is a
+ * room, else itself. Falls back to the first main restaurant. An owner can
+ * have more than one main restaurant, so "the first one" alone attached rooms
+ * and charges to the wrong restaurant.
+ */
+function mainFor(owned, request) {
+  const picked = request?.headers?.get?.(ROOM_HEADER);
+  const row = (picked && owned.find((r) => r.id === picked)) || null;
+  if (row && !row.parent_restaurant_id) return row;
+  if (row) return owned.find((r) => r.id === row.parent_restaurant_id && !r.parent_restaurant_id) || null;
+  return owned.find((r) => !r.parent_restaurant_id) || null;
+}
+
 const HANDLERS = {
   /**
    * A diner's own view of the split, cheap enough to ask for repeatedly.
@@ -1451,7 +1470,10 @@ const HANDLERS = {
   /** Guest-visible restaurant fields, and nothing else. */
   async getPublicRestaurant({ env, body }) {
     const { slug, id } = body;
-    if ((!slug || typeof slug !== 'string') && (!id || typeof id !== 'string')) {
+    // Each must be a string when present: an object here would reach filter()
+    // as an operator, e.g. { like: 'a*' } to enumerate hidden slugs.
+    if ((slug != null && typeof slug !== 'string') || (id != null && typeof id !== 'string')
+      || (!slug && !id)) {
       return json({ error: 'slug or id is required' }, 400);
     }
     const svc = serviceRole(env);
@@ -1979,6 +2001,11 @@ const HANDLERS = {
    */
   async createSession({ env, request, body, audit = NO_AUDIT }) {
     const { title, image_url, items, tax, tip, split_mode, total_amount: customTotal, restaurant_slug, ticket, kind: rawKind } = body;
+    // A string or nothing: an object would reach filter() as an operator and
+    // attach this split to whichever restaurant matched first.
+    if (restaurant_slug != null && typeof restaurant_slug !== 'string') {
+      return json({ error: 'Invalid restaurant' }, 400);
+    }
     const user = await currentUser(env, request);
 
     /**
@@ -3412,7 +3439,7 @@ const HANDLERS = {
     const svc = serviceRole(env);
     const owned = (await svc.entity('Restaurant').filter({ owner_id: user.id }, { order: 'created_date' }))
       .filter((row) => !row.demo);
-    const main = owned.find((row) => !row.parent_restaurant_id);
+    const main = mainFor(owned, request);
     if (!main) return json({ error: 'Set up your restaurant first.', code: 'no_restaurant' }, 409);
     const countRooms = async () => (await svc.entity('Restaurant')
       .filter({ parent_restaurant_id: main.id }, { select: 'id,owner_id,parent_restaurant_id,demo' }))
@@ -3503,8 +3530,8 @@ const HANDLERS = {
     const svc = serviceRole(env);
     const owned = (await svc.entity('Restaurant').filter({ owner_id: user.id }, { order: 'created_date' }))
       .filter((row) => !row.demo);
-    const main = owned.find((row) => !row.parent_restaurant_id);
-    if (!main) return json({ rooms: [], totals: null });
+    const main = mainFor(owned, request);
+    if (!main) return json({ rooms: [], totals: null, paying: false });
     const family = [main, ...owned.filter((row) => row.parent_restaurant_id === main.id)];
     const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const rooms = [];
@@ -3524,7 +3551,10 @@ const HANDLERS = {
       low: rooms.reduce((t, r) => t + r.low, 0),
       google: rooms.reduce((t, r) => t + r.google, 0),
     };
-    return json({ rooms, totals });
+    // Whether adding a room charges now, decided the same way addRoom decides it,
+    // so the panel's warning always matches what the server will do.
+    const paying = ['active', 'past_due'].includes(main.plan) && Boolean(main.stripe_subscription_id);
+    return json({ rooms, totals, paying });
   },
 
   async listMyDemoRestaurants({ env, request }) {
@@ -3827,7 +3857,8 @@ export async function onRequestPost({ request, env, ctx, name }) {
   const id = requestId();
   const route = `fn/${name}`;
 
-  const handler = HANDLERS[name];
+  // Own properties only: 'constructor' and friends are not handlers.
+  const handler = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : undefined;
   if (!handler) {
     return errorResponse(new AppError('unknown_function', `Unknown function: ${name}`, 404), { id, route, env, ctx, request });
   }
