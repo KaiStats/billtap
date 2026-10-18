@@ -44,6 +44,23 @@ export const outcomeLabel = (id) =>
   id === 'handling' ? 'Being handled' : OUTCOMES.find((o) => o.id === id)?.label || 'Not picked up';
 
 /**
+ * Median minutes from a low rating to the manager's first "I'm handling it"
+ * tap, rounded to whole minutes. Null when nothing was picked up — a median of
+ * nothing is not zero minutes.
+ */
+export function pickupMinutes(lowRatings) {
+  const gaps = lowRatings
+    .filter((r) => Number(r.recovery_claimed_at) > 0 && Number(r.created_at) > 0)
+    .map((r) => Number(r.recovery_claimed_at) - Number(r.created_at))
+    .filter((g) => g >= 0)
+    .sort((a, b) => a - b);
+  if (!gaps.length) return null;
+  const mid = Math.floor(gaps.length / 2);
+  const median = gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
+  return Math.round(median / 60000);
+}
+
+/**
  * The recovery numbers for a set of low ratings.
  *
  * `recoveryRate` is recovered (fully) over low ratings that reached an
@@ -76,6 +93,10 @@ export function summarizeRecovery(lowRatings) {
     low: lowRatings.length,
     recovered, partial, notRecovered, guestLeft, followUp, handling, untouched,
     resolved,
+    // Tables saved: low ratings the manager recorded as fully recovered.
+    tablesSaved: recovered,
+    pickedUp: lowRatings.filter((r) => Number(r.recovery_claimed_at) > 0).length,
+    pickupMinutes: pickupMinutes(lowRatings),
     recoveryRate: resolved ? recovered / resolved : null,
     topIssues,
   };
@@ -111,22 +132,60 @@ function localParts(ms, timeZone) {
  * count: 4 }, or null with fewer than two — one bad night is not a pattern,
  * and naming it as one would send a GM chasing noise.
  */
+/** "Friday dinner" for an epoch-ms time in the restaurant's zone, or null. */
+export function periodKey(ms, timeZone = 'America/Los_Angeles') {
+  const t = Number(ms);
+  if (!Number.isFinite(t) || t <= 0) return null;
+  let p;
+  try { p = localParts(t, timeZone); } catch { p = localParts(t, 'UTC'); }
+  if (!DAYS.includes(p.day) || !Number.isFinite(p.hour)) return null;
+  return `${p.day} ${servicePeriod(p.hour)}`;
+}
+
+/**
+ * The day-and-shift with the most low ratings, e.g. { label: 'Friday dinner',
+ * count: 4 }, or null with fewer than two — one bad night is not a pattern,
+ * and naming it as one would send a GM chasing noise.
+ */
 export function worstPeriod(lowRatings, timeZone = 'America/Los_Angeles') {
   const counts = new Map();
   for (const r of lowRatings) {
-    const ms = Number(r.created_at);
-    if (!Number.isFinite(ms) || ms <= 0) continue;
-    let p;
-    try { p = localParts(ms, timeZone); } catch { p = localParts(ms, 'UTC'); }
-    if (!DAYS.includes(p.day) || !Number.isFinite(p.hour)) continue;
-    const key = `${p.day} ${servicePeriod(p.hour)}`;
-    counts.set(key, (counts.get(key) || 0) + 1);
+    const key = periodKey(r.created_at, timeZone);
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
   }
   let best = null;
   for (const [label, count] of counts) {
     if (count >= 2 && (!best || count > best.count)) best = { label, count };
   }
   return best;
+}
+
+/**
+ * The most common problem on each shift, for shifts with at least two low
+ * ratings and at least two naming the same problem. Sorted by count, at most
+ * three — the GM's "fix this first" list, not a full breakdown.
+ */
+export function topIssueByPeriod(lowRatings, timeZone = 'America/Los_Angeles') {
+  const totals = new Map();
+  const byIssue = new Map();
+  for (const r of lowRatings) {
+    const key = periodKey(r.created_at, timeZone);
+    if (!key) continue;
+    totals.set(key, (totals.get(key) || 0) + 1);
+    if (!isIssue(r.issue)) continue;
+    const m = byIssue.get(key) || new Map();
+    m.set(r.issue, (m.get(r.issue) || 0) + 1);
+    byIssue.set(key, m);
+  }
+  const order = ISSUES.map((i) => i.id);
+  const out = [];
+  for (const [label, m] of byIssue) {
+    if ((totals.get(label) || 0) < 2) continue;
+    const [issue, count] = [...m.entries()]
+      .sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]))[0];
+    if (count >= 2) out.push({ label, issue: issueLabel(issue), count });
+  }
+  return out.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, 3);
 }
 
 // ── Did they come back? ─────────────────────────────────────────────────────
