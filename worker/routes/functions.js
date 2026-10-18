@@ -3744,9 +3744,13 @@ const HANDLERS = {
 
     const now = Date.now();
     const patch = { recovery_status: status, recovery_updated_at: now };
-    if (!rating.recovery_claimed_at) patch.recovery_claimed_at = now;
+    // The pick-up time is the "I'm handling it" tap and nothing else. An
+    // outcome recorded straight away (say "Guest had left" an hour later) is not
+    // a pick-up, and stamping it would turn into an hour-long pick-up time in
+    // the median on the dashboard and in the monthly email.
+    if (status === 'handling' && !rating.recovery_claimed_at) patch.recovery_claimed_at = now;
     await svc.entity('GuestRating').update(rating_id, patch);
-    return json({ ok: true, rating_id, ...patch, recovery_claimed_at: rating.recovery_claimed_at || now });
+    return json({ ok: true, rating_id, ...patch, recovery_claimed_at: rating.recovery_claimed_at || patch.recovery_claimed_at || null });
   },
 
   /**

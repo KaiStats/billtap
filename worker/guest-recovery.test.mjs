@@ -81,6 +81,16 @@ test('recording an outcome does not overwrite when it was picked up', async () =
   } finally { s.restore(); }
 });
 
+test('an outcome recorded without "I\'m handling it" is not a pick-up', async () => {
+  const s = stub({ ratings: [{ id: 'g1', restaurant_id: 'r1', stars: 2 }] });
+  try {
+    const res = await call({ rating_id: 'g1', status: 'guest_left' });
+    assert.equal(res.status, 200);
+    assert.equal(s.patches[0].data.recovery_claimed_at, undefined, 'no pick-up time is stamped');
+    assert.equal((await res.json()).recovery_claimed_at, null);
+  } finally { s.restore(); }
+});
+
 test("another restaurant's rating answers exactly like a missing one, and is not written", async () => {
   const s = stub({ ratings: [{ id: 'g9', restaurant_id: 'r2', stars: 1 }] });
   try {
