@@ -338,7 +338,7 @@ const FIRST_30 = [
 /** Each answer is a property of the product as it ships today. */
 const WORRIES = [
   ["“My staff won’t use another tool.”", "Your staff does nothing new. Guests scan, guests rate. Only the manager gets the alert."],
-  ["“Guests won’t scan a QR code.”", "At a table, the scan is how they split the check — something they already want. At the counter it's one tap, no receipt."],
+  ["“Guests won’t scan a QR code.”", "At a table, the scan is how they split the check — something they already want. At the counter it's one tap from the receipt or order card."],
   ["“It’ll slow down service.”", "Guests split on their own phones, so nobody waits on a server to run six cards."],
   ["“We’ll get fewer Google reviews.”", "Every guest gets the same Google button, happy or not. Nothing is gated."],
   ["“This is just another review tool.”", "Review tools ask after the guest has left. BillTap tells you while they're still at the table."],
