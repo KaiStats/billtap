@@ -197,3 +197,25 @@ test('a room whose main restaurant belongs to someone else cannot check out', as
     assert.equal(sent.length, 0);
   });
 });
+
+test('a first checkout gets the 30-day trial without a card', async () => {
+  await withStub({ restaurants: [HERB] }, async ({ sent }) => {
+    const res = await startCheckout('r_herb');
+    assert.equal(res.status, 200);
+    const p = sent.at(-1);
+    assert.equal(p.get('subscription_data[trial_period_days]'), '30');
+    assert.equal(p.get('payment_method_collection'), 'if_required');
+    assert.equal(p.get('subscription_data[trial_settings][end_behavior][missing_payment_method]'), 'cancel');
+  });
+});
+
+test('a restaurant that has subscribed before pays from day one', async () => {
+  const lapsed = { ...HERB, plan: 'cancelled', stripe_subscription_id: 'sub_old' };
+  await withStub({ restaurants: [lapsed] }, async ({ sent }) => {
+    const res = await startCheckout('r_herb');
+    assert.equal(res.status, 200);
+    const p = sent.at(-1);
+    assert.equal(p.get('subscription_data[trial_period_days]'), null);
+    assert.equal(p.get('payment_method_collection'), null);
+  });
+});

@@ -17,6 +17,9 @@ import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
 import { tierById } from '../../shared/finance.js';
 import { roomPriceId } from '../lib/rooms.js';
 
+/** The "30 days free, no credit card" every page, flyer and script promises. */
+export const TRIAL_DAYS = 30;
+
 export async function onRequestPost({ request, env }) {
   let body;
   try {
@@ -175,6 +178,26 @@ export async function onRequestPost({ request, env }) {
      */
   });
   if (EMAIL_RE.test(email)) params.set('customer_email', email);
+
+  /**
+   * The free trial, and no card for it.
+   *
+   * Checkout grants a trial only when the session asks for one; a trial set up
+   * on the price in the Dashboard is not applied. This route never asked, so
+   * every restaurant checkout charged $149 on the spot and demanded a card
+   * while everything we print says 30 days free, no credit card.
+   *
+   * Once per restaurant: one that has had a subscription before (stripe_
+   * subscription_id survives cancelling) pays from day one, so cancel and
+   * re-subscribe cannot farm free months. Without a card, the subscription
+   * cancels at trial end unless one is added — the webhook already maps that
+   * to cancelled, and `trialing` to active.
+   */
+  if (!owned[0].stripe_subscription_id) {
+    params.set('subscription_data[trial_period_days]', String(TRIAL_DAYS));
+    params.set('payment_method_collection', 'if_required');
+    params.set('subscription_data[trial_settings][end_behavior][missing_payment_method]', 'cancel');
+  }
 
   // Rooms added during the trial are billed from the first invoice: one $99
   // line per room, on the same subscription (worker/lib/rooms.js).
