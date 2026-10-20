@@ -28,7 +28,7 @@ const INK = "#111";
 
 const FEATURES = [
   { icon: Bell, color: "#dc2626", title: "Catch bad nights before they go public",
-    body: "A guest rates you low? An email or text alert hits right away, so you can fix it first." },
+    body: "A guest rates you low? An email alert hits right away, so you can fix it first." },
   { icon: Star, color: GOLD, title: "More 5-star Google reviews",
     body: "Every guest gets a one-tap link to your Google review page, whatever they rate." },
   { icon: Users, color: "#15803d", title: "Build a customer list every night",
