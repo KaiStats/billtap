@@ -7,7 +7,8 @@ import Seo from "@/components/Seo";
  * ?src=flyer). Same honesty rule as /restaurants: no award amount, success
  * rate or deadline BillTap has not verified, and the "no award guaranteed"
  * line stays visible. The request goes through the /restaurants form; the
- * utm_campaign files the lead as "+grant_help".
+ * utm_campaign files the lead as "+grant_help". Kept out of the sitemap and
+ * noindexed while the offer is a flyer-only trial.
  */
 const GOLD = "#f0b429";
 const INK = "#0b0b0d";
@@ -29,6 +30,7 @@ export default function Grants() {
         path="/grants"
         title="Grant Help for Las Vegas Restaurants | BillTap"
         description="We find grants your restaurant qualifies for and help you apply. Free grant match for BillTap restaurants. Flat fees only, never a cut of your award."
+        noindex
       />
 
       <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-20 pb-16">
