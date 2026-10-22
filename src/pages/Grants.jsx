@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Check, ArrowRight, Search, FileText, CalendarDays, Phone } from "lucide-react";
 import Seo from "@/components/Seo";
-import { GRANTS_UPDATED, WATCH_GRANTS, NEVADA_PROGRAMS, openGrants, formatClose } from "@/lib/grants";
+import { GRANTS_UPDATED, WATCH_GRANTS, LAS_VEGAS_PROGRAMS, openGrants, formatClose } from "@/lib/grants";
 
 /**
  * Landing page for the grant-help flyer (its QR code points here with
@@ -107,18 +107,17 @@ export default function Grants() {
             {open.map((g) => <GrantRow key={g.name} g={g} right={g.closes ? `Closes ${formatClose(g.closes)}` : g.when} />)}
           </ul>
 
-          <h2 className="mt-12 font-display text-2xl">Restaurant grants: watch for the next round</h2>
-          <ul className="mt-6 space-y-3">
-            {WATCH_GRANTS.map((g) => <GrantRow key={g.name} g={g} />)}
-          </ul>
-
-          <h2 className="mt-12 font-display text-2xl">Nevada and Las Vegas programs</h2>
+          <h2 className="mt-12 font-display text-2xl">Las Vegas programs</h2>
           <p className="mt-2 text-sm" style={{ color: "rgba(245,245,244,.5)" }}>
-            No-strings Nevada grants are rare; most state help is reimbursement, training money or loans.
-            None of these lists a deadline, so call or check that a program is open before applying.
+            None of these posts a deadline, so call or check that a program is open before applying.
           </p>
           <ul className="mt-6 space-y-3">
-            {NEVADA_PROGRAMS.map((g) => <GrantRow key={g.name} g={g} right="Call or check first" />)}
+            {LAS_VEGAS_PROGRAMS.map((g) => <GrantRow key={g.name} g={g} right={g.contact} />)}
+          </ul>
+
+          <h2 className="mt-12 font-display text-2xl">Restaurant grants: next round not open yet</h2>
+          <ul className="mt-6 space-y-3">
+            {WATCH_GRANTS.map((g) => <GrantRow key={g.name} g={g} right={g.status} />)}
           </ul>
 
           <p className="mt-8 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
