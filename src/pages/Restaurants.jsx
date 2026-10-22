@@ -699,14 +699,16 @@ export default function Restaurants() {
     return () => window.removeEventListener("hashchange", open);
   }, []);
   // Set once from the URL: the monthly report's "forward this to an owner"
-  // link carries utm_campaign=owner_referral (worker/routes/monthly-report.js).
-  const [referral, setReferral] = useState(false);
+  // link carries utm_campaign=owner_referral (worker/routes/monthly-report.js);
+  // the grant-help flyer's /grants page sends utm_campaign=grant_help.
+  const [campaign, setCampaign] = useState("");
 
   useEffect(() => {
     if (typeof window.fbq === "function") window.fbq("trackCustom", "RestaurantsPageView");
     try {
-      setReferral(new URLSearchParams(window.location.search).get("utm_campaign") === "owner_referral");
-    } catch { /* no URL to read — not a referral */ }
+      const c = new URLSearchParams(window.location.search).get("utm_campaign");
+      if (c === "owner_referral" || c === "grant_help") setCampaign(c);
+    } catch { /* no URL to read — no campaign */ }
   }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -738,7 +740,7 @@ export default function Restaurants() {
       locations: form.locations,
       company_website: form.company_website,
       source: (intent === "demo" ? "restaurants_page_demo" : "restaurants_page")
-        + (referral ? "+owner_referral" : ""),
+        + (campaign ? `+${campaign}` : ""),
     };
 
     // The alert is now the whole of the save.

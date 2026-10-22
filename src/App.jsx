@@ -72,6 +72,7 @@ const BlogPost03QRWithoutPOS = lazy(() => import('@/pages/BlogPost03QRWithoutPOS
 const BlogPost04CostOfOneLostRegular = lazy(() => import('@/pages/BlogPost04CostOfOneLostRegular'));
 const BlogPost05FasterCheckoutMoreTurns = lazy(() => import('@/pages/BlogPost05FasterCheckoutMoreTurns'));
 const NewRestaurants = lazy(() => import('@/pages/NewRestaurants'));
+const Grants = lazy(() => import('@/pages/Grants'));
 const GuestRecoveryAudit = lazy(() => import('@/pages/GuestRecoveryAudit'));
 const Flyer = lazy(() => import('@/pages/Flyer'));
 const Tent = lazy(() => import('@/pages/Tent'));
@@ -290,6 +291,7 @@ const AuthenticatedApp = () => {
             <Route path="/dashboard" element={<AnimatedPage direction={direction}><Dashboard /></AnimatedPage>} />
             <Route path="/restaurants" element={<Restaurants />} />
             <Route path="/new-restaurants" element={<NewRestaurants />} />
+            <Route path="/grants" element={<Grants />} />
             <Route path="/guest-recovery-audit" element={<GuestRecoveryAudit />} />
             <Route path="/flyer" element={<Flyer />} />
             <Route path="/tent/:slug" element={<Tent />} />
