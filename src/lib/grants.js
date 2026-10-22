@@ -26,6 +26,17 @@ export const WATCH_GRANTS = [
   { name: "Uber Eats Grants for Growth", amount: "Varies", who: "Independent restaurants on Uber Eats (see the merchant portal)" },
 ];
 
+/**
+ * Nevada and Las Vegas programs. None of their pages lists a deadline or says
+ * whether the program is open now, so each one is shown with "call or check
+ * first" and no closing date.
+ */
+export const NEVADA_PROGRAMS = [
+  { name: "Valley Center Opportunity Zone grants (Urban and Latin Chambers)", amount: "Up to about $10,000", who: "Current and new small businesses located in the central Las Vegas opportunity zone" },
+  { name: "City of Las Vegas Business Security Program", amount: "Up to $5,000 back", who: "City of Las Vegas businesses. Security spending (cameras, lighting, locks) must be pre-approved before you buy" },
+  { name: "Battle Born Growth loans and microloans", amount: "Loan, not a grant", who: "Nevada businesses. State-funded loans and collateral support; you repay these" },
+];
+
 /** Grants still open on `today` (YYYY-MM-DD), soonest deadline first. */
 export function openGrants(today) {
   return OPEN_GRANTS
