@@ -144,6 +144,10 @@ const FAQ = [
     a: 'Nothing. Guests who want to scan the table tent, split on their own phones, and rate their visit. Anyone who would rather pay the usual way still can: BillTap is an option for your guests, not a replacement for your servers. The only "new" step is putting a table tent out, and we send you those.',
   },
   {
+    q: "Will guests actually scan a QR code?",
+    a: "At a table, the scan is how they split the check, which is something they already want to do. At the counter it's one tap from the receipt or order card, nothing to download. Guests who would rather not scan just pay the usual way.",
+  },
+  {
     /**
      * The disqualifying question, answered before it disqualifies anything.
      *
@@ -333,15 +337,6 @@ const FIRST_30 = [
   ["Days 4–14", "Ratings start coming in. A low one alerts your manager with the table and what went wrong, often while the guest is still there."],
   ["Days 15–30", "Your dashboard shows your recovery rate, the problems that keep coming up, and the guests who tapped through to Google."],
   ["Day 30", "You keep it because it's working, or you cancel. No contract, no hardware to send back."],
-];
-
-/** Each answer is a property of the product as it ships today. */
-const WORRIES = [
-  ["“My staff won’t use another tool.”", "Your staff does nothing new. Guests scan, guests rate. Only the manager gets the alert."],
-  ["“Guests won’t scan a QR code.”", "At a table, the scan is how they split the check — something they already want. At the counter it's one tap from the receipt or order card."],
-  ["“It’ll slow down service.”", "Guests split on their own phones, so nobody waits on a server to run six cards."],
-  ["“We’ll get fewer Google reviews.”", "Every guest gets the same Google button, happy or not. Nothing is gated."],
-  ["“This is just another review tool.”", "Review tools ask after the guest has left. BillTap tells you while they're still at the table."],
 ];
 
 const ROLES = {
@@ -1758,27 +1753,6 @@ export default function Restaurants() {
             </div>
           </Reveal>
         </div>
-      </section>
-
-      {/* ── What owners worry about ── */}
-      <section id="worries" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
-        <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>What owners worry about</p>
-          <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
-            The fair questions, answered straight.
-          </h2>
-        </Reveal>
-        <Reveal delay={0.06}>
-          <dl className="mt-10 rounded-2xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,.08)" }}>
-            {WORRIES.map(([w, a], i) => (
-              <div key={w} className="grid sm:grid-cols-[2fr_3fr] gap-2 sm:gap-8 p-5 sm:p-6"
-                style={{ background: i % 2 ? "transparent" : "rgba(255,255,255,.03)" }}>
-                <dt className="font-display text-[1.2rem] italic leading-snug" style={{ color: "rgba(245,245,244,.85)" }}>{w}</dt>
-                <dd className="text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.7)" }}>{a}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
       </section>
 
       {/* ── FAQ ──────────────────────────────────────
