@@ -43,6 +43,8 @@ const TABLES = {
   FinancialUpload: 'financial_uploads',
   MonthlySnapshot: 'monthly_snapshots',
   CombinedInsight: 'combined_insights',
+  VendorItem: 'vendor_items',
+  InvoiceLine: 'invoice_lines',
   GuestContact: 'guest_contacts',
   RestaurantLead: 'restaurant_leads',
   Waitlist: 'waitlist',

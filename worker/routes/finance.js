@@ -17,17 +17,26 @@
  *   3. generateCombinedInsights facts computed from confirmed months and guest
  *                               ratings → Claude writes them up, citing facts.
  *   getFinanceData loads all of it for the dashboard.
+ *
+ * Supplier invoices take a side path: uploadFinancialDocument with kind
+ * 'invoice' drafts the invoice's lines, saveInvoice stores the lines the owner
+ * confirmed and matched to products, and getFinanceData returns the price
+ * rises shared/invoices.js finds among confirmed lines.
  */
 import { json } from '../lib/email.js';
 import { serviceRole, currentUser, backendName } from '../lib/data.js';
 import { uploadObject, deleteObject } from '../lib/db.js';
 import { isEntitled } from '../../shared/entitlement.js';
-import { readFinancialDocument, writeCombinedInsights, claudeConfigured, ClaudeError } from '../lib/claude.js';
+import { readFinancialDocument, readInvoice, writeCombinedInsights, claudeConfigured, ClaudeError } from '../lib/claude.js';
 import {
   hasModule, isUploadKind, UPLOAD_MEDIA_TYPES, MAX_UPLOAD_BYTES, MONEY_FIELDS,
   normalizeMonth, validateSnapshot, combinedFacts, validateInsights, insightIsCurrent, monthBounds,
   validateTargets,
 } from '../../shared/finance.js';
+import {
+  validateInvoice, suggestItems, priceAlerts, lineMismatch, normalizeDate, normalizeText, vendorKey,
+  validateAlertPct, DEFAULT_PRICE_ALERT_PCT, INVOICE_IMAGE_TYPES,
+} from '../../shared/invoices.js';
 
 const BUCKET = 'finance-uploads';
 const CLAUDE_STATUS = { not_configured: 503, rate_limited: 429, refused: 422, truncated: 502, bad_output: 502, bad_request: 400, upstream: 502 };
@@ -38,6 +47,8 @@ const uploadView = (u) => ({
   extracted: u.extracted ?? null, error: u.error ?? null, created_at: u.created_at,
   has_file: Boolean(u.storage_key),
 });
+
+const itemView = (i) => ({ id: i.id, vendor: i.vendor, vendor_key: i.vendor_key, name: i.name, unit: i.unit ?? null });
 
 const SNAPSHOT_COLUMNS = ['month', ...MONEY_FIELDS.map((f) => f.id), 'covers', 'notes'];
 const snapshotView = (s) => ({
@@ -135,11 +146,20 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       const o = await owner(env, request);
       if (o.error) return o.error;
       const { svc, restaurant } = o;
-      const [snapshots, uploads, insights] = await Promise.all([
+      const timeZone = env.RESTAURANT_TZ || 'America/Los_Angeles';
+      const today = new Date().toLocaleDateString('en-CA', { timeZone });
+      const since = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const [snapshots, uploads, insights, items, lines] = await Promise.all([
         svc.entity('MonthlySnapshot').filter({ restaurant_id: restaurant.id }, { order: '-month', limit: 24 }),
         svc.entity('FinancialUpload').filter({ restaurant_id: restaurant.id }, { order: '-created_at', limit: 20 }),
         svc.entity('CombinedInsight').filter({ restaurant_id: restaurant.id }, { order: '-created_at', limit: 1 }),
+        svc.entity('VendorItem').filter({ restaurant_id: restaurant.id }, { order: 'created_at', limit: 1000 }),
+        svc.entity('InvoiceLine').filter(
+          { restaurant_id: restaurant.id, invoice_date: { gte: since }, item_id: { not: 'is.null' } },
+          { select: 'item_id,invoice_date,unit_price,quantity,unit,created_at', order: '-invoice_date', limit: 5000 },
+        ),
       ]);
+      const alertPct = restaurant.price_alert_pct == null ? DEFAULT_PRICE_ALERT_PCT : Number(restaurant.price_alert_pct);
       return json({
         restaurant: ownerView(restaurant),
         snapshots: snapshots.map(snapshotView),
@@ -153,7 +173,95 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
         claude_configured: claudeConfigured(env),
         // The zone month boundaries are drawn in, so Overview matches insights
         // and the monthly report.
-        time_zone: env.RESTAURANT_TZ || 'America/Los_Angeles',
+        time_zone: timeZone,
+        vendor_items: items.map(itemView),
+        price_alert_pct: alertPct,
+        price_alerts: priceAlerts({ lines, items, threshold: alertPct, today }),
+      });
+    },
+
+    /** The owner's alert threshold, in percent; blank goes back to the default. */
+    async savePriceAlertSettings({ env, request, body }) {
+      const o = await owner(env, request);
+      if (o.error) return o.error;
+      const { svc, restaurant } = o;
+      const checked = validateAlertPct(body?.price_alert_pct);
+      if (!checked.ok) return json({ error: checked.error, fields: { price_alert_pct: checked.error } }, 400);
+      await svc.entity('Restaurant').update(restaurant.id, { price_alert_pct: checked.value });
+      return json({ price_alert_pct: checked.value ?? DEFAULT_PRICE_ALERT_PCT });
+    },
+
+    /**
+     * The owner confirms an invoice draft: every line checked, each one matched
+     * to a product, a new product, or left untracked. Confirmed once; a second
+     * confirm of the same upload is refused rather than doubling its lines.
+     */
+    async saveInvoice({ env, request, body }) {
+      const o = await owner(env, request);
+      if (o.error) return o.error;
+      const { svc, restaurant } = o;
+
+      const uploadId = typeof body?.upload_id === 'string' ? body.upload_id : '';
+      const upload = uploadId ? (await svc.entity('FinancialUpload').filter({ id: uploadId }))[0] : null;
+      if (!upload || upload.restaurant_id !== restaurant.id || upload.kind !== 'invoice') {
+        return json({ error: 'Invoice not found' }, 404);
+      }
+      if (upload.status === 'confirmed') return json({ error: 'This invoice is already confirmed', code: 'already_confirmed' }, 409);
+
+      const checked = validateInvoice(body?.invoice);
+      if (!checked.ok) return json({ error: 'Some lines need fixing', fields: checked.errors }, 400);
+      const { invoice } = checked;
+      const key = vendorKey(invoice.vendor);
+
+      // Only this restaurant's products, and only this vendor's.
+      const items = await svc.entity('VendorItem').filter({ restaurant_id: restaurant.id, vendor_key: key }, { limit: 1000 });
+      const byId = new Map(items.map((i) => [i.id, i]));
+      const bad = invoice.lines.findIndex((l) => l.item_id && !byId.has(l.item_id));
+      if (bad !== -1) return json({ error: 'Some lines need fixing', fields: { [`lines.${bad}`]: 'Unknown product for this vendor' } }, 400);
+
+      const now = Date.now();
+      // New products first; two lines naming the same new product share one.
+      const created = new Map();
+      for (const l of invoice.lines) {
+        if (!l.new_item) continue;
+        const nameKey = `${normalizeText(l.new_item.name)}|${normalizeText(l.unit)}`;
+        if (!created.has(nameKey)) {
+          const row = await svc.entity('VendorItem').create({
+            restaurant_id: restaurant.id, vendor: invoice.vendor, vendor_key: key,
+            name: l.new_item.name, unit: l.unit, aliases: [], created_at: now,
+          });
+          created.set(nameKey, row);
+          byId.set(row.id, row);
+        }
+        l.item_id = created.get(nameKey).id;
+      }
+
+      // Remember each description against its product, so the next invoice is matched for the owner.
+      const newAliases = new Map();
+      for (const l of invoice.lines) {
+        if (!l.item_id) continue;
+        const alias = normalizeText(l.description);
+        const item = byId.get(l.item_id);
+        if (!alias || (item.aliases || []).includes(alias)) continue;
+        if (!newAliases.has(l.item_id)) newAliases.set(l.item_id, new Set(item.aliases || []));
+        newAliases.get(l.item_id).add(alias);
+      }
+      for (const [id, set] of newAliases) await svc.entity('VendorItem').update(id, { aliases: [...set] });
+
+      const rows = invoice.lines.map((l) => ({
+        restaurant_id: restaurant.id, upload_id: upload.id, item_id: l.item_id || null,
+        vendor: invoice.vendor, invoice_date: invoice.invoice_date, invoice_number: invoice.invoice_number,
+        description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price,
+        extended: l.extended, created_at: now,
+      }));
+      await svc.entity('InvoiceLine').create(rows);
+      await svc.entity('FinancialUpload').update(upload.id, { status: 'confirmed' });
+      return json({
+        ok: true,
+        upload_id: upload.id,
+        lines: rows.length,
+        tracked: rows.filter((r) => r.item_id).length,
+        mismatches: invoice.lines.map((l, i) => ({ line: i, ...lineMismatch(l) })).filter((m) => m.diff !== undefined),
       });
     },
 
@@ -177,8 +285,11 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       const mediaType = body?.media_type;
       const kind = body?.kind;
       if (!fileName) return json({ error: 'file_name is required' }, 400);
-      if (!UPLOAD_MEDIA_TYPES.includes(mediaType)) return json({ error: 'Upload a PDF or CSV file' }, 400);
       if (!isUploadKind(kind)) return json({ error: 'Unknown document kind' }, 400);
+      const accepted = kind === 'invoice' ? [...UPLOAD_MEDIA_TYPES, ...INVOICE_IMAGE_TYPES] : UPLOAD_MEDIA_TYPES;
+      if (!accepted.includes(mediaType)) {
+        return json({ error: kind === 'invoice' ? 'Upload a PDF, CSV or photo' : 'Upload a PDF or CSV file' }, 400);
+      }
       const bytes = decodeBase64(body?.base64);
       if (!bytes || bytes.length === 0) return json({ error: 'The file could not be read' }, 400);
       if (bytes.length > MAX_UPLOAD_BYTES) return json({ error: 'Files are limited to 8 MB' }, 413);
@@ -189,7 +300,7 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       // still gets their figures, the row just has no original attached.
       let storageKey = null;
       try {
-        const ext = mediaType === 'application/pdf' ? 'pdf' : 'csv';
+        const ext = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[mediaType] || 'csv';
         storageKey = await uploadObject(env, BUCKET, `${restaurant.id}/${now}-${crypto.randomUUID()}.${ext}`, bytes, mediaType);
       } catch (err) {
         console.error('finance upload store failed:', err?.message);
@@ -198,8 +309,23 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       let extracted = null;
       let failure = null;
       try {
-        const { result, model } = await readFinancialDocument(env, { base64: body.base64, mediaType, kind, fileName });
-        extracted = { ...result, period_month: normalizeMonth(result.period_month), model };
+        if (kind === 'invoice') {
+          const { result, model } = await readInvoice(env, { base64: body.base64, mediaType, fileName });
+          const items = result.vendor
+            ? await svc.entity('VendorItem').filter({ restaurant_id: restaurant.id, vendor_key: vendorKey(result.vendor) }, { limit: 1000 })
+            : [];
+          const suggested = suggestItems(result.lines, items, result.vendor);
+          extracted = {
+            ...result,
+            invoice_date: normalizeDate(result.invoice_date),
+            // The product each line matched last time, and whether its printed total adds up.
+            lines: (result.lines || []).map((l, i) => ({ ...l, suggested_item_id: suggested[i], mismatch: lineMismatch(l) })),
+            model,
+          };
+        } else {
+          const { result, model } = await readFinancialDocument(env, { base64: body.base64, mediaType, kind, fileName });
+          extracted = { ...result, period_month: normalizeMonth(result.period_month), model };
+        }
       } catch (err) {
         if (!(err instanceof ClaudeError)) throw err;
         failure = err;

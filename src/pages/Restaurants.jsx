@@ -185,7 +185,7 @@ const FAQ = [
   },
   {
     q: "What is Financial Intelligence?",
-    a: "An optional module, $249 a month on its own or $349 with Guest Recovery. Upload a month's P&L, payroll report or bank export (PDF, CSV or Excel) and BillTap's AI reads it into a draft. You check and confirm the figures, and the dashboard shows prime cost, labor and margin month over month, beside your guest ratings. The AI reads documents and writes the summary; it never does the arithmetic.",
+    a: "An optional module, $249 a month on its own or $349 with Guest Recovery. Upload a month's P&L, payroll report or bank export (PDF, CSV or Excel) and BillTap's AI reads it into a draft. You check and confirm the figures, and the dashboard shows prime cost, labor and margin month over month, beside your guest ratings. Upload supplier invoices too (PDF or a phone photo) and BillTap tells you when a vendor raises a price, and roughly what it costs you a month. The AI reads documents and writes the summary; it never does the arithmetic.",
   },
   {
     q: "What happens to the financial files I upload?",
@@ -577,7 +577,7 @@ const SAMPLE_RESTAURANT = "The Test Kitchen";
  */
 const PLANS = [
   { id: "guest_recovery", name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
-  { id: "finance", name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
+  { id: "finance", name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month, plus alerts when a vendor raises a price." },
   { id: "platform", name: "Full platform", price: 349, desc: "Both, on one dashboard, with your money and your guest ratings set side by side each month.", best: true },
 ];
 

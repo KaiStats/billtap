@@ -39,6 +39,7 @@ export const UPLOAD_KINDS = [
   { id: 'payroll', label: 'Payroll report' },
   { id: 'bank', label: 'Bank statement' },
   { id: 'sales', label: 'POS sales report' },
+  { id: 'invoice', label: 'Supplier invoice' },
   { id: 'other', label: 'Something else' },
 ];
 export const isUploadKind = (v) => UPLOAD_KINDS.some((k) => k.id === v);

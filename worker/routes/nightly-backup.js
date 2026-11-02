@@ -86,6 +86,9 @@ export const ENTITIES = [
   'FinancialUpload',
   'MonthlySnapshot',
   'CombinedInsight',
+  // Vendor invoices (migration 0031): confirmed lines and the owner's product matches.
+  'VendorItem',
+  'InvoiceLine',
 ];
 
 /**

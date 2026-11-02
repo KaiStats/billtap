@@ -7,6 +7,8 @@ import {
   TARGET_FIELDS, targetStatus, trend, shiftMonth,
 } from "../../shared/finance.js";
 import { excelFileToCsv } from "@/lib/excelToCsv";
+import { INVOICE_IMAGE_TYPES } from "../../shared/invoices.js";
+import { PriceAlerts, InvoicesPanel } from "./VendorPrices";
 
 /**
  * Financial Intelligence, inside the restaurant dashboard.
@@ -59,7 +61,9 @@ async function uploadDocument(file, kind) {
   } else {
     mediaType = file.type === "application/pdf" || /\.pdf$/i.test(file.name) ? "application/pdf"
       : /\.(csv|txt)$/i.test(file.name) || file.type === "text/csv" ? "text/csv" : file.type;
-    if (!UPLOAD_MEDIA_TYPES.includes(mediaType)) throw new Error("Upload a PDF, CSV or Excel (.xlsx) file.");
+    const accepted = kind === "invoice" ? [...UPLOAD_MEDIA_TYPES, ...INVOICE_IMAGE_TYPES] : UPLOAD_MEDIA_TYPES;
+    if (kind === "invoice" && !accepted.includes(mediaType)) throw new Error("Upload a PDF, CSV, Excel file or a photo (JPEG, PNG).");
+    if (!accepted.includes(mediaType)) throw new Error("Upload a PDF, CSV or Excel (.xlsx) file.");
     if (file.size > MAX_UPLOAD_BYTES) throw new Error("Files are limited to 8 MB.");
     base64 = await readAsBase64(file);
   }
@@ -74,7 +78,8 @@ function KindPicker({ value, onChange }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg px-3 py-2 text-sm"
       style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
-      {UPLOAD_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+      {/* Invoices have their own box: they feed price alerts, not a month. */}
+      {UPLOAD_KINDS.filter((k) => k.id !== "invoice").map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
     </select>
   );
 }
@@ -497,6 +502,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
         ) : (
           <p className="text-sm" style={muted}>No confirmed months yet. Open the Finances tab to add your first one.</p>
         )}
+        <PriceAlerts data={data} compact />
         <Insights data={data.latest_insight} onGenerate={generate} busy={insightBusy} error={insightError}
           canGenerate={Boolean(latest) && data.claude_configured} />
       </div>
@@ -564,6 +570,8 @@ export default function FinanceModule({ view, ratings, threshold }) {
           </table>
         )}
       </section>
+
+      <InvoicesPanel data={data} onChanged={load} upload={uploadDocument} />
 
       {data.uploads.length > 0 && (
         <section className="p-5 rounded-2xl" style={card}>
