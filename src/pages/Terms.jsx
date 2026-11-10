@@ -18,8 +18,10 @@ import Seo from "@/components/Seo";
  * Prices are deliberately not repeated here: the page that sells a plan states
  * its price, and a second copy in a legal document is the copy that goes stale.
  *
- * Not here yet, and it needs a lawyer rather than a developer: governing law
- * and venue, and a dispute-resolution clause.
+ * The commercial commitments here were confirmed by the owner on 2026-11-10:
+ * no partial-month refunds, 30 days' email notice of a price change, a
+ * 12-month liability cap, and Nevada law with Clark County courts. Worth a
+ * lawyer's read all the same; there is no arbitration clause.
  */
 
 const ENTITY = "C&H Consulting Services, LLC";
@@ -225,7 +227,17 @@ const Terms = () => (
           </p>
         </Section>
 
-        <Section title="13. Changes to these terms">
+        <Section title="13. Governing law and disputes">
+          <p>
+            These terms are governed by the laws of the State of Nevada, without regard to its
+            conflict-of-law rules. Any dispute relating to BillTap or these terms will be brought
+            in the state or federal courts located in Clark County, Nevada, and you and we agree to
+            the jurisdiction of those courts. Please contact us first: most problems are settled
+            with one email or phone call.
+          </p>
+        </Section>
+
+        <Section title="14. Changes to these terms">
           <p>
             We may update these terms. The date at the top shows the latest version, and for changes
             that materially affect a paid subscription we will email the account owner before they
@@ -233,7 +245,7 @@ const Terms = () => (
           </p>
         </Section>
 
-        <Section title="14. Contact">
+        <Section title="15. Contact">
           <p>
             {ENTITY}. Email <Mail /> or call (702) 844-0938.
           </p>
