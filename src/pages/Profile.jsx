@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/AuthContext";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight } from "lucide-react";
+import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight, CreditCard } from "lucide-react";
 import ErrorNotice from "@/components/ErrorNotice";
 
 export default function Profile() {
@@ -35,6 +35,43 @@ export default function Profile() {
       .catch(() => { /* no link, no error */ });
     return () => { alive = false; };
   }, []);
+
+  /**
+   * Pro billing, self-serve.
+   *
+   * Pro could be bought from the pricing card and then only cancelled by
+   * emailing us or deleting the whole account. This opens Stripe's customer
+   * portal (cancel, change card, invoices) for the signed-in person's own
+   * subscription. Shown only to someone the server says is on Pro.
+   */
+  const [isPro, setIsPro] = useState(false);
+  const [billing, setBilling] = useState(null); // null | "opening" | "none" | "failed"
+  useEffect(() => {
+    let alive = true;
+    invoke("getMyPlan", {})
+      .then((res) => { if (alive) setIsPro(Boolean(res?.data?.pro)); })
+      .catch(() => { /* treated as free: no button */ });
+    return () => { alive = false; };
+  }, []);
+  const openProBilling = async () => {
+    setBilling("opening");
+    try {
+      const token = await accessToken();
+      const res = await fetch("/api/billing-portal", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ scope: "pro" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.url) { window.location.href = data.url; return; }
+      setBilling(data.code === "no_subscription" ? "none" : "failed");
+    } catch {
+      setBilling("failed");
+    }
+  };
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [activeSessionWarning, setActiveSessionWarning] = useState(false);
@@ -182,6 +219,32 @@ export default function Profile() {
             </span>
             <ChevronRight className="w-5 h-5 shrink-0" aria-hidden="true" />
           </Link>
+        )}
+
+        {isPro && (
+          <div>
+            <button
+              onClick={openProBilling}
+              disabled={billing === "opening"}
+              className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left text-foreground transition-all disabled:opacity-60"
+              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}
+            >
+              <CreditCard className="w-5 h-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="flex-1 min-w-0">
+                <span className="block">{billing === "opening" ? "Opening billing…" : "Manage Pro billing or cancel"}</span>
+                <span className="block text-xs font-normal text-muted-foreground">Change card, see invoices, or cancel. Handled by Stripe.</span>
+              </span>
+              <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+            {(billing === "none" || billing === "failed") && (
+              <p role="alert" className="mt-2 px-1 text-sm text-muted-foreground">
+                {billing === "none"
+                  ? "There is no card subscription on this account to manage. Questions? "
+                  : "Couldn't open billing just now. Try again, or email "}
+                <a href="mailto:hello@billtap.app" className="text-primary underline underline-offset-4">hello@billtap.app</a>
+              </p>
+            )}
+          </div>
         )}
 
         {/* Sign Out Button */}

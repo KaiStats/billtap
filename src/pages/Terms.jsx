@@ -136,8 +136,8 @@ const Terms = () => (
           <p>
             Pro is an optional subscription billed monthly or yearly at the price shown at checkout.
             A first Pro subscription may include a free trial of the length shown at checkout. Pro
-            renews automatically until cancelled. To cancel, email <Mail /> and we will cancel it the
-            same business day; deleting your account from your profile also cancels it.
+            renews automatically until cancelled. Cancel at any time from &ldquo;Manage Pro billing or
+            cancel&rdquo; on your profile, or by emailing <Mail />.
           </p>
         </Section>
 

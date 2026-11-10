@@ -163,6 +163,15 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      What a guest sees between scanning a QR code and the bundle arriving.
+      Shown by CSS alone while #root is empty (see "Boot shell" in
+      src/index.css), so it needs no script and disappears the moment React
+      renders. A sibling of #root, not a child: the prerender and verify-dist
+      checks treat an empty #root as "React never mounted" and must keep
+      being able to.
+    -->
+    <div id="boot-shell" aria-hidden="true"><span>B</span></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

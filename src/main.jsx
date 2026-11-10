@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import * as Sentry from "@sentry/react"
-import App from '@/App.jsx'
+import App, { preloadRoute } from '@/App.jsx'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import '@/index.css'
 import { registerServiceWorker } from '@/lib/registerServiceWorker'
@@ -139,7 +139,19 @@ Sentry.setTag(
 
 
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+/**
+ * Mount, without taking the page away from somebody already reading it.
+ *
+ * A prerendered route arrives as real HTML inside #root. Rendering straight
+ * over it swapped that HTML for the Suspense spinner until the route's chunk
+ * landed. So when there is a snapshot, the route's code is fetched first and
+ * the snapshot stays on screen until React can replace it with the same page.
+ * `data-boot` tells the CSS and the scroll reveals not to replay entrances.
+ *
+ * A failed preload still mounts: lazy() then loads the chunk the ordinary way.
+ */
+const rootEl = document.getElementById('root');
+const mount = (el) => ReactDOM.createRoot(el).render(
   <Sentry.ErrorBoundary fallback={({ error }) => (
     <div style={{ minHeight: '100vh', background: '#0a0e1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem', color: '#f2f2f4', fontFamily: 'Inter, sans-serif', padding: '2rem', textAlign: 'center' }}>
       <div style={{ fontSize: '48px' }}>⚠️</div>
@@ -156,3 +168,57 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </Sentry.ErrorBoundary>
 )
+
+/**
+ * Replace the snapshot with the live app without the visitor seeing a swap.
+ *
+ * React cannot hydrate the snapshot (it is a capture of a client render, with
+ * no Suspense markers), so it renders a fresh tree. Rendering that tree
+ * straight into #root repaints every element, which reads to the browser as
+ * the page's largest paint happening at bundle time rather than at first
+ * paint, and it blanks any image for the frame it takes to decode again.
+ *
+ * So the live tree is rendered into a second, transparent #root laid over the
+ * snapshot. Once it has painted and its eager images have decoded, the
+ * snapshot is removed and the live tree is revealed in the same frame.
+ * Scroll position survives because the snapshot holds the document's height
+ * until the moment the live tree takes over with the same content.
+ */
+function takeOverSnapshot() {
+  const snapshot = rootEl;
+  const live = document.createElement('div');
+  snapshot.removeAttribute('id');
+  live.id = 'root';
+  live.style.cssText = 'position:absolute;top:0;left:0;width:100%;opacity:0;pointer-events:none';
+  snapshot.parentNode.insertBefore(live, snapshot);
+  mount(live);
+
+  let done = false;
+  const reveal = () => {
+    if (done) return;
+    done = true;
+    snapshot.remove();
+    live.removeAttribute('style');
+  };
+  // Two frames: one for React to commit, one for that commit to paint.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!live.firstElementChild) { setTimeout(reveal, 300); return; }
+    const eager = /** @type {HTMLImageElement[]} */ (Array.from(live.querySelectorAll('img[loading="eager"]')))
+      .filter((img) => !img.complete);
+    if (!eager.length) { reveal(); return; }
+    Promise.all(eager.map((img) => img.decode().catch(() => {}))).then(reveal);
+    setTimeout(reveal, 400);
+  }));
+  // A background tab never fires requestAnimationFrame; do not leave it stuck.
+  setTimeout(reveal, 3000);
+}
+
+if (rootEl.firstElementChild) {
+  document.documentElement.dataset.boot = 'snapshot';
+  preloadRoute(window.location.pathname).catch(() => {}).then(takeOverSnapshot);
+} else {
+  // The bare shell (a guest's QR scan, the signed-in app): nothing on screen
+  // to protect, so React starts now and the route's chunk loads in parallel.
+  preloadRoute(window.location.pathname).catch(() => {});
+  mount(rootEl);
+}

@@ -99,7 +99,7 @@ function ContactLine({ className = "" }) {
         Call the founder: {PHONE_DISPLAY}
       </a>
       {" · "}
-      <a href={`mailto:${EMAIL}`} className="hover:text-primary">{EMAIL}</a>
+      <a href={`mailto:${EMAIL}`} className="text-muted-foreground underline underline-offset-4 hover:text-primary">{EMAIL}</a>
     </p>
   );
 }
@@ -269,7 +269,7 @@ export default function OwnerLanding() {
             </div>
             <p className="mt-5 text-sm text-muted-foreground">
               {TRIAL_DAYS}-day free trial · No credit card · Plans from $149/month ·{" "}
-              <a href="#loop" className="text-primary hover:underline">See how it works</a>
+              <a href="#loop" className="text-primary underline underline-offset-4">See how it works</a>
             </p>
             <ContactLine className="mt-3" />
           </div>
@@ -423,7 +423,7 @@ export default function OwnerLanding() {
           </div>
           <p className="text-sm text-muted-foreground mt-8">
             Not ready for a trial?{" "}
-            <Link to="/guest-recovery-audit" className="text-primary hover:underline">Take the 5-minute guest recovery audit</Link>{" "}
+            <Link to="/guest-recovery-audit" className="text-primary underline underline-offset-4">Take the 5-minute guest recovery audit</Link>{" "}
             and find where unhappy guests slip out unheard.
           </p>
         </div>
@@ -462,12 +462,12 @@ export default function OwnerLanding() {
             Start free <ArrowRight className="w-5 h-5" />
           </Link>
           <p className="mt-5 text-sm text-muted-foreground">
-            Rather look first? <Link to={DEMO_HREF} className="text-primary hover:underline">{DEMO_LABEL}</Link>
-            {" · "}<Link to="/guest-recovery-audit" className="text-primary hover:underline">Take the 5-minute audit</Link>
+            Rather look first? <Link to={DEMO_HREF} className="text-primary underline underline-offset-4">{DEMO_LABEL}</Link>
+            {" · "}<Link to="/guest-recovery-audit" className="text-primary underline underline-offset-4">Take the 5-minute audit</Link>
           </p>
           <ContactLine className="mt-3" />
           <p className="mt-5 text-sm text-muted-foreground">
-            Here to split a bill? It is free for diners. <Link to="/split-bills" className="text-primary hover:underline">See how splitting works</Link>.
+            Here to split a bill? It is free for diners. <Link to="/split-bills" className="text-primary underline underline-offset-4">See how splitting works</Link>.
           </p>
         </div>
       </section>

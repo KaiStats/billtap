@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, useRef, lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
 import { BrowserRouter as Router, Route, Routes, useLocation, Navigate, useParams } from 'react-router';
@@ -13,6 +13,7 @@ import EnvironmentBadge from '@/components/EnvironmentBadge';
 import { useScrollBehavior } from '@/hooks/useScrollBehavior';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { handleDeepLink } from '@/lib/deepLinking';
+import { lazyPage, endSnapshotBoot } from '@/lib/lazyPage';
 
 /*
  * ── The shadcn chunk, kept off the entry ──────────────────────────────────
@@ -48,36 +49,72 @@ const AuthLoadingSkeleton = lazy(() => import('@/components/AuthLoadingSkeleton'
 const PWAInstallPrompt = lazy(() => import('@/components/PWAInstallPrompt'));
 
 const Home        = lazy(() => import('@/pages/Home'));
-const Landing     = lazy(() => import('@/pages/Landing'));
-const OwnerLanding = lazy(() => import('@/pages/OwnerLanding'));
-const Restaurants = lazy(() => import('@/pages/Restaurants'));
-const TableEntry  = lazy(() => import('@/pages/TableEntry'));
+const Landing     = lazyPage(() => import('@/pages/Landing'));
+const OwnerLanding = lazyPage(() => import('@/pages/OwnerLanding'));
+const Restaurants = lazyPage(() => import('@/pages/Restaurants'));
+const TableEntry  = lazyPage(() => import('@/pages/TableEntry'));
 const RestaurantDashboard = lazy(() => import('@/pages/RestaurantDashboard'));
-const Login       = lazy(() => import('@/pages/Login'));
+const Login       = lazyPage(() => import('@/pages/Login'));
 const Register    = lazy(() => import('@/pages/Register'));
 const IconGenerator = lazy(() => import('@/pages/IconGenerator'));
-const Privacy     = lazy(() => import('@/pages/Privacy'));
-const Terms       = lazy(() => import('@/pages/Terms'));
-const Security    = lazy(() => import('@/pages/Security'));
-const Claim       = lazy(() => import('@/pages/Claim'));
-const NewReceipt  = lazy(() => import('@/pages/NewReceipt'));
+const Privacy     = lazyPage(() => import('@/pages/Privacy'));
+const Terms       = lazyPage(() => import('@/pages/Terms'));
+const Security    = lazyPage(() => import('@/pages/Security'));
+const Claim       = lazyPage(() => import('@/pages/Claim'));
+const NewReceipt  = lazyPage(() => import('@/pages/NewReceipt'));
 const Dashboard   = lazy(() => import('@/pages/Dashboard'));
 const SessionHost = lazy(() => import('@/pages/SessionHost'));
 const ReceiptDetail = lazy(() => import('@/pages/ReceiptDetail'));
-const About       = lazy(() => import('@/pages/About'));
-const Blog        = lazy(() => import('@/pages/Blog'));
-const BlogPost01PodiumAlternative = lazy(() => import('@/pages/BlogPost01PodiumAlternative'));
-const BlogPost02Catch1StarEarly = lazy(() => import('@/pages/BlogPost02Catch1StarEarly'));
-const BlogPost03QRWithoutPOS = lazy(() => import('@/pages/BlogPost03QRWithoutPOS'));
-const BlogPost04CostOfOneLostRegular = lazy(() => import('@/pages/BlogPost04CostOfOneLostRegular'));
-const BlogPost05FasterCheckoutMoreTurns = lazy(() => import('@/pages/BlogPost05FasterCheckoutMoreTurns'));
-const NewRestaurants = lazy(() => import('@/pages/NewRestaurants'));
-const GuestRecoveryAudit = lazy(() => import('@/pages/GuestRecoveryAudit'));
+const About       = lazyPage(() => import('@/pages/About'));
+const Blog        = lazyPage(() => import('@/pages/Blog'));
+const BlogPost01PodiumAlternative = lazyPage(() => import('@/pages/BlogPost01PodiumAlternative'));
+const BlogPost02Catch1StarEarly = lazyPage(() => import('@/pages/BlogPost02Catch1StarEarly'));
+const BlogPost03QRWithoutPOS = lazyPage(() => import('@/pages/BlogPost03QRWithoutPOS'));
+const BlogPost04CostOfOneLostRegular = lazyPage(() => import('@/pages/BlogPost04CostOfOneLostRegular'));
+const BlogPost05FasterCheckoutMoreTurns = lazyPage(() => import('@/pages/BlogPost05FasterCheckoutMoreTurns'));
+const NewRestaurants = lazyPage(() => import('@/pages/NewRestaurants'));
+const GuestRecoveryAudit = lazyPage(() => import('@/pages/GuestRecoveryAudit'));
 const Flyer = lazy(() => import('@/pages/Flyer'));
 const Tent = lazy(() => import('@/pages/Tent'));
-const Changelog   = lazy(() => import('@/pages/Changelog'));
+const Changelog   = lazyPage(() => import('@/pages/Changelog'));
 const Profile     = lazy(() => import('@/pages/Profile'));
 const NewDemo     = lazy(() => import('@/pages/NewDemo'));
+
+/**
+ * Routes whose code src/main.jsx fetches before mounting, so a prerendered
+ * page is replaced by itself and never by a spinner. See src/lib/lazyPage.js.
+ *
+ * The public, first-visit routes: the prerendered marketing pages, and the
+ * three a guest lands on from a QR code or a shared link.
+ */
+const PRELOADABLE = {
+  '/': OwnerLanding,
+  '/split-bills': Landing,
+  '/restaurants': Restaurants,
+  '/privacy': Privacy,
+  '/terms': Terms,
+  '/security': Security,
+  '/about': About,
+  '/blog': Blog,
+  '/blog/podium-alternative': BlogPost01PodiumAlternative,
+  '/blog/catch-1-star-early': BlogPost02Catch1StarEarly,
+  '/blog/qr-without-pos-change': BlogPost03QRWithoutPOS,
+  '/blog/cost-of-one-lost-regular': BlogPost04CostOfOneLostRegular,
+  '/blog/faster-checkout-more-turns': BlogPost05FasterCheckoutMoreTurns,
+  '/new-restaurants': NewRestaurants,
+  '/guest-recovery-audit': GuestRecoveryAudit,
+  '/changelog': Changelog,
+  '/login': Login,
+  '/claim': Claim,
+  '/new-receipt': NewReceipt,
+};
+
+/** @param {string} pathname */
+export function preloadRoute(pathname) {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const page = PRELOADABLE[path] || (/^\/[rf]\/[^/]+(\/rate)?$/.test(path) ? TableEntry : null);
+  return page ? page.preload() : Promise.resolve();
+}
 
 /**
  * `/f/<slug>` → `/r/<slug>`, keeping whatever was on the query string.
@@ -171,6 +208,13 @@ const AuthenticatedApp = () => {
         device_type: isMobile ? 'mobile' : 'desktop',
       });
     }
+  }, [location.pathname]);
+
+  // The first navigation ends the snapshot takeover: every page after the one
+  // the visitor landed on is a real arrival and gets its entrance animation.
+  const firstPath = useRef(location.pathname);
+  useEffect(() => {
+    if (location.pathname !== firstPath.current) endSnapshotBoot();
   }, [location.pathname]);
 
   useEffect(() => {

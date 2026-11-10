@@ -15,7 +15,7 @@ const ENV = {
   SUPABASE_ANON_KEY: 'anon',
 };
 
-function stub({ user = { id: 'user_owner' }, restaurants = [] } = {}) {
+function stub({ user = { id: 'user_owner' }, restaurants = [], profiles = [] } = {}) {
   const original = globalThis.fetch;
   const stripe = [];
   globalThis.fetch = async (url, init = {}) => {
@@ -31,6 +31,9 @@ function stub({ user = { id: 'user_owner' }, restaurants = [] } = {}) {
       return new Response(JSON.stringify({ url: 'https://billing.stripe.com/p/session/x' }), { status: 200 });
     }
     const id = (u.searchParams.get('id') || '').replace('eq.', '');
+    if (u.pathname.endsWith('/profiles')) {
+      return new Response(JSON.stringify(profiles.filter((p) => p.id === id)), { status: 200 });
+    }
     return new Response(JSON.stringify(restaurants.filter((r) => !id || r.id === id)), { status: 200 });
   };
   return { stripe, restore: () => { globalThis.fetch = original; } };
@@ -81,4 +84,32 @@ test('signed out is 401; no subscription is 409', async () => {
   try { assert.equal((await call('r_main')).status, 401); } finally { s.restore(); }
   s = stub({ restaurants: [{ id: 'r_trial', owner_id: 'user_owner' }] });
   try { assert.equal((await call('r_trial')).status, 409); } finally { s.restore(); }
+});
+
+const callPro = () => billingPortal({
+  env: ENV,
+  request: new Request('https://billtap.app/api/billing-portal', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer t', 'Content-Type': 'application/json' },
+    // A customer id in the body must be ignored: the caller's own row decides.
+    body: JSON.stringify({ scope: 'pro', customer: 'cus_someone_else', restaurant_id: 'r_main' }),
+  }),
+});
+
+test('a Pro subscriber opens the portal for their own customer, returning to the profile', async () => {
+  const s = stub({ profiles: [{ id: 'user_owner', stripe_customer_id: 'cus_pro' }, { id: 'other', stripe_customer_id: 'cus_someone_else' }] });
+  try {
+    const res = await callPro();
+    assert.equal(res.status, 200);
+    assert.deepEqual(s.stripe.map((r) => r.path), ['/v1/billing_portal/sessions']);
+    assert.equal(s.stripe[0].body.get('customer'), 'cus_pro');
+    assert.equal(s.stripe[0].body.get('return_url'), 'https://billtap.app/profile');
+  } finally { s.restore(); }
+});
+
+test('Pro portal: signed out is 401, never subscribed is 409, and Stripe is not asked', async () => {
+  let s = stub({ user: null });
+  try { assert.equal((await callPro()).status, 401); assert.equal(s.stripe.length, 0); } finally { s.restore(); }
+  s = stub({ profiles: [{ id: 'user_owner', stripe_customer_id: null }] });
+  try { assert.equal((await callPro()).status, 409); assert.equal(s.stripe.length, 0); } finally { s.restore(); }
 });

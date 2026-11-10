@@ -26,9 +26,10 @@ const TAGLINE = {
 /**
  * Self-hosted logo with a drawn fallback, because a nav with no logo at all is
  * worse than a generic one.
- * @param {{ size?: number }} props
+ * @param {{ size?: number, alt?: string }} props
+ *   `alt` is "" where the wordmark sits beside the logo and already names it.
  */
-export function Logo({ size = 32 }) {
+export function Logo({ size = 32, alt = "BillTap" }) {
   const [failed, setFailed] = useState(false);
   const src = art("logo");
   if (!src || failed) {
@@ -46,7 +47,7 @@ export function Logo({ size = 32 }) {
       src={src}
       srcSet={artSrcSet("logo") || undefined}
       sizes={artSizes("logo") || undefined}
-      alt="BillTap"
+      alt={alt}
       width={size}
       height={size}
       decoding="async"
@@ -80,8 +81,8 @@ export function SiteNav({ audience, links = [] }) {
     <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "glass border-b border-border/70" : "border-b border-transparent"}`}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-[68px]">
-          <Link to="/" className="flex items-center gap-2.5">
-            <Logo size={30} />
+          <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5">
+            <Logo size={30} alt="" />
             <span className="font-display font-bold text-lg tracking-tight text-foreground hidden min-[360px]:inline">BillTap</span>
           </Link>
           <div className="hidden md:flex items-center gap-8">
@@ -110,7 +111,7 @@ const linkClass = "inline-flex items-center py-1 text-sm text-muted-foreground t
 export function SiteFooter({ audience }) {
   const owners = (
     <div key="owners">
-      <h4 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground/80">For restaurants</h4>
+      <h3 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground">For restaurants</h3>
       <ul>
         <li><Link to="/restaurants" className={linkClass}>Plans and trial</Link></li>
         <li><Link to="/guest-recovery-audit" className={linkClass}>Guest recovery audit</Link></li>
@@ -120,7 +121,7 @@ export function SiteFooter({ audience }) {
   );
   const diners = (
     <div key="diners">
-      <h4 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground/80">Split a bill</h4>
+      <h3 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground">Split a bill</h3>
       <ul>
         <li><Link to="/new-receipt" className={linkClass}>Scan a receipt</Link></li>
         <li><Link to="/split-bills" className={linkClass}>How splitting works</Link></li>
@@ -134,8 +135,8 @@ export function SiteFooter({ audience }) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
           <div className="col-span-2">
-            <Link to="/" className="flex items-center gap-2.5 mb-4">
-              <Logo size={30} />
+            <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5 mb-4">
+              <Logo size={30} alt="" />
               <span className="font-display font-bold text-xl tracking-tight text-foreground">BillTap</span>
             </Link>
             <p className="text-sm max-w-xs leading-relaxed text-muted-foreground">{TAGLINE[audience]}</p>

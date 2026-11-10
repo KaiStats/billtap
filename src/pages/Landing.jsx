@@ -1049,7 +1049,6 @@ export default function Landing() {
                       onClick={handleWaitlist}
                       disabled={waitlistStatus === "loading"}
                       aria-busy={waitlistStatus === "loading"}
-                      aria-label="Get an email when something new ships"
                       className="press px-5 h-11 rounded-xl font-semibold text-sm bg-primary text-primary-foreground shadow-glow transition hover:brightness-110 whitespace-nowrap disabled:opacity-60"
                     >
                       {waitlistStatus === "loading" ? "Adding…" : "Keep me posted"}

@@ -7,6 +7,7 @@ import {
   Zap, ThumbsUp, Cpu, Clock, Phone, Loader2, ExternalLink, ChevronDown,
 } from "lucide-react";
 import Seo from "@/components/Seo";
+import { isSnapshotBoot } from "@/lib/lazyPage";
 import { art, artSrcSet, artSizes } from "@/lib/restaurant-assets";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -266,7 +267,7 @@ function TurnCalculator() {
             : "On these numbers the turns alone don't cover $149 — the reviews and the alerts have to."
           : "Enter your numbers to see the payback."}
       </p>
-      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
         A projection from your numbers, not a BillTap result — we haven&apos;t timed your room. Only the hours with guests
         waiting count; a minute freed at an empty table earns nothing.
       </p>
@@ -324,7 +325,7 @@ function RegularCalculator() {
             : `BillTap costs $1,788 a year — about ${Math.ceil(1788 / perYear)} kept regulars on these numbers.`
           : "Enter your numbers to see what a regular is worth."}
       </p>
-      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
         A projection from your numbers, not a BillTap result. &ldquo;One a week&rdquo; counts each regular only from the week you keep
         them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep — your dashboard will show you.
       </p>
@@ -432,7 +433,7 @@ function DemoLoop() {
       <div className="mx-auto w-[240px] rounded-[2.2rem] p-3" style={{ background: "#1a1a1d", border: "1px solid rgba(255,255,255,.12)" }}>
         <div className="rounded-[1.7rem] h-[380px] p-5 flex flex-col justify-center text-center" style={{ background: i === 3 ? "#2a1214" : "#f5f5f4", color: i === 3 ? "#fff" : INK, transition: "background .4s" }}>
           <motion.div key={i} initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: i === 3 ? "#e5484d" : "#b7791f" }}>{step.label}</p>
+            <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: i === 3 ? "#e5484d" : "#5c3a05" }}>{step.label}</p>
             <p className="mt-3 text-xl font-bold leading-tight">{step.title}</p>
             {i === 2 && <p className="mt-4 text-3xl" style={{ color: GOLD }} aria-hidden="true">★★★★★</p>}
             <p className="mt-4 text-sm leading-relaxed opacity-75">{step.body}</p>
@@ -645,11 +646,14 @@ function PhoneFrame({ label, caption, children }) {
 /** @param {{ children?: any, delay?: any, className?: any, [key: string]: any }} props */
 function Reveal({ children, delay = 0, className = "" }) {
   const reduced = useReducedMotion();
+  // Read once at mount: over a prerendered snapshot the content is already on
+  // screen, so it starts visible instead of fading in a second time.
+  const [takeover] = useState(isSnapshotBoot);
   if (reduced) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 24 }}
+      initial={takeover ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
@@ -1111,7 +1115,7 @@ export default function Restaurants() {
                 <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
                 Rather talk to a person? Call the founder: (702) 844-0938
               </a>
-              <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.45)" }}>
+              <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.6)" }}>
                 Takes 20 seconds. No credit card required. 30-day free trial, cancel anytime.
               </p>
             </Reveal>
@@ -1509,7 +1513,7 @@ export default function Restaurants() {
             <div>
               <p className="rst-eyebrow" style={{ color: GOLD }}>Your Guest Recovery System</p>
               <h2 className="mt-4 font-display leading-none" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)" }}>
-                $149<span className="font-body font-light" style={{ color: "rgba(245,245,244,.4)", fontSize: "0.28em" }}>/month</span>
+                $149<span className="font-body font-light" style={{ color: "rgba(245,245,244,.6)", fontSize: "0.28em" }}>/month</span>
               </h2>
               <p className="mt-5 leading-relaxed font-light" style={{ color: "rgba(245,245,244,.66)" }}>
                 One recovered regular can cover the month. Pays for itself with just one or two additional returning tables.
@@ -1593,12 +1597,12 @@ export default function Restaurants() {
                         <p className="mt-1.5 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>{p.desc}</p>
                       </div>
                       <p className="font-display text-2xl leading-none shrink-0" style={{ color: GOLD }}>
-                        ${p.price}<span className="font-body text-xs font-light" style={{ color: "rgba(245,245,244,.4)" }}>/mo</span>
+                        ${p.price}<span className="font-body text-xs font-light" style={{ color: "rgba(245,245,244,.6)" }}>/mo</span>
                       </p>
                     </div>
                   ))}
                 </div>
-                <p className="mt-3 text-xs font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+                <p className="mt-3 text-xs font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                   Every plan: 30-day free trial, no contract, cancel anytime. More than one location? Each additional room or location is $99 a month. Already on a trial? Switch Financial Intelligence on from your dashboard.
                 </p>
               </div>
@@ -1758,7 +1762,7 @@ export default function Restaurants() {
                       : (<>{intent === "demo" ? "Send me my demo" : "Start my free trial"}<ArrowRight className="w-4 h-4" aria-hidden="true" /></>)}
                   </button>
 
-                  <p className="mt-4 text-xs text-center leading-relaxed font-light" style={{ color: "rgba(245,245,244,.4)" }}>
+                  <p className="mt-4 text-xs text-center leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                     We'll only use this to talk to you about {intent === "demo" ? "your demo" : "your trial"}. No lists, no resale.
                   </p>
                 </form>
@@ -1952,7 +1956,7 @@ export default function Restaurants() {
                 <p className="mt-4 font-display text-[1.05rem] leading-tight" style={{ color: "#f5f5f4" }}>
                   {SAMPLE_RESTAURANT}
                 </p>
-                <p className="mt-1.5 text-[10px] font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+                <p className="mt-1.5 text-[10px] font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                   Split the check · Pay your share
                 </p>
               </div>
@@ -2128,7 +2132,7 @@ export default function Restaurants() {
                   3 unhappy guests reached you the moment they rated, while there was still time to make it right.
                 </p>
               </div>
-              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                 Sample report for a sample restaurant — illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
@@ -2548,7 +2552,7 @@ export default function Restaurants() {
                 </li>
               ))}
             </ol>
-            <p className="mt-7 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.45)" }}>
+            <p className="mt-7 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>
               Your files stay private to your account and the originals are deleted after 90 days.
               The AI never does the sums — every ratio is calculated from figures you confirmed.
             </p>
@@ -2576,7 +2580,7 @@ export default function Restaurants() {
                   In the same month, your average rating was 4.6 and three unhappy guests reached a manager in time.
                 </p>
               </div>
-              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                 Sample month for a sample restaurant — illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
@@ -2616,7 +2620,7 @@ export default function Restaurants() {
           <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
           Call the founder: (702) 844-0938
         </a>
-        <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.45)" }}>$149 a month · 30-day free trial · No credit card required</p>
+        <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.6)" }}>$149 a month · 30-day free trial · No credit card required</p>
       </section>
 
       {/* ── Footer ────────────────────────────────────── */}
@@ -2626,7 +2630,7 @@ export default function Restaurants() {
             Every guest asked. Every unhappy one heard first.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <p className="text-sm font-light" style={{ color: "rgba(245,245,244,.4)" }}>© {new Date().getFullYear()} BillTap</p>
+            <p className="text-sm font-light" style={{ color: "rgba(245,245,244,.6)" }}>© {new Date().getFullYear()} BillTap</p>
             <div className="flex gap-6 text-sm">
               <Link to="/split-bills" style={{ color: "rgba(245,245,244,.58)" }}>Split a bill</Link>
               <Link to="/privacy" style={{ color: "rgba(245,245,244,.58)" }}>Privacy</Link>
