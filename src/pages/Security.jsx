@@ -326,7 +326,7 @@ const Security = () => (
           </Gap>
           <Gap>
             <strong>Encryption at rest is our providers&apos;, not ours to promise.</strong> Data is
-            stored with Cloudflare, Base44 and Stripe. We do not add a separate encryption layer of
+            stored with Supabase, Cloudflare and Stripe. We do not add a separate encryption layer of
             our own, so we do not claim one.
           </Gap>
           <Gap>

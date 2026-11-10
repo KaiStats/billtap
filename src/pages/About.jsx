@@ -8,7 +8,7 @@ export default function About() {
       <Seo
         path="/about"
         title="About BillTap — Why We Built It"
-        description="BillTap started with one annoying question at the end of every meal: who owes what? Here's how we set out to answer it in under a minute."
+        description="BillTap started with one annoying question at the end of every meal: who owes what? Here's how we set out to answer it, and why restaurants now use it to hear from unhappy guests."
       />
       <style>{`
         .font-heading { font-family: 'Inter Tight', 'Inter', sans-serif; }
@@ -61,6 +61,13 @@ export default function About() {
               This is a solo project, built in public. Every feature comes from real user feedback. 
               No roadmap, no promises — just shipping what people actually need.
             </p>
+            <p>
+              Splitting the check turned out to be the one moment every guest has their phone out, so it is
+              also the moment to ask how the meal went. That became{" "}
+              <Link to="/restaurants" className="underline" style={{ color: "#00c896" }}>BillTap for Restaurants</Link>:
+              guests rate the visit, and a low rating emails the manager while there is still time to make it
+              right. Splitting stays free for diners; restaurants pay for the guest recovery side.
+            </p>
           </div>
         </div>
       </section>
@@ -72,7 +79,7 @@ export default function About() {
           <p className="text-lg mb-8" style={{ color: "#8390ae" }}>
             Split your first bill in under 2 minutes. No credit card. No account needed.
           </p>
-          <Link to="/NewReceipt" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-all hover:opacity-90" style={{ background: "#00c896", color: "#070b16" }}>
+          <Link to="/new-receipt" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-all hover:opacity-90" style={{ background: "#00c896", color: "#070b16" }}>
             Split a Bill Now →
           </Link>
         </div>

@@ -874,7 +874,7 @@ export default function Landing() {
                 redirect hop, and this line says what to expect there, so the
                 screen is the one they were told about rather than a surprise.
               */}
-              <p className="text-center text-xs mt-3 text-muted-foreground">Sign in with email or Google — the account is created on first use. No password, no credit card.</p>
+              <p className="text-center text-xs mt-3 text-muted-foreground">Guests joining a split never need an account. To keep your own split history, sign in with email or Google — the account is created on first use. No password, no credit card.</p>
             </div>
 
             {/* Pro */}

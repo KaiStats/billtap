@@ -578,7 +578,7 @@ const SAMPLE_RESTAURANT = "The Test Kitchen";
 const PLANS = [
   { id: "guest_recovery", name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
   { id: "finance", name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
-  { id: "platform", name: "Full platform", price: 349, desc: "Both, on one dashboard, with your money and your guest ratings set side by side each month.", best: true },
+  { id: "platform", name: "Full platform", price: 349, desc: "Guest Recovery and Financial Intelligence on one dashboard, with your money and your guest ratings set side by side each month.", best: true },
 ];
 
 const FINANCE_SAMPLE = [
@@ -688,6 +688,9 @@ export default function Restaurants() {
       const target = key ? document.getElementById(key) : null;
       const panel = target?.closest("details");
       if (panel) { panel.open = true; requestAnimationFrame(() => target.scrollIntoView()); }
+      // The home page links straight to the form (/restaurants?intent=demo#signup).
+      // A client-side navigation does not scroll to a hash on its own.
+      else if (key === "signup") requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     };
     open();
     window.addEventListener("hashchange", open);
@@ -700,13 +703,17 @@ export default function Restaurants() {
   useEffect(() => {
     if (typeof window.fbq === "function") window.fbq("trackCustom", "RestaurantsPageView");
     try {
-      setReferral(new URLSearchParams(window.location.search).get("utm_campaign") === "owner_referral");
+      const params = new URLSearchParams(window.location.search);
+      setReferral(params.get("utm_campaign") === "owner_referral");
+      // "See it with your name on it" on the home page arrives with this set,
+      // so the form opens on the demo rather than the trial.
+      if (params.get("intent") === "demo") setIntent("demo");
     } catch { /* no URL to read — not a referral */ }
   }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const scrollToForm = () =>
-    formRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    formRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   const chooseIntent = (next) => {
     setIntent(next);
     if (status === "error") setStatus(null);
@@ -766,7 +773,7 @@ export default function Restaurants() {
       <Seo
         path="/restaurants"
         title="Guest Recovery for Restaurants: Catch Unhappy Guests Before They Leave | BillTap"
-        description="BillTap is a real-time guest recovery system for restaurant owners and GMs. A low rating alerts your manager with the table and what went wrong, often while the guest is still there, so you have a chance to make it right. Genuine Google reviews from every guest, no gating. Add Financial Intelligence for prime cost, labor and margin from your P&L. 30-day free trial, plans from $149/month."
+        description="A low rating emails your manager the table and what went wrong, often while the guest is still there. No review gating. 30-day free trial, from $149/month."
         // ?v= because Facebook, LinkedIn and Slack cache a preview by image URL.
         // Bump it whenever scripts/build-brand-images.mjs redraws this card.
         image="https://billtap.app/img/og-restaurants.png?v=3"
@@ -815,17 +822,20 @@ export default function Restaurants() {
              * a Google manual action. It goes in when a real restaurant says a
              * real thing.
              */
-            offers: {
+            // One Offer per plan, built from the PLANS the page renders, so
+            // the markup cannot name a price the pricing block does not.
+            offers: PLANS.map((p) => ({
               "@type": "Offer",
-              price: "149",
+              name: p.name,
+              price: String(p.price),
               priceCurrency: "USD",
               url: "https://billtap.app/restaurants",
               availability: "https://schema.org/InStock",
               description:
-                "$149 per month after a 30-day free trial. No card required to start, no contract, cancel anytime.",
+                "$" + p.price + " per month after a 30-day free trial. No card required to start, no contract, cancel anytime.",
               priceSpecification: {
                 "@type": "UnitPriceSpecification",
-                price: "149.00",
+                price: p.price + ".00",
                 priceCurrency: "USD",
                 unitCode: "MON",
                 unitText: "month",
@@ -841,7 +851,7 @@ export default function Restaurants() {
               // number is a US line, so the service genuinely is US-only.
               // Saying so keeps it out of results it cannot serve.
               areaServed: { "@type": "Country", name: "US" },
-            },
+            })),
           },
           {
             "@context": "https://schema.org",
@@ -1093,7 +1103,7 @@ export default function Restaurants() {
                 <button onClick={() => chooseIntent("demo")}
                   className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-colors"
                   style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)", background: "rgba(255,255,255,.04)" }}>
-                  See a free demo with your name on it
+                  See it with your name on it
                 </button>
               </div>
               <a href="tel:+17028440938" className="mt-4 inline-flex items-center gap-2 text-sm font-medium"
@@ -1392,7 +1402,7 @@ export default function Restaurants() {
               Give us your restaurant&apos;s name and we&apos;ll build a live BillTap page with it on,
               within one business day. Scan it, rate it two stars yourself, and see the alert
               your manager would get: demo alerts come to us, and we&apos;ll send yours straight
-              on. Free for 7 days, no card.
+              on. Your demo page stays live for 7 days. The trial is 30 days, no card.
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/login?next=/restaurant-dashboard"
@@ -1403,7 +1413,7 @@ export default function Restaurants() {
               <button onClick={() => chooseIntent("demo")}
                 className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full"
                 style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)" }}>
-                See it with my restaurant&apos;s name
+                See it with your name on it
               </button>
             </div>
           </div>
@@ -1445,7 +1455,7 @@ export default function Restaurants() {
           <div className="mt-4 rst-card p-7 text-center">
             <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>Founding restaurants</h3>
             <p className="mt-3 text-sm leading-relaxed max-w-2xl mx-auto" style={{ color: "rgba(245,245,244,.7)" }}>
-              We&apos;re picking our first 10 Las Vegas restaurants. Founding restaurants get Kai&apos;s cell,
+              We&apos;re picking our first 10 restaurants. Founding restaurants get Kai&apos;s cell,
               setup in person, and a say in what we build next. In return, we ask for an honest 30-day
               review of the results, good or bad.
             </p>
@@ -1493,7 +1503,7 @@ export default function Restaurants() {
       </section>
 
       {/* ── Pricing + form ──────────────────────────────────── */}
-      <section ref={formRef} className="relative max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-28">
+      <section className="relative max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-28">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
           <Reveal>
             <div>
@@ -1510,7 +1520,7 @@ export default function Restaurants() {
                 as a claim they have to take on faith.
 
                 Every number here is either the price or division. $4.90 is
-                149/30.4. The two-table line states its own assumption — a $75
+                149/30.4. The two-check line states its own assumption — $75 a
                 check — instead of leaning on an "average check size" statistic
                 this company has not measured and could not source. And $0 is
                 the literal fact that no money passes through BillTap, which is
@@ -1525,7 +1535,7 @@ export default function Restaurants() {
                 style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.28)" }}>
                 {[
                   { n: "$4.90", l: "a day, flat" },
-                  { n: "2 tables", l: "of four at a $75 check covers the month" },
+                  { n: "2 checks", l: "of $75 each cover the month" },
                   { n: "$0", l: "of your revenue — we take no cut" },
                 ].map((s) => (
                   <div key={s.l} className="p-4 sm:p-5" style={{ background: INK }}>
@@ -1578,7 +1588,7 @@ export default function Restaurants() {
                       <div>
                         <p className="font-semibold" style={{ color: "#f5f5f4" }}>
                           {p.name}
-                          {p.best && <span className="ml-2 text-[10px] uppercase tracking-[.12em] px-2 py-0.5 rounded-full align-middle" style={{ background: GOLD, color: INK }}>Both</span>}
+                          {p.best && <span className="ml-2 text-[10px] uppercase tracking-[.12em] px-2 py-0.5 rounded-full align-middle" style={{ background: GOLD, color: INK }}>Best value</span>}
                         </p>
                         <p className="mt-1.5 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>{p.desc}</p>
                       </div>
@@ -1611,7 +1621,7 @@ export default function Restaurants() {
               <button type="button" onClick={() => chooseIntent("demo")}
                 className="mt-3 flex items-center gap-2 text-sm font-medium"
                 style={{ color: "rgba(245,245,244,.82)" }}>
-                Not ready for a trial? Get a free demo page with your name on it
+                Not ready for a trial? See it with your name on it
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
@@ -1631,7 +1641,10 @@ export default function Restaurants() {
           </Reveal>
 
           <Reveal delay={0.1}>
-            <div className="p-7 sm:p-9 rounded-3xl"
+            {/* The scroll target is the form card, not the section: on a phone
+                the pricing column stacks above it, and centring the section
+                left the form itself below the fold. */}
+            <div id="signup" ref={formRef} className="p-7 sm:p-9 rounded-3xl scroll-mt-20"
               style={{
                 background: "linear-gradient(165deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 100%)",
                 border: "1px solid rgba(255,255,255,.1)",
@@ -1682,7 +1695,7 @@ export default function Restaurants() {
                   </h3>
                   <p className="mt-2 text-sm font-light" style={{ color: "rgba(245,245,244,.54)" }}>
                     {intent === "demo"
-                      ? "We build a live BillTap page for your restaurant. Scan it, tap a rating, and see exactly what your guests would. Free for 7 days, no card."
+                      ? "We build a live BillTap page for your restaurant. Scan it, tap a rating, and see exactly what your guests would. The demo page stays live for 7 days. No card."
                       : "30 days free. No card. Takes about twenty seconds."}
                   </p>
 
@@ -1718,8 +1731,8 @@ export default function Restaurants() {
                       <div>
                         <label htmlFor="rst-locations" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>Locations</label>
                         <select id="rst-locations" className="rst-field" value={form.locations} onChange={set("locations")}>
-                          {["1", "2-5", "6-20", "20+"].map((v) => (
-                            <option key={v} value={v} style={{ background: INK }}>{v === "2-5" ? "2–5" : v}</option>
+                          {["1", "2-5", "6-20", "21+"].map((v) => (
+                            <option key={v} value={v} style={{ background: INK }}>{v.replace("-", "–")}</option>
                           ))}
                         </select>
                       </div>
@@ -1902,7 +1915,7 @@ export default function Restaurants() {
           month had not, at any point on this page, been shown the product. */}
       <section id="product" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The actual screens</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Start to finish</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             What your guest sees. What you get.
           </h2>
@@ -2039,7 +2052,7 @@ export default function Restaurants() {
         <ul className="mt-10 grid sm:grid-cols-2 gap-4">
           {[
             ["Opt-in only.", "Guests type their email into an optional offers field themselves. It starts empty, it's never needed to pay or review, and nobody is added just for scanning or leaving a comment."],
-            ["Email only.", "Guests sign up to hear from you by email. BillTap collects no texting consent and sends no marketing texts, so your list carries no TCPA texting risk."],
+            ["Email only.", "Guests sign up to hear from you by email. BillTap collects email consent only and sends no texts, so the list was never built on texting consent."],
             ["Time-stamped.", "Each contact records which restaurant they opted in at and when. If anyone ever asks, you have the date."],
             ["Your list is yours.", "Export it as a spreadsheet any time. BillTap never sells it, shares it, or emails your guests itself. You send from your own email tool, with its own unsubscribe link."],
           ].map(([title, desc], i) => (
@@ -2056,7 +2069,7 @@ export default function Restaurants() {
         <Reveal delay={0.1}>
           <p className="mt-8 max-w-3xl text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
             <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Why this matters:</span>{" "}
-            texting a guest without proper written consent can cost $500 to $1,500 per message under the TCPA. Tools that collect phone numbers at checkout can leave that risk on you. BillTap was built by a compliance professional, so it isn&apos;t your problem.
+            texting a guest without proper written consent can cost $500 to $1,500 per message under the TCPA. Tools that collect phone numbers at checkout can leave that risk on you. BillTap was built by a compliance professional and asks guests for an email address only, never a number to text.
           </p>
         </Reveal>
       </section>
@@ -2596,7 +2609,7 @@ export default function Restaurants() {
           <button onClick={() => chooseIntent("demo")}
             className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full"
             style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)" }}>
-            See a free demo with your name on it
+            See it with your name on it
           </button>
         </div>
         <a href="tel:+17028440938" className="mt-5 inline-flex items-center gap-2 text-sm font-medium" style={{ color: "rgba(245,245,244,.82)" }}>
@@ -2615,7 +2628,7 @@ export default function Restaurants() {
           <div className="mt-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <p className="text-sm font-light" style={{ color: "rgba(245,245,244,.4)" }}>© {new Date().getFullYear()} BillTap</p>
             <div className="flex gap-6 text-sm">
-              <Link to="/" style={{ color: "rgba(245,245,244,.58)" }}>Consumer app</Link>
+              <Link to="/split-bills" style={{ color: "rgba(245,245,244,.58)" }}>Split a bill</Link>
               <Link to="/privacy" style={{ color: "rgba(245,245,244,.58)" }}>Privacy</Link>
               <Link to="/terms" style={{ color: "rgba(245,245,244,.58)" }}>Terms</Link>
             </div>
