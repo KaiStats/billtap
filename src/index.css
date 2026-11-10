@@ -632,6 +632,11 @@
    * (Cash App green, Vercel) and the only way it passes AA as a button.
    */
   .dark {
+    /* The app is always dark (ThemeProvider). The :root link colours are a
+       light-theme indigo that reads at 2.5:1 on navy, so a link with no colour
+       utility of its own was close to invisible, and darker still on hover. */
+    --link-color: #5eead4;
+    --link-hover: #99f6e4;
     --background: 224 47% 5%;          /* #070b16 deep space navy */
     --foreground: 210 40% 98%;         /* #f7f9fc */
     --card: 223 39% 8%;                /* #0c1220 */
@@ -1099,6 +1104,38 @@
 @keyframes page-in-forward { from { opacity: 0; transform: translate3d(30px, 0, 0); }  to { opacity: 1; transform: none; } }
 @keyframes page-in-back    { from { opacity: 0; transform: translate3d(-30px, 0, 0); } to { opacity: 1; transform: none; } }
 @keyframes page-in-fade    { from { opacity: 0; }                                      to { opacity: 1; } }
+
+/*
+ * Boot shell. The brand mark from App's PageLoader, drawn before any script
+ * has run, so a QR scan on a slow connection opens on something other than a
+ * blank screen. Visible only while #root is empty.
+ */
+#boot-shell { display: none; }
+#root:empty + #boot-shell {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100dvh; background: #070b16;
+}
+#boot-shell span {
+  display: flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; border-radius: 1rem;
+  background: #00c896; color: #04140f; font-weight: 900; font-size: 1.125rem;
+  box-shadow: 0 12px 40px -8px rgba(0, 200, 150, 0.5);
+}
+
+/*
+ * Snapshot takeover. src/main.jsx sets data-boot="snapshot" when React mounts
+ * over a prerendered page, and App clears it on the first navigation. The
+ * visitor has already seen this page arrive, so re-running its entrance when
+ * React replaces the markup would blink the content out and back in.
+ */
+html[data-boot="snapshot"] .page-enter,
+html[data-boot="snapshot"] .animate-rise,
+html[data-boot="snapshot"] .animate-rise-sm,
+html[data-boot="snapshot"] .animate-settle { animation: none !important; }
+/* Photographs fade up once decoded. Over a snapshot they are already painted
+   and in the cache, so they hold their final opacity instead. */
+html[data-boot="snapshot"] .rst-img,
+html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transition: none !important; }
 
 .page-enter { animation: page-in-forward 0.2s var(--ease-in-out, ease-in-out) both; }
 .page-enter[data-direction="back"] { animation-name: page-in-back; }

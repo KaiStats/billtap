@@ -10,6 +10,11 @@
  * restaurants row: restaurant checkouts never wrote stripe_customer_id there,
  * but every paying row has stripe_subscription_id.
  *
+ * `{ scope: "pro" }` opens the same portal for the caller's own diner Pro
+ * subscription instead. Pro could be bought in two taps and cancelled only by
+ * emailing us or deleting the account. The customer comes from the caller's
+ * own profile row, never from the body, so there is no id to tamper with.
+ *
  * Bindings:
  *   STRIPE_SECRET_KEY   required
  *   PUBLIC_BASE_URL     optional, defaults to the request's own origin
@@ -26,6 +31,8 @@ export async function onRequestPost({ request, env }) {
 
   let body = {};
   try { body = await request.json(); } catch { /* empty body is fine */ }
+  if (body.scope === 'pro') return proPortal({ request, env, user });
+
   const restaurantId = typeof body.restaurant_id === 'string' ? body.restaurant_id.slice(0, 64) : '';
   if (!restaurantId) return json({ error: 'restaurant_id is required' }, 400);
 
@@ -61,18 +68,50 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'Could not open billing.' }, 502);
     }
 
-    const origin = env.PUBLIC_BASE_URL || new URL(request.url).origin;
-    const res = await fetchWithTimeout('https://api.stripe.com/v1/billing_portal/sessions', {
-      method: 'POST',
-      headers: { ...auth, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ customer, return_url: `${origin}/restaurant-dashboard` }),
-    }, TIMEOUTS.payment);
-    const data = await res.json();
-    if (!res.ok || !data.url) {
-      console.error('billing-portal: Stripe rejected', res.status, JSON.stringify(data?.error || {}));
-      return json({ error: 'Could not open billing.' }, 502);
-    }
-    return json({ ok: true, url: data.url });
+    return await openPortal({ request, env, auth, customer, returnPath: '/restaurant-dashboard' });
+  } catch (err) {
+    console.error('billing-portal: Stripe request threw', err?.message);
+    return json({ error: 'Could not open billing.' }, 502);
+  }
+}
+
+/** Creates the portal session and answers with its URL. Throws on a network failure. */
+async function openPortal({ request, env, auth, customer, returnPath }) {
+  const origin = env.PUBLIC_BASE_URL || new URL(request.url).origin;
+  const res = await fetchWithTimeout('https://api.stripe.com/v1/billing_portal/sessions', {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ customer, return_url: `${origin}${returnPath}` }),
+  }, TIMEOUTS.payment);
+  const data = await res.json();
+  if (!res.ok || !data.url) {
+    console.error('billing-portal: Stripe rejected', res.status, JSON.stringify(data?.error || {}));
+    return json({ error: 'Could not open billing.' }, 502);
+  }
+  return json({ ok: true, url: data.url });
+}
+
+/** The caller's own Pro subscription. create-pro-checkout writes stripe_customer_id. */
+async function proPortal({ request, env, user }) {
+  let profile;
+  try {
+    const rows = await serviceRole(env).entity('Profile')
+      .filter({ id: user.id }, { select: 'id,stripe_customer_id' });
+    profile = rows.find((r) => String(r.id) === String(user.id));
+  } catch (err) {
+    console.error('billing-portal: profile read failed', err?.message);
+    return json({ error: 'Could not open billing.' }, 502);
+  }
+  const customer = typeof profile?.stripe_customer_id === 'string' ? profile.stripe_customer_id : '';
+  if (!customer) return json({ error: 'No subscription to manage yet.', code: 'no_subscription' }, 409);
+
+  const key = env.STRIPE_SECRET_KEY;
+  if (!key) {
+    console.error('billing-portal: not configured — STRIPE_SECRET_KEY is empty or unset');
+    return json({ error: 'Billing is not configured yet.' }, 503);
+  }
+  try {
+    return await openPortal({ request, env, auth: { Authorization: `Bearer ${key}` }, customer, returnPath: '/profile' });
   } catch (err) {
     console.error('billing-portal: Stripe request threw', err?.message);
     return json({ error: 'Could not open billing.' }, 502);

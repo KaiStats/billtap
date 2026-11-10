@@ -7,6 +7,7 @@ import {
   Zap, ThumbsUp, Cpu, Clock, Phone, Loader2, ExternalLink, ChevronDown,
 } from "lucide-react";
 import Seo from "@/components/Seo";
+import { isSnapshotBoot } from "@/lib/lazyPage";
 import { art, artSrcSet, artSizes } from "@/lib/restaurant-assets";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -266,7 +267,7 @@ function TurnCalculator() {
             : "On these numbers the turns alone don't cover $149 — the reviews and the alerts have to."
           : "Enter your numbers to see the payback."}
       </p>
-      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
         A projection from your numbers, not a BillTap result — we haven&apos;t timed your room. Only the hours with guests
         waiting count; a minute freed at an empty table earns nothing.
       </p>
@@ -324,7 +325,7 @@ function RegularCalculator() {
             : `BillTap costs $1,788 a year — about ${Math.ceil(1788 / perYear)} kept regulars on these numbers.`
           : "Enter your numbers to see what a regular is worth."}
       </p>
-      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
         A projection from your numbers, not a BillTap result. &ldquo;One a week&rdquo; counts each regular only from the week you keep
         them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep — your dashboard will show you.
       </p>
@@ -432,7 +433,7 @@ function DemoLoop() {
       <div className="mx-auto w-[240px] rounded-[2.2rem] p-3" style={{ background: "#1a1a1d", border: "1px solid rgba(255,255,255,.12)" }}>
         <div className="rounded-[1.7rem] h-[380px] p-5 flex flex-col justify-center text-center" style={{ background: i === 3 ? "#2a1214" : "#f5f5f4", color: i === 3 ? "#fff" : INK, transition: "background .4s" }}>
           <motion.div key={i} initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: i === 3 ? "#e5484d" : "#b7791f" }}>{step.label}</p>
+            <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: i === 3 ? "#e5484d" : "#5c3a05" }}>{step.label}</p>
             <p className="mt-3 text-xl font-bold leading-tight">{step.title}</p>
             {i === 2 && <p className="mt-4 text-3xl" style={{ color: GOLD }} aria-hidden="true">★★★★★</p>}
             <p className="mt-4 text-sm leading-relaxed opacity-75">{step.body}</p>
@@ -578,7 +579,7 @@ const SAMPLE_RESTAURANT = "The Test Kitchen";
 const PLANS = [
   { id: "guest_recovery", name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
   { id: "finance", name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
-  { id: "platform", name: "Full platform", price: 349, desc: "Both, on one dashboard, with your money and your guest ratings set side by side each month.", best: true },
+  { id: "platform", name: "Full platform", price: 349, desc: "Guest Recovery and Financial Intelligence on one dashboard, with your money and your guest ratings set side by side each month.", best: true },
 ];
 
 const FINANCE_SAMPLE = [
@@ -645,17 +646,39 @@ function PhoneFrame({ label, caption, children }) {
 /** @param {{ children?: any, delay?: any, className?: any, [key: string]: any }} props */
 function Reveal({ children, delay = 0, className = "" }) {
   const reduced = useReducedMotion();
+  // Read once at mount: over a prerendered snapshot the content is already on
+  // screen, so it starts visible instead of fading in a second time.
+  const [takeover] = useState(isSnapshotBoot);
   if (reduced) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 24 }}
+      initial={takeover ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </motion.div>
+  );
+}
+
+/**
+ * The instant path, kept beside the form it no longer competes with.
+ *
+ * The form is a name and an email and gets a call back within a business day.
+ * This is for the owner who would rather not wait: sign in, add the
+ * restaurant, and the 30 days start (TRIAL_DAYS in worker/routes/functions.js).
+ * @param {{ className?: string }} props
+ */
+function SelfServeLink({ className = "" }) {
+  return (
+    <p className={`text-sm ${className}`} style={{ color: "rgba(245,245,244,.6)" }}>
+      Rather not wait for a call?{" "}
+      <Link to="/login?next=/restaurant-dashboard" className="underline underline-offset-4" style={{ color: GOLD }}>
+        Set it up yourself now
+      </Link>
+    </p>
   );
 }
 
@@ -688,6 +711,9 @@ export default function Restaurants() {
       const target = key ? document.getElementById(key) : null;
       const panel = target?.closest("details");
       if (panel) { panel.open = true; requestAnimationFrame(() => target.scrollIntoView()); }
+      // The home page links straight to the form (/restaurants?intent=demo#signup).
+      // A client-side navigation does not scroll to a hash on its own.
+      else if (key === "signup") requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     };
     open();
     window.addEventListener("hashchange", open);
@@ -700,13 +726,17 @@ export default function Restaurants() {
   useEffect(() => {
     if (typeof window.fbq === "function") window.fbq("trackCustom", "RestaurantsPageView");
     try {
-      setReferral(new URLSearchParams(window.location.search).get("utm_campaign") === "owner_referral");
+      const params = new URLSearchParams(window.location.search);
+      setReferral(params.get("utm_campaign") === "owner_referral");
+      // "See it with your name on it" on the home page arrives with this set,
+      // so the form opens on the demo rather than the trial.
+      if (params.get("intent") === "demo") setIntent("demo");
     } catch { /* no URL to read — not a referral */ }
   }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const scrollToForm = () =>
-    formRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    formRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   const chooseIntent = (next) => {
     setIntent(next);
     if (status === "error") setStatus(null);
@@ -766,7 +796,7 @@ export default function Restaurants() {
       <Seo
         path="/restaurants"
         title="Guest Recovery for Restaurants: Catch Unhappy Guests Before They Leave | BillTap"
-        description="BillTap is a real-time guest recovery system for restaurant owners and GMs. A low rating alerts your manager with the table and what went wrong, often while the guest is still there, so you have a chance to make it right. Genuine Google reviews from every guest, no gating. Add Financial Intelligence for prime cost, labor and margin from your P&L. 30-day free trial, plans from $149/month."
+        description="A low rating emails your manager the table and what went wrong, often while the guest is still there. No review gating. 30-day free trial, from $149/month."
         // ?v= because Facebook, LinkedIn and Slack cache a preview by image URL.
         // Bump it whenever scripts/build-brand-images.mjs redraws this card.
         image="https://billtap.app/img/og-restaurants.png?v=3"
@@ -815,17 +845,20 @@ export default function Restaurants() {
              * a Google manual action. It goes in when a real restaurant says a
              * real thing.
              */
-            offers: {
+            // One Offer per plan, built from the PLANS the page renders, so
+            // the markup cannot name a price the pricing block does not.
+            offers: PLANS.map((p) => ({
               "@type": "Offer",
-              price: "149",
+              name: p.name,
+              price: String(p.price),
               priceCurrency: "USD",
               url: "https://billtap.app/restaurants",
               availability: "https://schema.org/InStock",
               description:
-                "$149 per month after a 30-day free trial. No card required to start, no contract, cancel anytime.",
+                "$" + p.price + " per month after a 30-day free trial. No card required to start, no contract, cancel anytime.",
               priceSpecification: {
                 "@type": "UnitPriceSpecification",
-                price: "149.00",
+                price: p.price + ".00",
                 priceCurrency: "USD",
                 unitCode: "MON",
                 unitText: "month",
@@ -841,7 +874,7 @@ export default function Restaurants() {
               // number is a US line, so the service genuinely is US-only.
               // Saying so keeps it out of results it cannot serve.
               areaServed: { "@type": "Country", name: "US" },
-            },
+            })),
           },
           {
             "@context": "https://schema.org",
@@ -992,14 +1025,15 @@ export default function Restaurants() {
               For Restaurants
             </span>
           </Link>
-          {/* The real trial: sign in, add the restaurant, and the 30 days start
-              (TRIAL_DAYS in worker/routes/functions.js). It used to open the
-              contact form, which only asks for a call back. */}
-          <Link to="/login?next=/restaurant-dashboard"
+          {/* Every "Start free trial" button opens the two-field form: a name
+              and an email, before any login wall. The instant path (sign in,
+              add the restaurant, the 30 days start) stays one link away as
+              SelfServeLink, beside the hero, the form and the final call. */}
+          <button type="button" onClick={() => chooseIntent("trial")}
             className="inline-flex items-center text-sm font-semibold px-4 py-2 rounded-full transition-transform hover:scale-[1.03]"
             style={{ background: GOLD, color: INK }}>
             Start free trial
-          </Link>
+          </button>
         </div>
       </nav>
 
@@ -1084,16 +1118,16 @@ export default function Restaurants() {
 
             <Reveal delay={0.18}>
               <div className="mt-10 flex flex-col sm:flex-row gap-3 sm:items-center">
-                <Link to="/login?next=/restaurant-dashboard"
+                <button type="button" onClick={() => chooseIntent("trial")}
                   className="group inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
                   style={{ background: GOLD, color: INK, boxShadow: "0 18px 50px -18px rgba(240,180,41,.8)" }}>
                   Start free trial
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                </button>
                 <button onClick={() => chooseIntent("demo")}
                   className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-colors"
                   style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)", background: "rgba(255,255,255,.04)" }}>
-                  See a free demo with your name on it
+                  See it with your name on it
                 </button>
               </div>
               <a href="tel:+17028440938" className="mt-4 inline-flex items-center gap-2 text-sm font-medium"
@@ -1101,9 +1135,10 @@ export default function Restaurants() {
                 <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
                 Rather talk to a person? Call the founder: (702) 844-0938
               </a>
-              <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.45)" }}>
+              <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.6)" }}>
                 Takes 20 seconds. No credit card required. 30-day free trial, cancel anytime.
               </p>
+              <SelfServeLink className="mt-2" />
             </Reveal>
           </div>
         </div>
@@ -1177,93 +1212,277 @@ export default function Restaurants() {
         </Reveal>
       </section>
 
-      {/* ── How the split actually works ──
-          Each step is what the code does: guests claim items on /r/<slug>,
-          settle up with whoever paid by Venmo, Cash App or Zelle (Claim.jsx),
-          then RatingCapture asks for a rating and a low one emails the
-          manager. No money passes through BillTap. */}
-      <section id="how-split-works" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
-        <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>No POS connection</p>
-          <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
-            How the split actually works
-          </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
-            Your server runs the check exactly like tonight. Nothing changes at the register.
-          </p>
-        </Reveal>
-        <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            ["Your server drops the check.", "One card or several, the same way you do now. BillTap never touches your payments, and you keep 100% of every check."],
-            ["The table scans the code.", "One guest photographs the check, and everyone else joins from their own phone and taps the items they had. BillTap does the math: tax, tip, and who owes whom."],
-            ["Friends settle with each other.", "Whoever paid gets paid back through Venmo, Cash App or Zelle. No app to download, no account to create."],
-            ["Then they rate the visit.", "Five empty stars, and the guest picks one. A low rating emails your manager, often while that table is still in the room."],
-          ].map(([title, desc], i) => (
-            <li key={title} className="h-full">
-              <Reveal delay={i * 0.06} className="h-full">
-                <div className="rst-card h-full p-6">
-                  <p className="font-display text-3xl" style={{ color: GOLD }}>{i + 1}</p>
-                  <h3 className="mt-3 font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+      {/* ── Order of the page ────────────────────────────────
+          Hero, the 20-second demo, what it is, then the price and the form.
+          Trust, the FAQ and the folded detail follow for anyone who wants
+          more before deciding. Pricing used to sit seventh, behind three
+          explanatory sections; the split walkthrough that was one of them
+          now lives in the folded detail below. */}
+      {/* ── Pricing + form ──────────────────────────────────── */}
+      <section className="relative max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-28">
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+          <Reveal>
+            <div>
+              <p className="rst-eyebrow" style={{ color: GOLD }}>Your Guest Recovery System</p>
+              <h2 className="mt-4 font-display leading-none" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)" }}>
+                $149<span className="font-body font-light" style={{ color: "rgba(245,245,244,.6)", fontSize: "0.28em" }}>/month</span>
+              </h2>
+              <p className="mt-5 leading-relaxed font-light" style={{ color: "rgba(245,245,244,.66)" }}>
+                One recovered regular can cover the month. Pays for itself with just one or two additional returning tables.
+              </p>
+
+              {/*
+                The same sentence as arithmetic the reader can check, rather than
+                as a claim they have to take on faith.
+
+                Every number here is either the price or division. $4.90 is
+                149/30.4. The two-check line states its own assumption — $75 a
+                check — instead of leaning on an "average check size" statistic
+                this company has not measured and could not source. And $0 is
+                the literal fact that no money passes through BillTap, which is
+                the one cost comparison on this page that needs no qualifier.
+
+                Deliberately not here: a competitor's price. Naming what Podium
+                or Ovation charge from memory, on the page that tore out its own
+                proof section for claiming things it could not stand behind,
+                would be the same failure wearing a different hat.
+              */}
+              <div className="mt-7 grid grid-cols-3 gap-px rounded-2xl overflow-hidden"
+                style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.28)" }}>
+                {[
+                  { n: "$4.90", l: "a day, flat" },
+                  { n: "2 checks", l: "of $75 each cover the month" },
+                  { n: "$0", l: "of your revenue — we take no cut" },
+                ].map((s) => (
+                  <div key={s.l} className="p-4 sm:p-5" style={{ background: INK }}>
+                    <div className="font-display text-xl sm:text-2xl leading-none" style={{ color: GOLD }}>{s.n}</div>
+                    <div className="mt-2 text-[11px] leading-snug font-light" style={{ color: "rgba(245,245,244,.55)" }}>{s.l}</div>
+                  </div>
+                ))}
+              </div>
+
+              <ul className="mt-8 space-y-3">
+                {/*
+                  Two additions, both simply true and both previously unsaid.
+
+                  "Every guest can rate you" is what shipped this week: the
+                  review prompt used to open only at the end of a completed
+                  bill split, so a solo diner, a business lunch on one card or
+                  anyone in a hurry never reached the thing this $149 buys. It
+                  is now one tap from the table tent, no receipt required \u2014
+                  which is the single largest change to what an operator gets
+                  for the money.
+
+                  "Billing by Stripe" is the trust mark this page has earned
+                  and was not claiming. An outside audit listed "no visible
+                  payment processor" next to the missing logo wall; that one
+                  is fixable without inventing a customer.
+                */}
+                {["Real-time unhappy-guest alerts, with the table and what went wrong",
+                  "Recovery tracking: \u201cI\u2019m handling it\u201d and outcomes, top problems, recovery rate",
+                  "Monthly guest report in your inbox", "Guest email list, built every service",
+                  "30-day free trial", "Cancel anytime", "Printed QR table tents included",
+                  "Every guest can rate you in one tap \u2014 no bill split required",
+                  "Unlimited tables and covers", "Setup in under 10 minutes",
+                  "Billing by Stripe \u2014 card details never touch BillTap",
+                  "No merchant account \u2014 your money never passes through us"].map((f) => (
+                  <li key={f} className="flex items-start gap-3">
+                    <Check className="w-4 h-4 mt-1 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
+                    <span className="text-sm font-light" style={{ color: "rgba(245,245,244,.8)" }}>{f}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* The three plans from shared/finance.js TIERS. Every plan gets
+                  the same 30-day trial; the form below starts it. */}
+              <div className="mt-10">
+                <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Choose your plan</p>
+                <div className="grid gap-3">
+                  {PLANS.map((p) => (
+                    <div key={p.id} className="p-5 rounded-2xl flex items-start justify-between gap-4"
+                      style={{ background: p.best ? "rgba(240,180,41,.08)" : "rgba(255,255,255,.03)", border: `1px solid ${p.best ? "rgba(240,180,41,.4)" : "rgba(255,255,255,.08)"}` }}>
+                      <div>
+                        <p className="font-semibold" style={{ color: "#f5f5f4" }}>
+                          {p.name}
+                          {p.best && <span className="ml-2 text-[10px] uppercase tracking-[.12em] px-2 py-0.5 rounded-full align-middle" style={{ background: GOLD, color: INK }}>Best value</span>}
+                        </p>
+                        <p className="mt-1.5 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>{p.desc}</p>
+                      </div>
+                      <p className="font-display text-2xl leading-none shrink-0" style={{ color: GOLD }}>
+                        ${p.price}<span className="font-body text-xs font-light" style={{ color: "rgba(245,245,244,.6)" }}>/mo</span>
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-        <Reveal delay={0.1}>
-          <p className="mt-8 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
-            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>What this means for your staff:</span>{" "}
-            no more &ldquo;can you split this five ways?&rdquo; at 9pm on a Friday. One check, one card, and the table sorts it out on their phones.
-          </p>
-          <p className="mt-4 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
-            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Splitting is optional.</span>{" "}
-            Guests who&apos;d rather pay the usual way just do. Your restaurant is paid through your own
-            POS exactly as it is today; any paying back happens between friends, so there&apos;s no payment
-            dispute for your manager to sort out.
-          </p>
-        </Reveal>
-        <Reveal delay={0.12}>
-          <div className="mt-8 rst-card p-6" role="img"
-            aria-label="Payment flow: the table pays your POS as usual. Friends pay the person who paid back through Venmo, Cash App, Zelle or cash. BillTap only does the math.">
-            <div className="grid sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3 text-center text-sm">
-              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)" }}>
-                <p className="font-semibold" style={{ color: "#f5f5f4" }}>Friends at the table</p>
-                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>See their share on BillTap</p>
+                <p className="mt-3 text-xs font-light" style={{ color: "rgba(245,245,244,.6)" }}>
+                  Every plan: 30-day free trial, no contract, cancel anytime. More than one location? Each additional room or location is $99 a month. Already on a trial? Switch Financial Intelligence on from your dashboard.
+                </p>
               </div>
-              <p aria-hidden="true" style={{ color: GOLD }}>Venmo · Cash App · Zelle · cash →</p>
-              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)" }}>
-                <p className="font-semibold" style={{ color: "#f5f5f4" }}>The guest who paid</p>
-                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>Gets paid back</p>
-              </div>
-              <p aria-hidden="true" style={{ color: GOLD }}>one or several cards →</p>
-              <div className="rounded-xl p-4" style={{ background: "rgba(240,180,41,.1)", border: "1px solid rgba(240,180,41,.35)" }}>
-                <p className="font-semibold" style={{ color: "#f5f5f4" }}>Your POS</p>
-                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>Paid in full, as today</p>
+
+              {/*
+                The comparison this page was missing, and it was already
+                written. /blog/podium-alternative argues the difference on
+                mechanism — asked at the table versus texted days later, no POS
+                integration to schedule — and it was reachable only from the
+                blog index, which nobody arriving on a sales page visits. An
+                operator weighing this against the tool they have heard of is
+                the reader it was written for.
+              */}
+              <Link to="/blog/podium-alternative"
+                className="mt-7 inline-flex items-center gap-2 text-sm font-medium"
+                style={{ color: GOLD }}>
+                Comparing us against Podium?
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+              <button type="button" onClick={() => chooseIntent("demo")}
+                className="mt-3 flex items-center gap-2 text-sm font-medium"
+                style={{ color: "rgba(245,245,244,.82)" }}>
+                Not ready for a trial? See it with your name on it
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+
+              <hr className="rst-rule my-8" />
+              <p className="rst-eyebrow" style={{ color: GOLD }}>Questions? Let's talk.</p>
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                <a href="tel:+17028440938" className="flex items-center gap-2" style={{ color: "rgba(245,245,244,.82)" }}>
+                  <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
+                  (702) 844-0938
+                </a>
+                <a href="mailto:hello@billtap.app" className="flex items-center gap-2" style={{ color: "rgba(245,245,244,.82)" }}>
+                  <Mail className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
+                  hello@billtap.app
+                </a>
               </div>
             </div>
-            <p className="mt-4 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.5)" }}>
-              No money passes through BillTap. It only does the math.
-            </p>
-          </div>
-        </Reveal>
-        <Reveal delay={0.14}>
-          <dl className="mt-6 grid sm:grid-cols-2 gap-4 max-w-4xl">
-            <div>
-              <dt className="font-semibold" style={{ color: "#f5f5f4" }}>Someone taps the wrong item?</dt>
-              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>
-                They tap it again to take it back, and everyone&apos;s totals update live. Anything nobody claims
-                shows as unclaimed, so the table can see what&apos;s left. Your server isn&apos;t involved.
-              </dd>
+          </Reveal>
+
+          <Reveal delay={0.1}>
+            {/* The scroll target is the form card, not the section: on a phone
+                the pricing column stacks above it, and centring the section
+                left the form itself below the fold. */}
+            <div id="signup" ref={formRef} className="p-7 sm:p-9 rounded-3xl scroll-mt-20"
+              style={{
+                background: "linear-gradient(165deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 100%)",
+                border: "1px solid rgba(255,255,255,.1)",
+                boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)",
+              }}>
+              {status === "done" ? (
+                <div className="py-10 text-center" role="status" aria-live="polite">
+                  <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-6"
+                    style={{ background: "rgba(240,180,41,.14)", border: "1px solid rgba(240,180,41,.35)" }}>
+                    <Check className="w-7 h-7" style={{ color: GOLD }} aria-hidden="true" />
+                  </div>
+                  <h3 className="font-display text-3xl">{intent === "demo" ? "Your demo is on its way." : "You're in."}</h3>
+                  <p className="mt-3 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+                    {intent === "demo"
+                      ? "We'll build a live page with your restaurant's name on it and send you the link within one business day. Sooner is fine too — (702) 844-0938."
+                      : "We'll call within one business day to get your table tents printed and your trial switched on. Sooner is fine too — (702) 844-0938."}
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} noValidate>
+                  {/*
+                    Two offers, one form.
+
+                    The trial asks an owner who has never heard of us to commit
+                    to thirty days of table tents. The demo asks for nothing:
+                    we build a live page with their name on it (the /new tool,
+                    on the 168-hour clock in wrangler.jsonc), and they scan it
+                    on their own phone. For an owner who does not know us yet,
+                    that is the better first step — so it is offered beside the
+                    trial rather than hidden behind a sales call.
+                  */}
+                  <div role="group" aria-label="What would you like?"
+                    className="mb-7 grid grid-cols-2 gap-1 p-1 rounded-full"
+                    style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)" }}>
+                    {[["trial", "Free trial"], ["demo", "Free demo page"]].map(([value, label]) => (
+                      <button key={value} type="button" onClick={() => setIntent(value)}
+                        aria-pressed={intent === value}
+                        className="py-2.5 rounded-full text-sm font-semibold transition-colors"
+                        style={intent === value
+                          ? { background: GOLD, color: INK }
+                          : { background: "transparent", color: "rgba(245,245,244,.7)" }}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <h3 className="font-display text-3xl leading-tight">
+                    {intent === "demo" ? "See it with your name on it" : "Start your free trial"}
+                  </h3>
+                  <p className="mt-2 text-sm font-light" style={{ color: "rgba(245,245,244,.54)" }}>
+                    {intent === "demo"
+                      ? "We build a live BillTap page for your restaurant. Scan it, tap a rating, and see exactly what your guests would. The demo page stays live for 7 days. No card."
+                      : "30 days free. No card. Takes about twenty seconds."}
+                  </p>
+
+                  <div className="mt-7 space-y-4">
+                    <div>
+                      <label htmlFor="rst-name" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>
+                        Restaurant name <span style={{ color: GOLD }}>*</span>
+                      </label>
+                      <input id="rst-name" className="rst-field" type="text" autoComplete="organization"
+                        placeholder="Rosewood Kitchen" value={form.restaurant_name}
+                        onChange={set("restaurant_name")} required />
+                    </div>
+                    <div>
+                      <label htmlFor="rst-contact" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>
+                        Your name
+                      </label>
+                      <input id="rst-contact" className="rst-field" type="text" autoComplete="name"
+                        placeholder="Alex Rivera" value={form.contact_name} onChange={set("contact_name")} />
+                    </div>
+                    <div>
+                      <label htmlFor="rst-email" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>
+                        Email <span style={{ color: GOLD }}>*</span>
+                      </label>
+                      <input id="rst-email" className="rst-field" type="email" autoComplete="email" inputMode="email"
+                        placeholder="you@restaurant.com" value={form.email} onChange={set("email")} required />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="rst-phone" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>Phone</label>
+                        <input id="rst-phone" className="rst-field" type="tel" autoComplete="tel" inputMode="tel"
+                          placeholder="(555) 012-3456" value={form.phone} onChange={set("phone")} />
+                      </div>
+                      <div>
+                        <label htmlFor="rst-locations" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>Locations</label>
+                        <select id="rst-locations" className="rst-field" value={form.locations} onChange={set("locations")}>
+                          {["1", "2-5", "6-20", "21+"].map((v) => (
+                            <option key={v} value={v} style={{ background: INK }}>{v.replace("-", "–")}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Honeypot — hidden from people, catnip for bots. */}
+                    <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0 }}>
+                      <label htmlFor="rst-website">Company website</label>
+                      <input id="rst-website" type="text" tabIndex={-1} autoComplete="off"
+                        value={form.company_website} onChange={set("company_website")} />
+                    </div>
+                  </div>
+
+                  {status === "error" && (
+                    <p className="mt-4 text-sm" style={{ color: "#ff8080" }} role="alert">{errorMsg}</p>
+                  )}
+
+                  <button type="submit" disabled={status === "loading"}
+                    className="mt-7 w-full inline-flex items-center justify-center gap-2 font-semibold px-6 py-4 rounded-full transition-transform hover:scale-[1.015] disabled:opacity-60 disabled:hover:scale-100"
+                    style={{ background: GOLD, color: INK, boxShadow: "0 18px 50px -22px rgba(240,180,41,.85)" }}>
+                    {status === "loading"
+                      ? (<><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Sending</>)
+                      : (<>{intent === "demo" ? "Send me my demo" : "Start my free trial"}<ArrowRight className="w-4 h-4" aria-hidden="true" /></>)}
+                  </button>
+
+                  <p className="mt-4 text-xs text-center leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
+                    We'll only use this to talk to you about {intent === "demo" ? "your demo" : "your trial"}. No lists, no resale.
+                  </p>
+                  {intent === "trial" && <SelfServeLink className="mt-3 text-center" />}
+                </form>
+              )}
             </div>
-            <div>
-              <dt className="font-semibold" style={{ color: "#f5f5f4" }}>A guest doesn&apos;t have a payment app?</dt>
-              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>
-                They still see exactly what they owe and can pay their friend in cash. The split works without
-                any payment app.
-              </dd>
-            </div>
-          </dl>
-        </Reveal>
+          </Reveal>
+        </div>
       </section>
 
       {/* ── We never hide the review button ──────────────────
@@ -1392,18 +1611,18 @@ export default function Restaurants() {
               Give us your restaurant&apos;s name and we&apos;ll build a live BillTap page with it on,
               within one business day. Scan it, rate it two stars yourself, and see the alert
               your manager would get: demo alerts come to us, and we&apos;ll send yours straight
-              on. Free for 7 days, no card.
+              on. Your demo page stays live for 7 days. The trial is 30 days, no card.
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/login?next=/restaurant-dashboard"
+              <button type="button" onClick={() => chooseIntent("trial")}
                 className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
                 style={{ background: GOLD, color: INK }}>
                 Start free trial <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
+              </button>
               <button onClick={() => chooseIntent("demo")}
                 className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full"
                 style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)" }}>
-                See it with my restaurant&apos;s name
+                See it with your name on it
               </button>
             </div>
           </div>
@@ -1445,7 +1664,7 @@ export default function Restaurants() {
           <div className="mt-4 rst-card p-7 text-center">
             <h3 className="font-display text-2xl" style={{ color: "#f5f5f4" }}>Founding restaurants</h3>
             <p className="mt-3 text-sm leading-relaxed max-w-2xl mx-auto" style={{ color: "rgba(245,245,244,.7)" }}>
-              We&apos;re picking our first 10 Las Vegas restaurants. Founding restaurants get Kai&apos;s cell,
+              We&apos;re picking our first 10 restaurants. Founding restaurants get Kai&apos;s cell,
               setup in person, and a say in what we build next. In return, we ask for an honest 30-day
               review of the results, good or bad.
             </p>
@@ -1487,269 +1706,6 @@ export default function Restaurants() {
                   minutes — and you still get paid exactly the way you always have.
                 </p>
               </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── Pricing + form ──────────────────────────────────── */}
-      <section ref={formRef} className="relative max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-28">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
-          <Reveal>
-            <div>
-              <p className="rst-eyebrow" style={{ color: GOLD }}>Your Guest Recovery System</p>
-              <h2 className="mt-4 font-display leading-none" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)" }}>
-                $149<span className="font-body font-light" style={{ color: "rgba(245,245,244,.4)", fontSize: "0.28em" }}>/month</span>
-              </h2>
-              <p className="mt-5 leading-relaxed font-light" style={{ color: "rgba(245,245,244,.66)" }}>
-                One recovered regular can cover the month. Pays for itself with just one or two additional returning tables.
-              </p>
-
-              {/*
-                The same sentence as arithmetic the reader can check, rather than
-                as a claim they have to take on faith.
-
-                Every number here is either the price or division. $4.90 is
-                149/30.4. The two-table line states its own assumption — a $75
-                check — instead of leaning on an "average check size" statistic
-                this company has not measured and could not source. And $0 is
-                the literal fact that no money passes through BillTap, which is
-                the one cost comparison on this page that needs no qualifier.
-
-                Deliberately not here: a competitor's price. Naming what Podium
-                or Ovation charge from memory, on the page that tore out its own
-                proof section for claiming things it could not stand behind,
-                would be the same failure wearing a different hat.
-              */}
-              <div className="mt-7 grid grid-cols-3 gap-px rounded-2xl overflow-hidden"
-                style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.28)" }}>
-                {[
-                  { n: "$4.90", l: "a day, flat" },
-                  { n: "2 tables", l: "of four at a $75 check covers the month" },
-                  { n: "$0", l: "of your revenue — we take no cut" },
-                ].map((s) => (
-                  <div key={s.l} className="p-4 sm:p-5" style={{ background: INK }}>
-                    <div className="font-display text-xl sm:text-2xl leading-none" style={{ color: GOLD }}>{s.n}</div>
-                    <div className="mt-2 text-[11px] leading-snug font-light" style={{ color: "rgba(245,245,244,.55)" }}>{s.l}</div>
-                  </div>
-                ))}
-              </div>
-
-              <ul className="mt-8 space-y-3">
-                {/*
-                  Two additions, both simply true and both previously unsaid.
-
-                  "Every guest can rate you" is what shipped this week: the
-                  review prompt used to open only at the end of a completed
-                  bill split, so a solo diner, a business lunch on one card or
-                  anyone in a hurry never reached the thing this $149 buys. It
-                  is now one tap from the table tent, no receipt required \u2014
-                  which is the single largest change to what an operator gets
-                  for the money.
-
-                  "Billing by Stripe" is the trust mark this page has earned
-                  and was not claiming. An outside audit listed "no visible
-                  payment processor" next to the missing logo wall; that one
-                  is fixable without inventing a customer.
-                */}
-                {["Real-time unhappy-guest alerts, with the table and what went wrong",
-                  "Recovery tracking: \u201cI\u2019m handling it\u201d and outcomes, top problems, recovery rate",
-                  "Monthly guest report in your inbox", "Guest email list, built every service",
-                  "30-day free trial", "Cancel anytime", "Printed QR table tents included",
-                  "Every guest can rate you in one tap \u2014 no bill split required",
-                  "Unlimited tables and covers", "Setup in under 10 minutes",
-                  "Billing by Stripe \u2014 card details never touch BillTap",
-                  "No merchant account \u2014 your money never passes through us"].map((f) => (
-                  <li key={f} className="flex items-start gap-3">
-                    <Check className="w-4 h-4 mt-1 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
-                    <span className="text-sm font-light" style={{ color: "rgba(245,245,244,.8)" }}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* The three plans from shared/finance.js TIERS. Every plan gets
-                  the same 30-day trial; the form below starts it. */}
-              <div className="mt-10">
-                <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Choose your plan</p>
-                <div className="grid gap-3">
-                  {PLANS.map((p) => (
-                    <div key={p.id} className="p-5 rounded-2xl flex items-start justify-between gap-4"
-                      style={{ background: p.best ? "rgba(240,180,41,.08)" : "rgba(255,255,255,.03)", border: `1px solid ${p.best ? "rgba(240,180,41,.4)" : "rgba(255,255,255,.08)"}` }}>
-                      <div>
-                        <p className="font-semibold" style={{ color: "#f5f5f4" }}>
-                          {p.name}
-                          {p.best && <span className="ml-2 text-[10px] uppercase tracking-[.12em] px-2 py-0.5 rounded-full align-middle" style={{ background: GOLD, color: INK }}>Both</span>}
-                        </p>
-                        <p className="mt-1.5 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>{p.desc}</p>
-                      </div>
-                      <p className="font-display text-2xl leading-none shrink-0" style={{ color: GOLD }}>
-                        ${p.price}<span className="font-body text-xs font-light" style={{ color: "rgba(245,245,244,.4)" }}>/mo</span>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs font-light" style={{ color: "rgba(245,245,244,.45)" }}>
-                  Every plan: 30-day free trial, no contract, cancel anytime. More than one location? Each additional room or location is $99 a month. Already on a trial? Switch Financial Intelligence on from your dashboard.
-                </p>
-              </div>
-
-              {/*
-                The comparison this page was missing, and it was already
-                written. /blog/podium-alternative argues the difference on
-                mechanism — asked at the table versus texted days later, no POS
-                integration to schedule — and it was reachable only from the
-                blog index, which nobody arriving on a sales page visits. An
-                operator weighing this against the tool they have heard of is
-                the reader it was written for.
-              */}
-              <Link to="/blog/podium-alternative"
-                className="mt-7 inline-flex items-center gap-2 text-sm font-medium"
-                style={{ color: GOLD }}>
-                Comparing us against Podium?
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-              <button type="button" onClick={() => chooseIntent("demo")}
-                className="mt-3 flex items-center gap-2 text-sm font-medium"
-                style={{ color: "rgba(245,245,244,.82)" }}>
-                Not ready for a trial? Get a free demo page with your name on it
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-
-              <hr className="rst-rule my-8" />
-              <p className="rst-eyebrow" style={{ color: GOLD }}>Questions? Let's talk.</p>
-              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                <a href="tel:+17028440938" className="flex items-center gap-2" style={{ color: "rgba(245,245,244,.82)" }}>
-                  <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
-                  (702) 844-0938
-                </a>
-                <a href="mailto:hello@billtap.app" className="flex items-center gap-2" style={{ color: "rgba(245,245,244,.82)" }}>
-                  <Mail className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
-                  hello@billtap.app
-                </a>
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal delay={0.1}>
-            <div className="p-7 sm:p-9 rounded-3xl"
-              style={{
-                background: "linear-gradient(165deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 100%)",
-                border: "1px solid rgba(255,255,255,.1)",
-                boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)",
-              }}>
-              {status === "done" ? (
-                <div className="py-10 text-center" role="status" aria-live="polite">
-                  <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-6"
-                    style={{ background: "rgba(240,180,41,.14)", border: "1px solid rgba(240,180,41,.35)" }}>
-                    <Check className="w-7 h-7" style={{ color: GOLD }} aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display text-3xl">{intent === "demo" ? "Your demo is on its way." : "You're in."}</h3>
-                  <p className="mt-3 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
-                    {intent === "demo"
-                      ? "We'll build a live page with your restaurant's name on it and send you the link within one business day. Sooner is fine too — (702) 844-0938."
-                      : "We'll call within one business day to get your table tents printed and your trial switched on. Sooner is fine too — (702) 844-0938."}
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} noValidate>
-                  {/*
-                    Two offers, one form.
-
-                    The trial asks an owner who has never heard of us to commit
-                    to thirty days of table tents. The demo asks for nothing:
-                    we build a live page with their name on it (the /new tool,
-                    on the 168-hour clock in wrangler.jsonc), and they scan it
-                    on their own phone. For an owner who does not know us yet,
-                    that is the better first step — so it is offered beside the
-                    trial rather than hidden behind a sales call.
-                  */}
-                  <div role="group" aria-label="What would you like?"
-                    className="mb-7 grid grid-cols-2 gap-1 p-1 rounded-full"
-                    style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)" }}>
-                    {[["trial", "Free trial"], ["demo", "Free demo page"]].map(([value, label]) => (
-                      <button key={value} type="button" onClick={() => setIntent(value)}
-                        aria-pressed={intent === value}
-                        className="py-2.5 rounded-full text-sm font-semibold transition-colors"
-                        style={intent === value
-                          ? { background: GOLD, color: INK }
-                          : { background: "transparent", color: "rgba(245,245,244,.7)" }}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <h3 className="font-display text-3xl leading-tight">
-                    {intent === "demo" ? "See it with your name on it" : "Start your free trial"}
-                  </h3>
-                  <p className="mt-2 text-sm font-light" style={{ color: "rgba(245,245,244,.54)" }}>
-                    {intent === "demo"
-                      ? "We build a live BillTap page for your restaurant. Scan it, tap a rating, and see exactly what your guests would. Free for 7 days, no card."
-                      : "30 days free. No card. Takes about twenty seconds."}
-                  </p>
-
-                  <div className="mt-7 space-y-4">
-                    <div>
-                      <label htmlFor="rst-name" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>
-                        Restaurant name <span style={{ color: GOLD }}>*</span>
-                      </label>
-                      <input id="rst-name" className="rst-field" type="text" autoComplete="organization"
-                        placeholder="Rosewood Kitchen" value={form.restaurant_name}
-                        onChange={set("restaurant_name")} required />
-                    </div>
-                    <div>
-                      <label htmlFor="rst-contact" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>
-                        Your name
-                      </label>
-                      <input id="rst-contact" className="rst-field" type="text" autoComplete="name"
-                        placeholder="Alex Rivera" value={form.contact_name} onChange={set("contact_name")} />
-                    </div>
-                    <div>
-                      <label htmlFor="rst-email" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>
-                        Email <span style={{ color: GOLD }}>*</span>
-                      </label>
-                      <input id="rst-email" className="rst-field" type="email" autoComplete="email" inputMode="email"
-                        placeholder="you@restaurant.com" value={form.email} onChange={set("email")} required />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="rst-phone" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>Phone</label>
-                        <input id="rst-phone" className="rst-field" type="tel" autoComplete="tel" inputMode="tel"
-                          placeholder="(555) 012-3456" value={form.phone} onChange={set("phone")} />
-                      </div>
-                      <div>
-                        <label htmlFor="rst-locations" className="block text-xs font-medium mb-2" style={{ color: "rgba(245,245,244,.64)" }}>Locations</label>
-                        <select id="rst-locations" className="rst-field" value={form.locations} onChange={set("locations")}>
-                          {["1", "2-5", "6-20", "20+"].map((v) => (
-                            <option key={v} value={v} style={{ background: INK }}>{v === "2-5" ? "2–5" : v}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* Honeypot — hidden from people, catnip for bots. */}
-                    <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0 }}>
-                      <label htmlFor="rst-website">Company website</label>
-                      <input id="rst-website" type="text" tabIndex={-1} autoComplete="off"
-                        value={form.company_website} onChange={set("company_website")} />
-                    </div>
-                  </div>
-
-                  {status === "error" && (
-                    <p className="mt-4 text-sm" style={{ color: "#ff8080" }} role="alert">{errorMsg}</p>
-                  )}
-
-                  <button type="submit" disabled={status === "loading"}
-                    className="mt-7 w-full inline-flex items-center justify-center gap-2 font-semibold px-6 py-4 rounded-full transition-transform hover:scale-[1.015] disabled:opacity-60 disabled:hover:scale-100"
-                    style={{ background: GOLD, color: INK, boxShadow: "0 18px 50px -22px rgba(240,180,41,.85)" }}>
-                    {status === "loading"
-                      ? (<><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Sending</>)
-                      : (<>{intent === "demo" ? "Send me my demo" : "Start my free trial"}<ArrowRight className="w-4 h-4" aria-hidden="true" /></>)}
-                  </button>
-
-                  <p className="mt-4 text-xs text-center leading-relaxed font-light" style={{ color: "rgba(245,245,244,.4)" }}>
-                    We'll only use this to talk to you about {intent === "demo" ? "your demo" : "your trial"}. No lists, no resale.
-                  </p>
-                </form>
-              )}
             </div>
           </Reveal>
         </div>
@@ -1807,6 +1763,102 @@ export default function Restaurants() {
           and one who doesn't reaches the price without scrolling past it. */}
       <section id="detail" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The detail, for owners who want it</p>
+        <details className="rst-card mb-4 group">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
+            How splitting the check works for your guests
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
+          </summary>
+          <div className="pt-2">
+      {/* ── How the split actually works ──
+          Each step is what the code does: guests claim items on /r/<slug>,
+          settle up with whoever paid by Venmo, Cash App or Zelle (Claim.jsx),
+          then RatingCapture asks for a rating and a low one emails the
+          manager. No money passes through BillTap. */}
+      <section id="how-split-works" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+        <Reveal>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>No POS connection</p>
+          <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
+            How the split actually works
+          </h2>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
+            Your server runs the check exactly like tonight. Nothing changes at the register.
+          </p>
+        </Reveal>
+        <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            ["Your server drops the check.", "One card or several, the same way you do now. BillTap never touches your payments, and you keep 100% of every check."],
+            ["The table scans the code.", "One guest photographs the check, and everyone else joins from their own phone and taps the items they had. BillTap does the math: tax, tip, and who owes whom."],
+            ["Friends settle with each other.", "Whoever paid gets paid back through Venmo, Cash App or Zelle. No app to download, no account to create."],
+            ["Then they rate the visit.", "Five empty stars, and the guest picks one. A low rating emails your manager, often while that table is still in the room."],
+          ].map(([title, desc], i) => (
+            <li key={title} className="h-full">
+              <Reveal delay={i * 0.06} className="h-full">
+                <div className="rst-card h-full p-6">
+                  <p className="font-display text-3xl" style={{ color: GOLD }}>{i + 1}</p>
+                  <h3 className="mt-3 font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+        <Reveal delay={0.1}>
+          <p className="mt-8 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>What this means for your staff:</span>{" "}
+            no more &ldquo;can you split this five ways?&rdquo; at 9pm on a Friday. One check, one card, and the table sorts it out on their phones.
+          </p>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Splitting is optional.</span>{" "}
+            Guests who&apos;d rather pay the usual way just do. Your restaurant is paid through your own
+            POS exactly as it is today; any paying back happens between friends, so there&apos;s no payment
+            dispute for your manager to sort out.
+          </p>
+        </Reveal>
+        <Reveal delay={0.12}>
+          <div className="mt-8 rst-card p-6" role="img"
+            aria-label="Payment flow: the table pays your POS as usual. Friends pay the person who paid back through Venmo, Cash App, Zelle or cash. BillTap only does the math.">
+            <div className="grid sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3 text-center text-sm">
+              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)" }}>
+                <p className="font-semibold" style={{ color: "#f5f5f4" }}>Friends at the table</p>
+                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>See their share on BillTap</p>
+              </div>
+              <p aria-hidden="true" style={{ color: GOLD }}>Venmo · Cash App · Zelle · cash →</p>
+              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)" }}>
+                <p className="font-semibold" style={{ color: "#f5f5f4" }}>The guest who paid</p>
+                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>Gets paid back</p>
+              </div>
+              <p aria-hidden="true" style={{ color: GOLD }}>one or several cards →</p>
+              <div className="rounded-xl p-4" style={{ background: "rgba(240,180,41,.1)", border: "1px solid rgba(240,180,41,.35)" }}>
+                <p className="font-semibold" style={{ color: "#f5f5f4" }}>Your POS</p>
+                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>Paid in full, as today</p>
+              </div>
+            </div>
+            <p className="mt-4 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.5)" }}>
+              No money passes through BillTap. It only does the math.
+            </p>
+          </div>
+        </Reveal>
+        <Reveal delay={0.14}>
+          <dl className="mt-6 grid sm:grid-cols-2 gap-4 max-w-4xl">
+            <div>
+              <dt className="font-semibold" style={{ color: "#f5f5f4" }}>Someone taps the wrong item?</dt>
+              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>
+                They tap it again to take it back, and everyone&apos;s totals update live. Anything nobody claims
+                shows as unclaimed, so the table can see what&apos;s left. Your server isn&apos;t involved.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold" style={{ color: "#f5f5f4" }}>A guest doesn&apos;t have a payment app?</dt>
+              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>
+                They still see exactly what they owe and can pay their friend in cash. The split works without
+                any payment app.
+              </dd>
+            </div>
+          </dl>
+        </Reveal>
+      </section>
+          </div>
+        </details>
         <details className="rst-card mb-4 group">
           <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             What one unhappy regular costs you (calculator)
@@ -1902,7 +1954,7 @@ export default function Restaurants() {
           month had not, at any point on this page, been shown the product. */}
       <section id="product" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The actual screens</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Start to finish</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             What your guest sees. What you get.
           </h2>
@@ -1939,7 +1991,7 @@ export default function Restaurants() {
                 <p className="mt-4 font-display text-[1.05rem] leading-tight" style={{ color: "#f5f5f4" }}>
                   {SAMPLE_RESTAURANT}
                 </p>
-                <p className="mt-1.5 text-[10px] font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+                <p className="mt-1.5 text-[10px] font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                   Split the check · Pay your share
                 </p>
               </div>
@@ -2039,7 +2091,7 @@ export default function Restaurants() {
         <ul className="mt-10 grid sm:grid-cols-2 gap-4">
           {[
             ["Opt-in only.", "Guests type their email into an optional offers field themselves. It starts empty, it's never needed to pay or review, and nobody is added just for scanning or leaving a comment."],
-            ["Email only.", "Guests sign up to hear from you by email. BillTap collects no texting consent and sends no marketing texts, so your list carries no TCPA texting risk."],
+            ["Email only.", "Guests sign up to hear from you by email. BillTap collects email consent only and sends no texts, so the list was never built on texting consent."],
             ["Time-stamped.", "Each contact records which restaurant they opted in at and when. If anyone ever asks, you have the date."],
             ["Your list is yours.", "Export it as a spreadsheet any time. BillTap never sells it, shares it, or emails your guests itself. You send from your own email tool, with its own unsubscribe link."],
           ].map(([title, desc], i) => (
@@ -2056,7 +2108,7 @@ export default function Restaurants() {
         <Reveal delay={0.1}>
           <p className="mt-8 max-w-3xl text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
             <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Why this matters:</span>{" "}
-            texting a guest without proper written consent can cost $500 to $1,500 per message under the TCPA. Tools that collect phone numbers at checkout can leave that risk on you. BillTap was built by a compliance professional, so it isn&apos;t your problem.
+            texting a guest without proper written consent can cost $500 to $1,500 per message under the TCPA. Tools that collect phone numbers at checkout can leave that risk on you. BillTap was built by a compliance professional and asks guests for an email address only, never a number to text.
           </p>
         </Reveal>
       </section>
@@ -2115,7 +2167,7 @@ export default function Restaurants() {
                   3 unhappy guests reached you the moment they rated, while there was still time to make it right.
                 </p>
               </div>
-              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                 Sample report for a sample restaurant — illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
@@ -2535,7 +2587,7 @@ export default function Restaurants() {
                 </li>
               ))}
             </ol>
-            <p className="mt-7 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.45)" }}>
+            <p className="mt-7 text-xs font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>
               Your files stay private to your account and the originals are deleted after 90 days.
               The AI never does the sums — every ratio is calculated from figures you confirmed.
             </p>
@@ -2563,7 +2615,7 @@ export default function Restaurants() {
                   In the same month, your average rating was 4.6 and three unhappy guests reached a manager in time.
                 </p>
               </div>
-              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.45)" }}>
+              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                 Sample month for a sample restaurant — illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
@@ -2588,22 +2640,23 @@ export default function Restaurants() {
           Find out about the next unhappy table while you can still fix it.
         </h2>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-          <Link to="/login?next=/restaurant-dashboard"
+          <button type="button" onClick={() => chooseIntent("trial")}
             className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
             style={{ background: GOLD, color: INK }}>
             Start free trial <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
+          </button>
           <button onClick={() => chooseIntent("demo")}
             className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full"
             style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)" }}>
-            See a free demo with your name on it
+            See it with your name on it
           </button>
         </div>
         <a href="tel:+17028440938" className="mt-5 inline-flex items-center gap-2 text-sm font-medium" style={{ color: "rgba(245,245,244,.82)" }}>
           <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
           Call the founder: (702) 844-0938
         </a>
-        <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.45)" }}>$149 a month · 30-day free trial · No credit card required</p>
+        <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.6)" }}>$149 a month · 30-day free trial · No credit card required</p>
+        <SelfServeLink className="mt-2" />
       </section>
 
       {/* ── Footer ────────────────────────────────────── */}
@@ -2613,9 +2666,9 @@ export default function Restaurants() {
             Every guest asked. Every unhappy one heard first.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <p className="text-sm font-light" style={{ color: "rgba(245,245,244,.4)" }}>© {new Date().getFullYear()} BillTap</p>
+            <p className="text-sm font-light" style={{ color: "rgba(245,245,244,.6)" }}>© {new Date().getFullYear()} BillTap</p>
             <div className="flex gap-6 text-sm">
-              <Link to="/" style={{ color: "rgba(245,245,244,.58)" }}>Consumer app</Link>
+              <Link to="/split-bills" style={{ color: "rgba(245,245,244,.58)" }}>Split a bill</Link>
               <Link to="/privacy" style={{ color: "rgba(245,245,244,.58)" }}>Privacy</Link>
               <Link to="/terms" style={{ color: "rgba(245,245,244,.58)" }}>Terms</Link>
             </div>

@@ -6,6 +6,17 @@ import { Link } from "react-router";
 // GOLD is a page-level const over there, not an exported module.
 const GOLD = "#f0b429";
 
+/*
+ * What this post may and may not say about Podium.
+ *
+ * It used to state as fact how Podium works inside a restaurant: that staff
+ * must collect a number, that requests arrive "a day or two later", that it
+ * "wants to connect to your POS". None of that was sourced, and a competitor's
+ * product changes without telling us. The post now compares two approaches,
+ * asking by text after the visit and asking at the table, makes claims only
+ * about BillTap, and tells the reader to check Podium's side with Podium.
+ */
+
 const LEAD = { color: "rgba(245,245,244,.80)", fontSize: "1.125rem", lineHeight: 1.7, marginBottom: "1.5rem" };
 const P = { color: "rgba(245,245,244,.68)", lineHeight: 1.75, marginBottom: "1rem" };
 const H2 = { color: "#f5f5f4", fontSize: "1.6rem", fontWeight: 600, marginTop: "2.5rem", marginBottom: ".75rem" };
@@ -17,9 +28,9 @@ export default function BlogPost01PodiumAlternative() {
       <Seo
         path="/blog/podium-alternative"
         title="Podium Alternative for Restaurants | BillTap"
-        description="Why BillTap beats Podium: no integration, no new hardware, reviews captured at the moment of payment instead of days later."
+        description="How BillTap differs from text-based review tools like Podium: guests are asked at the table, a low rating reaches a manager right away, and there is nothing to integrate."
         type="article"
-        schema={postSchema("podium-alternative", "Why BillTap beats Podium: no integration, no new hardware, reviews captured at the moment of payment instead of days later.")}
+        schema={postSchema("podium-alternative", "How BillTap differs from text-based review tools like Podium: guests are asked at the table, a low rating reaches a manager right away, and there is nothing to integrate.")}
       />
 
       <div className="max-w-3xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
@@ -32,42 +43,40 @@ export default function BlogPost01PodiumAlternative() {
         </h1>
 
       <p style={LEAD}>
-        If you've looked at Podium, you know the pitch: text-message customer contact,
-        review requests, reputation management. The catch is that it's built around SMS,
-        not around the moment a guest pays. For a restaurant, that gap is where the
-        reviews go to die.
+        Podium is best known for messaging: review requests, customer conversations and
+        marketing sent by text. BillTap starts somewhere else, at the table, in the minute
+        a guest has their phone out to split the check. Which one fits depends on what you
+        want the tool to do.
       </p>
 
-      <h2 style={H2}>Where the Podium flow breaks</h2>
+      <h2 style={H2}>Asking by text, after the visit</h2>
       <p style={P}>
-        Someone on your staff has to collect a phone number, or read a link out loud.
-        The guest opts in. A day or two later a review request arrives, by which point
-        they're at work thinking about something else. Even the ones who respond respond
-        late — and nothing about that loop tells you a table went badly while the table
-        is still sitting there.
+        A review request sent by text needs a phone number and the guest&apos;s consent to be
+        texted, and it reaches them once they have left. That can work well for businesses
+        that already take a number for a booking or an appointment. In a walk-in dining room
+        it means somebody has to collect the number first, and whatever the guest tells you
+        arrives after the table has gone.
       </p>
 
       <h2 style={H2}>What BillTap does instead</h2>
 
-      <h3 style={H3}>No staff step at all</h3>
+      <h3 style={H3}>Guests are asked at the table</h3>
       <p style={P}>
         Guests scan a QR code on the table, split the check on their own phones, and rate
-        the visit when they're done paying. Nobody has to ask, so it happens at every
-        table instead of the tables where a server remembered.
+        the visit when they&apos;re done. Nobody on your staff has to ask or take a number.
       </p>
 
-      <h3 style={H3}>Feedback while you can still use it</h3>
+      <h3 style={H3}>A low rating reaches you while you can still use it</h3>
       <p style={P}>
-        A low rating pings you in real time, while the guest is still in the dining room.
-        That's a manager walking over with a fix, rather than a defensive reply typed into
-        Google a week later.
+        A low rating emails your manager right away with the table and what went wrong,
+        often while the guest is still in the dining room. That&apos;s a manager walking over
+        with a fix, rather than a reply typed into Google a week later.
       </p>
 
       <h3 style={H3}>Nothing to integrate</h3>
       <p style={P}>
-        Podium wants to connect to your POS, and that connection is a project — scheduling,
-        testing, a vendor support queue. BillTap doesn't touch your POS. There's nothing to
-        connect, so there's nothing to schedule.
+        BillTap doesn&apos;t connect to your POS. You put the table tents out and it works
+        alongside whatever you already ring orders into.
       </p>
 
       <h3 style={H3}>The review flow is honest</h3>
@@ -76,11 +85,19 @@ export default function BlogPost01PodiumAlternative() {
         is gated or hidden by score. The rating just decides whether you also get an alert.
       </p>
 
+      <h3 style={H3}>Email only, no texting</h3>
+      <p style={P}>
+        BillTap asks guests for an email address only, and only if they choose to leave one.
+        It sends no texts. If texting your guests is what you want, BillTap is not the tool
+        for that.
+      </p>
+
       <h2 style={H2}>The short version</h2>
       <p style={P}>
-        Podium is a text-marketing tool that also asks for reviews. BillTap works at the
-        moment of payment, when the guest is still holding the experience in their head and
-        your team can still do something about it.
+        If you want a messaging platform, look at Podium. If you want to hear from an
+        unhappy table before it leaves, with no integration and no phone numbers to collect,
+        that is what BillTap is built for. Podium&apos;s features and pricing are theirs to
+        describe, so check their site for the current details before you compare.
       </p>
 
         <div className="mt-14 pt-8" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>

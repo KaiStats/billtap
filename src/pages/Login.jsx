@@ -162,7 +162,7 @@ export default function Login() {
 
               <div className="flex items-center gap-3 mb-4">
                 <div className="flex-1 h-px" style={{ background: "#2d3748" }} />
-                <span className="text-xs" style={{ color: "#4a5068" }}>or</span>
+                <span className="text-xs" style={{ color: "#8b90a8" }}>or</span>
                 <div className="flex-1 h-px" style={{ background: "#2d3748" }} />
               </div>
 

@@ -13,6 +13,11 @@ const RETENTION_ROWS = [
   ["Session totals & amounts", "Indefinitely (host's financial records)", "Retained in anonymized form"],
   ["Host account data (email, name)", "Until account deletion is requested", "Deleted upon verified request"],
   ["Analytics data", "90 days (rolling)", "Automatically purged"],
+  ["Restaurant guest ratings, comments and opt-in emails", "While the restaurant's account is open", "Deleted when the restaurant closes its account or asks us to remove them"],
+  ["Demo restaurant pages", "Up to 7 days", "Deleted automatically, with any ratings and contacts collected on them"],
+  ["Financial documents uploaded by a restaurant", "90 days after upload, or sooner if the owner deletes them", "Original files deleted automatically; the figures the owner confirmed are kept"],
+  ["Confirmed financial figures", "While the restaurant's account is open", "Deleted with the restaurant's account"],
+  ["Subscription and billing records", "As long as tax and accounting law requires", "Kept by us and by Stripe"],
 ];
 
 const COLLECTION_ROWS = [
@@ -20,7 +25,12 @@ const COLLECTION_ROWS = [
   ["Guest / Session Data", "Self-entered display name used to claim items", "Yes — from guests (no account required)"],
   ["Receipt Images", "Photos of restaurant bills uploaded for AI parsing", "Yes — temporarily, see retention below"],
   ["Usage Data", "Pages visited, session interactions, device type", "Yes — via analytics (anonymized)"],
-  ["Payment Information", "Card numbers, bank details", "No — payments handled directly by Venmo / Cash App / Zelle"],
+  ["Payments between diners", "Card numbers, bank details", "No — diners pay each other directly through Venmo / Cash App / Zelle"],
+  ["Subscription Billing", "Plan, subscription status, billing address, Stripe customer and subscription IDs", "Yes — from restaurants and Pro subscribers. Card numbers are entered on Stripe's pages and never reach us"],
+  ["Restaurant Guest Feedback", "Star rating, what went wrong, optional comment, table and server", "Yes — from guests at a restaurant that uses BillTap, on that restaurant's behalf"],
+  ["Restaurant Guest Contacts", "Email address a guest chooses to leave with a rating or to hear from the restaurant", "Yes — optional, on the restaurant's behalf. Never required to pay, split or review"],
+  ["Restaurant Account Data", "Restaurant name, owner name, email, phone, alert email address", "Yes — from restaurants that sign up, request a demo or start a trial"],
+  ["Financial Documents", "P&L statements, payroll reports and bank exports a restaurant uploads for Financial Intelligence", "Yes — only from restaurants on a plan that includes it. These can contain employee names and pay"],
 ];
 
 const TableHead = ({ cols }) => (
@@ -43,9 +53,9 @@ const Privacy = () => (
     <div className="max-w-2xl mx-auto">
       <a href="/" className="text-primary text-sm font-medium mb-8 block hover:underline">← Back to BillTap</a>
       <h1 className="text-4xl font-black text-foreground mb-2">Privacy Policy</h1>
-      <p className="text-muted-foreground text-sm mb-2">Last updated: June 9, 2026</p>
+      <p className="text-muted-foreground text-sm mb-2">Last updated: November 10, 2026</p>
       <p className="text-muted-foreground text-sm mb-10">
-        This policy applies to BillTap (&ldquo;we&rdquo;, &ldquo;us&rdquo;) and describes how we collect, use, retain, and delete personal information in compliance with the California Consumer Privacy Act (CCPA) and other applicable privacy laws.
+        This policy applies to BillTap, operated by C&amp;H Consulting Services, LLC (&ldquo;we&rdquo;, &ldquo;us&rdquo;), and describes how we collect, use, retain, and delete personal information in compliance with the California Consumer Privacy Act (CCPA) and other applicable privacy laws.
       </p>
 
       <div className="space-y-10 text-muted-foreground leading-relaxed text-[15px]">
@@ -72,11 +82,16 @@ const Privacy = () => (
           <ul className="list-disc pl-5 space-y-2">
             <li><strong>Providing the service</strong> — processing receipt images, creating bill-split sessions, and enabling guests to claim items.</li>
             <li><strong>AI receipt parsing</strong> — uploaded receipt images are sent to an AI provider solely to extract line-item data. They are not used to train models.</li>
+            <li><strong>Restaurant guest recovery</strong> — when a guest rates a visit at a restaurant that uses BillTap, the rating, comment and any email they leave are passed to that restaurant. A low rating is emailed to the restaurant right away so a manager can respond.</li>
+            <li><strong>Restaurant guest lists</strong> — an email a guest chooses to leave is added to that restaurant&apos;s list. The restaurant decides how to use it. BillTap does not email, text or market to a restaurant&apos;s guests, and does not use the list for anything else.</li>
+            <li><strong>Financial Intelligence</strong> — documents a restaurant uploads are sent to an AI provider to read the figures into a draft the owner confirms. They are used only to produce that restaurant&apos;s own reports.</li>
+            <li><strong>Billing</strong> — keeping track of who is on which plan, and sending subscription receipts and notices.</li>
             <li><strong>Analytics</strong> — anonymized usage data helps us understand how the app is used and improve features.</li>
+            <li><strong>Measuring our own advertising</strong> — our marketing pages load Google Analytics and the Meta Pixel so we can tell which ads bring visitors. The Meta Pixel is not loaded on the signed-in app, on a split, or on any restaurant&apos;s guest page.</li>
             <li><strong>Security</strong> — rate-limiting and abuse prevention.</li>
             <li><strong>Legal compliance</strong> — retaining records we are required to keep by law.</li>
           </ul>
-          <p className="mt-2">We do <strong>not</strong> use your data for advertising, profiling, or any purpose beyond operating BillTap.</p>
+          <p className="mt-2">We do <strong>not</strong> sell your data, build advertising profiles from what you do in the app, or use guest feedback, guest emails or financial documents for anything beyond operating BillTap for you or for the restaurant you visited.</p>
         </Section>
 
         <Section title="3. Data Retention">
@@ -98,7 +113,22 @@ const Privacy = () => (
           <p className="mt-3 text-sm text-muted-foreground">Automated cleanup runs nightly. The 30-day clock starts when a session reaches <em>completed</em> status.</p>
         </Section>
 
-        <Section title="4. Your Privacy Rights (CCPA)">
+        <Section title="4. Guests of a restaurant that uses BillTap">
+          <p>
+            When you rate a visit from a code on a restaurant&apos;s table or counter, BillTap is collecting that
+            rating, your comment and any email address you choose to leave <strong>for that restaurant</strong>.
+            The restaurant receives them and is responsible for how it uses them. Leaving an email is always
+            optional, and you are offered the same link to the restaurant&apos;s public review page whatever you
+            rate.
+          </p>
+          <p>
+            To have your rating, comment or email removed, ask the restaurant or email{" "}
+            <a href="mailto:privacy@billtap.app" className="text-primary hover:underline">privacy@billtap.app</a>
+            {" "}with the restaurant&apos;s name and we will remove them and tell the restaurant.
+          </p>
+        </Section>
+
+        <Section title="5. Your Privacy Rights (CCPA)">
           <p>If you are a California resident, you have the following rights under the CCPA:</p>
           <ul className="list-disc pl-5 space-y-2 mt-2">
             <li><strong>Right to Know</strong> — You may request disclosure of the categories and specific pieces of personal information we have collected about you.</li>
@@ -114,7 +144,7 @@ const Privacy = () => (
           </p>
         </Section>
 
-        <Section title="5. Account & Data Deletion">
+        <Section title="6. Account & Data Deletion">
           <p>Registered hosts can delete their account at any time from the app&apos;s profile settings. Upon deletion:</p>
           <ul className="list-disc pl-5 space-y-1 mt-2">
             <li>Your account, email and plan are permanently removed, and any paid subscription is cancelled.</li>
@@ -143,32 +173,36 @@ const Privacy = () => (
           </p>
         </Section>
 
-        <Section title="6. Data Sharing & Third Parties">
+        <Section title="7. Data Sharing & Third Parties">
           <p>We share data only as strictly necessary to operate BillTap:</p>
           <ul className="list-disc pl-5 space-y-2 mt-2">
-            <li><strong>AI provider</strong> — receipt images are sent for parsing only. Images are not stored or used for training by the provider.</li>
-            <li><strong>Analytics</strong> — anonymized usage data (no PII) is sent to Google Analytics.</li>
-            <li><strong>Hosting infrastructure</strong> — data is stored on servers located in the United States.</li>
+            <li><strong>The restaurant you visited</strong> — receives the rating, comment and any email you left there.</li>
+            <li><strong>AI provider (Anthropic)</strong> — receipt images and, for Financial Intelligence, uploaded financial documents are sent for reading only. They are not used to train models.</li>
+            <li><strong>Stripe</strong> — processes subscription payments and holds the card details. We receive the subscription status and billing address, never the card number.</li>
+            <li><strong>Email delivery (Resend)</strong> — sends alert emails, monthly reports and sign-in links.</li>
+            <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
+            <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
+            <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>
           </ul>
           <p className="mt-2">We do <strong>not</strong> sell, rent, or trade personal information with any third party for commercial purposes.</p>
         </Section>
 
-        <Section title="7. Children's Privacy">
+        <Section title="8. Children's Privacy">
           <p>BillTap is not directed to children under 13. We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, contact us and we will delete it promptly.</p>
         </Section>
 
-        <Section title="8. Security">
+        <Section title="9. Security">
           <p>
             We use industry-standard security measures including encrypted connections (HTTPS/TLS), access controls, and automated data minimization. No system is 100% secure — if you believe your data has been compromised, contact us immediately at{" "}
             <a href="mailto:security@billtap.app" className="text-primary hover:underline">security@billtap.app</a>.
           </p>
         </Section>
 
-        <Section title="9. Changes to This Policy">
+        <Section title="10. Changes to This Policy">
           <p>We may update this policy to reflect changes in our practices or legal requirements. We will post the revised policy with an updated date at the top. Continued use of BillTap after changes constitutes acceptance of the updated policy.</p>
         </Section>
 
-        <Section title="10. Contact Us">
+        <Section title="11. Contact Us">
           <p>For any privacy questions or to exercise your rights:</p>
           <div className="mt-3 p-4 bg-surface rounded-xl text-sm space-y-1">
             <p><strong>BillTap</strong></p>

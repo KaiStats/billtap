@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ScanLine, Mail, HeartHandshake, Check, Coffee, LineChart } from "lucide-react";
+import { ArrowRight, ScanLine, Mail, HeartHandshake, Check, Coffee, LineChart, Phone } from "lucide-react";
 import Seo from "@/components/Seo";
 import { SiteNav, SiteFooter } from "@/components/MarketingChrome";
 
@@ -21,12 +21,20 @@ import { SiteNav, SiteFooter } from "@/components/MarketingChrome";
 
 const TRIAL_DAYS = 30;
 
+// The demo offer the flyer leads with. /restaurants reads ?intent=demo and
+// opens its form on the demo, so this is one hop to a two-field form.
+const DEMO_HREF = "/restaurants?intent=demo#signup";
+const DEMO_LABEL = "See it with your name on it";
+const PHONE_DISPLAY = "(702) 844-0938";
+const PHONE_HREF = "tel:+17028440938";
+const EMAIL = "hello@billtap.app";
+
 const LOOP = [
   {
     icon: ScanLine,
     word: "Scan",
     title: "Guests scan the table tent",
-    desc: "They split the check and pay from their own phones. No app, no account, no change to your POS. Then they rate the visit.",
+    desc: "They split the check and pay from their own phones. Free for them, with no app, no account and no change to your POS. Then they rate the visit.",
   },
   {
     icon: Mail,
@@ -59,7 +67,7 @@ const BUILT = [
 const PLANS = [
   { name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
   { name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
-  { name: "Full platform", price: 349, desc: "Both, on one dashboard, with your money and your guest ratings side by side each month.", best: true },
+  { name: "Full platform", price: 349, desc: "Guest Recovery and Financial Intelligence on one dashboard, with your money and your guest ratings side by side each month.", best: true },
 ];
 
 // Answers match the /restaurants FAQ, shortened. Keep the two in step.
@@ -68,22 +76,44 @@ const FAQS = [
   { q: "What does my staff have to do differently?", a: "Nothing. Put the table tents out. Guests who want to split and rate on their phones can; anyone who would rather pay the usual way still can." },
   { q: "Who gets the alerts, and how?", a: "The alert email you set on your account, usually the manager on duty. A low rating sends an email with the table, server, check and what went wrong, capped so one bad night cannot flood an inbox." },
   { q: "Is this review gating?", a: "No. Every guest gets the same one-tap link to your Google listing, whatever they rated. A low rating adds an alert to you; it never hides the review button." },
-  { q: "What does a guest see?", a: "Scan the code, split and pay their share on their own phone, then one question: how was it? No app and no account. At a counter there is nothing to split, so it is just the rating." },
+  { q: "What does a guest see?", a: "Scan the code, split and pay their share on their own phone, then one question: how was it? No app, no account, and it costs the guest nothing. At a counter there is nothing to split, so it is just the rating." },
   { q: "Does BillTap handle any of the money?", a: "None of it. Guests pay you exactly as they do now. Nothing moves through BillTap, so there is no merchant account and nothing extra to reconcile." },
   { q: "What does it cost, and can I cancel?", a: `A ${TRIAL_DAYS}-day free trial with no card up front, then $149, $249 or $349 a month. No contract, no cancellation fee.` },
 ];
 
+// Only what the hero's fine print does not already say (trial, card, price).
 const TRUST = [
-  "Built in Las Vegas",
-  "Founder-led",
   "No POS integration",
-  `${TRIAL_DAYS}-day free trial`,
-  "No credit card to start",
   "No app for guests",
   "No review gating",
   "Alerts by email",
   "Cancel anytime",
 ];
+
+/** Phone and email, so "the founder answers the phone" comes with a number. */
+function ContactLine({ className = "" }) {
+  return (
+    <p className={`text-sm text-muted-foreground ${className}`}>
+      <a href={PHONE_HREF} className="inline-flex items-center gap-1.5 font-medium text-foreground hover:text-primary">
+        <Phone className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+        Call the founder: {PHONE_DISPLAY}
+      </a>
+      {" · "}
+      <a href={`mailto:${EMAIL}`} className="text-muted-foreground underline underline-offset-4 hover:text-primary">{EMAIL}</a>
+    </p>
+  );
+}
+
+// Built from the FAQS the page renders, so the markup cannot drift from them.
+const FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map(({ q, a }) => ({
+    "@type": "Question",
+    name: q,
+    acceptedAnswer: { "@type": "Answer", text: a },
+  })),
+};
 
 function AlertCard() {
   return (
@@ -212,7 +242,8 @@ export default function OwnerLanding() {
       <Seo
         path="/"
         title="BillTap — Hear the Bad Night Before the Internet Does"
-        description={`Real-time guest recovery for restaurants. Guests split and pay at the table, rate the visit, and a low rating emails your manager with the table and what went wrong, often while the guest is still there. ${TRIAL_DAYS}-day free trial.`}
+        description={`Guests rate the visit from a QR on the table. A low score emails your manager the table and what went wrong while there is time to fix it. ${TRIAL_DAYS}-day free trial.`}
+        schema={FAQ_SCHEMA}
       />
 
       <SiteNav audience="owner" links={navLinks} />
@@ -232,11 +263,15 @@ export default function OwnerLanding() {
               <Link to="/restaurants" className="press sheen inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-semibold rounded-xl px-7 py-3.5 shadow-glow transition hover:brightness-110">
                 Start free <ArrowRight className="w-4 h-4" />
               </Link>
-              <a href="#loop" className="press inline-flex items-center justify-center gap-2 border border-border rounded-xl px-7 py-3.5 font-semibold text-foreground transition hover:bg-accent">
-                See how it works
-              </a>
+              <Link to={DEMO_HREF} className="press inline-flex items-center justify-center gap-2 border border-border rounded-xl px-7 py-3.5 font-semibold text-foreground transition hover:bg-accent">
+                {DEMO_LABEL}
+              </Link>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">{TRIAL_DAYS}-day free trial · No credit card · Plans from $149/month</p>
+            <p className="mt-5 text-sm text-muted-foreground">
+              {TRIAL_DAYS}-day free trial · No credit card · Plans from $149/month ·{" "}
+              <a href="#loop" className="text-primary underline underline-offset-4">See how it works</a>
+            </p>
+            <ContactLine className="mt-3" />
           </div>
           <div>
             <AlertCard />
@@ -354,6 +389,7 @@ export default function OwnerLanding() {
           <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
             BillTap is built and running today, and this page is not going to pretend it is in a hundred dining rooms. Being first means the founder answers the phone.
           </p>
+          <ContactLine className="mt-4" />
           <div className="grid sm:grid-cols-3 gap-6 mt-10">
             {[["$149", "flat monthly, no contract"], [`${TRIAL_DAYS} days`, "free trial, no card up front"], ["Founder-led", "you deal with the person who built it"]].map(([n, l]) => (
               <div key={l}>
@@ -387,7 +423,7 @@ export default function OwnerLanding() {
           </div>
           <p className="text-sm text-muted-foreground mt-8">
             Not ready for a trial?{" "}
-            <Link to="/guest-recovery-audit" className="text-primary hover:underline">Take the 5-minute guest recovery audit</Link>{" "}
+            <Link to="/guest-recovery-audit" className="text-primary underline underline-offset-4">Take the 5-minute guest recovery audit</Link>{" "}
             and find where unhappy guests slip out unheard.
           </p>
         </div>
@@ -426,8 +462,12 @@ export default function OwnerLanding() {
             Start free <ArrowRight className="w-5 h-5" />
           </Link>
           <p className="mt-5 text-sm text-muted-foreground">
-            Not ready? <Link to="/guest-recovery-audit" className="text-primary hover:underline">Take the 5-minute audit</Link>
-            {" · "}Here to split a bill? <Link to="/split-bills" className="text-primary hover:underline">Scan a receipt instead</Link>.
+            Rather look first? <Link to={DEMO_HREF} className="text-primary underline underline-offset-4">{DEMO_LABEL}</Link>
+            {" · "}<Link to="/guest-recovery-audit" className="text-primary underline underline-offset-4">Take the 5-minute audit</Link>
+          </p>
+          <ContactLine className="mt-3" />
+          <p className="mt-5 text-sm text-muted-foreground">
+            Here to split a bill? It is free for diners. <Link to="/split-bills" className="text-primary underline underline-offset-4">See how splitting works</Link>.
           </p>
         </div>
       </section>

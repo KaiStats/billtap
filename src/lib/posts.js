@@ -33,7 +33,7 @@ export const POSTS = [
     date: 'August 2026',
     published: '2026-08',
     excerpt:
-      'Podium asks for reviews by text, days later. BillTap asks at the table, while a manager can still fix the night.',
+      'Text-based review tools ask after the visit. BillTap asks at the table, while a manager can still fix the night.',
   },
   {
     slug: 'qr-without-pos-change',
