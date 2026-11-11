@@ -16,10 +16,10 @@ only in the seller's accounts or paperwork.
 | Domain `billtap.app` | **TODO: registrar** | Registrar transfer, or move within Cloudflare if registered there |
 | DNS, Worker, R2 bucket | Cloudflare account `5252bacec3a6f67c864d43db51fd27d9` | See section 3 |
 | Database, auth users, file storage | Supabase project `skrqxxhoxbrvlviqrhjt` (us-west-2), in a personal organization, named "KaiStats's Project" | Supabase project transfer between organizations |
-| Customers, subscriptions, payment methods | Stripe account **TODO: account id** | Stripe account ownership change, or a Stripe-assisted data migration to the buyer's account |
+| Customers, subscriptions, payment methods | Stripe account `acct_1U0OSMRiJY0jzqFs` ("billtap.app") | Stripe account ownership change, or a Stripe-assisted data migration to the buyer's account |
 | Transactional email and its sending domain | Postmark and/or Resend **TODO: which is live** | Add the buyer as owner, or re-verify the domain in the buyer's account |
 | SMS number | Twilio **TODO: number** | Twilio number transfer between accounts |
-| Error tracking | Sentry **TODO: org/project** | Transfer the project or create a new DSN |
+| Error tracking | Sentry organization `on1on`, project `javascript-react` (shared with unrelated projects) | Move the project to its own organization and transfer that, or create a new DSN |
 | Model API keys | Google AI (Gemini), Anthropic | Not transferable. The buyer creates new keys. |
 | Analytics | Google Analytics `G-XEEM8Q99JG`, Meta Pixel `2102574843552117`, Google Search Console | Add the buyer as administrator, then remove the seller |
 | Brand, copy, marketing images and video | In the repository under `public/` | Included with the code. See section 6 on image rights. |
@@ -131,7 +131,10 @@ In priority order. The first four change what a buyer's diligence will find.
    Cloudflare account are all under one person. Create an organization at each
    vendor now. A buyer cannot take over a personal account, and transfers are
    slower under deadline.
-3. **Separate what is not BillTap.** The production database holds two tables
+3. **Separate what is not BillTap, and clear what is not for sale.** The
+   Sentry project sits in an organization with unrelated projects. In Stripe,
+   archive the two "DO NOT SELL" one-time prices, the $0 prices and the
+   duplicate $149 price. The production database holds two tables
    from another product (`dnc_registry_cache`, `internal_dnc_list`). Remove
    them or document them. Check each vendor account for other projects sharing
    it.
@@ -161,6 +164,6 @@ In priority order. The first four change what a buyer's diligence will find.
 | Which third parties receive personal data? | Supabase, Cloudflare, Stripe, Postmark or Resend, Twilio, Google (Gemini), Anthropic, Sentry, Google Analytics, Meta. **TODO: confirm a data processing agreement is accepted with each.** |
 | Has there been a security incident? | **TODO.** The audit found no evidence of one in the audit log or error log. |
 | Is there a penetration test? | No external test. The November 2026 audit is a code and configuration review. |
-| What is owed in sales tax? | `compliance/registrations.json` lists no registrations. Run `scripts/nexus-report.mjs` against Stripe and take the result to an accountant. |
+| What is owed in sales tax? | Stripe Managed Payments and automatic tax are enabled, with Stripe as the liable party on invoices. `compliance/registrations.json` lists no registrations. Have an accountant confirm what, if anything, remains for the business to file. |
 | What are the contracts with restaurants? | The online Terms (`src/pages/Terms.jsx`). **TODO: any signed agreements, and whether they allow assignment.** |
 | What breaks if the founder disappears? | Nothing technical, once section 5 items 2 and 7 are done. Until then, every account recovery path leads to one person. |
