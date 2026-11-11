@@ -40,6 +40,15 @@ export async function onRequestPost({ request, env, ctx, requestId = null }) {
     return json({ error: 'A Stripe checkout session id is required' }, 400);
   }
 
+  // Identity first. This used to call Stripe for anybody who posted a session
+  // id — an unmetered, unauthenticated way to spend this account's Stripe rate
+  // limit — and, for a session that was not paid, to read back the billing
+  // address and subscription id attached to it. Only a signed-in owner returns
+  // from Checkout to the dashboard, so nobody legitimate arrives here without
+  // a session.
+  const caller = await currentUser(env, request);
+  if (!caller) return json({ error: 'Sign in first.', code: 'unauthorized' }, 401);
+
   const key = env.STRIPE_SECRET_KEY;
   if (!key) {
     console.error('verify-checkout: STRIPE_SECRET_KEY not configured');
@@ -112,12 +121,15 @@ export async function onRequestPost({ request, env, ctx, requestId = null }) {
      * where the caller stands: as far as their own account is concerned,
      * nothing changed — which is precisely the point.
      */
-    if (paid && restaurantId) {
-      const caller = await currentUser(env, request);
-      const rows = await serviceRole(env).entity('Restaurant')
-        .filter({ id: restaurantId }, { select: 'id,owner_id' });
+    // Checked whether or not Stripe calls it paid: an abandoned or cancelled
+    // session still carries somebody's billing address, and that is not
+    // something to read back to a caller who merely holds its id.
+    {
+      const rows = restaurantId
+        ? await serviceRole(env).entity('Restaurant').filter({ id: restaurantId }, { select: 'id,owner_id' })
+        : [];
       const owner = String(rows[0]?.owner_id || '');
-      if (!caller || !rows.length || owner !== String(caller.id)) {
+      if (!rows.length || owner !== String(caller.id)) {
         console.error(
           `verify-checkout: refusing to activate ${restaurantId} for ${caller?.id || 'an anonymous caller'}`,
         );

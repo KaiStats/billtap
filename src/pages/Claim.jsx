@@ -535,7 +535,8 @@ export default function Claim() {
     }
 
     if (hostInfo.method === "venmo") {
-      const handle = hostInfo.handle.replace(/^@/, '');
+      // Encoded: the handle is another person's input, and it lands inside a URL.
+      const handle = encodeURIComponent(hostInfo.handle.replace(/^@/, ''));
       const deepLink = `venmo://paycharge?txn=pay&recipients=@${handle}&amount=${amount}&note=${note}`;
       const webFallback = `https://venmo.com/u/${handle}?txn=pay&amount=${amount}&note=${note}`;
       window.location.href = deepLink;
@@ -544,7 +545,7 @@ export default function Claim() {
     }
 
     if (hostInfo.method === "cashapp") {
-      const handle = hostInfo.handle.replace(/^\$/, '');
+      const handle = encodeURIComponent(hostInfo.handle.replace(/^\$/, ''));
       const deepLink = `cashapp://cash.app/$${handle}/${amount}`;
       const webFallback = `https://cash.app/$${handle}`;
       window.location.href = deepLink;

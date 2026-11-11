@@ -110,6 +110,37 @@ const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 /** Guest participant ids are minted client-side; keep the shape constrained. */
 const PARTICIPANT_RE = /^p_\d+_[a-z0-9]+$/;
 
+/**
+ * What a Venmo, Cash App or Zelle handle may contain: a username with its
+ * optional @ or $, an email address, or a phone number. Nothing that is syntax
+ * inside a URL — no & ? / # = % : — because the claim screen interpolates it
+ * into a payment deep link. See updateSplitSettings.
+ */
+const PAYMENT_HANDLE_RE = /^[@$]?[A-Za-z0-9._+\-@ ()]{1,64}$/;
+
+/**
+ * A receipt image is only ever one this app stored: an https URL on this
+ * project's own public storage. createSession is unauthenticated and used to
+ * keep whatever string it was sent, which the host screen then loads as an
+ * image — a tracking pixel or an arbitrary third-party fetch from the host's
+ * phone. Anything else is dropped rather than refused: the split still works
+ * without a picture.
+ */
+function ownReceiptUrl(env, value) {
+  if (typeof value !== 'string' || !value || value.length > 600) return null;
+  let url;
+  let base;
+  try {
+    url = new URL(value);
+    base = new URL(String(env?.SUPABASE_URL || ''));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.origin !== base.origin) return null;
+  if (!url.pathname.startsWith('/storage/v1/object/public/receipts/')) return null;
+  return url.href;
+}
+
 // ── Restaurant settings ─────────────────────────────────────────────────────
 
 /**
@@ -983,9 +1014,19 @@ async function findOrAdoptRestaurant(svc, user, audit = NO_AUDIT, request = null
   const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
   if (!email) return null;
   // Adoption hands over a restaurant's guests and settings on the strength of
-  // an email match, so the address must be proven. Supabase reports an
-  // unconfirmed address as email_confirmed_at: null.
-  if ('email_confirmed_at' in user && !user.email_confirmed_at) return null;
+  // an email match, so the address must be proven.
+  //
+  // Fails closed on Supabase. GoTrue serialises email_confirmed_at with
+  // omitempty, so an unconfirmed user arrives with the key ABSENT rather than
+  // null, and the `'email_confirmed_at' in user` test this used to be let
+  // exactly those users through. Password sign-up is open to anybody holding
+  // the anon key, which ships in the bundle, so "the UI only offers a magic
+  // link" is not what stands between a stranger and a restaurant.
+  //
+  // The legacy backend's users never carried the field at all, so the old
+  // shape is kept there and only there.
+  const proven = Boolean(user.email_confirmed_at || user.confirmed_at);
+  if (svc.queryOperators ? !proven : ('email_confirmed_at' in user && !user.email_confirmed_at)) return null;
 
   // Matched on the address in the database and narrowed to unclaimed here,
   // rather than sending `owner_id=is.null` — worker/lib/base44.js cannot
@@ -1675,6 +1716,14 @@ const HANDLERS = {
         return json({ error: 'Pick Venmo, Cash App or Zelle' }, 400);
       }
       if (!handle) return json({ error: 'A payment handle is required' }, 400);
+      // Every diner's phone builds a venmo:// or cash.app link out of this
+      // string. Left open, a host could store `name&amount=500` and have the
+      // link carry a second amount, or a `/` and `?` that move the web
+      // fallback somewhere else. Usernames, emails and phone numbers need none
+      // of the characters that mean something inside a URL.
+      if (!PAYMENT_HANDLE_RE.test(handle)) {
+        return json({ error: 'That payment handle has characters we cannot use. Use the username, email or phone number only.' }, 400);
+      }
       patch.host_payment_info = { method, handle };
     }
 
@@ -2248,7 +2297,7 @@ const HANDLERS = {
 
     const session = await writer.entity('Session').create({
       title: title.trim().slice(0, 100),
-      image_url: image_url || null,
+      image_url: ownReceiptUrl(env, image_url),
       split_mode: mode,
       kind,
       total_amount: Math.round(total * 100) / 100,
@@ -3830,13 +3879,21 @@ const HANDLERS = {
   async listRestaurants({ env }) {
     const svc = serviceRole(env);
     try {
-      const restaurants = await svc.entity('Restaurant').filter({}, { select: 'id,name,slug,demo' });
+      const restaurants = await svc.entity('Restaurant').filter({}, {
+        select: 'id,name,slug,demo,demo_expires_at,reference_account,plan,trial_ends_at,current_period_end,parent_restaurant_id',
+        limit: 1000,
+      });
       return json({
         // Demo rows never appear here. This is a list of restaurant names,
         // answered to anyone who asks, and a demo row's name is a business that
         // has not agreed to be on a list of BillTap's restaurants — publishing
         // it is the claim the unguessable slug exists to avoid making.
-        restaurants: restaurants.filter((r) => !r.demo).map((r) => ({
+        //
+        // Reference accounts and lapsed rooms are held back for the same
+        // reason the restaurant sitemap holds them back: a reference account
+        // is a prospect who has not said yes, and this endpoint answers
+        // anybody who asks. It used to publish both.
+        restaurants: restaurants.filter((r) => !r.demo && !r.reference_account && isEntitled(r)).map((r) => ({
           id: r.id,
           name: r.name,
           slug: r.slug,

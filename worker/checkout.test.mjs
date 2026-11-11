@@ -145,6 +145,11 @@ test('a failed write is reported as a failure to verify', async () => {
     if (String(url).startsWith('https://api.stripe.com/')) {
       return new Response(JSON.stringify(PAID), { status: 200 });
     }
+    // Signed in — the route now asks who is calling before it asks Stripe —
+    // and then the database fails.
+    if (String(url).includes('/auth/v1/user')) {
+      return new Response(JSON.stringify(CALLER), { status: 200 });
+    }
     return new Response('{"message":"nope"}', { status: 500 });
   };
   try {

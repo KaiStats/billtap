@@ -108,13 +108,21 @@ test('a stored receipt is never overwritten by a later one', async () => {
   assert.equal(storage.calls.uploads[0].options.upsert, false);
 });
 
-test('a file with no type is sent as bytes rather than as text', async () => {
+test('a file with no type is sent as an image rather than as text', async () => {
   // The storage API defaults an absent content type to text/plain, and a
   // receipt served as text/plain renders as a download prompt instead of an
   // image on the one screen where the table is looking at it.
   const storage = fakeStorage();
   await uploadReceipt(file('IMG_0042.HEIC', ''), { storage, uuid: () => 'abc' });
-  assert.equal(storage.calls.uploads[0].options.contentType, 'application/octet-stream');
+  //
+  // And as an image type specifically: since migration 0031 the bucket refuses
+  // anything else, so the old application/octet-stream fallback would now be a
+  // failed upload. The extension says what the phone did not.
+  assert.equal(storage.calls.uploads[0].options.contentType, 'image/heic');
+
+  const bare = fakeStorage();
+  await uploadReceipt(file('photo', ''), { storage: bare, uuid: () => 'abc' });
+  assert.equal(bare.calls.uploads[0].options.contentType, 'image/jpeg');
 });
 
 test('a failed upload rejects, because the caller is counting on catching it', async () => {

@@ -95,3 +95,102 @@ test('addRoom attaches to the main restaurant picked in the switcher, not the fi
     assert.equal(s.created[0].parent_restaurant_id, 'B');
   } finally { s.restore(); }
 });
+
+// ── November audit ──────────────────────────────────────────────────────────
+
+test('adoption is refused when the confirmation field is absent, not just null', async () => {
+  // GoTrue omits email_confirmed_at for an unconfirmed user (omitempty), so the
+  // earlier `'email_confirmed_at' in user` test let exactly these through.
+  const orphan = { id: 'r1', slug: 'harrys', alert_email: 'owner@example.com', owner_id: null };
+  const s = stub([orphan], { id: 'newcomer', email: 'owner@example.com' });
+  try {
+    const res = await HANDLERS.getMyRestaurantSummary({
+      env: ENV,
+      request: new Request('https://billtap.app/api/fn/getMyRestaurantSummary', { method: 'POST', headers: { authorization: 'Bearer x' } }),
+      body: {},
+    });
+    assert.equal((await res.json()).restaurant, null);
+  } finally { s.restore(); }
+});
+
+test('a payment handle cannot carry URL syntax into the diner\'s payment link', async () => {
+  const session = { id: 's1', created_by_id: 'owner', participants: [], status: 'waiting', version: 1 };
+  for (const handle of ['kai&amount=500', 'kai/../x?y=1', 'kai#frag', 'a%26b', 'javascript:alert(1)']) {
+    const original = globalThis.fetch;
+    let wrote = false;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = new URL(url);
+      if (u.pathname.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'owner', email: 'o@example.com' }), { status: 200 });
+      if ((init.method || 'GET') !== 'GET') wrote = true;
+      return new Response(JSON.stringify([session]), { status: 200 });
+    };
+    try {
+      const res = await HANDLERS.updateSplitSettings({
+        env: ENV,
+        request: new Request('https://billtap.app/api/fn/updateSplitSettings', { method: 'POST', headers: { authorization: 'Bearer x' } }),
+        body: { session_id: 's1', host_payment_info: { method: 'venmo', handle } },
+      });
+      assert.equal(res.status, 400, handle);
+      assert.equal(wrote, false, `${handle} must not be stored`);
+    } finally { globalThis.fetch = original; }
+  }
+});
+
+test('ordinary handles are still accepted', async () => {
+  const session = { id: 's1', created_by_id: 'owner', participants: [], status: 'waiting', version: 1 };
+  for (const handle of ['@kai-stats', '$KaiStats', 'kai.s+tips@example.com', '(702) 555-0100']) {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = new URL(url);
+      if (u.pathname.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'owner', email: 'o@example.com' }), { status: 200 });
+      if ((init.method || 'GET') === 'PATCH') {
+        return new Response(JSON.stringify([{ ...session, ...JSON.parse(init.body) }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([session]), { status: 200 });
+    };
+    try {
+      const res = await HANDLERS.updateSplitSettings({
+        env: ENV,
+        request: new Request('https://billtap.app/api/fn/updateSplitSettings', { method: 'POST', headers: { authorization: 'Bearer x' } }),
+        body: { session_id: 's1', host_payment_info: { method: 'venmo', handle } },
+      });
+      assert.equal(res.status, 200, handle);
+    } finally { globalThis.fetch = original; }
+  }
+});
+
+test('createSession keeps a receipt image only from this project\'s own storage', async () => {
+  const cases = [
+    ['https://evil.example/pixel.gif', null],
+    ['javascript:alert(1)', null],
+    ['https://stub.supabase.co/storage/v1/object/public/other/x.jpg', null],
+    ['https://stub.supabase.co/storage/v1/object/public/receipts/abc.jpg', 'https://stub.supabase.co/storage/v1/object/public/receipts/abc.jpg'],
+  ];
+  for (const [image_url, expected] of cases) {
+    const s = stub([]);
+    try {
+      const res = await HANDLERS.createSession({
+        env: ENV,
+        request: new Request('https://billtap.app/api/fn/createSession', { method: 'POST' }),
+        body: { title: 'Dinner', image_url, items: [{ name: 'Soup', price: 5 }] },
+      });
+      assert.equal(res.status, 200);
+      assert.equal(s.created[0].image_url, expected, String(image_url));
+    } finally { s.restore(); }
+  }
+});
+
+test('the public restaurant list leaves out reference accounts and lapsed rooms', async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const s = stub([
+    { id: 'a', name: 'Paying', slug: 'paying', plan: 'active', current_period_end: Date.now() + 10 * day },
+    { id: 'b', name: 'Prospect', slug: 'prospect', plan: 'trial', reference_account: true },
+    { id: 'c', name: 'Lapsed', slug: 'lapsed', plan: 'trial', trial_ends_at: Date.now() - 90 * day },
+    { id: 'd', name: 'Demo', slug: 'demo', demo: true, demo_expires_at: Date.now() + day },
+  ]);
+  try {
+    const res = await HANDLERS.listRestaurants({ env: ENV });
+    const names = (await res.json()).restaurants.map((r) => r.name);
+    assert.deepEqual(names, ['Paying']);
+  } finally { s.restore(); }
+});

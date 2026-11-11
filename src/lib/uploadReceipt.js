@@ -45,6 +45,10 @@ const CACHE_CONTROL = '31536000';
  * The extension is carried over so the object is served with a sensible name
  * and so `getPublicUrl` produces something a browser will display inline.
  */
+const IMAGE_TYPE_BY_EXTENSION = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
+};
+
 export function receiptObjectKey(file, uuid) {
   const name = typeof file?.name === 'string' ? file.name : '';
   const fromName = name.match(/\.([a-z0-9]+)$/i)?.[1];
@@ -76,7 +80,11 @@ export async function uploadReceipt(file, deps = {}) {
     // Sent explicitly because the file may have come straight off an iPhone
     // with no type at all, and the storage API's own fallback for that is
     // text/plain — which the browser then refuses to render as an image.
-    contentType: file?.type || 'application/octet-stream',
+    // The bucket only accepts images (migration 0031), so a phone that
+    // reports no type cannot fall back to application/octet-stream any more.
+    // Named from the extension instead — which is what the type would have
+    // been had the phone said — and image/jpeg when there is none.
+    contentType: file?.type || IMAGE_TYPE_BY_EXTENSION[String(file?.name || '').split('.').pop().toLowerCase()] || 'image/jpeg',
   };
 
   /**

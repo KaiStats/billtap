@@ -45,7 +45,9 @@ const ENV = {
  * `user` is who /auth/v1/user says the bearer belongs to; null means nobody is
  * signed in, which is how a test says "anonymous" without inventing a token.
  */
-function stub({ restaurants = [], user = { id: OWNER, email: 'owner@example.com' } } = {}) {
+// A confirmed address, as GoTrue reports one. An unconfirmed user arrives with
+// the key absent, and adoption is refused for them — see the tests below.
+function stub({ restaurants = [], user = { id: OWNER, email: 'owner@example.com', email_confirmed_at: '2026-08-02T00:00:00Z' } } = {}) {
   const original = globalThis.fetch;
   const tables = { restaurants: structuredClone(restaurants), guest_ratings: [], guest_contacts: [] };
   let minted = 0;
