@@ -156,6 +156,13 @@ jobs:
       - name: Verify referenced assets exist
         run: node scripts/verify-dist.mjs --assets-only
 
+      # What ships to a diner's phone and into the Worker. Dev-only advisories
+      # (the build tools) are left to Dependabot: they are worth fixing and not
+      # worth blocking a deploy on, and gating on them teaches people to ignore
+      # a red check. A high or critical in a production dependency is neither.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
   browser:
     name: Browser suite
     runs-on: ubuntu-latest
