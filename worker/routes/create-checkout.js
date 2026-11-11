@@ -220,6 +220,10 @@ export async function onRequestPost({ request, env }) {
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/x-www-form-urlencoded',
+        // A double tap must not open two checkouts for one restaurant. Keyed
+        // on the restaurant, the plan and the hour, as create-pro-checkout is:
+        // a random key would be a new key every time and protect nothing.
+        'Idempotency-Key': `rest-${restaurantId}-${tier.id}-${rooms.length}-${Math.floor(Date.now() / 3_600_000)}`,
       },
       body: params,
     }, TIMEOUTS.payment);

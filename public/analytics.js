@@ -64,6 +64,18 @@
  * related reason — none of them is a page the public should meet.
  * src/csp.test.mjs holds the two in agreement.
  */
+/**
+ * Global Privacy Control.
+ *
+ * A browser sending this signal is its user saying "do not sell or share my
+ * data". California and several other states treat it as a binding opt-out,
+ * and sending page views to an ad network is the textbook case of sharing. So
+ * neither tag loads for these visitors — not the Pixel, and not the Google
+ * tag either, which costs a little measurement and removes the question of
+ * whether analytics counts.
+ */
+var optedOut = navigator.globalPrivacyControl === true;
+
 var PIXEL_FREE = [
   // Guest surfaces — every diner at every table, so the highest volume by far.
   '/claim', '/r/', '/f/',
@@ -74,7 +86,7 @@ var PIXEL_FREE = [
 
 // Trailing slash stripped so '/claim/' and '/claim' are the same page.
 var pixelPath = location.pathname.replace(/\/+$/, '') || '/';
-var wantsPixel = !PIXEL_FREE.some(function (prefix) {
+var wantsPixel = !optedOut && !PIXEL_FREE.some(function (prefix) {
   var bare = prefix.replace(/\/+$/, '');
   // Prefix match on a path boundary, so /r/<slug> follows /r/ while a future
   // /newsletter is not swallowed by /new.
@@ -110,13 +122,16 @@ if (wantsPixel) {
 // The loader was already an external script with `async`; only the config block
 // below was inline. It is loaded here rather than left in the HTML so that both
 // halves of the tag live in one place.
-(function () {
+if (!optedOut) (function () {
   var s = document.createElement('script');
   s.async = true;
   s.src = 'https://www.googletagmanager.com/gtag/js?id=G-XEEM8Q99JG';
   document.head.appendChild(s);
 })();
 
+// window.gtag is defined either way: the app calls it for its own events and
+// should not have to know whether anything is listening. Without the loader
+// above, what it pushes goes nowhere.
 window.dataLayer = window.dataLayer || [];
 function gtag() { dataLayer.push(arguments); }
 window.gtag = gtag;

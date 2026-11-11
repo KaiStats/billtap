@@ -107,7 +107,7 @@ test('the analytics tags are still actually loaded', () => {
  * matcher below is the thing being tested, and a regex over the source would
  * pass while the logic was wrong.
  */
-function analyticsAt(pathname) {
+function analyticsAt(pathname, { gpc = false } = {}) {
   const src = read('public/analytics.js');
   const loaded = [];
   const scriptEl = () => ({
@@ -118,6 +118,7 @@ function analyticsAt(pathname) {
   const head = { appendChild() {}, insertBefore() {} };
   const win = {
     location: { pathname },
+    navigator: { globalPrivacyControl: gpc },
     dataLayer: [],
     document: {
       createElement: scriptEl,
@@ -319,4 +320,16 @@ test('prerender strips what the build machine injected', () => {
   const src = readFileSync(new URL('../scripts/prerender.mjs', import.meta.url), 'utf8');
   assert.match(src, /querySelectorAll\('script'\)/, 'the snapshot no longer strips injected scripts');
   assert.match(src, /location\.origin/, 'cross-origin is how an injected tag is recognised');
+});
+
+test('a browser sending Global Privacy Control gets neither tag', () => {
+  // The signal is an opt-out of sale and sharing that several states make
+  // binding. Marketing pages are where both tags would otherwise load.
+  for (const path of ['/', '/restaurants', '/blog']) {
+    const without = analyticsAt(path);
+    assert.equal(without.pixel && without.ga, true, `${path} should load both tags normally`);
+    const opted = analyticsAt(path, { gpc: true });
+    assert.equal(opted.pixel, false, `the Pixel loaded on ${path} despite GPC`);
+    assert.equal(opted.ga, false, `the Google tag loaded on ${path} despite GPC`);
+  }
 });

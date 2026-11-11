@@ -177,9 +177,9 @@ const Privacy = () => (
           <p>We share data only as strictly necessary to operate BillTap:</p>
           <ul className="list-disc pl-5 space-y-2 mt-2">
             <li><strong>The restaurant you visited</strong> — receives the rating, comment and any email you left there.</li>
-            <li><strong>AI provider (Anthropic)</strong> — receipt images and, for Financial Intelligence, uploaded financial documents are sent for reading only. They are not used to train models.</li>
+            <li><strong>AI providers (Google, Anthropic)</strong> — receipt images are sent to Google or Anthropic to be read, and, for Financial Intelligence, uploaded financial documents are sent to Anthropic. They are sent for reading only and are not used to train models.</li>
             <li><strong>Stripe</strong> — processes subscription payments and holds the card details. We receive the subscription status and billing address, never the card number.</li>
-            <li><strong>Email delivery (Resend)</strong> — sends alert emails, monthly reports and sign-in links.</li>
+            <li><strong>Email and text delivery (Postmark, Resend, Twilio)</strong> — send alert emails, monthly reports and sign-in links, and text low-rating alerts to the restaurant when it has asked for them.</li>
             <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
             <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
             <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>
