@@ -9,6 +9,13 @@ Base44.com to publish, and listed `VITE_BASE44_APP_ID` as the variable to set.
 None of that is how the app runs. Production has been on Supabase since
 `DATA_BACKEND` was set to `supabase` in `wrangler.jsonc`.
 
+## If you are taking this over
+
+Start with [`docs/HANDOFF.md`](docs/HANDOFF.md) — every account, secret and
+step involved in moving BillTap to a new owner — and
+[`docs/AUDIT-2026-11.md`](docs/AUDIT-2026-11.md), the most recent security and
+operations review, including what is still open.
+
 ## What it is made of
 
 | Piece | Where |
