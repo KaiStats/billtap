@@ -51,6 +51,8 @@ function stub({ dbFails = false, mailFails = false } = {}) {
     const href = String(url);
     if (href.includes('stub.supabase.co')) {
       if (dbFails) return new Response('{"message":"nope"}', { status: 500 });
+      // A read — the lead route checking for an earlier lead from this address.
+      if ((init.method || 'GET') === 'GET') return new Response('[]', { status: 200 });
       const sent = init.body ? JSON.parse(init.body) : null;
       rows.push({ href, sent });
       return new Response(JSON.stringify([Array.isArray(sent) ? sent[0] : sent]), {

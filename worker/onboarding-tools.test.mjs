@@ -31,6 +31,12 @@ function stub({ user = 'user_1', restaurant = {}, postmarkStatus = 200 } = {}) {
     if (u.pathname.endsWith('/restaurants')) {
       return new Response(JSON.stringify([{ id: 'r1', owner_id: 'user_1', name: 'Test Kitchen', ...restaurant }]));
     }
+    // No earlier lead from this address today — the route looks before it
+    // acknowledges, so a stub that answers every read with a row would say
+    // every prospect had already been written to.
+    if ((init.method || 'GET') === 'GET' && u.pathname.endsWith('/restaurant_leads')) {
+      return new Response('[]');
+    }
     return new Response(JSON.stringify([{ id: 'x' }]));
   };
   return { mail, restore: () => { globalThis.fetch = original; } };
@@ -90,5 +96,38 @@ test('a new lead gets an instant acknowledgement from hello@billtap.app', async 
     assert.match(ack.From, /hello@billtap\.app/);
     assert.equal(ack.ReplyTo, 'hello@billtap.app');
     assert.ok(s.mail.some((m) => m.To === 'hello@billtap.app'), 'the operator still hears about the lead');
+  } finally { s.restore(); }
+});
+
+test('a second lead from the same address the same day is not acknowledged again', async () => {
+  const original = globalThis.fetch;
+  const mail = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.hostname.includes('postmarkapp.com')) { mail.push(JSON.parse(init.body)); return new Response('{}'); }
+    // An earlier lead exists.
+    return new Response(JSON.stringify([{ id: 'lead_1' }]));
+  };
+  try {
+    const res = await leadPost({
+      request: req('/api/restaurant-lead', { restaurant_name: 'Taco Spot', email: 'owner@taco.co' }),
+      env: { ...ENV, LEAD_NOTIFY_TO: 'hello@billtap.app' },
+    });
+    assert.equal(res.status, 200);
+    assert.ok(mail.some((m) => m.To === 'hello@billtap.app'), 'the operator still hears about it');
+    assert.ok(!mail.some((m) => m.To === 'owner@taco.co'), 'the address is not mailed twice');
+  } finally { globalThis.fetch = original; }
+});
+
+test('a link in the restaurant name is not mailed back to the address it came with', async () => {
+  const s = stub();
+  try {
+    await leadPost({
+      request: req('/api/restaurant-lead', { restaurant_name: 'Win at http://evil.example/x', email: 'victim@example.com' }),
+      env: { ...ENV, LEAD_NOTIFY_TO: 'hello@billtap.app' },
+    });
+    const ack = s.mail.find((m) => m.To === 'victim@example.com');
+    assert.ok(ack);
+    assert.ok(!/evil\.example/.test(ack.Subject + ack.TextBody + ack.HtmlBody));
   } finally { s.restore(); }
 });

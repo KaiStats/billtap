@@ -19,6 +19,9 @@ import { serviceRole, backendName } from '../lib/data.js';
 
 const MAX_BODY_BYTES = 4096;
 
+/** A scheme, a www., or a bare domain on a common TLD. */
+const LINK_LIKE = /(:\/\/|\bwww\.|\.(?:com|net|org|io|app|co|ru|cn|xyz|top|link|info|biz)(?:\b|\/))/i;
+
 export async function onRequestPost({ request, env }) {
   let body;
   try {
@@ -80,7 +83,29 @@ export async function onRequestPost({ request, env }) {
    * existed since migration 0001 and nothing has ever written a row to it.
    */
   let stored = false;
+  /**
+   * Whether this address has already been written to today.
+   *
+   * The acknowledgement below goes to whatever address the form was given,
+   * from hello@billtap.app, with the "restaurant name" in its subject line.
+   * This endpoint is public, so without a bound that is a way to have this
+   * domain mail a stranger a sentence of somebody else's choosing, as often as
+   * the rate limit allows — and the sender reputation it spends is the one the
+   * low-rating alerts are delivered on. One acknowledgement per address per
+   * day is all a real prospect ever needs. The lead is still stored and the
+   * operator still told; only the outbound copy is held back.
+   */
+  let alreadyAcknowledged = false;
   if (backendName(env) === 'supabase' && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const recent = await serviceRole(env).entity('RestaurantLead').filter(
+        { email, created_at: { gte: Date.now() - 24 * 60 * 60 * 1000 } },
+        { select: 'id', limit: 1 },
+      );
+      alreadyAcknowledged = recent.length > 0;
+    } catch (error) {
+      console.error(`restaurant-lead: could not check for an earlier lead — ${error?.message}`);
+    }
     try {
       await serviceRole(env).entity('RestaurantLead').create({
         restaurant_name: restaurantName,
@@ -132,14 +157,17 @@ export async function onRequestPost({ request, env }) {
    * with a person. Best effort: the lead is already stored and the operator
    * already told, so a failed acknowledgement never fails the request.
    */
-  if (stored || delivered) {
+  // A "name" that is really a link is not echoed to the address it was sent
+  // with: that is the shape of a form being used to deliver somebody's URL.
+  const ackName = LINK_LIKE.test(restaurantName) ? 'your restaurant' : restaurantName;
+  if ((stored || delivered) && !alreadyAcknowledged) {
     const ack = await sendEmail(env, {
       to: email,
       from: 'BillTap <hello@billtap.app>',
       replyTo: 'hello@billtap.app',
-      subject: `Got it — BillTap for ${restaurantName}`,
+      subject: `Got it — BillTap for ${ackName}`,
       text: [
-        `Thanks for reaching out about ${restaurantName}.`,
+        `Thanks for reaching out about ${ackName}.`,
         '',
         "We'll call or text within one business day to get your table tents printed and your 30-day trial switched on. No card needed.",
         '',
@@ -149,7 +177,7 @@ export async function onRequestPost({ request, env }) {
         'https://billtap.app/restaurants',
       ].join('\n'),
       html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;font-size:15px;line-height:1.6;color:#111827">
-        <p>Thanks for reaching out about <strong>${esc(restaurantName)}</strong>.</p>
+        <p>Thanks for reaching out about <strong>${esc(ackName)}</strong>.</p>
         <p>We'll call or text within one business day to get your table tents printed and your 30-day trial switched on. No card needed.</p>
         <p>Want to go sooner? Just reply to this email or call <a href="tel:+17028440938">(702) 844-0938</a>.</p>
         <p style="color:#6b7280">— BillTap · <a href="https://billtap.app/restaurants" style="color:#b7791f">billtap.app/restaurants</a></p>
