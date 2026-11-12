@@ -10,7 +10,7 @@
  * scanning a table tent has no account, so createSession, joinSession,
  * markMePaid, submitGuestRating and rating-alert all accept anonymous callers
  * by design. Anonymous and unbounded are different things — rating-alert sends
- * an SMS per call, and every SMS sent through Telnyx costs money.
+ * an SMS per call, and there is no spend cap on the Twilio account.
  *
  * Uses Cloudflare's native rate limiting binding, which needs no KV, no Durable
  * Object and no external store.
@@ -268,7 +268,7 @@ function limitKey(request, path) {
  * still send sixty SMS in a minute.
  *
  * Sixty SMS a minute is the number that matters. worker/lib/email.js sends
- * through Telnyx, and every text costs money, and the header of this
+ * through Twilio against an account with no spend cap, and the header of this
  * file has said so since it was written; the limit protecting it was the same
  * sixty that a poll loop is expected to use.
  *

@@ -10,7 +10,7 @@
  * to every other call in the file list, none of which had it.
  *
  * A Worker's fetch does not time out on its own. A slow or wedged dependency —
- * PostgREST, the auth endpoint, Stripe, Telnyx — holds the invocation open until
+ * PostgREST, the auth endpoint, Stripe, Twilio — holds the invocation open until
  * Cloudflare's own proxy timeout, roughly a hundred seconds. What that looks
  * like at a table is a diner tapping "I've sent it" and watching nothing happen
  * for over a minute, on a screen that polls every three seconds, so the failures

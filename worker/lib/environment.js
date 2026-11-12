@@ -217,8 +217,8 @@ export function assertEnvironmentIsolated(env) {
  *
  * A staging deployment that fires rating-alert texts a restaurant owner's
  * actual phone at two in the morning to tell them about a one-star review that
- * a developer invented. There is no undo for that, and every text costs
- * money. Outside production the messages are logged instead of sent,
+ * a developer invented. There is no undo for that, and the Twilio account has
+ * no spend cap. Outside production the messages are logged instead of sent,
  * which is nearly always what was wanted; ALLOW_OUTBOUND_MESSAGES=true is there
  * for the rare occasion someone genuinely needs to test delivery end to end.
  */

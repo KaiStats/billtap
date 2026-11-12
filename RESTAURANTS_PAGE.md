@@ -137,7 +137,7 @@ branch where some guests do not reach `google_review_url`, that is this, again.
 | `worker/routes/monthly-report.js` | Sends the month-end report via Postmark |
 | `worker/routes/rating-alert.js` | Instant low-rating alert |
 | `worker/routes/restaurant-lead.js` | New-lead alert |
-| `worker/lib/email.js` | Shared email (Postmark/Resend) + SMS (Telnyx) helper |
+| `worker/lib/email.js` | Shared email (Postmark/Resend) + SMS (Twilio) helper |
 | `worker/routes/create-checkout.js` | Stripe Checkout session |
 | `worker/routes/verify-checkout.js` | Server-side payment confirmation at signup |
 | `worker/routes/stripe-webhook.js` | Renewals, failed cards, cancellations |
@@ -230,9 +230,9 @@ did — that is the endpoint rejecting an empty body, which is correct.
 | `LEAD_NOTIFY_TO` | no | `hello@billtap.app` |
 | `LEAD_NOTIFY_FROM` | no | `BillTap <hello@billtap.app>` |
 | `RESTAURANT_TZ` | no | `America/Los_Angeles` |
-| `TELNYX_API_KEY` | for SMS | — |
-| `TELNYX_FROM_NUMBER` | for SMS, E.164 | — |
-| `TELNYX_MESSAGING_PROFILE_ID` | optional | — |
+| `TWILIO_ACCOUNT_SID` | for SMS | — |
+| `TWILIO_AUTH_TOKEN` | for SMS | — |
+| `TWILIO_FROM_NUMBER` | for SMS | — |
 | `STRIPE_SECRET_KEY` | for billing | — |
 | `STRIPE_PRICE_ID` | for billing | — |
 | `PUBLIC_BASE_URL` | no | request origin |
@@ -292,7 +292,7 @@ present — that account owns `billtap.app`, so mail comes from
 `hello@billtap.app`. Resend is the fallback and can only send from
 `grandeza.io`, so with Resend alone set `LEAD_NOTIFY_FROM` accordingly.
 
-SMS is dormant until `TELNYX_API_KEY` and `TELNYX_FROM_NUMBER` are set; operators then get a text
+SMS is dormant until all three Twilio values are set; operators then get a text
 *and* an email on every low rating. An operator who leaves the phone field blank
 gets email only. Billing endpoints return 503 until the Stripe pair is set.
 

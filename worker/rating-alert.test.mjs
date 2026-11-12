@@ -58,7 +58,7 @@ function stub({ rating = RATING, restaurant = RESTAURANT, session = null, emailO
       try { sent.mail.push(JSON.parse(init.body)); } catch { /* shape is asserted where it matters */ }
       return new Response('{}', { status: emailOk ? 200 : 500 });
     }
-    if (u.includes('api.telnyx.com')) {
+    if (u.includes('twilio.com')) {
       sent.sms += 1;
       return new Response('{}', { status: smsOk ? 201 : 500 });
     }

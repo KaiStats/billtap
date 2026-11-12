@@ -47,7 +47,7 @@ const Terms = () => (
     <div className="max-w-2xl mx-auto">
       <a href="/" className="text-primary text-sm font-medium mb-8 block hover:underline">← Back to BillTap</a>
       <h1 className="text-4xl font-black text-foreground mb-4">Terms of Service</h1>
-      <p className="text-muted-foreground text-sm mb-10">Last updated: November 12, 2026</p>
+      <p className="text-muted-foreground text-sm mb-10">Last updated: November 10, 2026</p>
       <div className="space-y-8 text-muted-foreground leading-relaxed">
         <Section title="1. Who we are, and accepting these terms">
           <p>

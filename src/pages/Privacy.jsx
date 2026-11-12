@@ -53,7 +53,7 @@ const Privacy = () => (
     <div className="max-w-2xl mx-auto">
       <a href="/" className="text-primary text-sm font-medium mb-8 block hover:underline">← Back to BillTap</a>
       <h1 className="text-4xl font-black text-foreground mb-2">Privacy Policy</h1>
-      <p className="text-muted-foreground text-sm mb-2">Last updated: November 12, 2026</p>
+      <p className="text-muted-foreground text-sm mb-2">Last updated: November 10, 2026</p>
       <p className="text-muted-foreground text-sm mb-10">
         This policy applies to BillTap, operated by C&amp;H Consulting Services, LLC (&ldquo;we&rdquo;, &ldquo;us&rdquo;), and describes how we collect, use, retain, and delete personal information in compliance with the California Consumer Privacy Act (CCPA) and other applicable privacy laws.
       </p>
@@ -179,7 +179,7 @@ const Privacy = () => (
             <li><strong>The restaurant you visited</strong> — receives the rating, comment and any email you left there.</li>
             <li><strong>AI providers (Google, Anthropic)</strong> — receipt images are sent to Google or Anthropic to be read, and, for Financial Intelligence, uploaded financial documents are sent to Anthropic. They are sent for reading only and are not used to train models.</li>
             <li><strong>Stripe</strong> — processes subscription payments and holds the card details. We receive the subscription status and billing address, never the card number.</li>
-            <li><strong>Email and text delivery (Postmark, Resend, Telnyx)</strong> — send alert emails, monthly reports and sign-in links, and text low-rating alerts to the restaurant when it has asked for them.</li>
+            <li><strong>Email and text delivery (Postmark, Resend, Twilio)</strong> — send alert emails, monthly reports and sign-in links, and text low-rating alerts to the restaurant when it has asked for them.</li>
             <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
             <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
             <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>
