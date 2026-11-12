@@ -133,7 +133,7 @@ test('an address is used when no participant id is offered', () => {
 // There was one binding and therefore one bucket per key, shared by everything
 // metered. Sixty requests a minute went to whatever the caller asked for first:
 // sixty reads and the next rating-alert was refused, or sixty SMS from an
-// address that had spent nothing on reads. Twilio has no spend cap.
+// address that had spent nothing on reads. Every SMS costs money.
 
 test('every endpoint that spends money draws from the tighter budget', () => {
   for (const path of COSTLY) {

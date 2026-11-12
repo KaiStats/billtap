@@ -31,7 +31,7 @@ const LEAKS = [
   /\bhttps?:\/\/[^\s/@]+:[^\s/@]+@/i,
   // The hostnames of everything this app depends on.
   /\b[\w-]+\.(?:supabase\.(?:co|in)|workers\.dev|ingest\.sentry\.io|r2\.cloudflarestorage\.com)\b/i,
-  /\bgeneratelanguage\.googleapis\.com\b|\bapi\.twilio\.com\b|\bapi\.resend\.com\b|\bapi\.postmarkapp\.com\b/i,
+  /\bgeneratelanguage\.googleapis\.com\b|\bapi\.telnyx\.com\b|\bapi\.resend\.com\b|\bapi\.postmarkapp\.com\b/i,
   // A stack frame, in either of the shapes a runtime writes one.
   /\n\s*at\s|\bat\s+\w[\w.<>]*\s+\(/,
   // Filesystem and module paths.
@@ -43,7 +43,7 @@ const LEAKS = [
   /\beyJ[\w-]{10,}\.[\w-]{10,}/,
   /\b(?:sk|pk|rk)_(?:live|test)_[\w]{8,}/i,
   /\b[0-9a-f]{32,}\b/i,
-  /\bSUPABASE_[A-Z_]+\b|\bSTRIPE_[A-Z_]+\b|\bGEMINI_[A-Z_]+\b|\bTWILIO_[A-Z_]+\b/,
+  /\bSUPABASE_[A-Z_]+\b|\bSTRIPE_[A-Z_]+\b|\bGEMINI_[A-Z_]+\b|\bTELNYX_[A-Z_]+\b/,
   // Framework and runtime versions.
   /\b(?:node|deno|bun|react|vite|wrangler|postgrest|postgresql|nginx|cloudflare)[/ ]v?\d+\.\d+/i,
   /\bv\d+\.\d+\.\d+\b/,

@@ -126,7 +126,7 @@ test('email and SMS are held back outside production', async () => {
   try {
     const env = {
       ...DEV,
-      RESEND_API_KEY: 'k', TWILIO_ACCOUNT_SID: 's', TWILIO_AUTH_TOKEN: 't', TWILIO_FROM_NUMBER: '+15550000000',
+      RESEND_API_KEY: 'k', TELNYX_API_KEY: 'k', TELNYX_FROM_NUMBER: '+15550000000',
     };
     const mail = await sendEmail(env, { to: 'owner@example.com', subject: 'x', html: '<p>x</p>' });
     const sms = await sendSms(env, { to: '+15551234567', body: 'x' });
@@ -328,4 +328,58 @@ test('a correctly configured staging deployment still serves', () => {
     BASE44_MASTER_KEY: 'staging-master',
     PRODUCTION_APP_ID: 'prod-app',
   }));
+});
+
+// ── Telnyx SMS ──────────────────────────────────────────────────────────────
+// sendSms talks to Telnyx's v2 messages API. These pin the request shape so a
+// change cannot quietly send to the wrong host or drop the auth header.
+test('sendSms posts to Telnyx with a Bearer key, JSON body and an E.164 number', async () => {
+  const realFetch = globalThis.fetch;
+  /** @type {any[]} */
+  const calls = [];
+  globalThis.fetch = /** @type {any} */ (async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response('{"data":{"id":"m1"}}', { status: 200 });
+  });
+  try {
+    const env = { ENVIRONMENT: 'production', TELNYX_API_KEY: 'KEY123', TELNYX_FROM_NUMBER: '+15550000000', TELNYX_MESSAGING_PROFILE_ID: 'prof1' };
+    const result = await sendSms(env, { to: '(702) 555-1234', body: 'Low rating at Table 4' });
+    assert.deepEqual(result, { ok: true });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://api.telnyx.com/v2/messages');
+    assert.equal(calls[0].init.method, 'POST');
+    assert.equal(calls[0].init.headers.Authorization, 'Bearer KEY123');
+    assert.deepEqual(JSON.parse(calls[0].init.body), {
+      from: '+15550000000', to: '+17025551234', text: 'Low rating at Table 4', messaging_profile_id: 'prof1',
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('sendSms leaves out messaging_profile_id when none is set, and reports a Telnyx refusal', async () => {
+  const realFetch = globalThis.fetch;
+  /** @type {any[]} */
+  const bodies = [];
+  globalThis.fetch = /** @type {any} */ (async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return new Response('{"errors":[{"code":"40310"}]}', { status: 422 });
+  });
+  const realError = console.error;
+  console.error = () => {};
+  try {
+    const env = { ENVIRONMENT: 'production', TELNYX_API_KEY: 'k', TELNYX_FROM_NUMBER: '+15550000000' };
+    const result = await sendSms(env, { to: '+17025551234', body: 'x' });
+    assert.deepEqual(result, { ok: false, reason: 'sms_send_failed' });
+    assert.ok(!('messaging_profile_id' in bodies[0]));
+  } finally {
+    globalThis.fetch = realFetch;
+    console.error = realError;
+  }
+});
+
+test('sendSms is dormant without Telnyx credentials and rejects an unusable number', async () => {
+  assert.deepEqual(await sendSms({ ENVIRONMENT: 'production' }, { to: '+17025551234', body: 'x' }), { ok: false, reason: 'sms_not_configured' });
+  const env = { ENVIRONMENT: 'production', TELNYX_API_KEY: 'k', TELNYX_FROM_NUMBER: '+15550000000' };
+  assert.deepEqual(await sendSms(env, { to: '12345', body: 'x' }), { ok: false, reason: 'bad_phone_number' });
 });

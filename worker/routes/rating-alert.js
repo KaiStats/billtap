@@ -11,7 +11,7 @@
  * Requires: rating_id (UUID of the GuestRating record)
  * Bindings: BASE44_APP_ID (or VITE_BASE44_APP_ID) and BASE44_MASTER_KEY for the
  *           service-role lookups; POSTMARK_SERVER_TOKEN or RESEND_API_KEY;
- *           TWILIO_* for the SMS half.
+ *           TELNYX_API_KEY and TELNYX_FROM_NUMBER for the SMS half.
  *
  * Both app-id names are accepted because this file documented BASE44_APP_ID and
  * read VITE_BASE44_APP_ID. Setting the documented one left every alert failing

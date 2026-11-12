@@ -187,27 +187,29 @@ export async function sendEmail(env, /** @type {{ to: string, subject: string, h
 }
 
 /**
- * Send one SMS through Twilio.
+ * Send one SMS through Telnyx (POST https://api.telnyx.com/v2/messages).
  *
- * Dormant unless TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER
- * are all set — an operator with no phone on file, or an account with no Twilio
- * credentials, simply gets email only. Like sendEmail, it never throws.
+ * Dormant unless TELNYX_API_KEY and TELNYX_FROM_NUMBER are both set — an
+ * operator with no phone on file, or an account with no Telnyx credentials,
+ * simply gets email only. TELNYX_MESSAGING_PROFILE_ID is optional: Telnyx
+ * routes by the from number's profile when it is left out. Like sendEmail, it
+ * never throws.
  */
 /** @returns {Promise<SendResult>} */
 export async function sendSms(env, /** @type {{ to: string, body: string }} */ { to, body }) {
-  // Twilio has no spend cap on this account, and a text sent to a real owner at
-  // two in the morning about an invented one-star review has no undo.
+  // Every text costs money, and a text sent to a real owner at two in the
+  // morning about an invented one-star review has no undo.
   const held = suppressed(env, 'sms', to);
   if (held) return held;
 
-  const sid = env.TWILIO_ACCOUNT_SID;
-  const token = env.TWILIO_AUTH_TOKEN;
-  const from = env.TWILIO_FROM_NUMBER;
+  const apiKey = env.TELNYX_API_KEY;
+  const from = env.TELNYX_FROM_NUMBER;
+  const profile = env.TELNYX_MESSAGING_PROFILE_ID;
 
-  if (!sid || !token || !from) return { ok: false, reason: 'sms_not_configured' };
+  if (!apiKey || !from) return { ok: false, reason: 'sms_not_configured' };
   if (!to) return { ok: false, reason: 'no_recipient' };
 
-  // E.164 or Twilio rejects it. Assume US when the caller stored 10 digits.
+  // E.164 or Telnyx rejects it. Assume US when the caller stored 10 digits.
   const digits = String(to).replace(/[^\d+]/g, '');
   const e164 = digits.startsWith('+')
     ? digits
@@ -218,24 +220,29 @@ export async function sendSms(env, /** @type {{ to: string, body: string }} */ {
         : null;
   if (!e164) return { ok: false, reason: 'bad_phone_number' };
 
+  /** @type {Record<string, string>} */
+  const payload = { from, to: e164, text: body.slice(0, 320) };
+  if (profile) payload.messaging_profile_id = profile;
+
   try {
-    const res = await fetchWithTimeout(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+    const res = await fetchWithTimeout('https://api.telnyx.com/v2/messages', {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${btoa(`${sid}:${token}`)}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
       },
-      body: new URLSearchParams({ To: e164, From: from, Body: body.slice(0, 320) }),
-      // Bounded because this spends money on send against an account with no
-      // spend cap, and a hang is the thing most likely to be retried.
+      body: JSON.stringify(payload),
+      // Bounded because this spends money on send, and a hang is the thing
+      // most likely to be retried.
     }, TIMEOUTS.sms);
     if (!res.ok) {
-      console.error('sms: Twilio rejected the send', res.status, await res.text());
+      console.error('sms: Telnyx rejected the send', res.status, await res.text());
       return { ok: false, reason: 'sms_send_failed' };
     }
     return { ok: true };
   } catch (err) {
-    console.error('sms: Twilio request threw', err?.message);
+    console.error('sms: Telnyx request threw', err?.message);
     return { ok: false, reason: 'sms_send_failed' };
   }
 }

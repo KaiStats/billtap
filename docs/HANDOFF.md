@@ -18,7 +18,7 @@ only in the seller's accounts or paperwork.
 | Database, auth users, file storage | Supabase project `skrqxxhoxbrvlviqrhjt` (us-west-2), in a personal organization, named "KaiStats's Project" | Supabase project transfer between organizations |
 | Customers, subscriptions, payment methods | Stripe account `acct_1U0OSMRiJY0jzqFs` ("billtap.app") | Stripe account ownership change, or a Stripe-assisted data migration to the buyer's account |
 | Transactional email and its sending domain | Postmark and/or Resend **TODO: which is live** | Add the buyer as owner, or re-verify the domain in the buyer's account |
-| SMS number | Twilio **TODO: number** | Twilio number transfer between accounts |
+| SMS number | Telnyx **TODO: number** | Telnyx number port between accounts |
 | Error tracking | Sentry organization `on1on`, project `javascript-react` (shared with unrelated projects) | Move the project to its own organization and transfer that, or create a new DSN |
 | Model API keys | Google AI (Gemini), Anthropic | Not transferable. The buyer creates new keys. |
 | Analytics | Google Analytics `G-XEEM8Q99JG`, Meta Pixel `2102574843552117`, Google Search Console | Add the buyer as administrator, then remove the seller |
@@ -42,7 +42,7 @@ closing rather than receive the old values.
 | `STRIPE_WEBHOOK_SECRET` | Verifies `/api/stripe-webhook` | Stripe → Webhooks → endpoint → roll secret |
 | `STRIPE_PRICE_ID` ($149), `STRIPE_FINANCE_PRICE_ID` ($249), `STRIPE_PLATFORM_PRICE_ID` ($349), `STRIPE_ROOM_PRICE_ID` ($99 per room), `STRIPE_PRO_PRICE_ID`, `STRIPE_PRO_ANNUAL_PRICE_ID` | Which prices checkout sells | Not secret |
 | `POSTMARK_SERVER_TOKEN` and/or `RESEND_API_KEY` | Email. Postmark is tried first when both are set. | Provider dashboard |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS alerts to restaurant owners | Twilio console |
+| `TELNYX_API_KEY`, `TELNYX_FROM_NUMBER`, optional `TELNYX_MESSAGING_PROFILE_ID` | SMS alerts to restaurant owners | Telnyx Mission Control portal |
 | `GEMINI_API_KEY` | Primary receipt reader | Google AI Studio |
 | `ANTHROPIC_API_KEY` | Fallback receipt reader; Financial Intelligence | Anthropic console |
 | `QR_SIGNING_SECRET` | Signs split QR tokens. Falls back to `BASE44_MASTER_KEY` if unset: set it. | Any new random value. Outstanding QR tokens expire within 30 minutes. |
@@ -161,7 +161,7 @@ In priority order. The first four change what a buyer's diligence will find.
 | Are there open-source license obligations? | None beyond attribution. All 102 production packages in `package-lock.json` are MIT, ISC, Apache-2.0, BSD-3-Clause, 0BSD or Unlicense; there is no copyleft code. Fonts are under the SIL Open Font License (`public/fonts/OFL.txt`). |
 | Who owns the marketing images and video? | They were generated with an AI image service (`scripts/fetch-art.mjs`). **TODO: confirm the plan's commercial-use terms.** AI-generated images may not be protectable by copyright. |
 | What personal data is held? | Guest emails and comments where a guest chose to leave them, restaurant owner contacts, receipt images, billing addresses. Guest names and receipt images are redacted or deleted after 30 days. Card numbers are held only by Stripe. |
-| Which third parties receive personal data? | Supabase, Cloudflare, Stripe, Postmark or Resend, Twilio, Google (Gemini), Anthropic, Sentry, Google Analytics, Meta. **TODO: confirm a data processing agreement is accepted with each.** |
+| Which third parties receive personal data? | Supabase, Cloudflare, Stripe, Postmark or Resend, Telnyx, Google (Gemini), Anthropic, Sentry, Google Analytics, Meta. **TODO: confirm a data processing agreement is accepted with each.** |
 | Has there been a security incident? | **TODO.** The audit found no evidence of one in the audit log or error log. |
 | Is there a penetration test? | No external test. The November 2026 audit is a code and configuration review. |
 | What is owed in sales tax? | Stripe Managed Payments and automatic tax are enabled, with Stripe as the liable party on invoices. `compliance/registrations.json` lists no registrations. Have an accountant confirm what, if anything, remains for the business to file. |
