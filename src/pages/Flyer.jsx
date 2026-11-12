@@ -14,8 +14,8 @@ import Seo from "@/components/Seo";
  *
  * Every claim here has to be true of the product today:
  * - $149 and the 30-day, no-card trial are TRIAL_DAYS in worker/routes/functions.js.
- * - A low rating emails the owner, and texts them too when SMS is set up
- *   (rating-alert.js), so the copy says "email or text", never just one.
+ * - A low rating emails the owner, and texts the alert phone number when one
+ *   is saved (rating-alert.js), so the copy says "email and text".
  * - Every guest gets the Google link whatever they rate. Offering it only to
  *   happy guests is review gating, which Google prohibits.
  * No competitor prices: nothing here can back one up.
@@ -28,11 +28,11 @@ const INK = "#111";
 
 const FEATURES = [
   { icon: Bell, color: "#dc2626", title: "Catch bad nights before they go public",
-    body: "A guest rates you low? An email alert hits right away, so you can fix it first." },
+    body: "A guest rates you low? An email and text alert hits right away, so you can fix it first." },
   { icon: Star, color: GOLD, title: "More 5-star Google reviews",
     body: "Every guest gets a one-tap link to your Google review page, whatever they rate." },
   { icon: Users, color: "#15803d", title: "Build a customer list every night",
-    body: "Guests opt in after they rate. Names and emails become your list, even at a counter." },
+    body: "Leaving an email is optional. Guests who choose to join after they rate become your list, even at a counter." },
   { icon: Coffee, color: "#1e3a8a", title: "Works at the counter, too",
     body: "Guests pay first? The code goes on the cup, bag or receipt and opens on five stars." },
 ];

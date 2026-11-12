@@ -45,7 +45,7 @@ const PILLARS = [
     alt: "A long communal table full of guests dining together by candlelight.",
     kicker: "Every service",
     title: "Build a customer list every night",
-    desc: "Guests opt in at checkout. Those emails become your list — for promos, events, and bringing them back.",
+    desc: "An optional email field at checkout. Only guests who choose to type their email join your list — for promos, events, and bringing them back.",
   },
   {
     icon: BarChart3,
@@ -142,7 +142,7 @@ const FAQ = [
   },
   {
     q: "What does my staff have to do differently?",
-    a: 'Nothing. Guests who want to scan the table tent, split on their own phones, and rate their visit. Anyone who would rather pay the usual way still can: BillTap is an option for your guests, not a replacement for your servers. The only "new" step is putting a table tent out, and we send you those.',
+    a: 'Your servers do nothing differently: no POS change, no new steps at the table. Guests who want to can scan the table tent, split on their own phones, and rate their visit; anyone who would rather pay the usual way still can. The one new job belongs to your manager: when a low-rating alert comes in, walk over, try to make it right, and mark how it went. We send you the table tents.',
   },
   {
     q: "Will guests actually scan a QR code?",
@@ -165,6 +165,10 @@ const FAQ = [
     a: "No. Review tools ask for reviews after the guest has gone. BillTap is a guest recovery system: it asks every guest as they finish, and when someone has a bad experience it alerts your manager with the table and what went wrong while they're still in the room — so you can recover the guest before it becomes a bad review or a lost regular. The genuine Google reviews are a by-product, and every guest gets the same button whatever they rated.",
   },
   {
+    q: "Why would my guests use BillTap at all?",
+    a: "Because it solves their problem first. BillTap is a free bill-splitting app for diners: photograph the receipt, everyone claims what they ordered, and friends pay each other back by Venmo, Cash App or Zelle. You pay for the other side of the same moment. At your restaurant, the split ends with one question about the visit, so you hear from guests who would never have flagged down a manager — and get an alert when one of them is unhappy.",
+  },
+  {
     q: "Does this actually help us turn tables faster?",
     a: "At a table-service restaurant, yes — here's how. The slowest stretch of a table is usually the end: guests wait to flag the server, wait for the check, work out who owes what, wait for cards to be run, and wait again to sign. With BillTap they split on their own phones the moment they're ready, so the check doesn't sit on the table and nobody holds the server up doing math. How many minutes that frees depends on your room, so we won't quote you a number we haven't timed — the calculator on this page runs it on yours. It matters most on a busy night with a wait at the door. Counter service already turns on its own, so there it's all about the reviews.",
   },
@@ -174,7 +178,7 @@ const FAQ = [
   },
   {
     q: "What happens if a guest leaves a bad rating?",
-    a: "Every guest gets the same Google link — nothing is gated or hidden by rating. A low rating instead emails you right away, often while the guest is still there, so a manager can walk over and make it right in person.",
+    a: "Every guest gets the same Google link — nothing is gated or hidden by rating. A low rating instead alerts you right away — by email, and by text if you add an alert phone number — often while the guest is still there, so a manager can walk over and make it right in person.",
   },
   {
     q: "I have more than one location. How does pricing work?",
@@ -194,7 +198,7 @@ const FAQ = [
   },
   {
     q: "Do guests pay you through BillTap?",
-    a: "No. Your POS takes payment exactly as it does today, and the money goes straight to you. BillTap splits the bill between the guests and lets them pay each other back. That's why it needs no POS integration and takes no cut.",
+    a: "No. Your POS takes payment exactly as it does today, and the money goes straight to you. One guest pays the check the usual way; BillTap works out each person's share, and the others pay that guest back with Venmo, Cash App or Zelle. None of that money touches BillTap or you. That's why it needs no POS integration, no merchant account and takes no cut.",
   },
   {
     q: "Can I text the guests on my list?",
@@ -263,13 +267,14 @@ function TurnCalculator() {
       <p className="mt-5 text-center text-sm font-semibold" style={{ color: "#f5f5f4" }}>
         {perNight > 0
           ? perMonth >= 149
-            ? `On these numbers, BillTap's $149 is covered by ${Math.max(1, Math.ceil(149 / perNight))} busy night${Math.ceil(149 / perNight) > 1 ? "s" : ""} a month — about ${Math.floor(perMonth / 149)}× what it costs.`
+            ? `On these numbers, ${Math.max(1, Math.ceil(149 / perNight))} busy night${Math.ceil(149 / perNight) > 1 ? "s" : ""} a month bring in about $149 in extra sales — about ${Math.floor(perMonth / 149)}× the subscription, in sales.`
             : "On these numbers the turns alone don't cover $149 — the reviews and the alerts have to."
           : "Enter your numbers to see the payback."}
       </p>
       <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
         A projection from your numbers, not a BillTap result — we haven&apos;t timed your room. Only the hours with guests
-        waiting count; a minute freed at an empty table earns nothing.
+        waiting count; a minute freed at an empty table earns nothing. These are sales, not profit: your actual return
+        depends on your margins.
       </p>
     </div>
   );
@@ -321,13 +326,14 @@ function RegularCalculator() {
       <p className="mt-5 text-center text-sm font-semibold" style={{ color: "#f5f5f4" }}>
         {perYear > 0
           ? perYear >= 149 * 12
-            ? `BillTap costs $1,788 a year. Keeping one regular who would have walked covers it.`
-            : `BillTap costs $1,788 a year — about ${Math.ceil(1788 / perYear)} kept regulars on these numbers.`
+            ? `BillTap costs $1,788 a year. One regular who would have walked spends at least that with you in a year, in sales.`
+            : `BillTap costs $1,788 a year — about ${Math.ceil(1788 / perYear)} kept regulars' worth of sales on these numbers.`
           : "Enter your numbers to see what a regular is worth."}
       </p>
       <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
         A projection from your numbers, not a BillTap result. &ldquo;One a week&rdquo; counts each regular only from the week you keep
-        them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep — your dashboard will show you.
+        them, so it&apos;s half of 52 full years. These are sales, not profit: your actual return depends on your margins and
+        how many guests you keep. We won&apos;t promise how many that is — your dashboard will show you.
       </p>
     </div>
   );
@@ -577,7 +583,7 @@ const SAMPLE_RESTAURANT = "The Test Kitchen";
  * sample, for the same reason the report above is.
  */
 const PLANS = [
-  { id: "guest_recovery", name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
+  { id: "guest_recovery", name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the opt-in guest list and the monthly report." },
   { id: "finance", name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
   { id: "platform", name: "Full platform", price: 349, desc: "Guest Recovery and Financial Intelligence on one dashboard, with your money and your guest ratings set side by side each month.", best: true },
 ];
@@ -796,7 +802,7 @@ export default function Restaurants() {
       <Seo
         path="/restaurants"
         title="Guest Recovery for Restaurants: Catch Unhappy Guests Before They Leave | BillTap"
-        description="A low rating emails your manager the table and what went wrong, often while the guest is still there. No review gating. 30-day free trial, from $149/month."
+        description="A low rating emails and texts your manager the table and what went wrong, often while the guest is still there. No review gating. 30-day free trial, from $149/month."
         // ?v= because Facebook, LinkedIn and Slack cache a preview by image URL.
         // Bump it whenever scripts/build-brand-images.mjs redraws this card.
         image="https://billtap.app/img/og-restaurants.png?v=3"
@@ -1093,7 +1099,7 @@ export default function Restaurants() {
             <Reveal delay={0.12}>
               <p className="mt-8 text-lg sm:text-xl leading-relaxed max-w-xl font-light"
                 style={{ color: "rgba(245,245,244,.74)" }}>
-                BillTap emails your manager the moment a guest rates a visit low —{" "}
+                BillTap alerts your manager by email and text the moment a guest rates a visit low —{" "}
                 <em className="font-display not-italic" style={{ color: "#fff", fontSize: "1.12em" }}>often while they&apos;re still in the room</em>.
                 Every guest can still leave an honest Google review.
               </p>
@@ -1228,7 +1234,7 @@ export default function Restaurants() {
                 $149<span className="font-body font-light" style={{ color: "rgba(245,245,244,.6)", fontSize: "0.28em" }}>/month</span>
               </h2>
               <p className="mt-5 leading-relaxed font-light" style={{ color: "rgba(245,245,244,.66)" }}>
-                One recovered regular can cover the month. Pays for itself with just one or two additional returning tables.
+                One recovered regular can bring in about a month's subscription in sales.
               </p>
 
               {/*
@@ -1251,7 +1257,7 @@ export default function Restaurants() {
                 style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.28)" }}>
                 {[
                   { n: "$4.90", l: "a day, flat" },
-                  { n: "2 checks", l: "of $75 each cover the month" },
+                  { n: "2 checks", l: "of $75 ≈ your monthly subscription, in sales" },
                   { n: "$0", l: "of your revenue — we take no cut" },
                 ].map((s) => (
                   <div key={s.l} className="p-4 sm:p-5" style={{ background: INK }}>
@@ -1260,6 +1266,10 @@ export default function Restaurants() {
                   </div>
                 ))}
               </div>
+              <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
+                Two additional $75 customer checks equal approximately your monthly subscription in sales. Your actual
+                return depends on your restaurant&apos;s margins and customer retention.
+              </p>
 
               <ul className="mt-8 space-y-3">
                 {/*
@@ -1700,10 +1710,11 @@ export default function Restaurants() {
               <div className="absolute inset-0" aria-hidden="true"
                 style={{ background: "linear-gradient(90deg, rgba(11,11,13,.96) 26%, rgba(11,11,13,.35) 100%)" }} />
               <div className="relative p-8 sm:p-12 max-w-md flex flex-col justify-center" style={{ minHeight: 260 }}>
-                <p className="font-display text-[1.9rem] leading-[1.1]">Your staff does nothing differently.</p>
+                <p className="font-display text-[1.9rem] leading-[1.1]">Your servers do nothing differently.</p>
                 <p className="mt-4 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.64)" }}>
                   The table tent does the work. No new hardware, no POS change, live in
-                  minutes — and you still get paid exactly the way you always have.
+                  minutes — and you still get paid exactly the way you always have. The one
+                  new job is your manager&apos;s: answering low-rating alerts.
                 </p>
               </div>
             </div>
@@ -1789,7 +1800,7 @@ export default function Restaurants() {
             ["Your server drops the check.", "One card or several, the same way you do now. BillTap never touches your payments, and you keep 100% of every check."],
             ["The table scans the code.", "One guest photographs the check, and everyone else joins from their own phone and taps the items they had. BillTap does the math: tax, tip, and who owes whom."],
             ["Friends settle with each other.", "Whoever paid gets paid back through Venmo, Cash App or Zelle. No app to download, no account to create."],
-            ["Then they rate the visit.", "Five empty stars, and the guest picks one. A low rating emails your manager, often while that table is still in the room."],
+            ["Then they rate the visit.", "Five empty stars, and the guest picks one. A low rating alerts your manager by email and text, often while that table is still in the room."],
           ].map(([title, desc], i) => (
             <li key={title} className="h-full">
               <Reveal delay={i * 0.06} className="h-full">
@@ -1874,8 +1885,9 @@ export default function Restaurants() {
               A guest who leaves unhappy doesn&apos;t cost you one check. It costs you every visit after it.
             </h2>
             <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
-              BillTap costs $149 a month. For most rooms, keeping one or two tables that would
-              have walked out unhappy covers it.
+              BillTap costs $149 a month. Keeping one or two tables that would have walked out
+              unhappy can bring in about that much in sales. Your actual return depends on your
+              restaurant&apos;s margins and customer retention.
             </p>
           </Reveal>
           <Reveal delay={0.08}>
@@ -2029,8 +2041,8 @@ export default function Restaurants() {
           {/* 3 — the alert. Mirrors the alert in worker/routes/rating-alert.js. */}
           <Reveal delay={0.19}>
             <PhoneFrame
-              label="On your phone, by email"
-              caption="A low rating emails your manager right away, often while the guest is still sitting there — with the table number, so they know where to walk.">
+              label="On your phone, by email and text"
+              caption="A low rating emails and texts your manager right away, often while the guest is still sitting there — with the table number, so they know where to walk.">
               <div className="flex-1 flex flex-col justify-center px-4">
                 <div className="rounded-2xl p-3.5 backdrop-blur-md"
                   style={{ background: "rgba(229,72,77,.13)", border: "1px solid rgba(229,72,77,.4)" }}>
@@ -2091,7 +2103,7 @@ export default function Restaurants() {
         <ul className="mt-10 grid sm:grid-cols-2 gap-4">
           {[
             ["Opt-in only.", "Guests type their email into an optional offers field themselves. It starts empty, it's never needed to pay or review, and nobody is added just for scanning or leaving a comment."],
-            ["Email only.", "Guests sign up to hear from you by email. BillTap collects email consent only and sends no texts, so the list was never built on texting consent."],
+            ["Email only.", "Guests sign up to hear from you by email. BillTap collects email consent only and never texts your guests, so the list was never built on texting consent."],
             ["Time-stamped.", "Each contact records which restaurant they opted in at and when. If anyone ever asks, you have the date."],
             ["Your list is yours.", "Export it as a spreadsheet any time. BillTap never sells it, shares it, or emails your guests itself. You send from your own email tool, with its own unsubscribe link."],
           ].map(([title, desc], i) => (
@@ -2299,7 +2311,7 @@ export default function Restaurants() {
               tone: "#e5484d",
               kicker: "Rating slipping?",
               title: "Find out what's wrong while you can still fix it.",
-              body: "A few bad nights can drag a rating down fast, and the guests who post them usually never said a word in the room. BillTap emails you the moment someone rates you low — with the table — so a manager can walk over tonight, not answer a review next week.",
+              body: "A few bad nights can drag a rating down fast, and the guests who post them usually never said a word in the room. BillTap emails and texts you the moment someone rates you low — with the table — so a manager can walk over tonight, not answer a review next week.",
               points: ["Hear the complaint in the room, not online", "More of your happy guests reviewing, too", "See your monthly average move in one email"],
             },
           ].map((c, i) => (

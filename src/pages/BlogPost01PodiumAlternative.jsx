@@ -68,7 +68,7 @@ export default function BlogPost01PodiumAlternative() {
 
       <h3 style={H3}>A low rating reaches you while you can still use it</h3>
       <p style={P}>
-        A low rating emails your manager right away with the table and what went wrong,
+        A low rating emails and texts your manager right away with the table and what went wrong,
         often while the guest is still in the dining room. That&apos;s a manager walking over
         with a fix, rather than a reply typed into Google a week later.
       </p>
@@ -85,10 +85,10 @@ export default function BlogPost01PodiumAlternative() {
         is gated or hidden by score. The rating just decides whether you also get an alert.
       </p>
 
-      <h3 style={H3}>Email only, no texting</h3>
+      <h3 style={H3}>Guests are emailed, never texted</h3>
       <p style={P}>
         BillTap asks guests for an email address only, and only if they choose to leave one.
-        It sends no texts. If texting your guests is what you want, BillTap is not the tool
+        It never texts your guests (texts go only to your own manager, for alerts). If texting your guests is what you want, BillTap is not the tool
         for that.
       </p>
 

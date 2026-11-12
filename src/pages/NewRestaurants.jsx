@@ -15,8 +15,8 @@ const SIGNUP = "/restaurants?utm_source=new_restaurants&utm_campaign=new_opening
 
 const STEPS = [
   { icon: Star, title: "Every guest is asked, from night one", desc: "A table tent (or a code on the cup and bag) gives every guest one tap to your Google listing. No waiting for regulars to remember to review you." },
-  { icon: Bell, title: "Opening-week problems reach you first", desc: "A low rating emails you while the guest is still there (and texts you too once SMS is set up), so a manager can fix it tonight instead of answering a review next week." },
-  { icon: Mail, title: "Your guest list starts on day one", desc: "Guests opt in as they finish. When your first slow week comes, you already have people to invite back." },
+  { icon: Bell, title: "Opening-week problems reach you first", desc: "A low rating emails and texts you while the guest is still there, so a manager can fix it tonight instead of answering a review next week." },
+  { icon: Mail, title: "Your guest list starts on day one", desc: "Guests who choose to leave their email join as they finish. When your first slow week comes, you already have people to invite back." },
 ];
 
 export default function NewRestaurants() {

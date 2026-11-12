@@ -65,7 +65,7 @@ export default function About() {
               Splitting the check turned out to be the one moment every guest has their phone out, so it is
               also the moment to ask how the meal went. That became{" "}
               <Link to="/restaurants" className="underline" style={{ color: "#00c896" }}>BillTap for Restaurants</Link>:
-              guests rate the visit, and a low rating emails the manager while there is still time to make it
+              guests rate the visit, and a low rating emails and texts the manager while there is still time to make it
               right. Splitting stays free for diners; restaurants pay for the guest recovery side.
             </p>
           </div>

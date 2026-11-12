@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ScanLine, Mail, HeartHandshake, Check, Coffee, LineChart, Phone } from "lucide-react";
+import { ArrowRight, ScanLine, Mail, HeartHandshake, Check, Coffee, LineChart, Phone, Split, Users, Store } from "lucide-react";
 import Seo from "@/components/Seo";
 import { SiteNav, SiteFooter } from "@/components/MarketingChrome";
 
@@ -10,7 +10,10 @@ import { SiteNav, SiteFooter } from "@/components/MarketingChrome";
  * nav.
  *
  * Every claim here has to be true of the product today:
- *   - Alerts go out by email. Nothing on this page says text or SMS.
+ *   - Alerts go out by email, and by text to the alert phone number when the
+ *     restaurant has added one (worker/routes/rating-alert.js, sendSms).
+ *   - Guests pay the restaurant through its own POS. BillTap only works out the
+ *     shares; diners pay each other back with Venmo, Cash App or Zelle.
  *   - The sample alert mirrors worker/routes/rating-alert.js: subject line,
  *     stars, table and server, the check, the issue, the comment, the guest's
  *     email and the "I'm handling it" button. There is no way to message a
@@ -34,13 +37,13 @@ const LOOP = [
     icon: ScanLine,
     word: "Scan",
     title: "Guests scan the table tent",
-    desc: "They split the check and pay from their own phones. Free for them, with no app, no account and no change to your POS. Then they rate the visit.",
+    desc: "You take payment through your POS exactly as you do now. On their own phones, guests split the check and pay each other back by Venmo, Cash App or Zelle. Free for them, with no app and no account. Then they rate the visit.",
   },
   {
     icon: Mail,
     word: "Hear",
-    title: "A low rating emails your manager",
-    desc: "At or below the threshold you set, the email names the table, the server, the check and what went wrong, while the guest is usually still in the room.",
+    title: "A low rating alerts your manager",
+    desc: "At or below the threshold you set, an email (and a text, if you add a phone number) names the table, the server, the check and what went wrong, while the guest is usually still in the room.",
   },
   {
     icon: HeartHandshake,
@@ -50,14 +53,39 @@ const LOOP = [
   },
 ];
 
+// The positioning: three connected capabilities.
+const PILLARS = [
+  { icon: Split, word: "Simplify", desc: "Make splitting the check easier. Guests photograph the receipt, claim what they ordered and pay each other back, with no change to your POS." },
+  { icon: HeartHandshake, word: "Recover", desc: "Find out which guests are unhappy and give your manager a chance to make it right before they leave." },
+  { icon: LineChart, word: "Understand", desc: "Use guest feedback and, with Financial Intelligence, your own numbers to find the problems that keep coming back." },
+];
+
+// The two sides of the same table. Prices match /split-bills and PLANS below.
+const SIDES = [
+  {
+    icon: Users,
+    who: "For diners",
+    price: "Free",
+    items: ["Receipt scanning", "Split by item, evenly or custom", "Share the bill with a QR code", "Pay each other back by Venmo, Cash App or Zelle", "Rate the restaurant"],
+    note: "Optional Pro for heavy splitters: $3.99/month.",
+  },
+  {
+    icon: Store,
+    who: "For restaurants",
+    price: "From $149/mo",
+    items: ["Guest recovery alerts by email and text", "Google review link for every guest", "Recovery tracking", "Opt-in guest email list", "Monthly report"],
+    note: "Optional Financial Intelligence. 30-day free trial, no contract.",
+  },
+];
+
 const BUILT = [
   { title: "Receipt scanning", desc: "Photograph the check and every line item is read off it, with a second model checking the math." },
   { title: "Printable QR table tents", desc: "A print-ready tent per restaurant. Tape it down and you are live." },
   { title: "Three ways to split", desc: "By item, evenly, or custom amounts, on the guest's own phone." },
   { title: "Rating capture after payment", desc: "One question when the guest says they have paid, with a comment box for low scores." },
-  { title: "Manager email alerts", desc: "Table, server, check and comment in the email body, with a cap so one bad night cannot flood an inbox." },
+  { title: "Manager alerts by email and text", desc: "Table, server, check and comment in the alert, by email and to an optional phone number, with a cap so one bad night cannot flood an inbox." },
   { title: "Google review handoff", desc: "Every guest, happy or not, gets the same one-tap link to your Google listing." },
-  { title: "Guest email list", desc: "Diners who leave an email land in your list, attached to the visit they rated." },
+  { title: "Opt-in guest email list", desc: "Leaving an email is optional. Only diners who choose to type one join your list, attached to the visit they rated." },
   { title: "Owner dashboard and monthly report", desc: "Ratings, alerts and recoveries in one place, and a recap emailed on the first of the month." },
   { title: "Rating without a check", desc: "Counter service gets a rate-only code: one scan, five stars, no receipt to split." },
   { title: "Financial Intelligence", desc: "Upload a P&L, payroll or bank file. Confirm the figures and see prime cost, labor and margin each month." },
@@ -65,7 +93,7 @@ const BUILT = [
 
 // Same plans and prices as /restaurants (PLANS in src/pages/Restaurants.jsx).
 const PLANS = [
-  { name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the guest list and the monthly report." },
+  { name: "Guest Recovery", price: 149, desc: "Real-time unhappy-guest alerts, Google reviews from every guest, the opt-in guest list and the monthly report." },
   { name: "Financial Intelligence", price: 249, desc: "Upload your P&L, payroll or bank file. Confirm the figures; get prime cost, labor and margin every month." },
   { name: "Full platform", price: 349, desc: "Guest Recovery and Financial Intelligence on one dashboard, with your money and your guest ratings side by side each month.", best: true },
 ];
@@ -73,11 +101,11 @@ const PLANS = [
 // Answers match the /restaurants FAQ, shortened. Keep the two in step.
 const FAQS = [
   { q: "Do I need to change my POS?", a: "No. BillTap runs alongside Toast, Clover, Square or anything else. No integration, no new hardware, no change to how orders are rung in." },
-  { q: "What does my staff have to do differently?", a: "Nothing. Put the table tents out. Guests who want to split and rate on their phones can; anyone who would rather pay the usual way still can." },
-  { q: "Who gets the alerts, and how?", a: "The alert email you set on your account, usually the manager on duty. A low rating sends an email with the table, server, check and what went wrong, capped so one bad night cannot flood an inbox." },
+  { q: "What does my staff have to do differently?", a: "Your servers do nothing differently: no POS change, no new steps at the table. Put the table tents out. The one new job is your manager's: when a low-rating alert comes in, walk over, try to make it right, and mark how it went." },
+  { q: "Who gets the alerts, and how?", a: "The alert email and, if you add one, the alert phone number on your account, usually the manager on duty. A low rating sends an email and a text with the table, server, check and what went wrong, capped so one bad night cannot flood an inbox." },
   { q: "Is this review gating?", a: "No. Every guest gets the same one-tap link to your Google listing, whatever they rated. A low rating adds an alert to you; it never hides the review button." },
   { q: "What does a guest see?", a: "Scan the code, split and pay their share on their own phone, then one question: how was it? No app, no account, and it costs the guest nothing. At a counter there is nothing to split, so it is just the rating." },
-  { q: "Does BillTap handle any of the money?", a: "None of it. Guests pay you exactly as they do now. Nothing moves through BillTap, so there is no merchant account and nothing extra to reconcile." },
+  { q: "Does BillTap handle any of the money?", a: "None of it. Guests pay you through your POS exactly as they do now. If one guest covers the check, BillTap works out everyone's share and the others pay that guest back with Venmo, Cash App or Zelle. Nothing moves through BillTap, so there is no merchant account and nothing extra to reconcile." },
   { q: "What does it cost, and can I cancel?", a: `A ${TRIAL_DAYS}-day free trial with no card up front, then $149, $249 or $349 a month. No contract, no cancellation fee.` },
 ];
 
@@ -86,7 +114,7 @@ const TRUST = [
   "No POS integration",
   "No app for guests",
   "No review gating",
-  "Alerts by email",
+  "Alerts by email and text",
   "Cancel anytime",
 ];
 
@@ -242,7 +270,7 @@ export default function OwnerLanding() {
       <Seo
         path="/"
         title="BillTap — Hear the Bad Night Before the Internet Does"
-        description={`Guests rate the visit from a QR on the table. A low score emails your manager the table and what went wrong while there is time to fix it. ${TRIAL_DAYS}-day free trial.`}
+        description={`Guests rate the visit from a QR on the table. A low score emails and texts your manager the table and what went wrong while there is time to fix it. ${TRIAL_DAYS}-day free trial.`}
         schema={FAQ_SCHEMA}
       />
 
@@ -257,7 +285,7 @@ export default function OwnerLanding() {
               Hear the bad night <span className="text-primary">before the internet does.</span>
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground mt-6 max-w-xl">
-              Guests split the check from a QR on the table and rate the visit. A low score emails your manager the table, the server and what went wrong, while there is still time to fix it.
+              Guests split the check from a QR on the table and rate the visit. A low score emails and texts your manager the table, the server and what went wrong, while there is still time to fix it.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 mt-9">
               <Link to="/restaurants" className="press sheen inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-semibold rounded-xl px-7 py-3.5 shadow-glow transition hover:brightness-110">
@@ -277,6 +305,61 @@ export default function OwnerLanding() {
             <AlertCard />
             <SuggestedReply />
           </div>
+        </div>
+      </section>
+
+      {/* ── THE PLATFORM ──
+          Positioning: one platform, two customers. Every claim is true today:
+          the diner side is free (Pro is optional, $3.99/mo, see /split-bills),
+          and the rating step only appears at restaurants that use BillTap
+          (Claim.jsx shows RatingCapture only when the session has a
+          restaurant_id), so the copy says "at restaurants that use BillTap". */}
+      <section id="platform" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-14">
+            <p className="mono text-xs uppercase tracking-[0.16em] text-primary">One platform · two customers</p>
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight mt-3">
+              The restaurant guest experience platform.
+            </h2>
+            <p className="text-lg text-muted-foreground mt-4">
+              From splitting the check to recovering an unhappy guest, BillTap helps you improve the experience before, during and after the meal.
+            </p>
+          </div>
+          <ol className="grid md:grid-cols-3 gap-6 reveal" data-reveal>
+            {PILLARS.map((p, i) => (
+              <li key={p.word} className="rounded-2xl bg-card border border-border/70 p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                  <p.icon className="w-5 h-5 text-primary" aria-hidden="true" />
+                  <span className="font-display text-lg font-bold text-primary">{p.word}</span>
+                </div>
+                <p className="text-muted-foreground leading-relaxed">{p.desc}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="grid md:grid-cols-2 gap-6 mt-6 reveal" data-reveal>
+            {SIDES.map(side => (
+              <div key={side.who} className="rounded-2xl bg-card border border-border/70 p-6 flex flex-col">
+                <div className="flex items-center gap-3">
+                  <side.icon className="w-5 h-5 text-primary" aria-hidden="true" />
+                  <span className="font-display text-lg font-semibold text-foreground">{side.who}</span>
+                  <span className="mono text-sm text-primary ml-auto">{side.price}</span>
+                </div>
+                <ul className="mt-4 space-y-2 flex-1">
+                  {side.items.map(t => (
+                    <li key={t} className="flex gap-2.5 text-sm text-foreground/90">
+                      <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />{t}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground mt-4">{side.note}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-muted-foreground mt-8 max-w-3xl">
+            <span className="text-foreground font-semibold">How the two connect:</span>{" "}
+            at a restaurant that uses BillTap, guests scan the table tent to split the check, then get one question about the visit. You get the rating, and an alert if it went badly, while there is still time to make it right.
+          </p>
         </div>
       </section>
 

@@ -59,9 +59,10 @@ export default function BlogPost04CostOfOneLostRegular() {
 
       <h2 style={H2}>Against the price</h2>
       <p style={P}>
-        BillTap runs $149/month — about $1,800 a year. One saved regular covers it twice
-        over. Two or three makes it one of the cheapest lines on your P&amp;L, and that's
-        before counting the five-star reviews the happy tables leave on the way out.
+        BillTap runs $149/month — about $1,800 a year. One saved regular can bring in about
+        twice that in sales. Sales aren&apos;t profit, so your actual return depends on your
+        margins and how many guests you keep, but that&apos;s before counting the five-star
+        reviews the happy tables leave on the way out.
       </p>
 
       <h2 style={H2}>The pattern underneath</h2>

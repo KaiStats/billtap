@@ -68,7 +68,7 @@ const Terms = () => (
             </li>
             <li>
               <strong>BillTap for Restaurants.</strong> A paid subscription for restaurants: guest
-              ratings from a code on the table or counter, an email alert to the restaurant when a
+              ratings from a code on the table or counter, an email alert (and a text alert, if the restaurant adds a phone number) to the restaurant when a
               rating is low, a link for every guest to the restaurant&apos;s Google listing, an opt-in
               guest email list, a monthly report and, on some plans, Financial Intelligence, which
               turns financial documents the restaurant uploads into monthly figures.

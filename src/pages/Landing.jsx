@@ -496,7 +496,8 @@ export default function Landing() {
     { q: "Do I need to download an app?", a: "No. BillTap works in any mobile browser. Guests join by scanning a QR code — no download, no account required." },
     { q: "Is BillTap really free?", a: "Yes. The free plan covers unlimited splits, up to 10 people per session, all 3 split modes, AI receipt scanning, and settlement via payment links — no credit card required. Pro ($3.99/mo) adds your running tab \u2014 every bill still settling in one place \u2014 and raises the limit to 50 people per split." },
     { q: "How does the QR code work?", a: "The host generates a unique QR code after scanning the receipt. Guests scan it to join the split instantly. Tokens refresh every 25 minutes for security." },
-    { q: "What payment apps are supported?", a: "Venmo, Cash App, and Zelle. Guests tap their preferred method and pay in one tap. Hosts see who's paid in real time." },
+    { q: "What payment apps are supported?", a: "Venmo, Cash App, and Zelle. The host pays the restaurant the usual way; everyone else taps their preferred app to pay the host back their share. Hosts see who's paid in real time. BillTap never handles the money." },
+    { q: "Why do some restaurants ask me to rate the visit?", a: "Restaurants that use BillTap put a QR code on the table. Split from that code and, once you've paid, you get one optional question about how it went. A low rating goes straight to the manager so they can make it right while you're still there, and every guest gets the same link to leave a Google review if they want to." },
     { q: "Can I split custom amounts?", a: "Yes. Custom split mode lets you assign percentages, fixed amounts, or shares. Configure it after guests join from the Session Host screen." },
     { q: "Is there a limit on group size?", a: "Free supports up to 10 people per session — enough for most dinners. An 11th person is told the split is full, and you're told on your own screen once the table hits 10. Pro ($3.99/mo) raises it, and keeps every unsettled bill in one running tab." },
     { q: "Is my data secure?", a: "Yes. QR tokens are HMAC-signed and time-limited. We don't sell data. Receipts and split history are private to session participants." },
@@ -1096,6 +1097,39 @@ export default function Landing() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── TWO SIDES ──
+          Explains how the free diner app and the restaurant product connect.
+          The rating step only appears at restaurants that use BillTap
+          (Claim.jsx renders RatingCapture only when the session has a
+          restaurant_id), so the copy says so. */}
+      <section id="for-restaurants" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-10 items-center">
+          <div>
+            <p className="mono text-xs uppercase tracking-[0.16em] text-primary">One app · both sides of the table</p>
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight mt-3">Free for you. Useful for the restaurant.</h2>
+            <p className="text-lg text-muted-foreground mt-4">
+              Splitting is free for diners, always. Restaurants pay for the other side: at a restaurant that uses BillTap, you can rate the visit after you split, and if something went wrong the manager hears about it while there is still time to fix it.
+            </p>
+          </div>
+          <ul className="space-y-3">
+            {[
+              "The restaurant still takes payment the usual way. BillTap only works out who owes what.",
+              "Friends pay whoever covered the bill back by Venmo, Cash App or Zelle.",
+              "Rating is one optional question, and leaving your email is optional too.",
+            ].map(t => (
+              <li key={t} className="flex gap-3 rounded-xl bg-card border border-border/70 p-4">
+                <Check className="w-4 h-4 text-primary mt-1 shrink-0" aria-hidden="true" />
+                <span className="text-foreground/90">{t}</span>
+              </li>
+            ))}
+            <li className="text-sm text-muted-foreground pt-1">
+              Own a restaurant?{" "}
+              <Link to="/" className="text-primary underline underline-offset-4">See BillTap for restaurants</Link>
+            </li>
+          </ul>
         </div>
       </section>
 
