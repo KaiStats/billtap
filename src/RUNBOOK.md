@@ -336,6 +336,13 @@ replace it with the restore procedure — read the manifest, fetch each entity
 object it lists, then re-import per entity as service role. Do not write that
 procedure before you have restored from it once.
 
+**Update, November 2026:** the bucket is bound in `wrangler.jsonc` and the job
+runs nightly. Objects are encrypted with AES-256-GCM when
+`BACKUP_ENCRYPTION_KEY` is set, and Supabase Auth users are now included. A
+draft restore procedure to **rehearse into a scratch project** is in
+[`docs/RESTORE.md`](../docs/RESTORE.md). Replace this warning with a link to it
+once one rehearsal has succeeded.
+
 ### Data Loss Triage Matrix
 | Scope | Likely Cause | Owner |
 |---|---|---|
