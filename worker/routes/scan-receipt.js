@@ -54,6 +54,7 @@
 import { json } from '../lib/email.js';
 import { validateReceiptParse } from '../../shared/receipt-math.js';
 import { consumeDailyBudget } from '../lib/budget.js';
+import { checkTurnstile, challengeFailed } from '../lib/turnstile.js';
 
 /** Matches what the review screen already expects back. */
 const RECEIPT_SCHEMA = {
@@ -214,6 +215,12 @@ export async function onRequestPost({ request, env }) {
   if (buffer.byteLength > MAX_BYTES) {
     return json({ error: 'That image is too large.', code: 'too_large' }, 413);
   }
+
+  // A real browser before any model is paid for. No-op until
+  // TURNSTILE_SECRET_KEY is set. Checked before the budget so a script that
+  // fails the challenge cannot spend the day's scans for real diners.
+  const challenge = await checkTurnstile(request, env);
+  if (challenge) return challengeFailed(json, challenge);
 
   // Global daily cap across every caller, checked only once the request is
   // known to be a real image (a malformed upload must not spend budget).

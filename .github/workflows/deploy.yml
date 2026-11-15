@@ -66,6 +66,9 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          # Public site key (a repository variable, not a secret). Empty until the
+          # Turnstile widget is created; the scanner and lead form then send no token.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
 
       # The account comes from `account_id` in wrangler.jsonc, not a secret:
       # CLOUDFLARE_ACCOUNT_ID would override it, and a stale value there is
