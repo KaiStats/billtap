@@ -363,51 +363,107 @@ export async function firstInWindow(env, key) {
 }
 
 /**
- * Returns a 429 Response when the caller is over the limit, or null to proceed.
+ * Refusal used when a path that spends money cannot be metered.
  *
- * A limiter that throws must not take the endpoint down with it — being unable
- * to check the limit is not a reason to refuse a paying restaurant's diner.
+ * 503 rather than 429: the caller did nothing wrong, the protection is down.
+ * The scanner already treats a 503 as "split evenly instead", so a diner sees
+ * a way forward, not an error page.
+ */
+function meteringUnavailable() {
+  return new Response(
+    JSON.stringify({
+      error: 'This is unavailable for a moment. Please try again shortly.',
+      code: 'metering_unavailable',
+    }),
+    {
+      status: 503,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '60' },
+    },
+  );
+}
+
+/**
+ * Emergency switch. Setting the Worker var RATE_LIMIT_FAIL_OPEN to "true"
+ * restores the old behaviour (a costly path proceeds unmetered when its
+ * limiter is gone). Exists so an operator can choose availability over cost
+ * deliberately, in a diff, rather than by deleting a binding.
+ */
+function failOpenAllowed(env) {
+  return String(env?.RATE_LIMIT_FAIL_OPEN || '').toLowerCase() === 'true';
+}
+
+/**
+ * Address-wide backstop for the per-participant paths.
+ *
+ * A participant id is minted in the browser, so a caller who rotates the
+ * X-BillTap-Participant header gets a fresh per-participant bucket on every
+ * request. This second check counts the same requests against the caller's
+ * address, through API_RATE_LIMITER_ADDRESS, whose ceiling is set high enough
+ * for a full restaurant on one Wi-Fi network (see wrangler.jsonc). Rotating
+ * the header no longer escapes it.
+ *
+ * These paths are database reads, not spending, so a missing or failing
+ * backstop is logged and the request proceeds.
+ */
+async function addressBackstop(request, env, path) {
+  if (!PER_PARTICIPANT.has(path)) return true;
+  const limiter = env?.API_RATE_LIMITER_ADDRESS;
+  if (!limiter) return true;
+  try {
+    const { success } = await limiter.limit({ key: `a:${clientKey(request)}` });
+    return success;
+  } catch (error) {
+    console.error('address backstop failed, allowing request:', error?.message);
+    return true;
+  }
+}
+
+/**
+ * Returns a Response when the request must not proceed, or null to proceed.
+ *
+ * Two policies, by what a request costs:
+ *
+ *   Ordinary paths fail OPEN. Being unable to check a limit is not a reason
+ *   to refuse a diner a read.
+ *
+ *   Costly paths (COSTLY: model calls, SMS, email, uploads) fail CLOSED with a
+ *   503. A missing or broken limiter in front of a public endpoint that spends
+ *   money is an open tap on the provider bill. The independent audit of
+ *   November 2026 asked for exactly this split.
  */
 export async function rateLimit(request, env, path) {
   if (!isLimited(path)) return null;
 
+  const costly = COSTLY.has(path);
   const limiter = limiterFor(env, path);
   if (!limiter) {
-    /**
-     * Still fails open, and no longer fails silent.
-     *
-     * Proceeding without a limiter is deliberate and the header above argues
-     * for it: commenting the binding out of wrangler.jsonc is a way to switch
-     * limiting off in a hurry, and a deploy must not fail on a feature an
-     * account might not have. That part is unchanged.
-     *
-     * What was missing is any way to find out. The binding is live in
-     * wrangler.jsonc today, so an absent one now means it was removed, renamed,
-     * or lost in a config edit — and the app would carry on unmetered with
-     * nothing anywhere to say so. Every expensive bug in this codebase has had
-     * that shape: the restaurant picker 404ing into a caught error, the service
-     * worker never installing, a paid subscription matching nothing. A security
-     * control that is off is worth one line of log.
-     *
-     * Logged per path rather than once, because the costly limiter and the
-     * ordinary one are separate bindings and losing one is not losing both.
-     */
+    const failOpen = !costly || failOpenAllowed(env);
     console.error(JSON.stringify({
       at: new Date().toISOString(),
       alarm: 'rate_limiter_binding_missing',
       path,
-      severity: COSTLY.has(path) ? 'critical' : 'warning',
-      effect: 'request allowed unmetered — check the bindings in wrangler.jsonc',
+      severity: costly ? 'critical' : 'warning',
+      effect: failOpen
+        ? 'request allowed unmetered — check the bindings in wrangler.jsonc'
+        : 'costly request refused (fail closed) — check the bindings in wrangler.jsonc',
     }));
-    return null;
+    return failOpen ? null : meteringUnavailable();
   }
 
   try {
     const { success } = await limiter.limit({ key: limitKey(request, path) });
-    if (success) return null;
+    if (success && await addressBackstop(request, env, path)) return null;
   } catch (error) {
-    console.error('rate-limit check failed, allowing request:', error?.message);
-    return null;
+    const failOpen = !costly || failOpenAllowed(env);
+    console.error(JSON.stringify({
+      at: new Date().toISOString(),
+      alarm: 'rate_limiter_error',
+      path,
+      severity: costly ? 'critical' : 'warning',
+      message: error?.message,
+      effect: failOpen ? 'request allowed unmetered' : 'costly request refused (fail closed)',
+    }));
+    return failOpen ? null : meteringUnavailable();
   }
 
   return new Response(

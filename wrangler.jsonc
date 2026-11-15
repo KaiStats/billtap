@@ -163,6 +163,15 @@
             "type": "ratelimit",
             "namespace_id": "3002",
             "simple": { "limit": 1, "period": 60 }
+          },
+          {
+            // Address-wide backstop for the per-participant paths, so rotating the
+            // X-BillTap-Participant header cannot escape the limit. 600 a minute
+            // covers a full restaurant polling every 3s on one Wi-Fi address.
+            "name": "API_RATE_LIMITER_ADDRESS",
+            "type": "ratelimit",
+            "namespace_id": "4002",
+            "simple": { "limit": 600, "period": 60 }
           }
         ]
       },
@@ -199,6 +208,15 @@
             "type": "ratelimit",
             "namespace_id": "3003",
             "simple": { "limit": 1, "period": 60 }
+          },
+          {
+            // Address-wide backstop for the per-participant paths, so rotating the
+            // X-BillTap-Participant header cannot escape the limit. 600 a minute
+            // covers a full restaurant polling every 3s on one Wi-Fi address.
+            "name": "API_RATE_LIMITER_ADDRESS",
+            "type": "ratelimit",
+            "namespace_id": "4003",
+            "simple": { "limit": 600, "period": 60 }
           }
         ]
       },
@@ -290,6 +308,15 @@
             "type": "ratelimit",
             "namespace_id": "3001",
             "simple": { "limit": 1, "period": 60 }
+          },
+          {
+            // Address-wide backstop for the per-participant paths, so rotating the
+            // X-BillTap-Participant header cannot escape the limit. 600 a minute
+            // covers a full restaurant polling every 3s on one Wi-Fi address.
+            "name": "API_RATE_LIMITER_ADDRESS",
+            "type": "ratelimit",
+            "namespace_id": "4001",
+            "simple": { "limit": 600, "period": 60 }
           }
     ]
   },

@@ -1,0 +1,82 @@
+# BillTap improvement plan, November 2026
+
+This plan comes from the independent audit (November 2026) and the repository's
+own [`AUDIT-2026-11.md`](./AUDIT-2026-11.md). The rule throughout: **keep the
+architecture and harden what is there.** No rewrites. Each step lists who does
+it: **Code** means a change in this repository, **Owner** means a dashboard or
+account change only the account holder can make.
+
+Status key: ✅ done on branch · 🟡 partly done · ⬜ not started · 👤 owner action
+
+---
+
+## Phase 1 (week 1): protect the endpoints that cost money
+
+| # | Step | Who | Status |
+|---|------|-----|--------|
+| 1.1 | Set hard monthly spend caps: Google AI Studio / Cloud billing budget on the Gemini key, Anthropic console spend limit, Twilio usage trigger that suspends at a fixed amount. This is the only control that cannot be bypassed. | Owner | 👤 |
+| 1.2 | Rate limiter **fails closed** on endpoints that spend money (scan, SMS alert, lead email, uploads, demos, finance AI) when the limiter binding is missing or errors. Ordinary reads still fail open so diners are never locked out. | Code | ✅ |
+| 1.3 | Per-participant limits key on **IP + participant id**, so rotating the `X-BillTap-Participant` header no longer resets the limit. | Code | ✅ |
+| 1.4 | **Daily global budget** for AI scans and SMS alerts, counted atomically in Postgres (migration `0032_daily_budget.sql`). Fails closed. Caps set by `DAILY_SCAN_BUDGET` and `DAILY_SMS_BUDGET` (defaults 500 and 100). Diners see "split evenly instead", never an error page. | Code | ✅ |
+| 1.5 | **Cloudflare Turnstile** on the receipt scanner and the restaurant lead form, verified by the Worker. Off until `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY` are set, so it can be deployed safely before the widget exists. | Code + Owner | ✅ code · 👤 create the widget |
+| 1.6 | Verify Supabase Auth: "Confirm email" on, password sign-in off or leaked-password protection on (SEC-001, SEC-015). | Owner | 👤 |
+| 1.7 | Archive the stray Stripe prices: the two "DO NOT SELL" one-time prices, the three $0 prices, the duplicate $149 price (SEC-025). | Owner | 👤 |
+| 1.8 | **Reconcile diner Pro pricing.** Site, README and code comment now all say $3.99/mo and $29/yr. Owner must confirm the price behind `STRIPE_PRO_PRICE_ID` in Stripe is actually $3.99/mo before anyone else subscribes. | Code + Owner | ✅ copy · 👤 confirm Stripe |
+| 1.9 | Apply migration `0032_daily_budget.sql` to production, then deploy. | Owner | 👤 |
+
+## Phase 2 (week 2): make operations dependable
+
+| # | Step | Who | Status |
+|---|------|-----|--------|
+| 2.1 | **Cron check-ins to Sentry** for all four scheduled jobs (backup, retention, reconcile, monthly report). A job that fails *or never runs* raises an alert. Uses the existing `SENTRY_DSN`; no new secret. | Code | ✅ |
+| 2.2 | In Sentry: confirm the four cron monitors appear after the first run and set alert rules on them. Uptime monitor on `/api/health` already exists. | Owner | 👤 |
+| 2.3 | **Encrypt backups** with AES-256-GCM before they reach R2, keyed by `BACKUP_ENCRYPTION_KEY`. Without the key the job still runs but logs a `backup_unencrypted` alarm. | Code | ✅ |
+| 2.4 | **Complete backup coverage:** add Supabase Auth users (id, email, confirmation and sign-in dates only; no password hashes) to the nightly export. Receipt images and finance uploads remain in Supabase Storage; see 2.6. | Code | ✅ |
+| 2.5 | `scripts/decrypt-backup.mjs` to decrypt a backup locally, and a written restore procedure in [`RESTORE.md`](./RESTORE.md). | Code | ✅ |
+| 2.6 | R2 lifecycle rule on `billtap-backups` (delete after 60 days). Confirm Supabase plan and point-in-time recovery. Decide whether Storage objects need a second copy. | Owner | 👤 |
+| 2.7 | **Rehearse a restore** into a scratch Supabase project using `RESTORE.md`. Record how long it took. A backup that has never been restored is not a recovery plan. | Owner | 👤 |
+| 2.8 | Protect `main` in GitHub and require CI to pass. | Owner | 👤 |
+| 2.9 | Generate and store `BACKUP_ENCRYPTION_KEY` (`openssl rand -base64 32`) as a Worker secret **and** in a password manager. Losing it makes every encrypted backup unreadable. | Owner | 👤 |
+
+## Phase 3 (week 3): verify the customer journey
+
+| # | Step | Who | Status |
+|---|------|-----|--------|
+| 3.1 | End-to-end test: scan receipt → claim items → pay → host confirms. On a real phone, iOS Safari and Android Chrome. | Owner + Code | ⬜ |
+| 3.2 | Failed and abandoned payments: diner opens Venmo and backs out; diner never returns; host marks paid by mistake. | Code | ⬜ |
+| 3.3 | Concurrency: five diners join and claim at once. The version column should hold; add a browser test that proves it. | Code | ⬜ |
+| 3.4 | Scanner never silently trusts the AI total: when items + tax + tip do not match the printed total, the host sees the gap and must accept or correct it. | Code | ⬜ |
+| 3.5 | Payment status made unmistakable on the host screen: total, each share, paid / unpaid, remaining, host-confirmed. | Code | ⬜ |
+| 3.6 | Mobile usability pass on the guest path. | Code | ⬜ |
+
+## Phase 4 (week 4): prepare for growth
+
+| # | Step | Who | Status |
+|---|------|-----|--------|
+| 4.1 | Split `worker/routes/functions.js` (4,082 lines) by domain, **one module per PR**, API contracts unchanged, full test suite green after each: splits/sessions → restaurants → demos → rooms/locations → financial intelligence. | Code | ⬜ |
+| 4.2 | Restaurant reporting: low ratings by shift, recurring complaints, time to respond, recovery outcomes. Move aggregation from the browser into SQL. | Code | ⬜ |
+| 4.3 | Conversion and retention metrics: scan → split created → all paid; restaurant trial → paid; diner Pro trial → paid. | Code + Owner | ⬜ |
+| 4.4 | Controlled restaurant pilot: 3 to 5 venues, weekly check-in, success criteria written down first. | Owner | ⬜ |
+
+## Documentation clean-up
+
+| # | Step | Who | Status |
+|---|------|-----|--------|
+| D.1 | `AUDIT-2026-11.md`: mark SEC-014 (GPC) as fixed in the findings section, not only in the status table; mark SEC-010 and SEC-011 as partly fixed. | Code | ✅ |
+| D.2 | Privacy policy: confirm the Gemini key is on a **paid** tier (Google does not train on paid-tier API data). If it is not, remove the "not used for training" sentence or move to a paid key. State retention: receipt images 30 days, finance uploads per `retention.js`. | Owner | 👤 |
+
+## Deliberately not now
+
+- **Native app store builds.** Decide on a wrapper (Capacitor) versus PWA only after Phase 3 is green, and check the store's in-app purchase rules for the diner Pro subscription before submitting.
+- **Household expense tracking.** Stays out of scope. BillTap wins on the restaurant bill, not on rent.
+- **Repeat groups and shared tabs.** Next product work after Phase 4, not before.
+
+## New configuration introduced by this plan
+
+| Name | Kind | Required | Purpose |
+|------|------|----------|---------|
+| `DAILY_SCAN_BUDGET` | var | no (default 500) | Max AI receipt scans per UTC day, all callers |
+| `DAILY_SMS_BUDGET` | var | no (default 100) | Max SMS alerts per UTC day, all restaurants |
+| `TURNSTILE_SECRET_KEY` | secret | no | Enables Turnstile verification in the Worker |
+| `VITE_TURNSTILE_SITE_KEY` | build var | no | Renders the Turnstile widget in the browser |
+| `BACKUP_ENCRYPTION_KEY` | secret | strongly recommended | 32-byte base64 key for AES-256-GCM backups |
