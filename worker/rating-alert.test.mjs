@@ -294,3 +294,57 @@ test('a rating with no session at all still pages, and claims nothing', async ()
     assert.equal(headline(sent), 'Unhappy guest — they may have left');
   });
 });
+
+// ── SMS draws on a global daily budget ──────────────────────────────────────
+//
+// Twilio has no spend cap, and per-address rate limits do not bound a caller
+// who rotates addresses. The daily budget does; when it is spent the alert
+// still goes by email.
+
+const SMS_ENV = {
+  ...ENV,
+  SUPABASE_URL: 'https://db.example',
+  SUPABASE_SERVICE_ROLE_KEY: 'service',
+  TWILIO_ACCOUNT_SID: 'AC1',
+  TWILIO_AUTH_TOKEN: 'tok',
+  TWILIO_FROM_NUMBER: '+15550000000',
+};
+
+async function withBudget(answer, fn) {
+  await withStub({ restaurant: { ...RESTAURANT, alert_phone: '5551234567' } }, async (s) => {
+    const inner = globalThis.fetch;
+    const asked = [];
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('/rpc/consume_daily_budget')) {
+        asked.push(JSON.parse(init.body));
+        return new Response(JSON.stringify(answer), { status: 200 });
+      }
+      return inner(url, init);
+    };
+    const quietErr = console.error;
+    console.error = () => {};
+    try { await fn({ ...s, asked }); } finally { globalThis.fetch = inner; console.error = quietErr; }
+  });
+}
+
+test('within the daily SMS budget, the manager is texted', async () => {
+  await withBudget(true, async ({ sent, asked }) => {
+    const res = await fire(SMS_ENV);
+    const out = await res.json();
+    assert.equal(res.status, 200, JSON.stringify(out));
+    assert.equal(sent.sms, 1);
+    assert.equal(out.texted, true);
+    assert.deepEqual(asked.map((a) => a.p_bucket), ['sms']);
+  });
+});
+
+test('with the daily SMS budget spent, no text is sent but the email still is', async () => {
+  await withBudget(false, async ({ sent }) => {
+    const res = await fire(SMS_ENV);
+    const out = await res.json();
+    assert.equal(res.status, 200, JSON.stringify(out));
+    assert.equal(sent.sms, 0, 'a text was sent past the daily budget');
+    assert.equal(sent.emails, 1, 'the email must still go');
+    assert.equal(out.sms_reason, 'daily_budget');
+  });
+});

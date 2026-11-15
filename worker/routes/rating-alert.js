@@ -30,6 +30,7 @@ import { json, clean, esc, EMAIL_RE, sendEmail, sendSms } from '../lib/email.js'
 // because the caller fires this best-effort and never reads the response.
 import { serviceRole } from '../lib/data.js';
 import { supabaseUrl } from '../lib/db.js';
+import { consumeDailyBudget } from '../lib/budget.js';
 import { entitlement } from '../../shared/entitlement.js';
 import { isIssue, issueLabel } from '../../shared/guest-recovery.js';
 import { ratingThreshold } from './functions.js';
@@ -433,6 +434,10 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'Service error' }, 500);
     }
 
+    // The SMS draws on a global daily cap across every restaurant. When it is
+    // spent the email still goes; the manager is told, just not by text.
+    const smsAllowed = alertPhone ? await consumeDailyBudget(env, 'sms') : false;
+
     // Email and SMS in parallel
     const [emailResult, smsResult] = await Promise.all([
       sendEmail(env, {
@@ -447,7 +452,9 @@ export async function onRequestPost({ request, env }) {
         text,
         replyTo: EMAIL_RE.test(guestEmail) ? guestEmail : undefined,
       }),
-      alertPhone ? sendSms(env, { to: alertPhone, body: smsBody }) : /** @type {{ ok: boolean, reason?: string }} */ ({ ok: false }),
+      alertPhone && smsAllowed
+        ? sendSms(env, { to: alertPhone, body: smsBody })
+        : /** @type {{ ok: boolean, reason?: string }} */ ({ ok: false, ...(alertPhone ? { reason: 'daily_budget' } : {}) }),
     ]);
 
     // Nothing reached the operator. Release the claim so a retry is possible —
