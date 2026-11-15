@@ -36,6 +36,7 @@ import { rateLimit } from './lib/rate-limit.js';
 import { assertEnvironmentIsolated } from './lib/environment.js';
 import { errorResponse, requestId } from './lib/errors.js';
 import { reportError } from './lib/report.js';
+import { withCheckIn } from './lib/cron-monitor.js';
 
 /** Where the app's own functions answer. */
 const FN_PREFIX = '/api/fn/';
@@ -61,6 +62,9 @@ export const RECONCILE_CRON = '0 10 * * *';
  * it counts a month whose ratings are already backed up and reconciled.
  */
 export const MONTHLY_REPORT_CRON = '15 10 1 * *';
+
+/** The nightly backup: the first entry in triggers.crons, and the default branch below. */
+export const BACKUP_CRON = '0 9 * * *';
 
 /** POST-only endpoints owned by this app. */
 const POST_ROUTES = {
@@ -353,7 +357,7 @@ export default {
      */
     if (event?.cron === MONTHLY_REPORT_CRON) {
       ctx.waitUntil(
-        sendMonthlyReports(env)
+        withCheckIn(env, { slug: 'monthly-report', schedule: MONTHLY_REPORT_CRON }, () => sendMonthlyReports(env))
           .then((summary) => {
             console.log(JSON.stringify({ at: new Date().toISOString(), ...summary }));
           })
@@ -369,7 +373,7 @@ export default {
 
     if (event?.cron === RECONCILE_CRON) {
       ctx.waitUntil(
-        reconcileBilling(env)
+        withCheckIn(env, { slug: 'reconcile-billing', schedule: RECONCILE_CRON }, () => reconcileBilling(env))
           .then((summary) => {
             console.log(JSON.stringify({ at: new Date().toISOString(), ...summary }));
           })
@@ -385,7 +389,7 @@ export default {
 
     if (event?.cron === RETENTION_CRON) {
       ctx.waitUntil(
-        applyRetention(env)
+        withCheckIn(env, { slug: 'retention', schedule: RETENTION_CRON }, () => applyRetention(env))
           .then((summary) => {
             console.log(JSON.stringify({ at: new Date().toISOString(), job: 'retention', ...summary }));
           })
@@ -421,7 +425,7 @@ export default {
      * failing anything: the rethrow below happens either way.
      */
     ctx.waitUntil(
-      nightlyBackup(env).catch((error) => {
+      withCheckIn(env, { slug: 'nightly-backup', schedule: BACKUP_CRON }, () => nightlyBackup(env)).catch((error) => {
         reportError(env, ctx, error, { id: requestId(), route: 'cron/nightly-backup' });
         throw error;
       }),
