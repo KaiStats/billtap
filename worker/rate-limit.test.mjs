@@ -176,7 +176,7 @@ test('an unbound limiter lets an ordinary read through rather than refusing it',
 
 test('an unbound limiter refuses a path that spends money (fail closed)', async () => {
   for (const path of COSTLY) {
-    const res = await rateLimit(new Request(`https://billtap.app${path}`), {}, path);
+    const res = await rateLimit(new Request(`https://billtap.app${path}`, { method: 'POST' }), {}, path);
     assert.ok(res, `${path} spends money and went through unmetered`);
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('Retry-After'), '60');
@@ -192,15 +192,19 @@ test('a limiter that throws does not take an ordinary read down with it', async 
 
 test('a limiter that throws refuses a path that spends money (fail closed)', async () => {
   const env = { API_RATE_LIMITER_COSTLY: { limit: async () => { throw new Error('binding down'); } } };
-  const res = await rateLimit(new Request('https://billtap.app/api/rating-alert'), env, '/api/rating-alert');
+  const res = await rateLimit(new Request('https://billtap.app/api/rating-alert', { method: 'POST' }), env, '/api/rating-alert');
   assert.equal(res.status, 503);
+});
+
+test('a GET to a costly path is not refused by the limiter, so the route can answer 405', async () => {
+  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt'), {}, '/api/scan-receipt'), null);
 });
 
 test('RATE_LIMIT_FAIL_OPEN is the deliberate way to choose availability over cost', async () => {
   const env = { RATE_LIMIT_FAIL_OPEN: 'true' };
-  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt'), env, '/api/scan-receipt'), null);
+  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt', { method: 'POST' }), env, '/api/scan-receipt'), null);
   const throwing = { RATE_LIMIT_FAIL_OPEN: 'true', API_RATE_LIMITER_COSTLY: { limit: async () => { throw new Error('x'); } } };
-  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt'), throwing, '/api/scan-receipt'), null);
+  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt', { method: 'POST' }), throwing, '/api/scan-receipt'), null);
 });
 
 test('rotating the participant header does not escape the address backstop', async () => {

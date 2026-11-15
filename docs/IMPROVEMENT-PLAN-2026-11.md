@@ -6,7 +6,9 @@ architecture and harden what is there.** No rewrites. Each step lists who does
 it: **Code** means a change in this repository, **Owner** means a dashboard or
 account change only the account holder can make.
 
-Status key: ✅ done on branch · 🟡 partly done · ⬜ not started · 👤 owner action
+Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until merged and deployed) · ⬜ not started · 👤 owner action
+
+**Deploy order for the Phase 1–2 code:** apply migration `0032_daily_budget.sql` first, then deploy. Deploying first makes every scan answer "split evenly instead" until the migration lands, because the budget fails closed.
 
 ---
 
@@ -17,11 +19,11 @@ Status key: ✅ done on branch · 🟡 partly done · ⬜ not started · 👤 ow
 | 1.1 | Set hard monthly spend caps: Google AI Studio / Cloud billing budget on the Gemini key, Anthropic console spend limit, Twilio usage trigger that suspends at a fixed amount. This is the only control that cannot be bypassed. | Owner | 👤 |
 | 1.2 | Rate limiter **fails closed** on endpoints that spend money (scan, SMS alert, lead email, uploads, demos, finance AI) when the limiter binding is missing or errors. Ordinary reads still fail open so diners are never locked out. | Code | ✅ |
 | 1.3 | Per-participant limits key on **IP + participant id**, so rotating the `X-BillTap-Participant` header no longer resets the limit. | Code | ✅ |
-| 1.4 | **Daily global budget** for AI scans and SMS alerts, counted atomically in Postgres (migration `0032_daily_budget.sql`). Fails closed. Caps set by `DAILY_SCAN_BUDGET` and `DAILY_SMS_BUDGET` (defaults 500 and 100). Diners see "split evenly instead", never an error page. | Code | ✅ |
+| 1.4 | **Daily global budget** for AI scans, the Claude fallback, and SMS alerts, counted atomically in Postgres (migration `0032_daily_budget.sql`). Fails closed. Caps set by `DAILY_SCAN_BUDGET` and `DAILY_SMS_BUDGET` (defaults 500 and 100). Diners see "split evenly instead", never an error page. | Code | ✅ |
 | 1.5 | **Cloudflare Turnstile** on the receipt scanner and the restaurant lead form, verified by the Worker. Off until `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY` are set, so it can be deployed safely before the widget exists. | Code + Owner | ✅ code · 👤 create the widget |
 | 1.6 | Verify Supabase Auth: "Confirm email" on, password sign-in off or leaked-password protection on (SEC-001, SEC-015). | Owner | 👤 |
 | 1.7 | Archive the stray Stripe prices: the two "DO NOT SELL" one-time prices, the three $0 prices, the duplicate $149 price (SEC-025). | Owner | 👤 |
-| 1.8 | **Reconcile diner Pro pricing.** Site, README and code comment now all say $3.99/mo and $29/yr. Owner must confirm the price behind `STRIPE_PRO_PRICE_ID` in Stripe is actually $3.99/mo before anyone else subscribes. | Code + Owner | ✅ copy · 👤 confirm Stripe |
+| 1.8 | **Reconcile diner Pro pricing.** Live Stripe has one active diner price, $3.99/mo (`price_1U5Qol…`), and no $0.99 price: the $0.99 was a stale code comment, now fixed. Site and README already said $3.99. Owner: confirm `STRIPE_PRO_PRICE_ID` in the Worker is that price id. No yearly price exists, so the $29/yr toggle stays hidden (correctly) until one is created. | Code + Owner | ✅ code · 👤 confirm env var |
 | 1.9 | Apply migration `0032_daily_budget.sql` to production, then deploy. | Owner | 👤 |
 
 ## Phase 2 (week 2): make operations dependable
@@ -62,7 +64,7 @@ Status key: ✅ done on branch · 🟡 partly done · ⬜ not started · 👤 ow
 
 | # | Step | Who | Status |
 |---|------|-----|--------|
-| D.1 | `AUDIT-2026-11.md`: mark SEC-014 (GPC) as fixed in the findings section, not only in the status table; mark SEC-010 and SEC-011 as partly fixed. | Code | ✅ |
+| D.1 | `AUDIT-2026-11.md`: SEC-014 marked fixed in its own section; SEC-010, 011, 012 annotated with what is done and what is still the owner's. | Code | ✅ |
 | D.2 | Privacy policy: confirm the Gemini key is on a **paid** tier (Google does not train on paid-tier API data). If it is not, remove the "not used for training" sentence or move to a paid key. State retention: receipt images 30 days, finance uploads per `retention.js`. | Owner | 👤 |
 
 ## Deliberately not now
@@ -80,3 +82,6 @@ Status key: ✅ done on branch · 🟡 partly done · ⬜ not started · 👤 ow
 | `TURNSTILE_SECRET_KEY` | secret | no | Enables Turnstile verification in the Worker |
 | `VITE_TURNSTILE_SITE_KEY` | build var | no | Renders the Turnstile widget in the browser |
 | `BACKUP_ENCRYPTION_KEY` | secret | strongly recommended | 32-byte base64 key for AES-256-GCM backups |
+| `DAILY_SCAN_BACKUP_BUDGET` | var | no (default 200) | Max Claude fallback reads per UTC day |
+| `RATE_LIMIT_FAIL_OPEN` | var | no | Emergency only: `true` lets costly paths run unmetered if the limiter is down |
+| `API_RATE_LIMITER_ADDRESS` | binding | in `wrangler.jsonc` | Address-wide backstop, 600/min |

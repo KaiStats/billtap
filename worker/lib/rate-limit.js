@@ -434,7 +434,10 @@ async function addressBackstop(request, env, path) {
 export async function rateLimit(request, env, path) {
   if (!isLimited(path)) return null;
 
-  const costly = COSTLY.has(path);
+  // Only a POST to a costly path can spend: every costly route answers any
+  // other method with 405 before doing anything. So only a POST fails closed;
+  // a stray GET still reaches its route and gets the right status.
+  const costly = COSTLY.has(path) && request.method === 'POST';
   const limiter = limiterFor(env, path);
   if (!limiter) {
     const failOpen = !costly || failOpenAllowed(env);
