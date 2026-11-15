@@ -8,7 +8,7 @@ account change only the account holder can make.
 
 Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until merged and deployed) · ⬜ not started · 👤 owner action
 
-**Deploy order for the Phase 1–2 code:** apply migration `0032_daily_budget.sql` first, then deploy. Deploying first makes every scan answer "split evenly instead" until the migration lands, because the budget fails closed.
+**Deploy order for the Phase 1–2 code:** migration `0032_daily_budget.sql` is **applied to production** (2026-11-15), so the branch is safe to deploy.
 
 ---
 
@@ -24,7 +24,7 @@ Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until mer
 | 1.6 | Verify Supabase Auth: "Confirm email" on, password sign-in off or leaked-password protection on (SEC-001, SEC-015). | Owner | 👤 |
 | 1.7 | Archive the stray Stripe prices: the two "DO NOT SELL" one-time prices, the three $0 prices, the duplicate $149 price (SEC-025). | Owner | 👤 |
 | 1.8 | **Reconcile diner Pro pricing.** Live Stripe has one active diner price, $3.99/mo (`price_1U5Qol…`), and no $0.99 price: the $0.99 was a stale code comment, now fixed. Site and README already said $3.99. Owner: confirm `STRIPE_PRO_PRICE_ID` in the Worker is that price id. No yearly price exists, so the $29/yr toggle stays hidden (correctly) until one is created. | Code + Owner | ✅ code · 👤 confirm env var |
-| 1.9 | Apply migration `0032_daily_budget.sql` to production, then deploy. | Owner | 👤 |
+| 1.9 | Apply migration `0032_daily_budget.sql` to production, then deploy. | Owner | ✅ migration applied 2026-11-15 and verified (RLS on, no guest grants, service-role-only execute, cap enforced) · 👤 deploy |
 
 ## Phase 2 (week 2): make operations dependable
 
