@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { HANDLERS } from './routes/functions.js';
+import { errorResponse } from './lib/errors.js';
 
 /** Minimal in-memory stand-in for the entity API, seeded with one session. */
 function stubEnv(session) {
@@ -340,6 +341,126 @@ test('two diners joining at the same instant both survive', async () => {
     // Two successful writes, so the loser did retry rather than silently win.
     assert.equal(stored.version, 2, 'both writes landed, each bumping the version');
   } finally {
+    restore();
+  }
+});
+
+test('five diners joining and claiming at the same instant all survive', async () => {
+  // A table of five scans the same QR inside a few seconds. Every one of them
+  // reads the same version of the row, so the compare-and-swap refuses four of
+  // the five on the first round, three on the second, and so on. The retry
+  // budget has to outlast a full table, or the last diners are silently lost.
+  const ids = [0, 1, 2, 3, 4].map((n) => `p_170000000000${n}_d${n}`);
+  const seed = {
+    ...baseSession,
+    version: 0,
+    total_amount: 50,
+    items: ids.map((_, n) => ({ id: `i${n}`, name: `Dish ${n}`, price: 10, quantity: 1, claimed_by: [] })),
+  };
+  const { env, store, restore } = concurrentEnv(seed);
+  try {
+    const results = await Promise.all(ids.map((pid, n) => HANDLERS.joinSession({
+      env,
+      body: {
+        session_id: 's1', participant_id: pid, name: `Diner ${n}`,
+        items: seed.items.map((item, k) => ({ id: item.id, claimed_by: k === n ? [pid] : [] })),
+      },
+    })));
+
+    for (const res of results) assert.equal(res.status, 200, 'every diner was told they joined');
+
+    const stored = store.sessions[0];
+    assert.equal(stored.participants.length, 5, 'all five diners are on the split');
+    for (const [n, pid] of ids.entries()) {
+      assert.deepEqual(stored.items.find((i) => i.id === `i${n}`).claimed_by, [pid], `diner ${n} keeps their dish`);
+    }
+    const owed = stored.participants.reduce((sum, p) => sum + (p.amount_owed || 0), 0);
+    assert.equal(owed, 50, 'every dollar of the bill is assigned to somebody');
+    assert.equal(stored.version, 5, 'five writes landed');
+  } finally {
+    restore();
+  }
+});
+
+test('a join that never lands is reported as busy, not as joined', async () => {
+  // Every conditional write loses: somebody else always got there first. Before
+  // the fix the handler returned 200 with the stale row, so the diner's phone
+  // said "joined" while the split had never heard of them.
+  const { env, store, restore } = concurrentEnv({ ...baseSession, version: 0 });
+  const winning = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'PATCH') {
+      store.sessions[0].version += 1; // a rival write landed first, every time
+      return new Response('[]', { status: 200 });
+    }
+    return winning(url, init);
+  };
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    let thrown;
+    await assert.rejects(
+      HANDLERS.joinSession({
+        env,
+        body: { session_id: 's1', participant_id: ALICE, name: 'Alice', items: [{ id: 'i1', claimed_by: [ALICE] }] },
+      }),
+      (error) => { thrown = error; return error.code === 'split_busy'; },
+      'a lost write must not be reported as success',
+    );
+    // What the router sends for it: a 503 the client knows it may retry.
+    const res = errorResponse(thrown, { route: 'fn/joinSession' });
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.code, 'split_busy');
+    assert.equal(body.retry, true, 'the client is told that trying again can work');
+    assert.ok(!store.sessions[0].participants.some((p) => p.participant_id === ALICE));
+  } finally {
+    console.error = quiet;
+    globalThis.fetch = winning;
+    restore();
+  }
+});
+
+test('"got everyone" still succeeds when one report is withdrawn while it is in flight', async () => {
+  // No version column: the unconditional write path, where patchSession decides
+  // it is done by asking whether the write "settled". That question used to be
+  // "is everyone on the list paid?", which a withdrawn report can never satisfy.
+  const { env, store, restore } = concurrentEnv({
+    ...baseSession,
+    version: undefined,
+    split_mode: 'even',
+    status: 'claiming',
+    participants: [
+      { participant_id: ALICE, name: 'Alice', amount_owed: 15, payment_status: 'pending_verification' },
+      { participant_id: BOB, name: 'Bob', amount_owed: 15, payment_status: 'pending_verification' },
+    ],
+  });
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hostsecret'));
+  store.sessions[0].host_key_hash = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  // Bob's report is undone between the host's read and the write.
+  const inner = globalThis.fetch;
+  let reads = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    const res = await inner(url, init);
+    if ((init.method || 'GET') === 'GET' && ++reads === 1) {
+      store.sessions[0].participants[1].payment_status = 'unpaid';
+    }
+    return res;
+  };
+  try {
+    const res = await HANDLERS.confirmPayment({
+      env,
+      request: new Request('https://billtap.app/api/fn/confirmPayment', { method: 'POST' }),
+      body: { session_id: 's1', host_key: 'hostsecret', action: 'confirm_reported' },
+    });
+    assert.equal(res.status, 200);
+    const [alice, bob] = store.sessions[0].participants;
+    assert.equal(alice.payment_status, 'paid', 'Alice, still reported, is confirmed');
+    assert.equal(bob.payment_status, 'unpaid', 'Bob, no longer reported, is left alone');
+  } finally {
+    globalThis.fetch = inner;
     restore();
   }
 });
