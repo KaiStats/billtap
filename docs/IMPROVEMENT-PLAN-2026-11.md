@@ -6,7 +6,9 @@ architecture and harden what is there.** No rewrites. Each step lists who does
 it: **Code** means a change in this repository, **Owner** means a dashboard or
 account change only the account holder can make.
 
-Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until merged and deployed) · ⬜ not started · 👤 owner action
+Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until merged and deployed) · 🟡 partly done · ⬜ not started · 👤 owner action
+
+Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b19256`). Phase 3 code is on the branch and not yet deployed.
 
 **Deploy order for the Phase 1–2 code:** migration `0032_daily_budget.sql` is **applied to production** (2026-11-15), so the branch is safe to deploy.
 
@@ -44,12 +46,12 @@ Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until mer
 
 | # | Step | Who | Status |
 |---|------|-----|--------|
-| 3.1 | End-to-end test: scan receipt → claim items → pay → host confirms. On a real phone, iOS Safari and Android Chrome. | Owner + Code | ⬜ |
-| 3.2 | Failed and abandoned payments: diner opens Venmo and backs out; diner never returns; host marks paid by mistake. | Code | ⬜ |
-| 3.3 | Concurrency: five diners join and claim at once. The version column should hold; add a browser test that proves it. | Code | ⬜ |
-| 3.4 | Scanner never silently trusts the AI total: when items + tax + tip do not match the printed total, the host sees the gap and must accept or correct it. | Code | ⬜ |
-| 3.5 | Payment status made unmistakable on the host screen: total, each share, paid / unpaid, remaining, host-confirmed. | Code | ⬜ |
-| 3.6 | Mobile usability pass on the guest path. | Code | ⬜ |
+| 3.1 | End-to-end test: scan receipt → claim items → pay → host confirms. On a real phone, iOS Safari and Android Chrome. The automated browser suite (152 tests, phone viewport) covers each step; a real-device run with real Venmo/Cash App is still needed. | Owner | 👤 |
+| 3.2 | Failed and abandoned payments. **Found:** after tapping Pay, Venmo/Cash App payers came back to the same Pay button (a second tap reopened the app with the same amount) and had no way to say they had paid. **Fixed:** the hand-off is remembered and the diner is asked "Did your Venmo payment go through?" (Yes / No / Open again), surviving a discarded tab. Host undo of a confirmation already existed. | Code | ✅ |
+| 3.3 | Concurrency. **Found:** five diners joining at the same instant lost two of them while every phone was told "joined". **Fixed:** 10 retries with jittered backoff; a write that still cannot land returns 503 "try again" instead of a false 200; two "did my write land" checks that could never pass were corrected. Tests: five simultaneous joiners all survive. | Code | ✅ |
+| 3.4 | Scanner never silently trusts the AI total. **Fixed:** the bill is checked against the printed total live on every edit (a tip added at the table does not count), and an itemized bill that does not match cannot be shared until the host taps "Fix the prices" or "Use $X anyway". | Code | ✅ |
+| 3.5 | Payment status unmistakable on the host screens. **Fixed:** one shared money summary (back to you / sent, check it / not paid / nobody has claimed) on both host screens; unclaimed dishes are called out in dollars ("that $31.38 stays with you"); plain status words. | Code | ✅ |
+| 3.6 | Mobile usability pass on the guest path. New screens were checked at phone size in the browser suite; a full pass on real devices goes with 3.1. | Owner + Code | 🟡 |
 
 ## Phase 4 (week 4): prepare for growth
 
