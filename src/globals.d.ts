@@ -70,6 +70,7 @@ interface ImportMetaEnv {
   readonly VITE_ENVIRONMENT?: string;
   readonly VITE_BASE44_APP_ID?: string;
   readonly VITE_DISABLE_PWA?: string;
+  readonly VITE_TURNSTILE_SITE_KEY?: string;
   readonly DEV: boolean;
   readonly PROD: boolean;
   readonly MODE: string;

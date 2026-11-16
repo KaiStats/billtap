@@ -19,6 +19,7 @@ import ErrorNotice from "@/components/ErrorNotice";
 import { logClientError } from "@/lib/clientLog";
 import { validateReceiptParse, parseConfidence } from "../../shared/receipt-math";
 import { sessionPath } from '@/lib/sessionLinks';
+import { turnstileHeaders } from "@/lib/turnstile";
 
 const RESTAURANT_SUGGESTIONS = [
   "McDonald's", "Chipotle", "Chick-fil-A", "Cheesecake Factory",
@@ -268,7 +269,7 @@ export default function NewReceipt() {
   const readReceipt = async (upload) => {
     const res = await fetch("/api/scan-receipt", {
       method: "POST",
-      headers: { "Content-Type": upload.type || "image/jpeg" },
+      headers: { "Content-Type": upload.type || "image/jpeg", ...(await turnstileHeaders()) },
       body: upload,
     });
     if (res.ok) return { result: await res.json(), via: "direct" };
@@ -595,7 +596,7 @@ export default function NewReceipt() {
         <ErrorNotice
           error={failure}
           onRetry={step === 1 && imageFile ? handleParseReceipt : null}
-          fallback={step === 1 && failure?.status >= 500 ? {
+          fallback={step === 1 && (failure?.status >= 500 || failure?.data?.code === "challenge_failed") ? {
             label: "Split evenly instead",
             onSelect: () => {
               setFailure(null);

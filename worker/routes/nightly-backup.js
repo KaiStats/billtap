@@ -29,6 +29,8 @@
 import { serviceRole, backendName } from '../lib/data.js';
 import { appId } from '../lib/base44.js';
 import { mayRunScheduledWork, environmentName } from '../lib/environment.js';
+import { importBackupKey, sealBackup } from '../lib/backup-crypto.js';
+import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
 
 /**
  * Everything worth restoring. Session and Receipt were the original two.
@@ -245,6 +247,53 @@ function dropDemoRows(name, records, demoIds) {
  * Throws when the bucket is missing or a write fails. Callers must not swallow
  * that — a silent backup failure is the whole problem this replaces.
  */
+/**
+ * Supabase Auth users, as the object name in the bucket.
+ *
+ * Not a table PostgREST exposes, so it is read through the Auth admin API.
+ * Only what a restore needs to re-link rows to people is kept: id, email,
+ * phone, confirmation and sign-in dates, and which providers they use. No
+ * password hashes, tokens or factors leave Supabase.
+ */
+export const AUTH_USERS = 'AuthUser';
+const AUTH_PAGE = 1000;
+const AUTH_MAX_PAGES = 50;
+
+export function authUserRecord(user) {
+  return {
+    id: user?.id,
+    email: user?.email ?? null,
+    phone: user?.phone || null,
+    email_confirmed_at: user?.email_confirmed_at ?? null,
+    created_at: user?.created_at ?? null,
+    last_sign_in_at: user?.last_sign_in_at ?? null,
+    providers: user?.app_metadata?.providers ?? (user?.app_metadata?.provider ? [user.app_metadata.provider] : []),
+  };
+}
+
+async function fetchAuthUsers(env, budget) {
+  const all = [];
+  for (let page = 1; page <= AUTH_MAX_PAGES; page += 1) {
+    budget.spend();
+    const res = await fetchWithTimeout(
+      `${env.SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=${AUTH_PAGE}`,
+      {
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+      },
+      TIMEOUTS.auth,
+    );
+    if (!res.ok) throw new Error(`auth admin API answered ${res.status}`);
+    const body = await res.json();
+    const users = Array.isArray(body) ? body : (body?.users || []);
+    all.push(...users.map(authUserRecord));
+    if (users.length < AUTH_PAGE) return all;
+  }
+  throw new Error(`more than ${AUTH_MAX_PAGES * AUTH_PAGE} auth users — paging stopped at the cap`);
+}
+
 export async function runBackup(env) {
   if (!env.BACKUP_BUCKET) {
     throw new Error(
@@ -264,6 +313,36 @@ export async function runBackup(env) {
   }
 
   const svc = serviceRole(env);
+
+  // A key that is set but malformed fails the whole run, loudly. Writing
+  // plaintext because a secret was mistyped would be the silent failure.
+  const cryptoKey = env.BACKUP_ENCRYPTION_KEY ? await importBackupKey(env.BACKUP_ENCRYPTION_KEY) : null;
+  if (!cryptoKey) {
+    console.error(JSON.stringify({
+      at: new Date().toISOString(),
+      alarm: 'backup_unencrypted',
+      severity: 'warning',
+      effect: 'backup objects written as plain JSON — set BACKUP_ENCRYPTION_KEY',
+    }));
+  }
+
+  /** Writes one entity's JSON, sealed when a key is configured. */
+  const store = async (name, body, count) => {
+    const key = cryptoKey ? `${prefix}/${name}.json.enc` : `${prefix}/${name}.json`;
+    const payload = cryptoKey ? await sealBackup(cryptoKey, key, body) : body;
+    await env.BACKUP_BUCKET.put(key, payload, {
+      httpMetadata: { contentType: cryptoKey ? 'application/octet-stream' : 'application/json' },
+      customMetadata: {
+        exported_at: exportedAt,
+        entity: name,
+        count: String(count),
+        ...(cryptoKey ? { encryption: 'aes-256-gcm/BTB1' } : {}),
+      },
+    });
+    const stored = await env.BACKUP_BUCKET.head(key);
+    if (!stored) throw new Error(`Wrote ${key} but it is not readable back`);
+    return { key, size: stored.size };
+  };
   const startedAt = new Date();
   const exportedAt = startedAt.toISOString();
   const day = exportedAt.slice(0, 10);
@@ -287,7 +366,6 @@ export async function runBackup(env) {
    * big".
    */
   for (const name of ENTITIES) {
-    const key = `${prefix}/${name}.json`;
     try {
       const records = dropDemoRows(name, await fetchAll(svc, name, budget), demoIds);
       const body = JSON.stringify({ exported_at: exportedAt, entity: name, count: records.length, records });
@@ -299,19 +377,11 @@ export async function runBackup(env) {
         );
       }
 
-      await env.BACKUP_BUCKET.put(key, body, {
-        httpMetadata: { contentType: 'application/json' },
-        customMetadata: { exported_at: exportedAt, entity: name, count: String(records.length) },
-      });
-
-      // Prove it landed. A put() that resolves is not the same as an object
-      // that exists, and this is the one job where assuming is how you find out
-      // too late.
-      const stored = await env.BACKUP_BUCKET.head(key);
-      if (!stored) throw new Error(`Wrote ${key} but it is not readable back`);
-
-      objects.push(key);
-      bytes += stored.size;
+      // store() proves it landed with head(): a put() that resolves is not
+      // the same as an object that exists.
+      const written = await store(name, body, records.length);
+      objects.push(written.key);
+      bytes += written.size;
       summary[name] = records.length;
     } catch (error) {
       // Recorded rather than thrown here so the remaining entities are still
@@ -319,6 +389,22 @@ export async function runBackup(env) {
       // as a whole still fails at the end; see below.
       failed.push(name);
       summary[name] = `FAILED: ${error?.message}`;
+    }
+  }
+
+  // Supabase Auth users: the people every owner_id and user_id points at. A
+  // restore without them leaves every restaurant owned by nobody.
+  if (backendName(env) !== 'base44') {
+    try {
+      const users = await fetchAuthUsers(env, budget);
+      const body = JSON.stringify({ exported_at: exportedAt, entity: AUTH_USERS, count: users.length, records: users });
+      const written = await store(AUTH_USERS, body, users.length);
+      objects.push(written.key);
+      bytes += written.size;
+      summary[AUTH_USERS] = users.length;
+    } catch (error) {
+      failed.push(AUTH_USERS);
+      summary[AUTH_USERS] = `FAILED: ${error?.message}`;
     }
   }
 
@@ -332,7 +418,16 @@ export async function runBackup(env) {
   const manifestKey = `${prefix}/manifest.json`;
   await env.BACKUP_BUCKET.put(
     manifestKey,
-    JSON.stringify({ exported_at: exportedAt, entities: summary, objects, failed, complete: failed.length === 0 }),
+    JSON.stringify({
+      exported_at: exportedAt,
+      entities: summary,
+      objects,
+      failed,
+      complete: failed.length === 0,
+      // Counts and object names only, so the manifest itself stays readable.
+      encryption: cryptoKey ? 'aes-256-gcm/BTB1' : 'none',
+      not_included: ['receipt images (Storage bucket "receipts")', 'finance uploads (Storage bucket "finance-uploads")'],
+    }),
     {
       httpMetadata: { contentType: 'application/json' },
       customMetadata: { exported_at: exportedAt, complete: String(failed.length === 0) },

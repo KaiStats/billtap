@@ -16,6 +16,7 @@
  */
 import { json, clean, esc, EMAIL_RE, sendEmail } from '../lib/email.js';
 import { serviceRole, backendName } from '../lib/data.js';
+import { checkTurnstile, challengeFailed } from '../lib/turnstile.js';
 
 const MAX_BODY_BYTES = 4096;
 
@@ -45,6 +46,11 @@ export async function onRequestPost({ request, env }) {
 
   if (!restaurantName) return json({ error: 'Restaurant name is required' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'A valid email is required' }, 400);
+
+  // A real browser, not a script, before anything is emailed. No-op until
+  // TURNSTILE_SECRET_KEY is set.
+  const challenge = await checkTurnstile(request, env);
+  if (challenge) return challengeFailed(json, challenge);
 
   const rows = [
     ['Restaurant', restaurantName],

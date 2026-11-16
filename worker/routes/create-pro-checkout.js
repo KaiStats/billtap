@@ -19,7 +19,7 @@
  *
  * Bindings:
  *   STRIPE_SECRET_KEY     required
- *   STRIPE_PRO_PRICE_ID   required — the recurring $0.99/mo price
+ *   STRIPE_PRO_PRICE_ID   required — the recurring $3.99/mo price (matches the pricing page)
  *   PUBLIC_BASE_URL       optional, defaults to the request's own origin
  */
 import { json } from '../lib/email.js';

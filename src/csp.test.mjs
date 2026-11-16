@@ -208,11 +208,13 @@ test('the fonts are still actually applied', () => {
 
 test('every origin script-src allows is one the app actually calls', () => {
   const allowed = directive('script-src').filter((s) => s.startsWith('http'));
-  const analytics = read('public/analytics.js');
+  // The two places a third-party script is loaded from: the analytics tags and
+  // the Turnstile challenge (src/lib/turnstile.js).
+  const loaders = read('public/analytics.js') + read('src/lib/turnstile.js');
   for (const origin of allowed) {
     const host = new URL(origin).hostname;
     assert.ok(
-      analytics.includes(host),
+      loaders.includes(host),
       `script-src allows ${origin} but nothing loads from it — remove it`,
     );
   }

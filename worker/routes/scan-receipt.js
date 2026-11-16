@@ -53,6 +53,8 @@
 
 import { json } from '../lib/email.js';
 import { validateReceiptParse } from '../../shared/receipt-math.js';
+import { consumeDailyBudget } from '../lib/budget.js';
+import { checkTurnstile, challengeFailed } from '../lib/turnstile.js';
 
 /** Matches what the review screen already expects back. */
 const RECEIPT_SCHEMA = {
@@ -212,6 +214,22 @@ export async function onRequestPost({ request, env }) {
   if (!buffer.byteLength) return json({ error: 'No image received.', code: 'empty' }, 400);
   if (buffer.byteLength > MAX_BYTES) {
     return json({ error: 'That image is too large.', code: 'too_large' }, 413);
+  }
+
+  // A real browser before any model is paid for. No-op until
+  // TURNSTILE_SECRET_KEY is set. Checked before the budget so a script that
+  // fails the challenge cannot spend the day's scans for real diners.
+  const challenge = await checkTurnstile(request, env);
+  if (challenge) return challengeFailed(json, challenge);
+
+  // Global daily cap across every caller, checked only once the request is
+  // known to be a real image (a malformed upload must not spend budget).
+  // Fails closed; the client shows "split evenly instead" on any 5xx.
+  if (!await consumeDailyBudget(env, 'scan')) {
+    return json({
+      error: 'Scanning is busy right now. Try again later, or split evenly instead.',
+      code: 'busy',
+    }, 503);
   }
 
   const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -450,6 +468,7 @@ export async function readWithClaude(env, contentType, buffer) {
 /** Gemini failed outright: try Claude, else return Gemini's own error. */
 async function backupOr(env, contentType, buffer, failure) {
   if (!canBackup(env, contentType)) return failure;
+  if (!await consumeDailyBudget(env, 'scan_backup')) return failure;
   const result = await readWithClaude(env, contentType, buffer);
   if (!result) return failure;
   console.log(JSON.stringify({ job: 'scan-receipt', event: 'claude_backup', reason: 'gemini_failed' }));
@@ -459,6 +478,7 @@ async function backupOr(env, contentType, buffer, failure) {
 /** Gemini read it: keep it unless its numbers do not add up and Claude's do. */
 async function withBackup(env, contentType, buffer, result) {
   if (validateReceiptParse(result).valid || !canBackup(env, contentType)) return json(result);
+  if (!await consumeDailyBudget(env, 'scan_backup')) return json(result);
   const second = await readWithClaude(env, contentType, buffer);
   if (second && validateReceiptParse(second).valid) {
     console.log(JSON.stringify({ job: 'scan-receipt', event: 'claude_backup', reason: 'gemini_mismatch' }));

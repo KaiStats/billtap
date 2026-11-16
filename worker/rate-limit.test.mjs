@@ -169,14 +169,73 @@ test('the SMS and email senders are both on the money budget', () => {
 
 // ── Behaviour under failure ─────────────────────────────────────────────────
 
-test('an unbound limiter lets the request through rather than refusing it', async () => {
-  assert.equal(await rateLimit(new Request('https://billtap.app/api/rating-alert'), {}, '/api/rating-alert'), null);
+test('an unbound limiter lets an ordinary read through rather than refusing it', async () => {
+  const path = '/api/fn/getPublicRestaurant';
+  assert.equal(await rateLimit(new Request(`https://billtap.app${path}`), {}, path), null);
 });
 
-test('a limiter that throws does not take the endpoint down with it', async () => {
+test('an unbound limiter refuses a path that spends money (fail closed)', async () => {
+  for (const path of COSTLY) {
+    const res = await rateLimit(new Request(`https://billtap.app${path}`, { method: 'POST' }), {}, path);
+    assert.ok(res, `${path} spends money and went through unmetered`);
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get('Retry-After'), '60');
+    assert.equal((await res.json()).code, 'metering_unavailable');
+  }
+});
+
+test('a limiter that throws does not take an ordinary read down with it', async () => {
+  const path = '/api/fn/getPublicRestaurant';
+  const env = { API_RATE_LIMITER: { limit: async () => { throw new Error('binding down'); } } };
+  assert.equal(await rateLimit(new Request(`https://billtap.app${path}`), env, path), null);
+});
+
+test('a limiter that throws refuses a path that spends money (fail closed)', async () => {
   const env = { API_RATE_LIMITER_COSTLY: { limit: async () => { throw new Error('binding down'); } } };
-  const result = await rateLimit(new Request('https://billtap.app/api/rating-alert'), env, '/api/rating-alert');
-  assert.equal(result, null, 'being unable to check a limit is not a reason to refuse a diner');
+  const res = await rateLimit(new Request('https://billtap.app/api/rating-alert', { method: 'POST' }), env, '/api/rating-alert');
+  assert.equal(res.status, 503);
+});
+
+test('a GET to a costly path is not refused by the limiter, so the route can answer 405', async () => {
+  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt'), {}, '/api/scan-receipt'), null);
+});
+
+test('RATE_LIMIT_FAIL_OPEN is the deliberate way to choose availability over cost', async () => {
+  const env = { RATE_LIMIT_FAIL_OPEN: 'true' };
+  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt', { method: 'POST' }), env, '/api/scan-receipt'), null);
+  const throwing = { RATE_LIMIT_FAIL_OPEN: 'true', API_RATE_LIMITER_COSTLY: { limit: async () => { throw new Error('x'); } } };
+  assert.equal(await rateLimit(new Request('https://billtap.app/api/scan-receipt', { method: 'POST' }), throwing, '/api/scan-receipt'), null);
+});
+
+test('rotating the participant header does not escape the address backstop', async () => {
+  const path = '/api/fn/getSplitStatus';
+  const seen = new Map();
+  const counting = (ceiling) => ({
+    limit: async ({ key }) => {
+      const n = (seen.get(key) || 0) + 1;
+      seen.set(key, n);
+      return { success: n <= ceiling };
+    },
+  });
+  const env = { API_RATE_LIMITER: counting(60), API_RATE_LIMITER_ADDRESS: counting(5) };
+  const results = [];
+  for (let i = 0; i < 8; i += 1) {
+    const request = new Request(`https://billtap.app${path}`, {
+      headers: { 'CF-Connecting-IP': '198.51.100.7', 'X-BillTap-Participant': `p_170000000000${i}_x` },
+    });
+    results.push(await rateLimit(request, env, path));
+  }
+  assert.deepEqual(results.slice(0, 5), [null, null, null, null, null]);
+  for (const res of results.slice(5)) assert.equal(res?.status, 429);
+});
+
+test('the address backstop only applies to the per-participant paths', async () => {
+  const env = {
+    API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    API_RATE_LIMITER_ADDRESS: { limit: async () => { throw new Error('should not be consulted'); } },
+  };
+  const path = '/api/fn/getPublicRestaurant';
+  assert.equal(await rateLimit(new Request(`https://billtap.app${path}`), env, path), null);
 });
 
 test('a refusal says how long to wait', async () => {

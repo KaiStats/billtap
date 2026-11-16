@@ -9,6 +9,7 @@ import {
 import Seo from "@/components/Seo";
 import { isSnapshotBoot } from "@/lib/lazyPage";
 import { art, artSrcSet, artSizes } from "@/lib/restaurant-assets";
+import { turnstileHeaders } from "@/lib/turnstile";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -776,7 +777,7 @@ export default function Restaurants() {
     try {
       const res = await fetch("/api/restaurant-lead", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await turnstileHeaders()) },
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(`restaurant-lead responded ${res.status}`);

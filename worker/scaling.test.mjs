@@ -424,8 +424,9 @@ test('each entity is written as its own object, not one snapshot of everything',
   try {
     const result = await runBackup({ ...BASE_ENV, BACKUP_BUCKET: stub.BACKUP_BUCKET });
     assert.equal(result.failed.length, 0, JSON.stringify(result.entities));
-    assert.equal(result.objects.length, ENTITIES.length);
-    for (const name of ENTITIES) {
+    // Every entity, plus the Supabase Auth users export.
+    assert.equal(result.objects.length, ENTITIES.length + 1);
+    for (const name of [...ENTITIES, 'AuthUser']) {
       assert.ok(
         [...stub.written.keys()].some((k) => k.endsWith(`/${name}.json`)),
         `${name} has no object of its own`,
