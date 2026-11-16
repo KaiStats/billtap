@@ -16,7 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -265,8 +265,13 @@ test('every catch in the Worker hands the reporter what it needs', () => {
   // errorResponse is the single exit for a failure, and it can only report if
   // the call site passes env. One that does not is a 500 that never leaves
   // Cloudflare's log retention — which is the state the whole file was in.
-  for (const file of ['worker/index.js', 'worker/routes/functions.js']) {
+  // The function modules split out of functions.js (plan step 4.1) are held to
+  // the same rule; only the two routers are required to have a call at all.
+  const fnModules = readdirSync(new URL('../worker/routes/fn/', import.meta.url))
+    .filter((f) => f.endsWith('.js')).map((f) => `worker/routes/fn/${f}`);
+  for (const file of ['worker/index.js', 'worker/routes/functions.js', ...fnModules]) {
     const source = strip(read(file));
+    if (fnModules.includes(file) && !source.includes('errorResponse(')) continue;
     // Balanced-paren scan rather than a regex: a non-greedy match stops at the
     // first ')' — inside `new AppError(...)` — and reports a call as broken
     // when it is fine.

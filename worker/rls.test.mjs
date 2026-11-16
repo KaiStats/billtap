@@ -276,8 +276,9 @@ test('a signed-in owner is stamped on the split they create', () => {
   // token. Nothing does that now, so it is written explicitly — and if it stops
   // being written, the operator dashboard empties and isHost() loses its
   // fallback, both silently.
+  // createSession lives in worker/routes/fn/splits.js since plan step 4.1.
   const fns = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), 'routes', 'functions.js'), 'utf8',
+    join(dirname(fileURLToPath(import.meta.url)), 'routes', 'fn', 'splits.js'), 'utf8',
   );
   assert.match(
     fns,
