@@ -635,6 +635,30 @@ test('a low-confidence scan opens the editor by itself and says why', async () =
   } finally { await context.close(); }
 });
 
+test('a total that does not match the receipt must be fixed or accepted before sharing', async () => {
+  // $61.40 of lines against a printed $75.00. The AI reading is never trusted
+  // silently: the QR stays locked until the host looks.
+  const { context, page } = await phone({ scan: { ...SCAN, total: 75 } });
+  try {
+    await toReview(page);
+    const qr = page.getByRole('button', { name: /Show the QR code/i });
+    assert.equal(await qr.isDisabled(), true, 'the table cannot be invited to a bill that does not add up');
+    assert.match(await page.getByTestId('receipt-gap').innerText(), /left short/);
+
+    // Accepting is explicit and names the amount.
+    await page.getByRole('button', { name: /Use \$61\.40 anyway/ }).click();
+    assert.equal(await qr.isDisabled(), false, 'accepting the gap unlocks the QR');
+
+    // Fixing the misread line clears the warning, live.
+    await page.getByRole('button', { name: /Add an item/i }).click();
+    const n = await page.locator('input[aria-label$=" price"]').count();
+    await page.getByLabel(`Item ${n} name`).fill('Wine');
+    await page.getByLabel(`Item ${n} price`).fill('13.60');
+    assert.match(await page.getByTestId('receipt-check').innerText(), /Matches the \$75\.00/);
+    assert.equal(await page.getByTestId('receipt-gap').count(), 0);
+  } finally { await context.close(); }
+});
+
 test('a middling scan asks for a look without opening the editor', async () => {
   // The totals reconcile, but one item came back with no name — worth a glance,
   // not worth forcing nineteen fields open.
@@ -1054,6 +1078,27 @@ test('the host sees money collected against the bill, not just a headcount', asy
     assert.match(await page.locator('body').innerText(), /\$0\.00 of \$61\.40 collected/);
     await page.getByRole('button', { name: /Got \$21\.40 from Alice/i }).click();
     await page.getByText(/\$21\.40 of \$61\.40 collected/).waitFor({ timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('the host sees every dollar of the bill, including what nobody has claimed', async () => {
+  // A $30 bottle nobody has put their name to. Before, the host saw "0 of 2
+  // confirmed" and nothing about the $30 they were about to absorb.
+  const session = {
+    ...HOST_SESSION,
+    total_amount: 91.4,
+    items: [...HOST_SESSION.items, { id: 'i3', name: 'Bottle of Chianti', price: 30, quantity: 1, claimed_by: [] }],
+  };
+  const { context, page } = await phone({ hostSession: session });
+  try {
+    await openReceipt(page);
+    const breakdown = await page.getByTestId('money-breakdown').innerText();
+    assert.match(breakdown, /Back to you\s+\$0\.00/);
+    assert.match(breakdown, /Sent, check it arrived\s+\$21\.40/);
+    assert.match(breakdown, /Not paid yet\s+\$40\.00/);
+    assert.match(breakdown, /Nobody has claimed\s+\$31\.38/, 'the $30 bottle plus its share of the $4.20 tax');
+    assert.match(await page.locator('body').innerText(), /1 item has not been claimed by anyone/);
+    assert.match(await page.locator('body').innerText(), /In progress/, 'a status word, not "claiming"');
   } finally { await context.close(); }
 });
 
@@ -2591,6 +2636,101 @@ test('a guest lands on the items, not on a name wall', async () => {
     await page.getByText(/Chicken Alfredo/i).waitFor({ timeout: 15000 });
     assert.equal(await page.getByRole('heading', { name: /What's your name/i }).count(), 0,
       'the bill is visible first');
+  } finally { await context.close(); }
+});
+
+// ── Coming back from Venmo ─────────────────────────────────────────────────
+//
+// Tapping "Pay" hands the diner to Venmo and used to record nothing. They came
+// back to the same "Pay $X" button, which reopened Venmo with the same amount,
+// and there was no way to say the money had gone.
+
+/** Bob on the split, with the install prompt out of the way of the pay bar. */
+async function openAsBob(page) {
+  await page.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
+  for (const dismiss of await page.getByRole('button', { name: /Dismiss/i }).all()) {
+    await dismiss.click({ timeout: 5000 }).catch(() => {});
+  }
+}
+
+async function asBob(page) {
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('billtap_participant_id', 'p_1700000000001_bbb');
+    localStorage.setItem('billtap_participant_name', 'Bob');
+  });
+}
+
+/**
+ * Bob coming back from Venmo, with the record the Pay button writes already
+ * in place (src/lib/paymentHandoff.js). Seeded rather than produced by a real
+ * tap: headless Chromium never completes a venmo:// hand-off and drops every
+ * later input event on the page, which a phone does not.
+ */
+async function backFromVenmo(page, amount = 44.29) {
+  await asBob(page);
+  await page.evaluate((amt) => sessionStorage.setItem(
+    'billtap-handoff-sess_test_1-p_1700000000001_bbb',
+    JSON.stringify({ method: 'venmo', amount: amt, at: Date.now() }),
+  ), amount);
+  await openAsBob(page);
+  await page.getByTestId('payment-followup').waitFor({ timeout: 15000 });
+}
+
+const VENMO_SESSION = { ...HOST_SESSION, host_payment_info: { method: 'venmo', handle: '@kai' } };
+
+test('tapping Pay hands off to Venmo and asks how it went, instead of offering Pay again', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.evaluate(() => { window.open = () => null; });
+    await page.getByRole('button', { name: /^Pay \$.* via venmo/i }).click();
+    await page.getByTestId('payment-followup').waitFor({ timeout: 8000 });
+    assert.match(await page.getByTestId('payment-followup').innerText(), /Did your Venmo payment go through\?/);
+    assert.equal(await page.getByRole('button', { name: /^Pay \$/ }).count(), 0, 'no blind second payment');
+    const stored = await page.evaluate(() => sessionStorage.getItem('billtap-handoff-sess_test_1-p_1700000000001_bbb'));
+    assert.equal(JSON.parse(stored).amount, 44.29, 'the amount Venmo was opened for is remembered');
+  } finally { await context.close(); }
+});
+
+test('back from Venmo, "Yes, I sent it" tells the host to check', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /Yes, I sent \$44\.29/ }).click();
+    await page.getByText(/Sent — waiting for host/).waitFor({ timeout: 8000 });
+    assert.equal(await page.getByTestId('payment-followup').count(), 0);
+  } finally { await context.close(); }
+});
+
+test('back from Venmo, "No, I didn\'t pay" puts the Pay button back', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /No, I didn.t pay/ }).click();
+    await page.getByRole('button', { name: /^Pay \$.* via venmo/i }).waitFor({ timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('the question survives the tab being reloaded while Venmo was open', async () => {
+  // A phone short of memory discards the browser tab behind the payment app.
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByTestId('payment-followup').waitFor({ timeout: 15000 });
+  } finally { await context.close(); }
+});
+
+test('a share that changed since Venmo was opened is pointed out', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page, 30);
+    assert.match(
+      await page.getByTestId('payment-followup').innerText(),
+      /Your share is now \$44\.29\. You opened Venmo for \$30\.00\./,
+    );
   } finally { await context.close(); }
 });
 

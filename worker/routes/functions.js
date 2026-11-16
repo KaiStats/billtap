@@ -1241,10 +1241,30 @@ function isUndefinedColumn(error) {
   return /42703|column .*version.* does not exist/i.test(String(error?.message || ''));
 }
 
-async function patchSession(svc, sessionId, mutate, settled, attempts = 3) {
+/**
+ * How many times a write is re-read and re-applied after losing a race.
+ *
+ * It was 3. A whole table scans the QR inside a few seconds and every phone
+ * reads the same version of the row, so the compare-and-swap lets one writer
+ * through per round. With five diners at the same instant, two ran out of
+ * attempts, and joinSession told them "joined" while their seat and their
+ * dishes were never written (worker/functions.test.mjs, "five diners").
+ * Ten rounds with jittered backoff covers a busy table; past that the caller is
+ * told to try again rather than told a write landed that did not.
+ */
+export const PATCH_ATTEMPTS = 10;
+
+/** Random wait before a retry, so writers that collided do not collide again in lockstep. */
+function contentionBackoff(attempt) {
+  const ms = Math.min(250, 15 * (attempt + 1)) * (0.5 + Math.random());
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function patchSession(svc, sessionId, mutate, settled, attempts = PATCH_ATTEMPTS) {
   let latest = null;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt > 0) await contentionBackoff(attempt);
     const rows = await svc.entity('Session').filter({ id: sessionId });
     latest = rows[0];
     if (!latest) return null;
@@ -1297,6 +1317,18 @@ async function patchSession(svc, sessionId, mutate, settled, attempts = 3) {
 
     // Someone else's save landed on top of ours. Loop: the next read sees their
     // version and our change is re-applied over it instead of under it.
+  }
+
+  // Out of attempts and the caller's change is still not in the row. Returning
+  // `latest` here used to be read as success: the handler answered 200 for a
+  // write that never landed. Say so instead; the client can simply try again.
+  if (latest && typeof settled === 'function' && !settled(latest)) {
+    throw new AppError(
+      'split_busy',
+      'Lots of people are updating this split right now. Please try again.',
+      503,
+      { retry: true, detail: { sessionId, attempts } },
+    );
   }
 
   return latest;
@@ -2571,9 +2603,12 @@ const HANDLERS = {
           };
         },
         (fresh) => {
+          // Done when nobody from the list is still waiting. A diner whose
+          // report was undone, or who left, while this was in flight is not
+          // something this write can or should settle.
           const rows = fresh.participants || [];
           return [...reportedIds].every(
-            (id) => rows.find((p) => p.participant_id === id)?.payment_status === 'paid',
+            (id) => rows.find((p) => p.participant_id === id)?.payment_status !== 'pending_verification',
           );
         },
       );
@@ -2974,10 +3009,15 @@ const HANDLERS = {
       (fresh) => {
         const rows = fresh.participants || [];
         if (!rows.find((p) => p.participant_id === participant_id)) return false;
+        // Claims are only written in an itemized split, and only for items that
+        // exist. Checking for anything else asked for a state the mutation never
+        // produces, so the write was retried to exhaustion on every such join.
+        if ((fresh.split_mode || 'itemized') !== 'itemized') return true;
         const freshItems = Array.isArray(fresh.items) ? fresh.items : [];
-        return [...wanted].every((id) =>
-          (freshItems.find((i) => i.id === id)?.claimed_by || []).includes(participant_id),
-        );
+        return [...wanted].every((id) => {
+          const item = freshItems.find((i) => i.id === id);
+          return !item || (item.claimed_by || []).includes(participant_id);
+        });
       },
     );
 

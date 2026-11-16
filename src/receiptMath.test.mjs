@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { validateReceiptParse, parseConfidence } from '../shared/receipt-math.js';
+import { validateReceiptParse, parseConfidence, reconcileReceipt } from '../shared/receipt-math.js';
 
 test('a receipt whose numbers agree is valid', () => {
   const out = validateReceiptParse({
@@ -84,4 +84,45 @@ test('a nameless item is worth a look but does not force the editor open', () =>
 test('an invalid input yields no confidence rather than a false one', () => {
   assert.equal(parseConfidence(validateReceiptParse({ items: null })), null);
   assert.equal(parseConfidence(null), null);
+});
+
+// ── Live reconciliation against the printed total ──────────────────────────
+
+test('a bill that adds up to the printed total matches', () => {
+  const r = reconcileReceipt({ items: [{ price: 20 }, { price: 10, quantity: 2 }], tax: 3.2, scannedTip: 0, printedTotal: 43.2 });
+  assert.equal(r.status, 'match');
+  assert.equal(r.calculated, 43.2);
+  assert.equal(r.difference, 0);
+});
+
+test('a misread line shows as a signed gap against the printed total', () => {
+  const r = reconcileReceipt({ items: [{ price: 2 }, { price: 10 }], tax: 1, scannedTip: 0, printedTotal: 31 });
+  assert.equal(r.status, 'mismatch');
+  assert.equal(r.difference, -18, 'the bill is $18 short of what the receipt says');
+});
+
+test('fixing the misread line clears the mismatch', () => {
+  const r = reconcileReceipt({ items: [{ price: 20 }, { price: 10 }], tax: 1, scannedTip: 0, printedTotal: 31 });
+  assert.equal(r.status, 'match');
+});
+
+test('the printed tip counts, so a receipt that already includes a tip matches', () => {
+  const r = reconcileReceipt({ items: [{ price: 40 }], tax: 0, scannedTip: 8, printedTotal: 48 });
+  assert.equal(r.status, 'match');
+});
+
+test('a few cents of rounding is not a mismatch', () => {
+  const r = reconcileReceipt({ items: [{ price: 9.99 }, { price: 9.99 }, { price: 9.99 }], tax: 0, scannedTip: 0, printedTotal: 30 });
+  assert.equal(r.status, 'match');
+});
+
+test('a receipt with no printed total cannot be checked, and says so', () => {
+  const r = reconcileReceipt({ items: [{ price: 12 }], tax: 1, scannedTip: 0, printedTotal: 0 });
+  assert.equal(r.status, 'no_total');
+  assert.equal(r.calculated, 13);
+});
+
+test('cents are exact: no floating-point residue in the gap', () => {
+  const r = reconcileReceipt({ items: [{ price: 0.1 }, { price: 0.2 }], tax: 0, scannedTip: 0, printedTotal: 1 });
+  assert.equal(r.difference, -0.7);
 });

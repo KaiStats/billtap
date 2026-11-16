@@ -3,6 +3,7 @@ import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
 import { getHostKey } from "@/lib/hostKey";
 import { useLiveSplit } from "@/hooks/useLiveSplit";
+import { settlementSummary } from "../../shared/settlement.js";
 import { QRCodeSVG } from "qrcode.react";
 import confetti from "canvas-confetti";
 import { Copy, Check, Users, ArrowRight, MessageSquare, Mail, Share2, DollarSign, Settings } from "lucide-react";
@@ -560,6 +561,24 @@ function SessionHostComponent() {
                   </span>
                   <span className={allDone ? "text-emerald-400" : "text-white/40"}>{pct}%</span>
                 </div>
+                {/* The same money summary the bill screen shows, so the host
+                    sees dollars here too, not just a head count. */}
+                {(() => {
+                  const money = settlementSummary(session);
+                  return (
+                    <div className="text-xs text-white/50 flex flex-wrap gap-x-3 gap-y-0.5" data-testid="host-money">
+                      <span>
+                        <span className="mono text-white font-semibold tabular-nums">${money.collected.toFixed(2)}</span> of <span className="mono tabular-nums">${money.total.toFixed(2)}</span> back
+                      </span>
+                      {money.waiting > 0 && (
+                        <span className="text-amber-300">${money.waiting.toFixed(2)} sent, check it</span>
+                      )}
+                      {money.unclaimed > 0.01 && (
+                        <span className="text-red-300">${money.unclaimed.toFixed(2)} unclaimed</span>
+                      )}
+                    </div>
+                  );
+                })()}
                 <div
                   role="progressbar"
                   aria-valuenow={paidCount}

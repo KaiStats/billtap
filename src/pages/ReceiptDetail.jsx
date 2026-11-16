@@ -11,6 +11,7 @@ import { useMutationOptimistic } from "@/hooks/useMutationOptimistic";
 import { getHostKey } from "@/lib/hostKey";
 import { useLiveSplit } from "@/hooks/useLiveSplit";
 import { sessionPath } from '@/lib/sessionLinks';
+import { settlementSummary, sessionStatusLabel } from '../../shared/settlement.js';
 
 /**
  * What each state means to a person, rather than what it is called in the
@@ -175,11 +176,12 @@ export default function ReceiptDetail() {
   // this says whether the bill is. They can disagree — someone confirmed at $26
   // whose share later grew is one person "paid" and still short — and when they
   // do, the host should see it rather than a reassuring 5 of 5.
-  const collected = participants.reduce(
-    (sum, p) => sum + (p.payment_status === "paid" ? (p.paid_amount ?? p.amount_owed ?? 0) : 0), 0,
-  );
-  const billTotal = session.total_amount || 0;
-  const shortfall = Math.round((billTotal - collected) * 100) / 100;
+  // One summary for every host screen (shared/settlement.js), so this one and
+  // the QR screen cannot disagree about the same bill.
+  const money     = settlementSummary(session);
+  const collected = money.collected;
+  const billTotal = money.total;
+  const shortfall = money.remaining;
 
   const getName = (pid) => {
     const p = participants.find(x => x.participant_id === pid);
@@ -252,8 +254,8 @@ export default function ReceiptDetail() {
                 <span className="text-white/40">{claimedCount}/{items.length} items claimed</span>
               </div>
             </div>
-            <span className={`px-3 py-1 rounded-full text-xs font-bold ${session.status === "completed" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"}`}>
-              {session.status}
+            <span className={`shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold ${session.status === "completed" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"}`}>
+              {sessionStatusLabel(session.status)}
             </span>
           </div>
 
@@ -270,6 +272,34 @@ export default function ReceiptDetail() {
             <div role="progressbar" aria-valuenow={paid} aria-valuemin={0} aria-valuemax={total} aria-label={`${paid} of ${total} payments confirmed`} className="w-full bg-white/10 rounded-full h-2">
               <div className="h-2 rounded-full transition-all" style={{ width: `${paidPct}%`, background: 'linear-gradient(90deg, #00c896, #2ee6b0)' }} />
             </div>
+            {/* Where every dollar of the bill stands. The four add up to the
+                total, so nothing the host is carrying can hide between them. */}
+            {participants.length > 0 && (
+              <dl className="grid grid-cols-2 gap-2 mt-3 text-xs" data-testid="money-breakdown">
+                <div className="rounded-xl px-3 py-2 bg-white/5">
+                  <dt className="text-white/50">Back to you</dt>
+                  <dd className="mono text-emerald-400 font-semibold text-base tabular-nums">${money.collected.toFixed(2)}</dd>
+                </div>
+                <div className="rounded-xl px-3 py-2 bg-white/5">
+                  <dt className="text-white/50">Sent, check it arrived</dt>
+                  <dd className="mono text-amber-300 font-semibold text-base tabular-nums">${money.waiting.toFixed(2)}</dd>
+                </div>
+                <div className="rounded-xl px-3 py-2 bg-white/5">
+                  <dt className="text-white/50">Not paid yet</dt>
+                  <dd className="mono text-white font-semibold text-base tabular-nums">${money.unpaid.toFixed(2)}</dd>
+                </div>
+                <div className="rounded-xl px-3 py-2 bg-white/5">
+                  <dt className="text-white/50">Nobody has claimed</dt>
+                  <dd className={`mono font-semibold text-base tabular-nums ${money.unclaimed > 0.01 ? "text-red-300" : "text-white/60"}`}>${money.unclaimed.toFixed(2)}</dd>
+                </div>
+              </dl>
+            )}
+            {isHost && money.unclaimed > 0.01 && (
+              <p className="text-xs text-red-300 mt-2">
+                {money.unclaimedItems === 1 ? "1 item has" : `${money.unclaimedItems} items have`} not been claimed by anyone. Unless someone claims {money.unclaimedItems === 1 ? "it" : "them"}, that ${money.unclaimed.toFixed(2)} stays with you.
+              </p>
+            )}
+
             {/* Everyone ticked off and the bill still not covered. It happens
                 when a diner claims more after being confirmed, and it is the
                 one case where the tally would otherwise lie to the host. */}
