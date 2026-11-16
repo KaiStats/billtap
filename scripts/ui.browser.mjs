@@ -1081,6 +1081,27 @@ test('the host sees money collected against the bill, not just a headcount', asy
   } finally { await context.close(); }
 });
 
+test('the host sees every dollar of the bill, including what nobody has claimed', async () => {
+  // A $30 bottle nobody has put their name to. Before, the host saw "0 of 2
+  // confirmed" and nothing about the $30 they were about to absorb.
+  const session = {
+    ...HOST_SESSION,
+    total_amount: 91.4,
+    items: [...HOST_SESSION.items, { id: 'i3', name: 'Bottle of Chianti', price: 30, quantity: 1, claimed_by: [] }],
+  };
+  const { context, page } = await phone({ hostSession: session });
+  try {
+    await openReceipt(page);
+    const breakdown = await page.getByTestId('money-breakdown').innerText();
+    assert.match(breakdown, /Back to you\s+\$0\.00/);
+    assert.match(breakdown, /Sent, check it arrived\s+\$21\.40/);
+    assert.match(breakdown, /Not paid yet\s+\$40\.00/);
+    assert.match(breakdown, /Nobody has claimed\s+\$31\.38/, 'the $30 bottle plus its share of the $4.20 tax');
+    assert.match(await page.locator('body').innerText(), /1 item has not been claimed by anyone/);
+    assert.match(await page.locator('body').innerText(), /In progress/, 'a status word, not "claiming"');
+  } finally { await context.close(); }
+});
+
 test('everyone ticked off and the bill covered is a celebration', async () => {
   const { context, page } = await phone({ hostSession: HOST_SESSION });
   try {
