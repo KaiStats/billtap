@@ -76,3 +76,34 @@ export function parseConfidence(result) {
   }
   return { confidence: 'high', issues: {}, warnings: [] };
 }
+
+/**
+ * Does the bill as it now stands still add up to what the receipt printed?
+ *
+ * parseConfidence answers once, at scan time. This answers live, as the host
+ * edits prices, so the warning cannot go stale: fix the misread line and it
+ * says so; break a good line and it says that too.
+ *
+ * The tip is the one printed on the receipt, not whatever the host has chosen
+ * since. A tip added at the table is a deliberate change to the total, not a
+ * misread, and must not trip the check.
+ *
+ * @param {{ items: Array<{price?: any, quantity?: any}>, tax?: any, scannedTip?: any, printedTotal?: any }} input
+ * @returns {{ status: 'match' | 'mismatch' | 'no_total', calculated: number, printed: number, difference: number }}
+ */
+export function reconcileReceipt({ items, tax, scannedTip, printedTotal }) {
+  const printed = round(Number(printedTotal) || 0);
+  const itemSum = (Array.isArray(items) ? items : []).reduce(
+    (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+    0,
+  );
+  const calculated = round(itemSum + (Number(tax) || 0) + (Number(scannedTip) || 0));
+  if (!printed) return { status: 'no_total', calculated, printed: 0, difference: 0 };
+  const difference = round(calculated - printed);
+  return {
+    status: Math.abs(difference) > 0.05 ? 'mismatch' : 'match',
+    calculated,
+    printed,
+    difference,
+  };
+}

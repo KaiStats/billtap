@@ -17,7 +17,7 @@ import { rememberSplit } from "@/lib/splitHistory";
 import { startScanTimer } from "@/lib/scanTiming";
 import ErrorNotice from "@/components/ErrorNotice";
 import { logClientError } from "@/lib/clientLog";
-import { validateReceiptParse, parseConfidence } from "../../shared/receipt-math";
+import { validateReceiptParse, parseConfidence, reconcileReceipt } from "../../shared/receipt-math";
 import { sessionPath } from '@/lib/sessionLinks';
 import { turnstileHeaders } from "@/lib/turnstile";
 
@@ -92,6 +92,12 @@ export default function NewReceipt() {
   const [failure, setFailure] = useState(null);
   const [dismissedDesktopWarning, setDismissedDesktopWarning] = useState(false);
   const [parseValidation, setParseValidation] = useState(null);
+  // What the receipt itself printed, kept from the scan so the bill can be
+  // checked against it live as the host edits (see reconcileReceipt).
+  const [printed, setPrinted] = useState({ total: 0, tip: 0 });
+  // The calculated total the host agreed to use despite a mismatch. Keyed by
+  // the amount, so changing a price after agreeing asks again.
+  const [acceptedTotal, setAcceptedTotal] = useState(null);
   const [titleSuggestions, setTitleSuggestions] = useState([]);
   const [showQuickEven, setShowQuickEven] = useState(false);
   const [quickTotal, setQuickTotal] = useState("");
@@ -359,6 +365,8 @@ export default function NewReceipt() {
       // Absent on most receipts and on the Base44 fallback path, which is why
       // this is `|| null` rather than a shape the rest of the screen relies on.
       setTicket(result.ticket || null);
+      setPrinted({ total: Number(result.total) || 0, tip: Number(result.tip) || 0 });
+      setAcceptedTotal(null);
       if (validation) setParseValidation(validation);
       // Only pre-open the editor when we already know the numbers are suspect.
       // Anything else and the diner is being asked to fix what is not broken.
@@ -527,6 +535,14 @@ export default function NewReceipt() {
 
   const subtotal = items.reduce((s, item) => s + (item.price * (item.quantity || 1)), 0);
   const total = subtotal + (tax || 0) + (tip || 0);
+  // Live, not the scan-time verdict: recomputed on every edit, so the warning
+  // clears when the misread line is fixed and returns if a good one is broken.
+  const check = reconcileReceipt({ items, tax, scannedTip: printed.tip, printedTotal: printed.total });
+  const mismatch = check.status === 'mismatch';
+  const gapAccepted = mismatch && acceptedTotal === check.calculated;
+  // An itemized bill that does not add up to the receipt would leave someone
+  // short or overcharged, so the host must look before the table is invited.
+  const needsAcceptance = mismatch && !gapAccepted && splitMode === "itemized";
   const pageUrl = `${window.location.origin}/new-receipt`;
 
   return (
@@ -821,11 +837,6 @@ export default function NewReceipt() {
                 <div>
                   <p className="font-bold">This receipt was hard to read</p>
                   <p className="mt-1">Please check the prices below before you share the code.</p>
-                  {parseValidation.issues?.sumMismatch && (
-                    <p className="mt-1 text-xs">
-                      The items add up to ${parseValidation.issues.calculatedTotal}, but the receipt says ${parseValidation.issues.expectedTotal}.
-                    </p>
-                  )}
                 </div>
               </div>
             )}
@@ -925,6 +936,24 @@ export default function NewReceipt() {
                   <span className="font-bold text-foreground">Total</span>
                   <span className="mono font-semibold text-3xl text-primary tabular-nums">${total.toFixed(2)}</span>
                 </div>
+                {/* Checked against the receipt on every edit. Never silently
+                    trust the reading: say whether it agrees with the paper. */}
+                {check.status === "match" && (
+                  <p className="mt-2 text-xs text-success-muted-foreground flex items-center gap-1.5" data-testid="receipt-check">
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    Matches the ${check.printed.toFixed(2)} printed on the receipt
+                  </p>
+                )}
+                {mismatch && (
+                  <p className="mt-2 text-xs text-warning-muted-foreground flex items-start gap-1.5" role="status" data-testid="receipt-check">
+                    <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      The receipt says <span className="mono font-semibold tabular-nums">${check.printed.toFixed(2)}</span>, but these
+                      lines add up to <span className="mono font-semibold tabular-nums">${check.calculated.toFixed(2)}</span>
+                      {" "}({check.difference > 0 ? "+" : "−"}${Math.abs(check.difference).toFixed(2)}).
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -946,9 +975,34 @@ export default function NewReceipt() {
               <SplitModeSelector value={splitMode} onChange={setSplitMode} />
             </div>
 
+            {needsAcceptance && (
+              <div className="rounded-2xl p-4 space-y-3 bg-warning-muted border border-warning/30 text-warning-muted-foreground" data-testid="receipt-gap">
+                <p className="text-sm">
+                  <span className="font-bold">Check the prices before you share.</span>{" "}
+                  The bill is {check.difference > 0 ? "$" + check.difference.toFixed(2) + " more" : "$" + Math.abs(check.difference).toFixed(2) + " less"} than the receipt, so someone would be {check.difference > 0 ? "overcharged" : "left short"}.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className="flex-1 min-h-[44px] rounded-xl font-semibold text-sm bg-white/10 border border-white/15 text-foreground"
+                  >
+                    Fix the prices
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAcceptedTotal(check.calculated)}
+                    className="flex-1 min-h-[44px] rounded-xl font-semibold text-sm bg-transparent border border-warning/40"
+                  >
+                    Use ${check.calculated.toFixed(2)} anyway
+                  </button>
+                </div>
+              </div>
+            )}
+
             <button
               onClick={handleCreateSession}
-              disabled={saving || (splitMode === "itemized" && items.length === 0)}
+              disabled={saving || needsAcceptance || (splitMode === "itemized" && items.length === 0)}
               className="press w-full h-14 bg-primary text-primary-foreground font-bold text-base rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
             >
               {saving

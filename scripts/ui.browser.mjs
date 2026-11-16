@@ -635,6 +635,30 @@ test('a low-confidence scan opens the editor by itself and says why', async () =
   } finally { await context.close(); }
 });
 
+test('a total that does not match the receipt must be fixed or accepted before sharing', async () => {
+  // $61.40 of lines against a printed $75.00. The AI reading is never trusted
+  // silently: the QR stays locked until the host looks.
+  const { context, page } = await phone({ scan: { ...SCAN, total: 75 } });
+  try {
+    await toReview(page);
+    const qr = page.getByRole('button', { name: /Show the QR code/i });
+    assert.equal(await qr.isDisabled(), true, 'the table cannot be invited to a bill that does not add up');
+    assert.match(await page.getByTestId('receipt-gap').innerText(), /left short/);
+
+    // Accepting is explicit and names the amount.
+    await page.getByRole('button', { name: /Use \$61\.40 anyway/ }).click();
+    assert.equal(await qr.isDisabled(), false, 'accepting the gap unlocks the QR');
+
+    // Fixing the misread line clears the warning, live.
+    await page.getByRole('button', { name: /Add an item/i }).click();
+    const n = await page.locator('input[aria-label$=" price"]').count();
+    await page.getByLabel(`Item ${n} name`).fill('Wine');
+    await page.getByLabel(`Item ${n} price`).fill('13.60');
+    assert.match(await page.getByTestId('receipt-check').innerText(), /Matches the \$75\.00/);
+    assert.equal(await page.getByTestId('receipt-gap').count(), 0);
+  } finally { await context.close(); }
+});
+
 test('a middling scan asks for a look without opening the editor', async () => {
   // The totals reconcile, but one item came back with no name — worth a glance,
   // not worth forcing nineteen fields open.
