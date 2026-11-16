@@ -46,7 +46,12 @@ function walk(dir, out = []) {
 
 /** The keys of the HANDLERS object in worker/routes/functions.js. */
 function handlerNames() {
-  const src = readFileSync(join(ROOT, 'worker/routes/functions.js'), 'utf8');
+  // functions.js routes; the handlers live in worker/routes/fn/ since plan step
+  // 4.1. Read them together so every handler is still checked.
+  const src = [join(ROOT, 'worker/routes/functions.js'),
+    ...readdirSync(join(ROOT, 'worker/routes/fn')).filter((f) => f.endsWith('.js')).sort()
+      .map((f) => join(ROOT, 'worker/routes/fn', f))]
+    .map((f) => readFileSync(f, 'utf8')).join('\n');
   const at = src.search(/const HANDLERS\s*=\s*\{/);
   assert.ok(at > -1, 'could not find the HANDLERS map — this test needs rewriting');
   const body = src.slice(at);

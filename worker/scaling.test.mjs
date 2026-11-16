@@ -13,7 +13,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -269,7 +269,12 @@ test('a stale tag is answered in full, not refused', async () => {
 test('the polled reads are the only endpoints that answer 304', async () => {
   // Everything else here is a mutation or a one-shot read. A conditional
   // response from a write would be a correctness bug, not an optimisation.
-  const source = readFileSync(join(ROOT, 'worker/routes/functions.js'), 'utf8');
+  // functions.js routes; the handlers live in worker/routes/fn/ since plan step
+  // 4.1. Read them together so every handler is still checked.
+  const source = [join(ROOT, 'worker/routes/functions.js'),
+    ...readdirSync(join(ROOT, 'worker/routes/fn')).filter((f) => f.endsWith('.js')).sort()
+      .map((f) => join(ROOT, 'worker/routes/fn', f))]
+    .map((f) => readFileSync(f, 'utf8')).join('\n');
   const users = [...source.matchAll(/^\s*return etagJson\(/gm)];
   assert.equal(users.length, 2, `etagJson has ${users.length} call sites, expected the two polled reads`);
 

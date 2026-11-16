@@ -17,1415 +17,22 @@
  * so every call site is unchanged and the SDK's { data } response shape is
  * preserved.
  */
-import { deleteRestaurant } from './retention.js';
-import { json, sendEmail, sendSms } from '../lib/email.js';
-import { serviceRole, currentUser, dataMisconfiguration, backendName } from '../lib/data.js';
-// Straight from db.js rather than through the backend switch: storage is
-// Supabase's and there is no Base44 equivalent to route to. createReceiptUpload
-// checks the backend itself before calling this.
-import { createSignedUpload } from '../lib/db.js';
-import { validateReceiptParse as computeParse } from '../../shared/receipt-math.js';
-import { AppError, errorResponse, requestId } from '../lib/errors.js';
-import { audit as recordAudit, ACTIONS } from '../lib/audit.js';
-import { firstInWindow } from '../lib/rate-limit.js';
 import { isEntitled } from '../../shared/entitlement.js';
-import { financeHandlers } from './finance.js';
 import { isIssue, isRecoveryStatus } from '../../shared/guest-recovery.js';
-// The same clamp the scan applies to the model's output, applied again to the
-// browser's. See ticketColumns below for why it is shared rather than copied.
-import { ticketFrom } from './scan-receipt.js';
-import { setRoomQuantity, roomPriceId, roomStats } from '../lib/rooms.js';
-
-/**
- * The audit hook when nobody supplied one.
- *
- * onRequestPost always passes a real one, so in production this is unreachable.
- * It exists because the rule in worker/lib/audit.js — recording an action must
- * never be able to break it — has to hold at this boundary too. A handler
- * called directly, by a test or by a future path, does its work and skips the
- * row rather than throwing on a missing dependency.
- */
-/** @type {(entry?: any) => Promise<void>} */
-const NO_AUDIT = async () => {};
-
-/** One page of a dashboard read. */
-const DASHBOARD_PAGE = 1000;
-
-/**
- * The ceiling on a dashboard read, across all pages.
- *
- * Chosen to be far past any real restaurant and still bounded. A room seating
- * a hundred people, rated by every table, every night, takes years to reach it
- * — and if one ever does, the response says so rather than the operator quietly
- * receiving part of their list.
- */
-const DASHBOARD_MAX = 20000;
-
-/**
- * Every row for one restaurant, walked in pages, with a hard stop.
- *
- * `filter` with no limit is one unbounded query whose size is the restaurant's
- * whole history. Paging does not make the payload smaller — the client needs
- * all of it, because it averages the ratings and exports the contacts — but it
- * does mean no single query is unbounded, and it gives a place to stop.
- *
- * Falls back to the single read on a backend that cannot express a limit, which
- * is the behaviour that was there before.
- */
-/** Every row for one restaurant since `since` (epoch ms), paged. */
-async function recentRows(svc, entity, restaurantId, since) {
-  const rows = [];
-  for (let offset = 0; offset < DASHBOARD_MAX; offset += DASHBOARD_PAGE) {
-    const page = await svc.entity(entity).filter(
-      { restaurant_id: restaurantId, created_at: { gte: since } },
-      { limit: DASHBOARD_PAGE, offset, order: 'created_date' },
-    );
-    rows.push(...page);
-    if (page.length < DASHBOARD_PAGE) break;
-  }
-  return rows;
-}
-
-async function readAll(svc, entity, restaurantId) {
-  if (!svc.queryOperators) {
-    return { rows: await svc.entity(entity).filter({ restaurant_id: restaurantId }), truncated: false };
-  }
-
-  const rows = [];
-  for (let offset = 0; offset < DASHBOARD_MAX; offset += DASHBOARD_PAGE) {
-    const page = await svc.entity(entity).filter(
-      { restaurant_id: restaurantId },
-      { limit: DASHBOARD_PAGE, offset, order: 'created_date' },
-    );
-    rows.push(...page);
-    if (page.length < DASHBOARD_PAGE) return { rows, truncated: false };
-  }
-  return { rows, truncated: true };
-}
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const escHtml = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-
-/** Guest participant ids are minted client-side; keep the shape constrained. */
-const PARTICIPANT_RE = /^p_\d+_[a-z0-9]+$/;
-
-/**
- * What a Venmo, Cash App or Zelle handle may contain: a username with its
- * optional @ or $, an email address, or a phone number. Nothing that is syntax
- * inside a URL — no & ? / # = % : — because the claim screen interpolates it
- * into a payment deep link. See updateSplitSettings.
- */
-const PAYMENT_HANDLE_RE = /^[@$]?[A-Za-z0-9._+\-@ ()]{1,64}$/;
-
-/**
- * A receipt image is only ever one this app stored: an https URL on this
- * project's own public storage. createSession is unauthenticated and used to
- * keep whatever string it was sent, which the host screen then loads as an
- * image — a tracking pixel or an arbitrary third-party fetch from the host's
- * phone. Anything else is dropped rather than refused: the split still works
- * without a picture.
- */
-function ownReceiptUrl(env, value) {
-  if (typeof value !== 'string' || !value || value.length > 600) return null;
-  let url;
-  let base;
-  try {
-    url = new URL(value);
-    base = new URL(String(env?.SUPABASE_URL || ''));
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'https:' || url.origin !== base.origin) return null;
-  if (!url.pathname.startsWith('/storage/v1/object/public/receipts/')) return null;
-  return url.href;
-}
-
-// ── Restaurant settings ─────────────────────────────────────────────────────
-
-/**
- * At or below how many stars the operator gets paged.
- *
- * This number decides one thing: whether a guest is asked what went wrong, and
- * whether that pages the manager while the guest is still in the building. It
- * does not decide whether they are shown the Google link. Every guest is shown
- * the Google link.
- *
- * It briefly meant the other thing. `routed_to_google` used to be stored as
- * `stars > threshold` and RatingCapture used the same comparison to decide
- * whether the Google button existed at all, so raising this to four was raising
- * the bar a guest had to clear before they were allowed to review the place in
- * public. That is review gating: soliciting reviews only from the guests you
- * expect to like you. The FTC's rule on consumer reviews treats suppressing
- * solicited negative reviews as a deceptive practice, and Google's own policy
- * calls it out by name and removes the reviews it catches — including, in
- * practice, the good ones sitting next to them.
- *
- * It also cost volume, which is the thing the restaurant is actually buying. A
- * four-star guest is a happy guest who would have written something warm, and
- * at a threshold of four they were never asked.
- *
- * So: back to three, and back to meaning what the settings screen has always
- * called it — "alert me at or below". Changing it means changing it in four
- * places at once: here, the client fallback in src/components/RatingCapture.jsx,
- * the dashboard form's initial state, and the column default in the schema. The
- * server and the client disagreeing about this is an operator not being paged
- * about a complaint the app showed the guest making.
- */
-export const DEFAULT_RATING_THRESHOLD = 3;
-
-/**
- * The threshold a stored row actually means, as a number.
- *
- * One function because there were two readings of the same column and they did
- * not agree. `ownerView` coerced, on the grounds that `rating_threshold` is
- * `numeric` and a driver is entitled to hand that back as a string; the read in
- * submitGuestRating tested `Number.isFinite` on the raw value, which is false
- * for the string "3" — so the same row could be a three on the settings screen
- * and a four to the code deciding whether to page anyone.
- *
- * That is the precise divergence every comment in this file says must not
- * exist: an operator never paged about a complaint the app showed the guest
- * making. Whether any driver in this stack really does stringify a numeric is
- * beside the point — one of the two readings was wrong about it, and a single
- * function cannot be wrong in two directions at once.
- *
- * Null, undefined and empty are the default. Anything that will not coerce to a
- * finite number is the default too, rather than NaN — `stars <= NaN` is false
- * for every rating, which would page nobody about anything and look like a
- * quiet night.
- */
-export function ratingThreshold(value) {
-  // Numbers and strings only, and `Number()` after that rather than around it.
-  // `Number([])` is 0 and `Number(' ')` is 0, both finite, and zero is the one
-  // value that must never be arrived at by accident: the alert fires on
-  // `stars <= threshold`, so a zero means a one-star guest walks out without
-  // the manager ever hearing about it — the exact page this product is sold on.
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (!trimmed) return DEFAULT_RATING_THRESHOLD;
-    const n = Number(trimmed);
-    return Number.isFinite(n) ? n : DEFAULT_RATING_THRESHOLD;
-  }
-  if (typeof value !== 'number') return DEFAULT_RATING_THRESHOLD;
-  return Number.isFinite(value) ? value : DEFAULT_RATING_THRESHOLD;
-}
-
-/**
- * The two rooms this product knows how to be in.
- *
- * 'table'   — a check arrives at the end. Paying and finishing are the same
- *             moment, so the rating hangs off "I've paid" and always has.
- * 'counter' — the money is taken before the food. Paying happens *before the
- *             first bite*, so that same trigger would be asking a guest to
- *             rate a meal they have not eaten.
- *
- * Exported because the client renders off it, the settings form writes it, and
- * a third spelling invented in any one of those places is a guest shown a
- * screen no branch knows about. See migration 0026.
- */
-export const SERVICE_STYLES = new Set(['table', 'counter']);
-
-/** The default when a row predates the column, or carries something odd. */
-export const DEFAULT_SERVICE_STYLE = 'table';
-
-/**
- * The style a stored row actually means.
- *
- * One reading, for the reason ratingThreshold() is one: the guest's screen and
- * the operator's settings form both ask this question, and a row that reads
- * 'counter' on one and 'table' on the other is an operator printing a sticker
- * for a screen their guests will never see.
- *
- * Anything unrecognised — null on a row written before 0026, a value from a
- * database that skipped the check constraint — is 'table'. That is the
- * conservative direction: the split flow stays reachable and a tent already on
- * a table keeps working. The opposite default would silently hide the split
- * button from every restaurant that has one printed.
- */
-export function serviceStyle(value) {
-  const raw = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  return SERVICE_STYLES.has(raw) ? raw : DEFAULT_SERVICE_STYLE;
-}
-
-/**
- * The three printed ticket fields as session columns, or nothing at all.
- *
- * Shares ticketFrom() with worker/routes/scan-receipt.js on purpose. The scan
- * clamps what the model returned; this clamps what the browser sent, and they
- * are the same clamp because two of them would drift — and the direction they
- * would drift in is predictable, since only one of the two is written while
- * somebody is thinking about a hostile caller.
- *
- * Returns an empty object rather than three nulls when nothing was printed, so
- * a create that read no ticket writes no columns and the row keeps the database
- * defaults. See supabase/migrations/0015 for why null is the meaningful value.
- */
-function ticketColumns(raw) {
-  const ticket = ticketFrom(raw);
-  if (!ticket) return {};
-  return {
-    ...(ticket.table ? { ticket_table: ticket.table } : {}),
-    ...(ticket.server ? { ticket_server: ticket.server } : {}),
-    ...(ticket.number ? { ticket_number: ticket.number } : {}),
-  };
-}
-
-// ── How many people may join one split ──────────────────────────────────────
-
-/**
- * The consumer free tier's party size. The number the homepage has always
- * printed, and until now the only place it existed.
- *
- * Overridable by binding, and that is not a nicety. There is no consumer
- * checkout yet — Pro is granted by hand, see supabase/migrations/0016 — so a
- * free host with eleven friends is stopped by this and cannot pay to get past
- * it. Raising FREE_PARTY_LIMIT is a `wrangler secret put` rather than a deploy,
- * which is what makes that recoverable at the moment somebody is standing at a
- * table rather than after a build.
- */
-const FREE_PARTY_LIMIT = 10;
-
-/**
- * The ceiling for everyone else, and the hard stop on the row.
- *
- * Pro is sold as "unlimited party size" and this is not unlimited. Fifty is
- * what joinSession has always enforced, it is far past any real table, and an
- * actually unbounded participants array is a jsonb column somebody can grow
- * without limit on an endpoint that takes no credentials. The copy is the thing
- * that should move here, not the number.
- */
-const MAX_PARTY = 50;
-
-/**
- * How many people may join this split.
- *
- * ── Restaurant splits are exempt, and that is the important line ────────────
- *
- * A session attributed to a restaurant is a table in a dining room. That
- * restaurant is paying $149 a month, its party of twelve is exactly the
- * business it bought this for, and metering their guests against a consumer
- * tier would be charging the diner for the restaurant's subscription. It would
- * also break the demo this product is sold with.
- *
- * ── The host's plan, not the joiner's ──────────────────────────────────────
- *
- * joinSession takes no credentials — the joiner is a stranger with a
- * participant id, which is the premise of the product. So the plan that governs
- * is the one belonging to whoever created the split, since they are the person
- * who would be buying Pro. `created_by_id` is null for the account-less host,
- * which resolves to free, which is right: they have not bought anything.
- *
- * A missing profile row is free too. Every account predates this table.
- */
-export async function resolvePartyLimit(env, svc, session) {
-  const configured = Number(env?.FREE_PARTY_LIMIT);
-  const freeLimit = Number.isInteger(configured) && configured > 0 ? configured : FREE_PARTY_LIMIT;
-
-  if (session?.restaurant_id) return { limit: MAX_PARTY, tier: 'restaurant' };
-
-  const hostId = session?.created_by_id;
-  if (!hostId) return { limit: freeLimit, tier: 'free' };
-
-  try {
-    const rows = await svc.entity('Profile').filter({ id: hostId }, { select: 'id,plan,plan_expires_at' });
-    const profile = rows[0];
-    if (profile?.plan === 'pro') {
-      /**
-       * Paid up, by the clock rather than by an event arriving on time.
-       *
-       * Stripe moves `plan_expires_at` forward on every renewal and stops
-       * moving it when somebody cancels, so a lapse needs no webhook to be
-       * delivered — see migration 0017. A null expiry is a plan granted by
-       * hand, which has no end and is meant not to.
-       */
-      const expires = Number(profile.plan_expires_at) || null;
-      if (!expires || Date.now() < expires) return { limit: MAX_PARTY, tier: 'pro' };
-    }
-  } catch (error) {
-    /**
-     * A profile read that fails serves the split rather than capping it.
-     *
-     * The same direction shared/entitlement.js argues for at length: the cost
-     * of being wrong towards service is a party of twelve on a 99-cent tier,
-     * and the cost of being wrong the other way is a diner at a table being
-     * told they cannot pay for their dinner because of a database hiccup.
-     * Those are not the same size of mistake.
-     */
-    console.error('resolvePartyLimit: profile read failed, serving as pro:', error?.message);
-    return { limit: MAX_PARTY, tier: 'unknown' };
-  }
-
-  return { limit: freeLimit, tier: 'free' };
-}
-
-/** Days of trial a new restaurant starts with. Matches the copy on the form. */
-const TRIAL_DAYS = 30;
-
-/**
- * A url-safe name for the table tents.
- *
- * Apostrophes are removed rather than replaced. Every other punctuation mark
- * becomes a hyphen, which is right for "Fish & Chips" — but `Harry's` under that
- * rule is `harry-s`, and this string is printed on a card, read aloud down a
- * phone, and typed by hand when the QR does not scan. `harrys` is the name;
- * `harry-s` is a bug someone has to live with in print.
- *
- * Accents are folded for the same reason: `Café` becomes `cafe` rather than
- * `caf`, which is what dropping non-ascii would have produced.
- */
-export function slugify(value) {
-  return String(value ?? '')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/['\u2018\u2019`\u00b4]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .slice(0, 40)
-    .replace(/-+$/, '');
-}
-
-/**
- * Where a Google review link is allowed to land — host *and* path.
- *
- * RatingCapture.jsx calls `window.open` on this value, on a guest's phone,
- * moments after they scanned a QR code off a table. Unrestricted, the field is
- * a redirect to anywhere handed to strangers under the restaurant's name — and
- * it is reachable by any operator, and by anyone who claimed a restaurant
- * through the email trigger in supabase/migrations/0003. "Only an operator can
- * set it" is not a control when claiming a restaurant is an email away.
- *
- * ── Why the host alone is not the check ─────────────────────────────────────
- *
- * The first version of this allowed any path on any Google host, which let the
- * whole control be walked around without leaving Google:
- *
- *   https://www.google.com/url?q=https://evil.example  — Google's own
- *     off-site redirector. On an allowed host, and it goes anywhere.
- *   https://goo.gl/AbCdEf — a general-purpose shortener, not a Maps one. The
- *     destination is whatever the person who minted it chose.
- *
- * So `goo.gl` is gone (Google stopped serving those links in 2025 in any case)
- * and every remaining host carries a path rule. The property being enforced is
- * not "this is a Google domain" — it is "this lands on a Google review or Maps
- * page", which is the only thing a guest tapping "Leave a review" consented to.
- *
- * `maps.app.goo.gl` stays: those are minted by Google's own Maps share sheet
- * and resolve into Maps, so the destination space is not caller-chosen the way
- * a goo.gl short link's is. `business.google.com` is gone too — it is the
- * operator's admin console, never somewhere to send a guest.
- *
- * The TLD pattern is tightened to com / <cc> / co.<cc> / com.<cc>, which is
- * where a "Write a review" link from a localised Maps ends up. The old
- * `[a-z]{2,3}` also matched things like google.zip and google.top.
- */
-const GOOGLE_TLD = String.raw`(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})`;
-const GOOGLE_LINK_RULES = [
-  // Business Profile short links: g.page/r/<cid>/review, g.page/<name>/review.
-  { host: /^(?:www\.)?g\.page$/, path: /^\/[\w-]+(?:\/[\w-]+)*\/?$/ },
-  // Maps share links.
-  { host: /^maps\.app\.goo\.gl$/, path: /^\/[\w-]+\/?$/ },
-  // The "Write a review" form itself — the shape a place_id link takes.
-  { host: /^search\.google\.com$/, path: /^\/local\/writereview\/?$/ },
-  // Maps place pages on google.com and its country variants.
-  { host: new RegExp(String.raw`^(?:www\.)?google\.${GOOGLE_TLD}$`), path: /^\/maps(?:\/|$)/ },
-  // maps.google.<tld>, where the place is usually in the query string.
-  { host: new RegExp(String.raw`^maps\.google\.${GOOGLE_TLD}$`), path: /^\/(?:maps(?:\/|$))?$/ },
-];
-
-/**
- * True for an https link that lands on a Google review or Maps page.
- *
- * Exported so the test can assert the refusals directly — the interesting
- * cases are all strings the endpoint must say no to, and reaching them through
- * an HTTP round trip would only obscure which one failed.
- */
-export function isGoogleReviewUrl(value) {
-  let url;
-  try {
-    url = new URL(String(value));
-  } catch {
-    return false;
-  }
-  // `https://google.com@evil.example/` parses with evil.example as the host and
-  // google.com as a username. Refusing any userinfo at all is cheaper than
-  // reasoning about it.
-  if (url.protocol !== 'https:') return false;
-  if (url.username || url.password) return false;
-
-  const host = url.hostname.toLowerCase();
-  const path = url.pathname;
-  return GOOGLE_LINK_RULES.some((rule) => rule.host.test(host) && rule.path.test(path));
-}
-
-/**
- * The fields an operator may set on their own restaurant, and only those.
- *
- * One validator for both the create and the update path. Two would drift, and
- * the direction they drift in is predictable: the create path is written first,
- * the update path is written under time pressure later, and the field that ends
- * up unchecked is whichever one was added last.
- *
- * Everything else on the row is server-owned and silently ignored when sent:
- * `plan` and `trial_ends_at` are what the operator is being billed on,
- * the Stripe ids are what the billing routes match against, `owner_id` is the
- * answer to "whose restaurant is this", and the slug is on printed cards. A
- * request carrying any of them is not refused — a browser sending back the row
- * it was given should not fail — it just does not get to set them.
- *
- * @returns {{ error: string } | { patch: object, fields: string[] }}
- */
-export function restaurantPatch(body, { creating = false } = {}) {
-  const patch = {};
-  const fields = [];
-  const has = (key) => body?.[key] !== undefined && body?.[key] !== null;
-
-  if (creating || has('name')) {
-    const name = clean(body?.name, 80);
-    if (!name) return { error: 'Give the restaurant a name.' };
-    patch.name = name;
-    fields.push('name');
-  }
-
-  if (has('google_review_url')) {
-    const raw = clean(body.google_review_url, 500);
-    if (!raw) {
-      // An empty string is "clear it", which is a legitimate thing to want:
-      // it puts the Google handoff back to disabled rather than pointing it
-      // somewhere stale.
-      patch.google_review_url = null;
-    } else if (!isGoogleReviewUrl(raw)) {
-      return {
-        error: 'That has to be an https link to Google — the "Share review form" '
-          + 'link from your Google Business profile, which looks like https://g.page/r/…/review.',
-      };
-    } else {
-      patch.google_review_url = raw;
-    }
-    fields.push('google_review_url');
-  }
-
-  if (has('alert_email')) {
-    const email = clean(body.alert_email, 200).toLowerCase();
-    if (email && !EMAIL_RE.test(email)) return { error: "That alert email doesn't look right." };
-    patch.alert_email = email || null;
-    fields.push('alert_email');
-  }
-
-  if (has('alert_phone')) {
-    const phone = clean(body.alert_phone, 32);
-    // Digits and the punctuation people write phone numbers with. Loose enough
-    // for an international number, tight enough that the field is not a free
-    // text column on a row the alert path reads.
-    if (phone && !/^\+?[\d\s().-]{7,32}$/.test(phone)) {
-      return { error: "That phone number doesn't look right." };
-    }
-    patch.alert_phone = phone || null;
-    fields.push('alert_phone');
-  }
-
-  /**
-   * What their Google listing says today.
-   *
-   * Two fields, one meaning: the count and the star average an operator (or,
-   * later, the Google Business Profile API) reads off their listing. The
-   * baseline is NOT settable from here — see saveMyRestaurant, which fills it
-   * from the first reading and then never moves it. Letting a caller write the
-   * baseline would let them rewrite history and report a lift that did not
-   * happen.
-   *
-   * Bounds match the column constraints in migration 0025. These are typed by
-   * hand, and a rating of 45 would render as a lift no restaurant has had.
-   */
-  if (has('google_review_count')) {
-    const count = Number(body.google_review_count);
-    if (!Number.isInteger(count) || count < 0 || count > 1000000) {
-      return { error: "That review count doesn't look right." };
-    }
-    patch.google_review_count = count;
-    fields.push('google_review_count');
-  }
-
-  if (has('google_rating')) {
-    const stars = Number(body.google_rating);
-    if (!Number.isFinite(stars) || stars < 0 || stars > 5) {
-      return { error: 'A Google rating has to be between 0 and 5.' };
-    }
-    // One decimal, which is all Google shows and all the column stores.
-    patch.google_rating = Math.round(stars * 10) / 10;
-    fields.push('google_rating');
-  }
-
-  if (has('rating_threshold')) {
-    const threshold = Number(body.rating_threshold);
-    // One to four, matching the form. Five would page the operator about every
-    // rating they ever get, raves included, which is the alert trained out of
-    // usefulness rather than configured — and a value the dashboard cannot
-    // produce should not arrive by another door.
-    if (!Number.isInteger(threshold) || threshold < 1 || threshold > 4) {
-      return { error: 'Alert threshold must be between 1 and 4 stars.' };
-    }
-    patch.rating_threshold = threshold;
-    fields.push('rating_threshold');
-  }
-
-  /**
-   * Whether this room presents a check, or takes the money at a counter first.
-   *
-   * A closed set, like `kind` on a session and for the same reason: this
-   * decides which screen a guest is shown, and a value no branch renders is a
-   * guest staring at a blank card holding somebody else's phone. Anything
-   * unrecognised is refused rather than defaulted, because unlike `kind` this
-   * one is only ever sent by our own settings form — a body carrying something
-   * else is a bug worth surfacing, not a legacy caller worth tolerating.
-   *
-   * See migration 0026 for why it exists at all. The short version: at a
-   * pay-first counter, "you have paid" happens before the first bite, so the
-   * moment this product hangs everything off does not mean there what it means
-   * in a dining room.
-   */
-  if (has('service_style')) {
-    const style = clean(body.service_style, 16).toLowerCase();
-    if (!SERVICE_STYLES.has(style)) {
-      return { error: 'Service style has to be either table or counter.' };
-    }
-    patch.service_style = style;
-    fields.push('service_style');
-  }
-
-  return { patch, fields };
-}
-
-/**
- * The operator's own view of their restaurant.
- *
- * An allow-list rather than a spread, for the same reason getPublicRestaurant
- * is one: this row also holds `owner_id`, `legacy_owner_id` and the two Stripe
- * ids. The operator is entitled to more of their row than a guest is, and still
- * not to those — a Stripe subscription id in a browser is a support call away
- * from being pasted into a chat window.
- */
-export function ownerView(r) {
-  return {
-    id: r.id,
-    name: r.name ?? '',
-    slug: r.slug,
-    google_review_url: r.google_review_url ?? null,
-    alert_email: r.alert_email ?? null,
-    alert_phone: r.alert_phone ?? null,
-    rating_threshold: ratingThreshold(r.rating_threshold),
-    // Which of the two rooms this is, so the dashboard prints the right QR and
-    // the settings form opens on what is actually stored. Through the same
-    // function the guest's screen reads it with — see serviceStyle().
-    service_style: serviceStyle(r.service_style),
-    plan: r.plan ?? 'trial',
-    trial_ends_at: r.trial_ends_at ?? null,
-    current_period_end: r.current_period_end ?? null,
-    // Read-only from here — restaurantPatch's allow-list never lets a caller
-    // set it. Exposed so src/lib/plan.js can describe the row honestly rather
-    // than reading a stale trial_ends_at as "Trial ended" on a row that is
-    // being served regardless. See migration 0023.
-    reference_account: !!r.reference_account,
-    // Which modules are switched on (migration 0028). Missing on rows read
-    // before that migration ran, which means Guest Recovery only.
-    modules: Array.isArray(r.modules) ? r.modules : ['guest_recovery'],
-    // The main restaurant this room is billed on, or null for a main one.
-    parent_restaurant_id: r.parent_restaurant_id ?? null,
-    /**
-     * The review lift, both ends of it.
-     *
-     * The operator's own numbers, so there is nothing sensitive here — but
-     * they are on the allow-list explicitly rather than by a spread, like
-     * everything else on this row. The dashboard needs both the current
-     * reading and the baseline to show a delta at all, and `_at` so it can
-     * say how old a hand-entered figure is rather than implying it is live.
-     */
-    google_review_count: r.google_review_count ?? null,
-    google_rating: r.google_rating ?? null,
-    google_reviews_at: r.google_reviews_at ?? null,
-    google_review_count_start: r.google_review_count_start ?? null,
-    google_rating_start: r.google_rating_start ?? null,
-    google_baseline_at: r.google_baseline_at ?? null,
-  };
-}
-
-/**
- * A slug nobody else holds, or null.
- *
- * Checked as service role against every restaurant, not through the caller's
- * own view. An owner-scoped read would find only their own rows, so every other
- * restaurant's slug would come back free — and two restaurants sharing a slug
- * means one of them has table tents pointing at the other's listing.
- *
- * The check is not the guarantee — the unique index on `restaurants.slug` is.
- * Two operators creating the same name in the same second can both be told a
- * slug is free, and the second insert then fails and surfaces as a 500 they
- * retry, at which point the slug really is taken and they get the suffix. That
- * is the right way round: the loser of the race sees an error and tries again,
- * rather than both of them succeeding and one restaurant's printed cards
- * resolving to the other's page.
- */
-async function reserveSlug(svc, name) {
-  const base = slugify(name);
-  // A name that survives slugify as nothing — 北京烤鸭, or a name that is all
-  // punctuation — used to fall back to the bare word `restaurant`, which hands
-  // the first such operator /r/restaurant and the second /r/restaurant-2. The
-  // first is worse than the second: it reads like a placeholder somebody forgot
-  // to fill in, and it is claimed first-come by whoever signs up earliest.
-  //
-  // A random tail is not a good slug either — nothing here can make one out of
-  // a name with no ascii in it. It is only the honest version: unmistakably
-  // machine-assigned, so the operator asks for a real one instead of printing
-  // it on a table tent believing we chose it. Giving them a way to choose is
-  // the actual fix and it is a product decision, not a rename in this function.
-  const candidates = [];
-  if (base) {
-    candidates.push(base);
-    for (let n = 2; n <= 9; n += 1) candidates.push(`${base.slice(0, 37)}-${n}`);
-    // A short random tail after the numbered ones, so a popular name does not
-    // depend on nine sequential round trips being enough.
-    for (let n = 0; n < 3; n += 1) {
-      candidates.push(`${base.slice(0, 35)}-${crypto.randomUUID().slice(0, 4)}`);
-    }
-  } else {
-    // Never the bare word, and never a leading hyphen either — `-a1b2` is what
-    // the numbered branch produces when base is empty.
-    for (let n = 0; n < 4; n += 1) {
-      candidates.push(`restaurant-${crypto.randomUUID().slice(0, 6)}`);
-    }
-  }
-
-  for (const candidate of candidates) {
-    const taken = await svc.entity('Restaurant').filter({ slug: candidate });
-    if (!taken.length) return candidate;
-  }
-  return null;
-}
-
-// ── Demo pages ──────────────────────────────────────────────────────────────
-
-/**
- * How long a demo page lives.
- *
- * ── Back to a day, deliberately ─────────────────────────────────────────────
- *
- * This was briefly a week, on the argument that "let me show my partner" is
- * the commonest good outcome at a door and the partner is in on Tuesday. That
- * is true, and it is not worth what it costs.
- *
- * What it costs is a standing list of live public pages carrying the names of
- * businesses that agreed to nothing. Every day of life is another day each of
- * those pages can be found, indexed, or stumbled on by the owner whose name is
- * on it — and seven of them at a time rather than one. The original note here
- * had it right: a page carrying a stranger's business name that outlives the
- * conversation it was made for is not a demo any more.
- *
- * The Tuesday case does not need a longer default, because it now has an
- * explicit answer. extendDemoRestaurant pushes a live demo's clock out on
- * demand, without changing its slug, so the operator extends the one demo a
- * prospect actually asked to keep. That is strictly better than extending
- * every demo he has ever made on the chance that one of them mattered: the
- * pages that no one asked about expire tonight, which is the whole point.
- */
-const DEMO_HOURS_DEFAULT = 24;
-
-/** Floor on a configured DEMO_TTL_HOURS. Below this it is not a demo window. */
-const DEMO_HOURS_MIN = 1;
-
-/** Ceiling on a configured DEMO_TTL_HOURS. Above this it is not a demo any more. */
-const DEMO_HOURS_MAX = 720;
-
-/**
- * How many hours a demo lives, from env, clamped and never throwing.
- *
- * This runs mid-sales-call. A bad or absent DEMO_TTL_HOURS binding must
- * produce a sane demo, not a 500 in front of a prospect — so unset, empty,
- * non-numeric, zero and negative all fall back to the default rather than
- * erroring.
- */
-export function demoTtlHours(env) {
-  const raw = env?.DEMO_TTL_HOURS;
-  const n = Math.floor(Number(raw));
-  if (!Number.isFinite(n) || n <= 0) return DEMO_HOURS_DEFAULT;
-  return Math.min(DEMO_HOURS_MAX, Math.max(DEMO_HOURS_MIN, n));
-}
-
-/** Longest restaurant name a demo will accept. Plenty for any real sign. */
-const DEMO_NAME_MAX = 120;
-/** A multi-room demo: one page per room, at most this many in one go. */
-const DEMO_ROOMS_MAX = 5;
-
-/** Rooms an owner can add online; more by email. */
-const MAX_ROOMS = 10;
-
-/**
- * Room names for a multi-room demo, trimmed and de-duplicated, or an error.
- * Empty means a single-room demo, exactly as before.
- */
-export function demoRooms(value) {
-  if (value === undefined || value === null) return { rooms: [] };
-  if (!Array.isArray(value)) return { error: 'Rooms must be a list.' };
-  const rooms = [...new Set(value.map((r) => (typeof r === 'string' ? r.trim() : '')).filter(Boolean))];
-  if (rooms.length > DEMO_ROOMS_MAX) return { error: `Up to ${DEMO_ROOMS_MAX} rooms per demo.` };
-  return { rooms };
-}
-
-/**
- * The addresses allowed to stand up a page in a stranger's name.
- *
- * ── The one thing in this file that fails closed ────────────────────────────
- *
- * Every other ambiguity in this codebase resolves to "serve" — shared/
- * entitlement.js says so at length, and it is right, because wrongly refusing a
- * paying restaurant takes away something they bought while wrongly serving an
- * unpaid one costs a month of margin and is recoverable by asking.
- *
- * This is the same reasoning pointed the other way. What a mistake here costs
- * is not margin: it is any signed-up user being able to publish a live public
- * page bearing a real business's name, on our domain, without that business
- * hearing about it. There is no version of that which is recoverable by
- * asking. So an absent or empty DEMO_OPERATOR_EMAILS denies everybody,
- * including whoever is reading this — a misconfigured deploy costs one evening
- * of demos, and the failure it prevents costs somebody else's name.
- *
- * Compared case-insensitively because an email address is, and because the
- * address in the allowlist is typed into a secret by hand while the one in the
- * session comes from whatever the operator typed at sign-in.
- */
-export function demoOperators(env) {
-  return new Set(
-    String(env?.DEMO_OPERATOR_EMAILS || '')
-      .split(',')
-      .map((entry) => entry.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
-/** Whether this signed-in user may create demos. Absent allowlist means no. */
-export function isDemoOperator(env, user) {
-  const allowed = demoOperators(env);
-  if (!allowed.size) return false;
-  const email = typeof user?.email === 'string' ? user.email.trim().toLowerCase() : '';
-  return Boolean(email) && allowed.has(email);
-}
-
-/**
- * The alphabet a demo slug is drawn from.
- *
- * No vowels, so a random draw cannot land on a word — a slug that accidentally
- * spells something is printed on a QR card and read aloud across a table, and
- * the failure mode there is not funny. No `l` either, for the mundane reason
- * that `l` and `1` are the same sound down a phone and the same shape in most
- * of the fonts this ends up in; the slug has to survive being dictated when the
- * QR does not scan.
- *
- * Thirty characters, which is not a power of two — see the rejection in
- * randomTail() for why that is handled rather than ignored.
- */
-const DEMO_ALPHABET = '0123456789bcdfghjkmnpqrstvwxyz';
-
-/**
- * `length` characters of real randomness.
- *
- * crypto.getRandomValues, which the Workers runtime provides. Rejection
- * sampling rather than a bare `% 30`: the low six values of a byte would come
- * up fractionally more often than the rest, which is not an attack on anything
- * at this size but is free to avoid and would be embarrassing to explain.
- */
-function randomTail(length) {
-  const out = [];
-  // A generous buffer, so the common case is one call into the CSPRNG rather
-  // than one per character.
-  while (out.length < length) {
-    const bytes = crypto.getRandomValues(new Uint8Array(length * 2));
-    for (const byte of bytes) {
-      if (byte >= 240) continue; // 240 = 8 * 30; anything above biases the draw
-      out.push(DEMO_ALPHABET[byte % DEMO_ALPHABET.length]);
-      if (out.length === length) break;
-    }
-  }
-  return out.join('');
-}
-
-/**
- * Up to two letters off the front of the name, purely so the slug can be told
- * apart from the other three on the operator's screen.
- *
- * Cosmetic, and the comment on demoSlug() explains why it is allowed to be
- * derived from the name at all when the rest of the slug must not be.
- */
-function demoInitials(name) {
-  const letters = String(name)
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map((word) => word[0]);
-  // `d` for demo when the name yields no ascii at all — 北京烤鸭 has no
-  // initials, and a leading hyphen is not a slug.
-  return letters.slice(0, 2).join('') || 'd';
-}
-
-/**
- * A slug for a demo page: unguessable, and not the restaurant's name.
- *
- * ── Why not slugify(name) ───────────────────────────────────────────────────
- *
- * `/r/herb-and-rye` is a URL the owner could type on a hunch, and a competitor
- * could stumble onto, and either would reasonably read it as BillTap having
- * launched something on that restaurant's behalf. We have not: nobody there
- * agreed to anything, the page exists because somebody is being shown a
- * product, and it is gone in a day. A guessable address turns a sales demo into
- * a claim about a business we do not represent.
- *
- * `/r/hr-a7f3kq` makes no such claim. It is not discoverable, it cannot be
- * arrived at by guessing, and the two letters at the front carry no more
- * information than the operator's own screen already shows him. All of the
- * entropy is in the tail, which is where the property lives.
- *
- * ── Reserved paths ──────────────────────────────────────────────────────────
- *
- * There is no reserved-slug list in this repo, and after looking for one: there
- * is nothing for a slug to reserve against. Slugs live under `/r/<slug>`, a
- * namespace of its own — SPA_ROUTES in worker/index.js is a list of top-level
- * paths and `/r/new` cannot collide with `/new`. The collision that can happen
- * is with another restaurant's slug, and that is what the loop below checks.
- *
- * ── Why the check, given the entropy ────────────────────────────────────────
- *
- * Thirty to the sixth is about seven hundred million, so a collision is not a
- * thing that happens. It is checked anyway because the cost is one indexed read
- * and the failure it prevents is two restaurants sharing a slug — which is the
- * failure reserveSlug() above is entirely about, and it is worse here: the
- * loser would be a real restaurant whose table tents start resolving to a demo.
- */
-async function demoSlug(svc, name, { attempts = 5 } = {}) {
-  const prefix = demoInitials(name);
-  for (let n = 0; n < attempts; n += 1) {
-    const candidate = `${prefix}-${randomTail(6)}`;
-    const taken = await svc.entity('Restaurant').filter({ slug: candidate });
-    if (!taken.length) return candidate;
-  }
-  return null;
-}
-
-/**
- * The name, trimmed and checked, or an error to hand back.
- *
- * Control characters are refused rather than stripped. This string is rendered
- * on a public page, put in an audit row, and read back to the operator to
- * confirm he typed the right thing — a name that silently becomes a different
- * name on the way in is the one shape of bug he cannot catch by looking at the
- * screen, because the screen is showing him what we stored.
- */
-export function demoName(value) {
-  const name = typeof value === 'string' ? value.trim() : '';
-  if (!name) return { error: 'Type the restaurant name.' };
-  if (name.length > DEMO_NAME_MAX) return { error: `Keep the name under ${DEMO_NAME_MAX} characters.` };
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f]/.test(name)) return { error: "That name has characters we can't put on a page." };
-  return { name };
-}
-
-/** What the /new screen is told about a demo it just made, or already had. */
-function demoView(r, origin) {
-  return {
-    slug: r.slug,
-    name: r.name ?? '',
-    url: `${origin}/r/${r.slug}`,
-    expires_at: r.demo_expires_at ?? null,
-  };
-}
-
-/**
- * The caller's restaurant: the one they own, or an unclaimed one that is
- * theirs by email and has been waiting for them.
- *
- * ── The failure this exists to stop ─────────────────────────────────────────
- *
- * Ownership is `owner_id`, and a row created by hand in SQL has none. The
- * trigger in migration 0003 is what normally fills it in, and it does not fire
- * here for two reasons at once: it only matches rows carrying a
- * `legacy_owner_id` (a hand-made row has none), and it only fires on INSERT
- * into auth.users (an operator who already has an account will never insert
- * again).
- *
- * Mariposa is both of those. Without this, its GM signs in, is shown the
- * *create* form because nothing matches his owner_id, types the name he already
- * has, and gets a second restaurant on `mariposa-2`. Every table tent already
- * printed points at `/r/mariposa` — the row he no longer owns — so his ratings
- * and his alerts go on landing there while his dashboard reads zero forever.
- * Nobody finds out from an error; they find out from a month of silence.
- *
- * ── Why claiming by email is not a new key to anything ──────────────────────
- *
- * This is the same trust model migration 0003 already documents and the same
- * one magic-link sign-in has by construction: whoever controls the inbox can
- * hold a session as that address regardless, so matching on it grants nothing
- * that was not already reachable. What changes here is only *when* it can
- * happen — at any sign-in rather than only at the first one.
- *
- * The blast radius is the same as 0003's, for the same reason: only a row with
- * `owner_id` null is adoptable, and every row this endpoint creates sets
- * `owner_id` at creation. A restaurant that has an owner cannot be taken from
- * them by anyone, through here or anywhere else.
- *
- * Both lookups resolve oldest-first. `filter()` sends no `order` unless asked
- * and PostgREST is under no obligation to be consistent without one, so an
- * operator who somehow has two rows should at least see the same one on every
- * request rather than flipping between them — which is the difference between
- * a duplicate that can be merged by hand and one whose dashboard changes
- * between refreshes.
- */
-/** The header the dashboard sends to say which of the owner's rooms it is showing. */
-export const ROOM_HEADER = 'x-billtap-room';
-
-async function findOrAdoptRestaurant(svc, user, audit = NO_AUDIT, request = null) {
-  const owned = await svc.entity('Restaurant')
-    .filter({ owner_id: user.id }, { order: 'created_date' });
-  // Demo rows are owned by the operator who created them and carry his address,
-  // so without this they are indistinguishable here from his own restaurant —
-  // and this function is what three screens use to answer "which restaurant is
-  // yours". The failure is quiet and it belongs to the person selling: he opens
-  // the dashboard between calls and is shown a prospect's name, that prospect's
-  // ratings averaged into his own, and a settings form that edits a page due to
-  // be deleted tonight. Filtered here rather than at each of the three call
-  // sites, because the fourth one added later would be the one that forgets.
-  //
-  // In the Worker rather than in the query: `demo` does not exist on the Base44
-  // backend, and worker/lib/base44.js answers an operator it cannot express by
-  // refusing. A filter shaped that way would work on Supabase and throw on the
-  // rollback path.
-  const real = owned.filter((row) => !row.demo);
-  // A multi-room owner picks a room on the dashboard. Only rows this user
-  // already owns can be picked, so the header can narrow the choice but never
-  // widen it; an unknown or stale id falls back to the main restaurant.
-  const picked = request?.headers?.get?.(ROOM_HEADER);
-  if (picked) {
-    const hit = real.find((row) => row.id === picked);
-    if (hit) return hit;
-  }
-  // The main restaurant first: the one rooms hang off, not a room itself.
-  const main = real.find((row) => !row.parent_restaurant_id) || real[0];
-  if (main) return main;
-
-  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
-  if (!email) return null;
-  // Adoption hands over a restaurant's guests and settings on the strength of
-  // an email match, so the address must be proven.
-  //
-  // Fails closed on Supabase. GoTrue serialises email_confirmed_at with
-  // omitempty, so an unconfirmed user arrives with the key ABSENT rather than
-  // null, and the `'email_confirmed_at' in user` test this used to be let
-  // exactly those users through. Password sign-up is open to anybody holding
-  // the anon key, which ships in the bundle, so "the UI only offers a magic
-  // link" is not what stands between a stranger and a restaurant.
-  //
-  // The legacy backend's users never carried the field at all, so the old
-  // shape is kept there and only there.
-  const proven = Boolean(user.email_confirmed_at || user.confirmed_at);
-  if (svc.queryOperators ? !proven : ('email_confirmed_at' in user && !user.email_confirmed_at)) return null;
-
-  // Matched on the address in the database and narrowed to unclaimed here,
-  // rather than sending `owner_id=is.null` — worker/lib/base44.js cannot
-  // express an operator and refuses rather than silently answering with
-  // everything, so a query shaped that way would work on Supabase and throw on
-  // the other backend. The read is still one indexed lookup: the rows sharing
-  // an alert_email are one restaurant's, not a table scan.
-  //
-  // `alert_email` is stored lowercased — restaurantPatch lowercases every write
-  // and migration 0010 folded the rows that predate it — so this is an exact
-  // match rather than a pattern, and no address containing a `%` or a `_` can
-  // widen it.
-  const sharing = await svc.entity('Restaurant').filter({ alert_email: email });
-  const orphan = sharing
-    // A demo row is never adoptable, however its owner_id came to be empty. It
-    // carries the operator's own alert_email by design — see
-    // createDemoRestaurant — so it is the row most likely to match here, and
-    // adopting one would hand somebody a restaurant in a stranger's name and
-    // then delete it out from under them the same night.
-    .filter((row) => !row.demo)
-    .filter((row) => row.owner_id === null || row.owner_id === undefined)
-    .sort((a, b) => String(a.created_date ?? '').localeCompare(String(b.created_date ?? '')))[0];
-  if (!orphan) return null;
-
-  const claimed = await svc.entity('Restaurant').update(orphan.id, { owner_id: user.id });
-  await audit({
-    action: ACTIONS.RESTAURANT_CLAIMED,
-    restaurantId: orphan.id,
-    actorUserId: user.id,
-    detail: { slug: orphan.slug },
-  });
-  return claimed || { ...orphan, owner_id: user.id };
-}
-
-// ── QR token signing ────────────────────────────────────────────────────────
-//
-// HMAC-SHA256 over "<session_id>.<expiry>", base64url. Same scheme as
-// generateQRSignature/verifyQRToken so tokens minted before this port still
-// verify — a token in a printed QR outlives the deploy that changed how it is
-// checked.
-
-const enc = new TextEncoder();
-
-/**
- * A JSON response the caller can be told to skip re-reading.
- *
- * ── Why the polled reads get this and nothing else does ─────────────────────
- *
- * getSplitStatus and getSessionAsHost are the only endpoints in the product
- * called on a timer. src/hooks/useLiveSplit polls one of them every three
- * seconds on every phone at the table, so a five-person split with the host
- * screen open is six callers at twenty calls a minute — 120 requests a minute,
- * per table, each answered with the entire session: every item, every claim,
- * every participant.
- *
- * Almost none of those responses differ from the one before. The client already
- * knows this — it fingerprints what arrives and discards anything identical —
- * so the bytes were crossing a restaurant's wifi, being parsed, hashed and
- * thrown away, twenty times a minute per diner, for the length of a meal.
- *
- * The hash is taken over the exact bytes that would have been sent, which is
- * what makes this safe rather than merely cheap: an unchanged ETag means a
- * byte-identical body, so there is no state in which a diner is told "nothing
- * changed" about a response that would have differed. In particular it hashes
- * the *scoped* body, so a diner whose own amount moved gets a new tag even when
- * the table's shared view did not.
- *
- * The database read still happens. This saves the response, not the query — the
- * freshness of the answer is unchanged, and that is deliberate. A screen at a
- * table showing a stale total is the one failure this product cannot have.
- */
-async function etagJson(request, payload) {
-  const body = JSON.stringify(payload);
-  const digest = await crypto.subtle.digest('SHA-256', enc.encode(body));
-  const etag = `"${[...new Uint8Array(digest)].slice(0, 16)
-    .map((b) => b.toString(16).padStart(2, '0')).join('')}"`;
-
-  const headers = { 'Cache-Control': 'no-store', ETag: etag };
-
-  if (request?.headers?.get('If-None-Match') === etag) {
-    // No body, by definition — a 304 carrying one is malformed, and the
-    // Response constructor refuses it.
-    return new Response(null, { status: 304, headers });
-  }
-
-  return new Response(body, {
-    status: 200,
-    headers: { ...headers, 'Content-Type': 'application/json' },
-  });
-}
-
-function b64url(bytes) {
-  let s = '';
-  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-async function hmac(secret, message) {
-  const key = await crypto.subtle.importKey(
-    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
-  );
-  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(message)));
-}
-
-function qrSecret(env) {
-  const secret = env.QR_SIGNING_SECRET || env.BASE44_MASTER_KEY;
-  if (!secret) throw new Error('No QR signing secret configured');
-  return secret;
-}
-
-/** Constant-time-ish compare, so a bad signature leaks nothing by timing. */
-function safeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-// ── Host keys ───────────────────────────────────────────────────────────────
-//
-// Who is allowed to confirm that money arrived?
-//
-// Only the person whose Venmo it went to. For a split created by a signed-in
-// user that is answerable from Base44's own rules — created_by_id is them. For
-// a split created from a table tent it is not: the guest has no account, the
-// row has no owner, and Session's update rule (base44/entities/Session.jsonc)
-// therefore matches nobody. The host of a table-tent split could not confirm a
-// payment at all, and src/pages/ReceiptDetail.jsx decided who was host from a
-// `?host=1` query parameter, which is not authorization, it is a suggestion.
-//
-// So creating a split mints a secret. The creator gets it once and keeps it in
-// their browser; the session stores only its SHA-256. Presenting the secret is
-// what proves you are the host. It works identically for both kinds of host,
-// it survives Base44 having no opinion about guests, and losing it costs you
-// the host controls rather than someone else's money.
-
-/**
- * Change one participant, and notice if the write was lost.
- *
- * Base44's REST layer replaces the whole Session row on a PUT and offers no
- * compare-and-swap, so any read-modify-write here can be trampled: the host
- * confirms Alice while a diner taps "I've sent it" as Bob, both read the same
- * participants array, and whichever saves second reinstates the other's stale
- * row. At a table of six that is not hypothetical — it is two thumbs moving at
- * once, and the casualty is a payment record.
- *
- * Rather than pretend a lock exists, this checks its own work. After writing it
- * reads back; if the change it just made is not there, it was the loser of a
- * race and starts again from the winner's version. The loser always detects,
- * so both changes survive — the retry re-applies onto whatever landed rather
- * than onto the snapshot it started with.
- *
- * ── It did not detect anything ──────────────────────────────────────────────
- *
- * This checked `settled()` against the value `update()` returned, and both
- * backends issue their write with `return=representation` — Supabase PATCH,
- * Base44 PUT — so that value is the row as THIS write left it. A loser's own
- * change is by definition present in its own echo. `settled()` was true every
- * time and the retry loop never ran once.
- *
- * Demonstrated with two handlers that both call this: the host confirms Alice
- * while Bob taps "I've sent it", both reading before either writes. Bob's write
- * lands, the host's stale array lands on top, and Bob is 'unpaid' having been
- * told he succeeded. His audit row says he self-reported; the session says he
- * never did.
- *
- * ── What it does now ────────────────────────────────────────────────────────
- *
- * A real compare-and-swap, where the backend can express one. Read `version`,
- * write `version + 1`, and condition the write on the value that was read.
- * Postgres evaluates the guard and the update as one statement, so of two
- * racing writers exactly one matches; the other updates zero rows, gets null
- * back, and loops to re-apply on top of the winner. Neither change is lost, and
- * the loser finds out on the write itself rather than by guessing from a read.
- *
- * Requires supabase/migrations/0005_sessions_version.sql. If that has not been
- * applied, worker/lib/db.js reports the undefined column, this falls back for
- * the rest of the isolate's life, and the fallback below is what runs.
- *
- * ── The fallback, and what it is worth ──────────────────────────────────────
- *
- * Base44's REST layer has no conditional write, so on that backend this writes
- * unconditionally and then does a GENUINE re-read — a `filter()`, not the
- * write's echo — to see whether the change survived.
- *
- * Be clear about what that buys: it catches the case where the other write
- * lands inside our write-then-read window, and misses the case where it lands
- * after our re-read. It is a narrower window, not a closed one. It is the best
- * available against a backend that only offers last-writer-wins, and it is the
- * reason the Supabase path is the one worth being on.
- *
- * `mutate(session)` returns the patch to write, or null to mean "nothing to do".
- * It may throw an AppError to refuse outright — a claim that collided with
- * someone else's is a 409, not something to retry into.
- * `settled(session)` says whether this call's intent is visible in a fresh read.
- */
-/**
- * Set once if the database has no `version` column, i.e. migration 0005 has not
- * been applied to whatever this Worker is pointed at.
- *
- * Module scope so one failed write teaches the whole isolate rather than every
- * request rediscovering it. Deliberately fails open to the weaker scheme: a
- * Worker that refused to write bills because a migration was outstanding would
- * be a worse outage than the race it is guarding against.
- */
-let conditionalWritesUnavailable = false;
-
-/** Does this failure mean "no such column", as opposed to a real write error? */
-function isUndefinedColumn(error) {
-  const body = error?.body;
-  if (body && typeof body === 'object' && body.code === '42703') return true;
-  return /42703|column .*version.* does not exist/i.test(String(error?.message || ''));
-}
-
-/**
- * How many times a write is re-read and re-applied after losing a race.
- *
- * It was 3. A whole table scans the QR inside a few seconds and every phone
- * reads the same version of the row, so the compare-and-swap lets one writer
- * through per round. With five diners at the same instant, two ran out of
- * attempts, and joinSession told them "joined" while their seat and their
- * dishes were never written (worker/functions.test.mjs, "five diners").
- * Ten rounds with jittered backoff covers a busy table; past that the caller is
- * told to try again rather than told a write landed that did not.
- */
-export const PATCH_ATTEMPTS = 10;
-
-/** Random wait before a retry, so writers that collided do not collide again in lockstep. */
-function contentionBackoff(attempt) {
-  const ms = Math.min(250, 15 * (attempt + 1)) * (0.5 + Math.random());
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function patchSession(svc, sessionId, mutate, settled, attempts = PATCH_ATTEMPTS) {
-  let latest = null;
-
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    if (attempt > 0) await contentionBackoff(attempt);
-    const rows = await svc.entity('Session').filter({ id: sessionId });
-    latest = rows[0];
-    if (!latest) return null;
-
-    const patch = mutate(latest);
-    if (!patch) return latest;
-
-    const canSwap =
-      svc.conditionalWrites &&
-      !conditionalWritesUnavailable &&
-      typeof latest.version === 'number';
-
-    if (canSwap) {
-      // Compare-and-swap. null means zero rows matched: somebody else's write
-      // moved the version between our read and now, so start over from theirs.
-      let written;
-      try {
-        written = await svc.entity('Session').update(
-          sessionId,
-          { ...patch, version: latest.version + 1 },
-          { ifMatch: { version: latest.version } },
-        );
-      } catch (error) {
-        if (!isUndefinedColumn(error)) throw error;
-        // Migration 0005 is outstanding. Say so once — loudly, because the
-        // fallback is the behaviour that loses a diner's claim — and carry on
-        // through the unconditional path below.
-        conditionalWritesUnavailable = true;
-        console.error(
-          JSON.stringify({
-            level: 'error',
-            code: 'sessions_version_missing',
-            message:
-              'sessions.version is absent, so writes cannot be conditional. Apply ' +
-              'supabase/migrations/0005_sessions_version.sql. Concurrent claims can be lost until then.',
-          }),
-        );
-        written = undefined;
-      }
-      if (written) return written;
-      if (!conditionalWritesUnavailable) continue;
-    }
-
-    await svc.entity('Session').update(sessionId, patch);
-
-    // A genuine read, not the update's return value — see above.
-    const after = await svc.entity('Session').filter({ id: sessionId });
-    latest = after[0] || latest;
-    if (settled(latest)) return latest;
-
-    // Someone else's save landed on top of ours. Loop: the next read sees their
-    // version and our change is re-applied over it instead of under it.
-  }
-
-  // Out of attempts and the caller's change is still not in the row. Returning
-  // `latest` here used to be read as success: the handler answered 200 for a
-  // write that never landed. Say so instead; the client can simply try again.
-  if (latest && typeof settled === 'function' && !settled(latest)) {
-    throw new AppError(
-      'split_busy',
-      'Lots of people are updating this split right now. Please try again.',
-      503,
-      { retry: true, detail: { sessionId, attempts } },
-    );
-  }
-
-  return latest;
-}
-
-async function sha256Hex(value) {
-  const digest = await crypto.subtle.digest('SHA-256', enc.encode(value));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function mintHostKey() {
-  return b64url(crypto.getRandomValues(new Uint8Array(24)));
-}
-
-/**
- * True when this request may act as the host of `session`.
- *
- * Either identity is sufficient and neither is trusted from the body alone:
- * the key is checked against the stored hash, and ownership against Base44's
- * answer for who the caller is.
- */
-async function isHost(env, request, session, providedKey) {
-  if (session.host_key_hash && typeof providedKey === 'string' && providedKey) {
-    if (safeEqual(await sha256Hex(providedKey), session.host_key_hash)) return true;
-  }
-  if (!session.created_by_id) return false;
-  const user = await currentUser(env, request);
-  return Boolean(user && user.id && user.id === session.created_by_id);
-}
-
-// ── Participant keys ────────────────────────────────────────────────────────
-//
-// Who is allowed to act as one diner in a split?
-//
-// participant_id was the answer, and it could not be. It is minted in the
-// browser, and scopeForParticipant lists every participant's id in every poll
-// response — it has to, so the table can see who claimed what and who has
-// settled. The thing that authorised acting as a diner was therefore published
-// to everyone at that diner's table, and to anyone the claim link reached.
-//
-// Measured against the handlers as they were, any diner could read another's
-// exact amount_owed by replaying an id out of the response they had just been
-// handed; could call markMePaid as them, so the host saw a diner asserting they
-// had sent money when they had not; and could call joinSession as them to
-// release their claims — leaving them owing nothing and the table short.
-//
-// So a diner gets a secret too, exactly as the host does. Same shape as the
-// host key deliberately: minted once, only its SHA-256 stored, and a second
-// mechanism would be a second thing to get wrong.
-
-/** 18 bytes, base64url. Same generator as the host key, one size down. */
-function mintParticipantKey() {
-  return b64url(crypto.getRandomValues(new Uint8Array(18)));
-}
-
-/**
- * Whether `providedKey` proves the caller is `participant`.
- *
- * ── Rows minted before this existed ───────────────────────────────────────
- *
- * A participant with no stored hash predates participant keys. Splits live for
- * thirty days, so on the day this ships every split in flight is in that state,
- * and refusing them would strand tables mid-meal — diners unable to claim, mark
- * themselves paid, or see their own share, with no way to obtain a key for a
- * row that has none.
- *
- * Those rows are therefore allowed through, and joinSession mints a key for
- * them the next time the diner's client calls it, which Claim.jsx does on load.
- * The permissive window is bounded by the split's own expiry rather than open
- * ended, and no session created after this deploy is ever in it.
- */
-async function isParticipant(participant, providedKey) {
-  if (!participant) return false;
-  if (!participant.participant_key_hash) return true;
-  if (typeof providedKey !== 'string' || !providedKey) return false;
-  return safeEqual(await sha256Hex(providedKey), participant.participant_key_hash);
-}
-
-/** True when this row still needs a key minted for it. */
-const needsKey = (participant) => Boolean(participant) && !participant.participant_key_hash;
-
-// ── The functions ───────────────────────────────────────────────────────────
-
-/**
- * The main restaurant behind the one the owner is looking at: the room picked
- * in the switcher (X-BillTap-Room, owned rows only), its parent if it is a
- * room, else itself. Falls back to the first main restaurant. An owner can
- * have more than one main restaurant, so "the first one" alone attached rooms
- * and charges to the wrong restaurant.
- */
-function mainFor(owned, request) {
-  const picked = request?.headers?.get?.(ROOM_HEADER);
-  const row = (picked && owned.find((r) => r.id === picked)) || null;
-  if (row && !row.parent_restaurant_id) return row;
-  if (row) return owned.find((r) => r.id === row.parent_restaurant_id && !r.parent_restaurant_id) || null;
-  return owned.find((r) => !r.parent_restaurant_id) || null;
-}
+import { validateReceiptParse as computeParse } from '../../shared/receipt-math.js';
+import { ACTIONS, audit as recordAudit } from '../lib/audit.js';
+import { backendName, currentUser, dataMisconfiguration, serviceRole } from '../lib/data.js';
+import { createSignedUpload } from '../lib/db.js';
+import { json, sendEmail, sendSms } from '../lib/email.js';
+import { AppError, errorResponse, requestId } from '../lib/errors.js';
+import { firstInWindow } from '../lib/rate-limit.js';
+import { roomPriceId, roomStats, setRoomQuantity } from '../lib/rooms.js';
+import { financeHandlers } from './finance.js';
+import { MAX_ROOMS, demoName, demoRooms, demoSlug, demoTtlHours, demoView, isDemoOperator } from './fn/demo-model.js';
+import { DEFAULT_RATING_THRESHOLD, DEFAULT_SERVICE_STYLE, TRIAL_DAYS, findOrAdoptRestaurant, mainFor, ownerView, ratingThreshold, reserveSlug, restaurantPatch, serviceStyle } from './fn/restaurant-model.js';
+import { PAYMENT_HANDLE_RE, isHost, isParticipant, mintHostKey, mintParticipantKey, needsKey, ownReceiptUrl, patchSession, publicSession, qrSecret, resolvePartyLimit, scopeForParticipant, ticketColumns } from './fn/session-model.js';
+import { DASHBOARD_MAX, EMAIL_RE, NO_AUDIT, PARTICIPANT_RE, clean, escHtml, etagJson, hmac, readAll, recentRows, safeEqual, sha256Hex } from './fn/shared.js';
+import { deleteRestaurant } from './retention.js';
 
 const HANDLERS = {
   /**
@@ -1480,7 +87,6 @@ const HANDLERS = {
 
     return etagJson(request, { session: scopeForParticipant(session, asSelf || null) });
   },
-
   /**
    * A ticket to upload one receipt photograph.
    *
@@ -1539,7 +145,6 @@ const HANDLERS = {
       return json({ error: 'Could not prepare the upload.', code: 'sign_failed' }, 503);
     }
   },
-
   /** Guest-visible restaurant fields, and nothing else. */
   async getPublicRestaurant({ env, body }) {
     const { slug, id } = body;
@@ -1631,7 +236,6 @@ const HANDLERS = {
       },
     });
   },
-
   /**
    * Advisory arithmetic check on a parsed receipt. No stored data involved.
    *
@@ -1646,7 +250,6 @@ const HANDLERS = {
     if (result.error) return json(result, 400);
     return json(result);
   },
-
   /**
    * Mints the signed QR token for a session. Host only.
    *
@@ -1705,7 +308,6 @@ const HANDLERS = {
 
     return json({ qr_token: `${session_id}.${expiry}.${sig}`, expires_at: expiry });
   },
-
   /**
    * The host's own settings for a split: where to send the money, whether
    * claiming has opened, and the amounts in a custom split.
@@ -1900,7 +502,6 @@ const HANDLERS = {
 
     return json({ session: publicSession(updated) });
   },
-
   /** Checks a scanned token and hands back the session id it points at. */
   async verifyQRToken({ env, body }) {
     const { qr_token } = body;
@@ -1921,7 +522,6 @@ const HANDLERS = {
 
     return json({ valid: true, session_id: sessionId });
   },
-
   /** The guest's rating, and then their email and comment. */
   async submitGuestRating({ env, body, audit = NO_AUDIT }) {
     const svc = serviceRole(env);
@@ -2073,7 +673,6 @@ const HANDLERS = {
 
     return json({ error: "action must be 'rate', 'contact' or 'routed'" }, 400);
   },
-
   /**
    * Creates a split. The one function a guest reaches with no account at all.
    *
@@ -2383,7 +982,6 @@ const HANDLERS = {
 
     return json({ session: publicSession(session), host_key: hostKey });
   },
-
   /**
    * The host's own view of a split: everyone, and what everyone owes.
    *
@@ -2470,7 +1068,6 @@ const HANDLERS = {
       },
     });
   },
-
   /**
    * The host confirming that money actually arrived — or taking it back.
    *
@@ -2712,7 +1309,6 @@ const HANDLERS = {
 
     return json({ session: publicSession(updated) });
   },
-
   /**
    * Joins a split and claims items.
    *
@@ -3050,7 +1646,6 @@ const HANDLERS = {
       ...(mintedKey ? { participant_key: mintedKey } : {}),
     });
   },
-
   /** Marks the caller — and only the caller — as having sent payment. */
   async markMePaid({ env, body, audit = NO_AUDIT }) {
     const { session_id, participant_id, participant_key } = body;
@@ -3145,7 +1740,6 @@ const HANDLERS = {
 
     return json({ session: scopeForParticipant(updated, participant_id) });
   },
-
   /**
    * Create the caller's restaurant, or patch it. The settings pane's write half.
    *
@@ -3280,7 +1874,6 @@ const HANDLERS = {
     });
     return json({ restaurant: ownerView(row || { ...existing, ...patch }) });
   },
-
   /**
    * A live page with a prospect's restaurant name on it, in one call.
    *
@@ -3423,7 +2016,6 @@ const HANDLERS = {
     // One room keeps the original response shape; several come back as a list.
     return json(made.length === 1 ? made[0] : { demos: made });
   },
-
   /**
    * Push a demo's clock back out, without moving its slug.
    *
@@ -3483,7 +2075,6 @@ const HANDLERS = {
 
     return json(demoView(updated ?? { ...row, demo_expires_at: expiresAt }, origin));
   },
-
   /**
    * The demos this operator has up right now.
    *
@@ -3510,7 +2101,6 @@ const HANDLERS = {
     ].map((row) => ({ id: row.id, name: row.name ?? '', slug: row.slug, main: !row.parent_restaurant_id }));
     return json({ rooms });
   },
-
   /**
    * Self-serve "Add a room". The room is a new restaurants row under the
    * owner's main restaurant, with its own slug and QR codes, and copies the
@@ -3608,7 +2198,6 @@ const HANDLERS = {
     });
     return json({ room: { id: row.id, name: row.name, slug: row.slug }, billed: Boolean(paying) });
   },
-
   /**
    * The all-rooms view: last 30 days for the main restaurant and each room,
    * plus totals. Only the signed-in owner's own non-demo rows.
@@ -3645,7 +2234,6 @@ const HANDLERS = {
     const paying = ['active', 'past_due'].includes(main.plan) && Boolean(main.stripe_subscription_id);
     return json({ rooms, totals, paying });
   },
-
   async listMyDemoRestaurants({ env, request }) {
     const user = await currentUser(env, request);
     if (!user) return json({ error: 'Unauthorized' }, 401);
@@ -3666,7 +2254,6 @@ const HANDLERS = {
 
     return json({ demos });
   },
-
   /**
    * Does the caller own a restaurant, and what is it called.
    *
@@ -3704,7 +2291,6 @@ const HANDLERS = {
       restaurant: restaurant ? { slug: restaurant.slug, name: restaurant.name ?? '' } : null,
     });
   },
-
   /**
    * Whether this person is on consumer Pro, and until when.
    *
@@ -3743,7 +2329,6 @@ const HANDLERS = {
       return json({ plan: 'free', pro: false });
     }
   },
-
   /**
    * What the pricing card is allowed to offer.
    *
@@ -3760,7 +2345,6 @@ const HANDLERS = {
   async getBillingConfig({ env }) {
     return json({ annual_available: Boolean(env?.STRIPE_PRO_ANNUAL_PRICE_ID) });
   },
-
   /**
    * The operator's own ratings and contacts. Ownership from their identity.
    *
@@ -3834,7 +2418,6 @@ const HANDLERS = {
         : {}),
     });
   },
-
   /**
    * The manager's side of a low rating: "I'm handling it", then what happened.
    *
@@ -3871,7 +2454,6 @@ const HANDLERS = {
     await svc.entity('GuestRating').update(rating_id, patch);
     return json({ ok: true, rating_id, ...patch, recovery_claimed_at: rating.recovery_claimed_at || patch.recovery_claimed_at || null });
   },
-
   /**
    * "Send test alert" on the dashboard: a real alert to the owner's own alert
    * email and phone, with the provider's answer shown on screen.
@@ -3915,7 +2497,6 @@ const HANDLERS = {
       sms: { ok: Boolean(sms.ok), to: phone || null, ...(sms.ok ? {} : { reason: sms.reason }) },
     });
   },
-
   async listRestaurants({ env }) {
     const svc = serviceRole(env);
     try {
@@ -3945,6 +2526,7 @@ const HANDLERS = {
     }
   },
 };
+
 
 // Financial Intelligence (worker/routes/finance.js). Merged in rather than
 // written inline so this file does not grow another thousand lines, and handed
@@ -4062,61 +2644,8 @@ export async function onRequestPost({ request, env, ctx, name }) {
 
 export { HANDLERS };
 
-/**
- * A guest's view of a session.
- *
- * Everyone at the table shares one session row, but a diner has no business
- * seeing what anyone else owes, nor the host's payment details. Only the
- * caller's own amount_owed is included; names and paid-or-not stay visible
- * because the table needs to see who has settled up.
- */
-function scopeForParticipant(session, participantId) {
-  return {
-    id: session.id,
-    title: session.title,
-    split_mode: session.split_mode,
-    total_amount: session.total_amount,
-    tax: session.tax,
-    tip: session.tip,
-    items: session.items,
-    status: session.status,
-    expires_at: session.expires_at,
-    host_payment_info: session.host_payment_info,
-    participants: (session.participants || []).map((p) => ({
-      participant_id: p.participant_id,
-      name: p.name,
-      payment_status: p.payment_status,
-      ...(p.participant_id === participantId
-        ? { amount_owed: p.amount_owed, paid_amount: p.paid_amount, paid_at: p.paid_at }
-        : {}),
-    })),
-    // Needed by the client to decide whether to show the rating prompt at all.
-    ...(session.restaurant_id ? { restaurant_id: session.restaurant_id } : {}),
-  };
-}
-
-/**
- * The host's view: everything about the split except the things that grant
- * control of it.
- *
- * host_key_hash never leaves the Worker. It is only a SHA-256 and so not
- * directly usable, but a hash handed to every client is a hash somebody will
- * eventually run a wordlist against, and there is no reason for it to travel.
- *
- * The same now applies per diner. participant_key_hash sits inside the
- * participants array, so the outer destructure walks straight past it and every
- * host response would have carried one hash per person at the table. The
- * argument against shipping the host's hash is not weaker for being made about
- * six smaller ones.
- */
-function publicSession(session) {
-  const { host_key_hash, ...rest } = session || {};
-  if (!Array.isArray(rest.participants)) return rest;
-  return {
-    ...rest,
-    participants: rest.participants.map((participant) => {
-      const { participant_key_hash, ...safe } = participant || {};
-      return safe;
-    }),
-  };
-}
+// Moved to worker/routes/fn/ (plan step 4.1); still exported from here so
+// every existing import keeps working.
+export { resolvePartyLimit, PATCH_ATTEMPTS } from './fn/session-model.js';
+export { DEFAULT_RATING_THRESHOLD, ratingThreshold, SERVICE_STYLES, DEFAULT_SERVICE_STYLE, serviceStyle, slugify, isGoogleReviewUrl, restaurantPatch, ownerView, ROOM_HEADER } from './fn/restaurant-model.js';
+export { demoTtlHours, demoRooms, demoOperators, isDemoOperator, demoName } from './fn/demo-model.js';
