@@ -2639,6 +2639,101 @@ test('a guest lands on the items, not on a name wall', async () => {
   } finally { await context.close(); }
 });
 
+// ── Coming back from Venmo ─────────────────────────────────────────────────
+//
+// Tapping "Pay" hands the diner to Venmo and used to record nothing. They came
+// back to the same "Pay $X" button, which reopened Venmo with the same amount,
+// and there was no way to say the money had gone.
+
+/** Bob on the split, with the install prompt out of the way of the pay bar. */
+async function openAsBob(page) {
+  await page.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
+  for (const dismiss of await page.getByRole('button', { name: /Dismiss/i }).all()) {
+    await dismiss.click({ timeout: 5000 }).catch(() => {});
+  }
+}
+
+async function asBob(page) {
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('billtap_participant_id', 'p_1700000000001_bbb');
+    localStorage.setItem('billtap_participant_name', 'Bob');
+  });
+}
+
+/**
+ * Bob coming back from Venmo, with the record the Pay button writes already
+ * in place (src/lib/paymentHandoff.js). Seeded rather than produced by a real
+ * tap: headless Chromium never completes a venmo:// hand-off and drops every
+ * later input event on the page, which a phone does not.
+ */
+async function backFromVenmo(page, amount = 44.29) {
+  await asBob(page);
+  await page.evaluate((amt) => sessionStorage.setItem(
+    'billtap-handoff-sess_test_1-p_1700000000001_bbb',
+    JSON.stringify({ method: 'venmo', amount: amt, at: Date.now() }),
+  ), amount);
+  await openAsBob(page);
+  await page.getByTestId('payment-followup').waitFor({ timeout: 15000 });
+}
+
+const VENMO_SESSION = { ...HOST_SESSION, host_payment_info: { method: 'venmo', handle: '@kai' } };
+
+test('tapping Pay hands off to Venmo and asks how it went, instead of offering Pay again', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.evaluate(() => { window.open = () => null; });
+    await page.getByRole('button', { name: /^Pay \$.* via venmo/i }).click();
+    await page.getByTestId('payment-followup').waitFor({ timeout: 8000 });
+    assert.match(await page.getByTestId('payment-followup').innerText(), /Did your Venmo payment go through\?/);
+    assert.equal(await page.getByRole('button', { name: /^Pay \$/ }).count(), 0, 'no blind second payment');
+    const stored = await page.evaluate(() => sessionStorage.getItem('billtap-handoff-sess_test_1-p_1700000000001_bbb'));
+    assert.equal(JSON.parse(stored).amount, 44.29, 'the amount Venmo was opened for is remembered');
+  } finally { await context.close(); }
+});
+
+test('back from Venmo, "Yes, I sent it" tells the host to check', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /Yes, I sent \$44\.29/ }).click();
+    await page.getByText(/Sent — waiting for host/).waitFor({ timeout: 8000 });
+    assert.equal(await page.getByTestId('payment-followup').count(), 0);
+  } finally { await context.close(); }
+});
+
+test('back from Venmo, "No, I didn\'t pay" puts the Pay button back', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /No, I didn.t pay/ }).click();
+    await page.getByRole('button', { name: /^Pay \$.* via venmo/i }).waitFor({ timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('the question survives the tab being reloaded while Venmo was open', async () => {
+  // A phone short of memory discards the browser tab behind the payment app.
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByTestId('payment-followup').waitFor({ timeout: 15000 });
+  } finally { await context.close(); }
+});
+
+test('a share that changed since Venmo was opened is pointed out', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page, 30);
+    assert.match(
+      await page.getByTestId('payment-followup').innerText(),
+      /Your share is now \$44\.29\. You opened Venmo for \$30\.00\./,
+    );
+  } finally { await context.close(); }
+});
+
 test('an even split still asks, because there is nothing to tap', async () => {
   /**
    * The regression that moving the gate introduced, and the reason it is worth

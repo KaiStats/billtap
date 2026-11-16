@@ -17,6 +17,7 @@ import { paymentNote } from '@/lib/paymentNote';
 import { fairnessFor } from '@/lib/fairness';
 import { shareCardLines, drawShareCard, shareCardImage } from '@/lib/shareCard';
 import { logClientError } from "@/lib/clientLog";
+import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
 
 // Haptic feedback helper
 const haptic = (pattern) => {
@@ -80,6 +81,9 @@ export default function Claim() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showRating, setShowRating] = useState(false);
   const [zelleModalOpen, setZelleModalOpen] = useState(false);
+  // Set when the diner leaves for Venmo or Cash App; asks how it went when
+  // they come back. See src/lib/paymentHandoff.js.
+  const [handoff, setHandoff] = useState(null);
   const [nameGateInput, setNameGateInput] = useState("");
   const [showNameGate, setShowNameGate] = useState(false);
   /**
@@ -510,7 +514,14 @@ export default function Claim() {
     { onOptimisticState: () => session, onRollback: (s) => setSession(s), onSuccess: (u) => setSession(u) }
   );
 
+  // Pick up a handoff left before the tab was reloaded or discarded.
+  useEffect(() => {
+    if (sessionId && myId) setHandoff(readHandoff(sessionId, myId));
+  }, [sessionId, myId]);
+
   const markMePaid = () => {
+    clearHandoff(sessionId, myId);
+    setHandoff(null);
     haptic([100]);
     trackDeviceAction('payment_completed');
     paidMutation.mutate();
@@ -532,6 +543,10 @@ export default function Claim() {
     Sentry.addBreadcrumb({ category: 'payment', message: `Payment handoff: ${hostInfo.method}`, level: 'info' });
     if (typeof window.gtag === 'function') {
       window.gtag('event', 'payment_initiated', { amount: myShare, method: hostInfo.method });
+    }
+
+    if (hostInfo.method === "venmo" || hostInfo.method === "cashapp") {
+      setHandoff(rememberHandoff(sessionId, myId, { method: hostInfo.method, amount: myShare }));
     }
 
     if (hostInfo.method === "venmo") {
@@ -1165,7 +1180,43 @@ export default function Claim() {
               <div className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</div>
             </div>
           )}
-          {session.host_payment_info && (splitMode === "itemized" ? myMyClaimed.length > 0 : true) && !alreadyPaid ? (
+          {handoff && !alreadyPaid ? (
+            /*
+              Back from Venmo or Cash App. Ask, instead of showing "Pay" again:
+              a second tap on "Pay" reopened the app with the same amount, and
+              there was no other way to say the money had gone.
+            */
+            <div className="space-y-2" data-testid="payment-followup">
+              <p className="text-sm text-white font-semibold text-center">
+                Did your {methodName(handoff.method)} payment go through?
+              </p>
+              {Math.abs(handoff.amount - myShare) > 0.009 && (
+                <p className="text-xs text-amber-300 text-center">
+                  Your share is now ${myShare.toFixed(2)}. You opened {methodName(handoff.method)} for ${handoff.amount.toFixed(2)}.
+                </p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => { clearHandoff(sessionId, myId); setHandoff(null); }}
+                  className="flex-1 h-14 rounded-2xl font-semibold text-sm bg-white/10 border border-white/15 text-white"
+                >
+                  No, I didn&apos;t pay
+                </button>
+                <button
+                  onClick={markMePaid}
+                  className="press flex-[1.4] h-14 rounded-2xl font-bold bg-primary text-primary-foreground shadow-glow"
+                >
+                  ✓ Yes, I sent <span className="mono tabular-nums">${handoff.amount.toFixed(2)}</span>
+                </button>
+              </div>
+              <button
+                onClick={handlePaymentClick}
+                className="w-full text-xs text-white/50 underline underline-offset-2 py-1"
+              >
+                Open {methodName(handoff.method)} again
+              </button>
+            </div>
+          ) : session.host_payment_info && (splitMode === "itemized" ? myMyClaimed.length > 0 : true) && !alreadyPaid ? (
             <button
               onClick={handlePaymentClick}
               disabled={splitMode === "itemized" && myMyClaimed.length === 0}
