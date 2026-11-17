@@ -23,6 +23,7 @@ import { serviceRole, currentUser, backendName } from '../lib/data.js';
 import { uploadObject, deleteObject } from '../lib/db.js';
 import { isEntitled } from '../../shared/entitlement.js';
 import { readFinancialDocument, writeCombinedInsights, claudeConfigured, ClaudeError } from '../lib/claude.js';
+import { consumeDailyBudget } from '../lib/budget.js';
 import {
   hasModule, isUploadKind, UPLOAD_MEDIA_TYPES, MAX_UPLOAD_BYTES, MONEY_FIELDS,
   normalizeMonth, validateSnapshot, combinedFacts, validateInsights, insightIsCurrent, monthBounds,
@@ -81,6 +82,22 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
     }
     return { user, svc, restaurant };
   }
+
+  /**
+   * One Claude read from the day's `finance_ai` budget (worker/lib/budget.js).
+   *
+   * Every new account starts on a trial and can switch Finance on, and each
+   * call reads a document of up to 8 MB. The per-address limit bounds one
+   * caller, not the total, so without this the Anthropic bill had no ceiling
+   * short of the console cap. Fails closed, like the scan budget.
+   *
+   * One unit per action: the SDK's own retries (maxRetries in lib/claude.js)
+   * only follow a failed call, which is not billed.
+   */
+  const financeBudgetSpent = () => json({
+    error: "Document reading has reached today's limit. Your figures are safe; try again tomorrow.",
+    code: 'busy',
+  }, 503);
 
   const claudeFailure = (err) => {
     if (err instanceof ClaudeError) {
@@ -183,6 +200,8 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
       if (!bytes || bytes.length === 0) return json({ error: 'The file could not be read' }, 400);
       if (bytes.length > MAX_UPLOAD_BYTES) return json({ error: 'Files are limited to 8 MB' }, 413);
       if (!claudeConfigured(env)) return json({ error: 'Document reading is not set up yet', code: 'not_configured' }, 503);
+      // Before storage: a file nobody will read is not worth keeping.
+      if (!await consumeDailyBudget(env, 'finance_ai')) return financeBudgetSpent();
 
       const now = Date.now();
       // Stored first, and a storage failure does not stop the read: the owner
@@ -297,6 +316,10 @@ export function financeHandlers({ findOrAdoptRestaurant, ownerView }) {
         targets: restaurant.finance_targets,
       });
       if (!month) return json({ error: 'Confirm at least one month of figures first', code: 'no_snapshots' }, 400);
+
+      // Only when Claude is configured, so an unset key still answers
+      // not_configured below rather than spending a unit to say so.
+      if (claudeConfigured(env) && !await consumeDailyBudget(env, 'finance_ai')) return financeBudgetSpent();
 
       let written;
       try {

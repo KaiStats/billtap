@@ -307,6 +307,18 @@ export async function onRequestPost({ request, env }) {
         event: 'retry_after_stall',
         attempt_ms: ATTEMPT_MS,
       }));
+      /**
+       * The retry is a second call and takes its own unit. Aborting on our
+       * side does not stop Gemini billing the first one, so counting the scan
+       * once let the daily cap admit up to twice its number of calls. With no
+       * unit left, the diner gets the same "busy" as a spent budget.
+       */
+      if (!await consumeDailyBudget(env, 'scan')) {
+        return json({
+          error: 'Scanning is busy right now. Try again later, or split evenly instead.',
+          code: 'busy',
+        }, 503);
+      }
       res = await attempt();
     }
 

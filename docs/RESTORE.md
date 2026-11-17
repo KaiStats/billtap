@@ -59,6 +59,19 @@ for example a document that has to be produced later.
 | RestaurantLead | `restaurant_leads` |
 | Waitlist | `waitlist` |
 | AuditLog | `audit_log` |
+| FinancialUpload | `financial_uploads` |
+| MonthlySnapshot | `monthly_snapshots` |
+| CombinedInsight | `combined_insights` |
+
+The last three are Financial Intelligence (migration 0028). They were in the
+nightly backup but missing from this table and from step 6, so a restore that
+followed this file brought back every restaurant without its confirmed
+figures. Corrected in the post-audit verification (November 2026).
+
+Not backed up, by design: `error_log` (operational, pruned at 90 days by
+the retention job) and `daily_budget` (today's spend counters; a restore starts the
+day's count from zero, and `metrics.split_funnel` loses its scan counts for
+the days before the restore).
 
 ## Before an incident
 
@@ -149,14 +162,22 @@ fallback is to remap `owner_id` / `user_id` by email before step 6.
 ## 6. Restore the tables
 
 In this order, so foreign keys resolve: Restaurant, Profile, Session, Receipt,
-GuestRating, GuestContact, RestaurantLead, Waitlist, AuditLog. Upserts on the
-primary key, so a failed run can be repeated.
+GuestRating, GuestContact, RestaurantLead, Waitlist, AuditLog, FinancialUpload,
+MonthlySnapshot, CombinedInsight. Upserts on the primary key, so a failed run
+can be repeated.
+
+Restaurant goes in twice. A room (migration 0030) points at its parent through
+`parent_restaurant_id`, and the backup is ordered newest first, so with more
+than 100 restaurants a room can land in an earlier batch than its parent and
+fail the foreign key. The first pass writes every restaurant with that column
+empty; the second puts it back.
 
 ```bash
-restore() {  # restore <Entity> <table>
+restore() {  # restore <Entity> <table> [column to write as null]
   node -e '
-  const [entity, table] = process.argv.slice(1);
-  const { records } = require("./'"$DAY"'/" + entity + ".json");
+  const [entity, table, blank] = process.argv.slice(1);
+  const { records: all } = require("./'"$DAY"'/" + entity + ".json");
+  const records = blank ? all.map((r) => ({ ...r, [blank]: null })) : all;
   (async () => {
     for (let i = 0; i < records.length; i += 100) {
       const res = await fetch(process.env.SUPABASE_URL + "/rest/v1/" + table, {
@@ -169,8 +190,9 @@ restore() {  # restore <Entity> <table>
       if (!res.ok) { console.error(entity, i, res.status, await res.text()); process.exit(1); }
     }
     console.log("ok", entity, records.length);
-  })();' "$1" "$2"
+  })();' "$1" "$2" "$3"
 }
+restore Restaurant restaurants parent_restaurant_id
 restore Restaurant restaurants
 restore Profile profiles
 restore Session sessions
@@ -180,11 +202,21 @@ restore GuestContact guest_contacts
 restore RestaurantLead restaurant_leads
 restore Waitlist waitlist
 restore AuditLog audit_log
+restore FinancialUpload financial_uploads
+restore MonthlySnapshot monthly_snapshots
+restore CombinedInsight combined_insights
 ```
+
+`financial_uploads.storage_key` will point at files that are not in the
+scratch project's Storage (originals are not backed up; see above). The rows
+and the confirmed figures still restore; the dashboard just has no original to
+download.
 
 ## 7. Verify
 
-- Row counts in the scratch project match the manifest's `entities` counts.
+- Row counts in the scratch project match the manifest's `entities` counts,
+  all twelve tables plus Auth users.
+- A restaurant with Finance switched on shows its confirmed months.
 - Point a local build at the scratch project (`VITE_SUPABASE_URL`,
   `VITE_SUPABASE_ANON_KEY`), sign in as a restored owner, and open the
   restaurant dashboard: ratings, settings and billing state appear.

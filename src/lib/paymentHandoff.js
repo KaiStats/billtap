@@ -1,6 +1,7 @@
 /**
  * Remembers that a diner left for Venmo or Cash App, so the split can ask how
- * it went when they come back.
+ * it went when they come back. Zelle is not recorded: it opens no app, and its
+ * own sheet already carries the "I've sent it" button.
  *
  * Before this, tapping "Pay $X" opened the payment app and recorded nothing.
  * The diner returned to the same "Pay $X" button: tapping it again reopened
@@ -57,10 +58,5 @@ export function clearHandoff(sessionId, participantId) {
   } catch { /* nothing to clear */ }
 }
 
-/** "Venmo", "Cash App": the name a diner recognises, for the question. */
-export function methodName(method) {
-  if (method === 'venmo') return 'Venmo';
-  if (method === 'cashapp') return 'Cash App';
-  if (method === 'zelle') return 'Zelle';
-  return 'the payment app';
-}
+/** "Venmo", "Cash App", "Zelle": the name a diner recognises, for the question. */
+export { methodName } from '../../shared/payment-apps.js';

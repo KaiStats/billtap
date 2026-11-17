@@ -1077,6 +1077,7 @@ export default function RestaurantDashboard() {
                             suppressed_outside_production: "test site: nothing is sent",
                             bad_phone_number: "that phone number isn't valid",
                             sms_send_failed: "the text service refused it",
+                            daily_budget: "today's text limit is reached; try again tomorrow",
                           }[r.reason] || r.reason || "failed"}`}
                       </p>
                     ))}

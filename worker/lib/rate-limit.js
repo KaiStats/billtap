@@ -305,6 +305,10 @@ const COSTLY = new Set([
   // Spends at the model provider.
   '/api/fn/uploadFinancialDocument',
   '/api/fn/generateCombinedInsights',
+  // Sends an SMS to the restaurant's alert phone. Signed in, but any account
+  // can create a restaurant and set that phone, so it is metered like
+  // rating-alert: its own bucket, and refused when the limiter is down.
+  '/api/fn/sendTestAlert',
 ]);
 
 /** Which binding a path draws from. */
@@ -440,6 +444,16 @@ export async function rateLimit(request, env, path) {
   // a stray GET still reaches its route and gets the right status.
   const costly = COSTLY.has(path) && request.method === 'POST';
   const limiter = limiterFor(env, path);
+  // Still metered, by the 60-a-minute read bucket, but the 10-a-minute ceiling
+  // on money paths is gone and nothing else would say so.
+  if (costly && limiter && !env?.API_RATE_LIMITER_COSTLY) {
+    await raiseAlarm(env, {
+      alarm: 'rate_limiter_costly_binding_missing',
+      key: path,
+      severity: 'warning',
+      effect: 'costly request metered by API_RATE_LIMITER instead — add API_RATE_LIMITER_COSTLY in wrangler.jsonc',
+    });
+  }
   if (!limiter) {
     const failOpen = !costly || failOpenAllowed(env);
     // Logged and sent to Sentry (worker/lib/alarm.js): a protection that is

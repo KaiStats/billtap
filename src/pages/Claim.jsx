@@ -18,6 +18,7 @@ import { fairnessFor } from '@/lib/fairness';
 import { shareCardLines, drawShareCard, shareCardImage } from '@/lib/shareCard';
 import { logClientError } from "@/lib/clientLog";
 import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
+import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
 
 // Haptic feedback helper
 const haptic = (pattern) => {
@@ -80,7 +81,12 @@ export default function Claim() {
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showRating, setShowRating] = useState(false);
-  const [zelleModalOpen, setZelleModalOpen] = useState(false);
+  // The sheet for the apps whose memo is typed by hand: Zelle (no link at
+  // all) and Cash App (a link, but no way to fill in "For").
+  const [paySheetOpen, setPaySheetOpen] = useState(false);
+  // Which copy button was last pressed, so it can say it worked.
+  const [copied, setCopied] = useState(null);
+  const copiedTimer = useRef(null);
   // Set when the diner leaves for Venmo or Cash App; asks how it went when
   // they come back. See src/lib/paymentHandoff.js.
   const [handoff, setHandoff] = useState(null);
@@ -533,45 +539,59 @@ export default function Claim() {
   /** The line the host reads in their feed. See src/lib/paymentNote.js. */
   const myPaymentNote = () => paymentNote(myName, session?.title);
 
+  /**
+   * Copies, and says so. A copy button that gives no sign it did anything gets
+   * pressed three times and then distrusted. Best-effort: an insecure context
+   * or a refused permission just leaves the text on screen to read.
+   */
+  const copy = (what, text) => {
+    Promise.resolve()
+      .then(() => navigator.clipboard?.writeText(text))
+      .catch(() => {});
+    setCopied(what);
+    clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(null), 2000);
+  };
+
+  /**
+   * Hands the diner to Venmo or Cash App with the amount filled in, and
+   * remembers it so the split can ask how it went. See shared/payment-apps.js.
+   */
+  const openPaymentApp = () => {
+    const hostInfo = session.host_payment_info;
+    const links = paymentLinks(hostInfo, myShare, myPaymentNote());
+    if (!links) return;
+
+    setHandoff(rememberHandoff(sessionId, myId, { method: hostInfo.method, amount: myShare }));
+    window.location.href = links.app;
+    if (links.web === links.app) return;
+
+    // The web page only when the app did not take over. Opened regardless, it
+    // was waiting in a second tab every time a diner came back from Venmo.
+    let left = false;
+    const onHide = () => { if (document.visibilityState === 'hidden') left = true; };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onHide);
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onHide);
+      if (!left && document.visibilityState === 'visible') window.open(links.web, '_blank');
+    }, 2000);
+  };
+
   const handlePaymentClick = () => {
     const hostInfo = session.host_payment_info;
     if (!hostInfo) { setShowPaymentModal(true); return; }
-
-    const amount = myShare.toFixed(2);
-    const note = encodeURIComponent(myPaymentNote());
 
     Sentry.addBreadcrumb({ category: 'payment', message: `Payment handoff: ${hostInfo.method}`, level: 'info' });
     if (typeof window.gtag === 'function') {
       window.gtag('event', 'payment_initiated', { amount: myShare, method: hostInfo.method });
     }
 
-    if (hostInfo.method === "venmo" || hostInfo.method === "cashapp") {
-      setHandoff(rememberHandoff(sessionId, myId, { method: hostInfo.method, amount: myShare }));
-    }
-
-    if (hostInfo.method === "venmo") {
-      // Encoded: the handle is another person's input, and it lands inside a URL.
-      const handle = encodeURIComponent(hostInfo.handle.replace(/^@/, ''));
-      const deepLink = `venmo://paycharge?txn=pay&recipients=@${handle}&amount=${amount}&note=${note}`;
-      const webFallback = `https://venmo.com/u/${handle}?txn=pay&amount=${amount}&note=${note}`;
-      window.location.href = deepLink;
-      setTimeout(() => window.open(webFallback, '_blank'), 2000);
-      return;
-    }
-
-    if (hostInfo.method === "cashapp") {
-      const handle = encodeURIComponent(hostInfo.handle.replace(/^\$/, ''));
-      const deepLink = `cashapp://cash.app/$${handle}/${amount}`;
-      const webFallback = `https://cash.app/$${handle}`;
-      window.location.href = deepLink;
-      setTimeout(() => window.open(webFallback, '_blank'), 2000);
-      return;
-    }
-
-    if (hostInfo.method === "zelle") {
-      setZelleModalOpen(true);
-      return;
-    }
+    // Cash App and Zelle: the memo has to be shown, because neither can be
+    // handed it. Venmo carries it in the link, so it opens straight away.
+    if (MEMO_TYPED_BY_HAND[hostInfo.method]) { setPaySheetOpen(true); return; }
+    if (paymentLinks(hostInfo, myShare, '')) { openPaymentApp(); return; }
 
     setShowPaymentModal(true);
   };
@@ -1049,46 +1069,79 @@ export default function Claim() {
         </div>
       )}
 
-      {/* Zelle Modal */}
-      {zelleModalOpen && session.host_payment_info && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setZelleModalOpen(false)}>
-          <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
-            <CardHeader className="pb-3"><CardTitle className="text-lg">Send via Zelle</CardTitle></CardHeader>
+      {/* Cash App / Zelle sheet: the memo is typed by hand, so show it */}
+      {paySheetOpen && session.host_payment_info && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
+          <Card
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pay-sheet-title"
+            data-testid="pay-sheet"
+            className="w-full max-w-sm rounded-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            <CardHeader className="pb-3">
+              <CardTitle id="pay-sheet-title" className="text-lg">Send via {methodName(session.host_payment_info.method)}</CardTitle>
+            </CardHeader>
             <CardContent className="space-y-4">
               <div className="text-center">
                 <p className="text-sm text-muted-foreground mb-1">Send to:</p>
-                <p className="text-lg font-bold text-foreground">{session.host_payment_info.handle}</p>
+                <div className="flex items-center justify-center gap-1">
+                  <p className="text-lg font-bold text-foreground break-all">{session.host_payment_info.handle}</p>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Copy ${session.host_payment_info.handle}`}
+                    onClick={() => copy('handle', session.host_payment_info.handle)}
+                  >
+                    {copied === 'handle' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  </Button>
+                </div>
                 <p className="mono text-3xl font-semibold tabular-nums text-primary mt-2">${myShare.toFixed(2)}</p>
               </div>
 
               {/*
-                The memo, because Zelle is typed by hand.
-                Venmo and Cash App get the note attached to the deep link; here
-                the diner is entering everything themselves, so the one line
-                that tells the host which payment this is has to be visible and
-                copyable rather than assumed.
+                The memo, because neither app can be handed it.
+                Venmo gets the note attached to its link. Zelle has no link at
+                all, and Cash App's link fills in the amount but not "For", so
+                the one line that tells the host which payment this is has to
+                be visible and copyable rather than assumed.
               */}
               <div className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
-                <p className="text-xs text-muted-foreground mb-1">Put this in the memo so your host knows it&apos;s you:</p>
+                <p className="text-xs text-muted-foreground mb-1">
+                  Put this in the {session.host_payment_info.method === 'cashapp' ? '“For” line' : 'memo'} so your host knows it&apos;s you:
+                </p>
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-foreground truncate flex-1">{myPaymentNote()}</p>
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label="Copy the payment memo"
-                    onClick={() => navigator.clipboard.writeText(myPaymentNote())}
+                    onClick={() => copy('memo', myPaymentNote())}
                   >
-                    <Copy className="w-4 h-4" />
+                    {copied === 'memo' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </Button>
                 </div>
               </div>
+              <p aria-live="polite" className="sr-only">{copied ? 'Copied' : ''}</p>
 
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => navigator.clipboard.writeText(session.host_payment_info.handle)} className="flex-1">
-                  <Copy className="w-4 h-4 mr-2" /> Copy
+              {session.host_payment_info.method === 'cashapp' ? (
+                <Button
+                  onClick={() => { copy('memo', myPaymentNote()); setPaySheetOpen(false); openPaymentApp(); }}
+                  className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12"
+                >
+                  Copy memo &amp; open Cash App
                 </Button>
-                <Button onClick={() => { setZelleModalOpen(false); markMePaid(); }} className="flex-1 bg-brand hover:bg-brand/90">I've Sent Payment</Button>
-              </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground text-center">
+                    Open your bank&apos;s app and send it with Zelle, then come back here.
+                  </p>
+                  <Button onClick={() => { setPaySheetOpen(false); markMePaid(); }} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">
+                    I&apos;ve Sent Payment
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -1109,7 +1162,7 @@ export default function Claim() {
               {session.host_payment_info ? (
                 <>
                   <p className="text-xs text-muted-foreground text-center">
-                    Send to <strong className="text-foreground">{session.host_payment_info.handle}</strong> via {session.host_payment_info.method === "venmo" ? "Venmo" : session.host_payment_info.method === "cashapp" ? "Cash App" : "Zelle"}
+                    Send to <strong className="text-foreground">{session.host_payment_info.handle}</strong> via {methodName(session.host_payment_info.method)}
                   </p>
                   <Button onClick={markMePaid} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">✓ I've Sent Payment</Button>
                 </>
@@ -1220,7 +1273,7 @@ export default function Claim() {
             <button
               onClick={handlePaymentClick}
               disabled={splitMode === "itemized" && myMyClaimed.length === 0}
-              aria-label={`Pay $${myShare.toFixed(2)} via ${session.host_payment_info.method}`}
+              aria-label={`Pay $${myShare.toFixed(2)} via ${methodName(session.host_payment_info.method)}`}
               className="press w-full h-14 bg-primary text-primary-foreground font-bold rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none"
             >
               Pay <span className="mono tabular-nums">${myShare.toFixed(2)}</span> <ExternalLink className="w-4 h-4" />

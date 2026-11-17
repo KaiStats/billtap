@@ -12,6 +12,8 @@
  */
 
 export const TURNSTILE_HEADER = "X-Turnstile-Token";
+/** See worker/lib/turnstile.js: lets the Worker alarm when this build has no site key. */
+export const TURNSTILE_STATUS_HEADER = "X-Turnstile-Status";
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const TOKEN_TIMEOUT_MS = 30_000;
 
@@ -101,6 +103,7 @@ export async function turnstileToken() {
  * @returns {Promise<Record<string, string>>}
  */
 export async function turnstileHeaders() {
+  if (!siteKey()) return { [TURNSTILE_STATUS_HEADER]: "no-site-key" };
   const token = await turnstileToken();
   return token ? { [TURNSTILE_HEADER]: token } : {};
 }

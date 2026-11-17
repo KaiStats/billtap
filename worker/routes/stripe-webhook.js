@@ -103,7 +103,7 @@ export async function verifyStripeSignature(rawBody, header, secret) {
 }
 
 /** The subscription behind an event, read back from Stripe rather than trusted. */
-async function readSubscription(env, subscriptionId) {
+export async function readSubscription(env, subscriptionId) {
   if (!subscriptionId || !env?.STRIPE_SECRET_KEY) return null;
   const res = await fetchWithTimeout(
     `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
@@ -162,7 +162,20 @@ function subjectOf(object) {
  * so replaying an event lands on the same row state it landed on the first
  * time.
  */
-async function applySubscription(env, subject, subscription) {
+/**
+ * What a Pro profile should say for this subscription, or null for a status
+ * that changes nothing (`incomplete`). The one rule, shared with the nightly
+ * reconciler so the two can never disagree about who is on Pro.
+ */
+export function proPlanFor(subscription, now = Date.now()) {
+  const nextPlan = PLAN_FOR[subscription?.status];
+  if (!nextPlan) return null;
+  const entitled = nextPlan === 'active' || nextPlan === 'past_due';
+  const periodEnd = subscriptionPeriodEnd(subscription);
+  return { plan: entitled || (periodEnd && periodEnd > now) ? 'pro' : 'free', plan_expires_at: periodEnd };
+}
+
+export async function applySubscription(env, subject, subscription) {
   const svc = serviceRole(env);
   const status = subscription?.status || null;
   const periodEnd = subscriptionPeriodEnd(subscription);
@@ -195,6 +208,7 @@ async function applySubscription(env, subject, subscription) {
 
   if (subject.kind === 'pro') {
     const rows = await svc.entity('Profile').filter({ id: subject.id }, { select: 'id' });
+    /** @type {Record<string, unknown>} */
     const patch = {
       /**
        * past_due stays 'pro' because plan_expires_at is what ends it.
@@ -223,8 +237,7 @@ async function applySubscription(env, subject, subscription) {
        * cancellation, a trial abandoned, a subscription that never had a period
        * — it falls to free right now, as it should.
        */
-      plan: entitled || (periodEnd && periodEnd > Date.now()) ? 'pro' : 'free',
-      plan_expires_at: periodEnd,
+      ...proPlanFor(subscription),
     };
 
     /**
@@ -270,7 +283,14 @@ export async function onRequestPost({ request, env, ctx, requestId = null }) {
   if (!secret) {
     // Refuses rather than accepts. An unconfigured secret here would mean an
     // endpoint that grants paid plans to anyone who can find the URL.
-    console.error('stripe-webhook: STRIPE_WEBHOOK_SECRET is not configured — refusing every delivery');
+    // An alarm, not only a log line: every paid checkout and renewal is going
+    // unprovisioned while this is true, and Stripe's failure email was the
+    // only other sign of it.
+    await raiseAlarm(env, {
+      alarm: 'stripe_webhook_not_configured',
+      severity: 'critical',
+      effect: 'every Stripe delivery refused (503) — set STRIPE_WEBHOOK_SECRET',
+    });
     return json({ error: 'Not configured' }, 503);
   }
 

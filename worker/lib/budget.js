@@ -16,6 +16,7 @@
  *   DAILY_SCAN_BUDGET         Gemini receipt reads per day      (default 500)
  *   DAILY_SCAN_BACKUP_BUDGET  Claude fallback reads per day     (default 200)
  *   DAILY_SMS_BUDGET          Twilio low-rating texts per day   (default 100)
+ *   DAILY_FINANCE_AI_BUDGET   Claude finance reads per day      (default 100)
  *
  * When Supabase is not configured at all (unit tests, a bare local run) there
  * is nothing to count against, and the check is skipped with a log line.
@@ -28,6 +29,10 @@ export const BUDGETS = {
   scan: { envVar: 'DAILY_SCAN_BUDGET', fallback: 500 },
   scan_backup: { envVar: 'DAILY_SCAN_BACKUP_BUDGET', fallback: 200 },
   sms: { envVar: 'DAILY_SMS_BUDGET', fallback: 100 },
+  // Document reads and combined insights, across every restaurant. An owner
+  // uses a handful a month (one P&L, one payroll, one insight); 100 a day is
+  // room for dozens of restaurants onboarding at once.
+  finance_ai: { envVar: 'DAILY_FINANCE_AI_BUDGET', fallback: 100 },
 };
 
 /** The cap for a bucket: the Worker var when it is a whole number >= 0, else the default. */

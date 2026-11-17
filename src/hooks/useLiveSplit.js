@@ -33,6 +33,14 @@ const FAST_MS = 3000;
 const SLOW_MS = 15000;
 const QUIET_AFTER_MS = 60000;
 const MAX_BACKOFF_MS = 30000;
+/**
+ * A finished split, checked rarely rather than never. Polling used to stop at
+ * "completed", but a host can undo a confirmation after the last one, which
+ * reopens the split and puts that diner back to owing. Their open screen kept
+ * saying "confirmed" until they reloaded. Twice a minute is enough to catch
+ * that and costs nothing next to the 3-second poll of a live table.
+ */
+const DONE_MS = 30000;
 
 /**
  * @param sessionId    the split to watch
@@ -78,6 +86,7 @@ export function useLiveSplit(sessionId, { participantId, hostKey, onUpdate, enab
      * correct whether or not the server sends a tag at all.
      */
     let lastEtag = null;
+    let done = false;
 
     /**
      * What counts as news.
@@ -97,6 +106,7 @@ export function useLiveSplit(sessionId, { participantId, hostKey, onUpdate, enab
 
     const nextDelay = () => {
       if (failures > 0) return Math.min(FAST_MS * 2 ** failures, MAX_BACKOFF_MS);
+      if (done) return DONE_MS;
       return Date.now() - lastChangeAt > QUIET_AFTER_MS ? SLOW_MS : FAST_MS;
     };
 
@@ -126,8 +136,8 @@ export function useLiveSplit(sessionId, { participantId, hostKey, onUpdate, enab
             lastChangeAt = Date.now();
             onUpdateRef.current?.(session);
           }
-          // Nothing further will happen to a finished split.
-          if (session.status === "completed") return;
+          // Finished, but not final: an undo can reopen it. See DONE_MS.
+          done = session.status === "completed";
         }
       } catch {
         // A dropped poll is not news. The next one is seconds away, and telling

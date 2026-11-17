@@ -1214,7 +1214,7 @@ test('a diner arriving shows up on the host screen without a refresh', async () 
   } finally { await context.close(); }
 });
 
-test('polling stops once the split is finished', async () => {
+test('polling slows right down once the split is finished', async () => {
   const done = structuredClone(HOST_SESSION);
   done.status = 'completed';
   done.participants = done.participants.map((p) => ({ ...p, payment_status: 'paid', paid_amount: p.amount_owed }));
@@ -1229,7 +1229,38 @@ test('polling stops once the split is finished', async () => {
     await page.waitForTimeout(6000);
     const settled = pollCalls.length;
     await page.waitForTimeout(8000);
-    assert.equal(pollCalls.length, settled, 'a finished split has nothing left to watch');
+    assert.equal(pollCalls.length, settled, 'a finished split is checked rarely, not every few seconds');
+  } finally { await context.close(); }
+});
+
+test('a host undo after the split finished reaches the diner\'s open screen', async () => {
+  /**
+   * Polling used to stop at "completed", on the reasoning that nothing further
+   * happens to a finished split. Undo does: the host takes back a confirmation,
+   * the split reopens, and the diner owes again. Their open screen kept saying
+   * "confirmed" until they reloaded. It now keeps checking every 30 seconds.
+   */
+  const paid = (p) => ({ ...p, payment_status: 'paid', paid_amount: p.amount_owed, paid_at: 1 });
+  const done = {
+    ...structuredClone(HOST_SESSION),
+    host_payment_info: { method: 'venmo', handle: '@kai' },
+    status: 'completed',
+  };
+  done.participants = done.participants.map(paid);
+  const { context, page, host, setHost } = await phone({ hostSession: done });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /Payment confirmed by the host/ }).waitFor({ timeout: 15000 });
+
+    const undone = structuredClone(host());
+    undone.status = 'claiming';
+    undone.participants = undone.participants.map((p) => (p.participant_id === 'p_1700000000001_bbb'
+      ? { participant_id: p.participant_id, name: p.name, amount_owed: p.amount_owed, payment_status: 'unpaid' }
+      : p));
+    setHost(undone);
+
+    await page.getByRole('button', { name: /^Pay \$.* via Venmo/i }).waitFor({ timeout: 40000 });
   } finally { await context.close(); }
 });
 
@@ -2731,6 +2762,90 @@ test('a share that changed since Venmo was opened is pointed out', async () => {
       await page.getByTestId('payment-followup').innerText(),
       /Your share is now \$44\.29\. You opened Venmo for \$30\.00\./,
     );
+  } finally { await context.close(); }
+});
+
+// ── Cash App and Zelle ─────────────────────────────────────────────────────
+//
+// Venmo is handed the memo in its link. Cash App's link fills in the amount
+// but not "For", and Zelle has no link at all, so both show the memo first.
+// See shared/payment-apps.js.
+
+const CASHAPP_SESSION = { ...HOST_SESSION, host_payment_info: { method: 'cashapp', handle: '$KaiStats' } };
+const ZELLE_SESSION = { ...HOST_SESSION, host_payment_info: { method: 'zelle', handle: 'kai@example.com' } };
+
+test('Cash App shows the memo, then opens on the cashtag with the amount, then asks how it went', async () => {
+  const { context, page } = await phone({ hostSession: CASHAPP_SESSION });
+  const opened = [];
+  await context.route('https://cash.app/**', (route) => {
+    opened.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Cash App</p>' });
+  });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /^Pay \$.* via Cash App/i }).click();
+    const sheet = page.getByTestId('pay-sheet');
+    await sheet.waitFor({ timeout: 8000 });
+    const text = await sheet.innerText();
+    assert.match(text, /Send via Cash App/);
+    assert.match(text, /\$KaiStats/);
+    assert.match(text, /\$44\.29/);
+    assert.match(text, /BillTap · Bob · Olive Garden/, 'the memo the host matches payments by');
+
+    await page.getByRole('button', { name: /Copy memo & open Cash App/ }).click();
+    await page.waitForURL(/cash\.app/, { timeout: 8000 });
+    assert.equal(opened[0], 'https://cash.app/$KaiStats/44.29', 'the amount travels with the link');
+
+    await page.goBack({ waitUntil: 'domcontentloaded' });
+    await page.getByTestId('payment-followup').waitFor({ timeout: 15000 });
+    assert.match(await page.getByTestId('payment-followup').innerText(), /Did your Cash App payment go through\?/);
+  } finally { await context.close(); }
+});
+
+test('Zelle shows who to send it to, the amount and the memo, and takes "I\'ve sent it"', async () => {
+  const { context, page } = await phone({ hostSession: ZELLE_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /^Pay \$.* via Zelle/i }).click();
+    const sheet = page.getByTestId('pay-sheet');
+    await sheet.waitFor({ timeout: 8000 });
+    const text = await sheet.innerText();
+    assert.match(text, /Send via Zelle/);
+    assert.match(text, /kai@example\.com/);
+    assert.match(text, /\$44\.29/);
+    assert.match(text, /BillTap · Bob · Olive Garden/);
+    assert.equal(await sheet.getByRole('button', { name: 'Copy kai@example.com' }).count(), 1);
+
+    await sheet.getByRole('button', { name: /I.ve Sent Payment/ }).click();
+    await page.getByText(/Sent — waiting for host/).waitFor({ timeout: 8000 });
+  } finally { await context.close(); }
+});
+
+test('the host is asked for the handle each app needs, and a wrong one is caught before saving', async () => {
+  const { context, page, settingsCalls } = await phone({ hostSession: HOST_SESSION });
+  try {
+    await toHostScreen(page);
+    await page.getByRole('button', { name: /Claim My Items|View Progress/i }).click();
+
+    // A handle with no app picked used to close the sheet as if it had saved.
+    await page.getByPlaceholder('e.g. @yourname').fill('KaiStats');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('alert').getByText(/Pick Venmo, Cash App or Zelle/).waitFor({ timeout: 5000 });
+
+    await page.getByRole('button', { name: 'Cash App', exact: true }).click();
+    await page.getByPlaceholder('e.g. $yourname').fill('kai@example.com');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('alert').getByText(/Cash App needs your \$Cashtag/).waitFor({ timeout: 5000 });
+    assert.equal(settingsCalls.filter((c) => c.host_payment_info).length, 0, 'nothing wrong is sent');
+
+    await page.getByRole('button', { name: 'Zelle', exact: true }).click();
+    await page.getByPlaceholder('e.g. (555) 123-4567').fill('kai@example.com');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.waitForTimeout(600);
+    const call = settingsCalls.find((c) => c.host_payment_info);
+    assert.deepEqual(call?.host_payment_info, { method: 'zelle', handle: 'kai@example.com' });
   } finally { await context.close(); }
 });
 
