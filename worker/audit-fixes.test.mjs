@@ -138,13 +138,25 @@ test('a payment handle cannot carry URL syntax into the diner\'s payment link', 
 
 test('ordinary handles are still accepted', async () => {
   const session = { id: 's1', created_by_id: 'owner', participants: [], status: 'waiting', version: 1 };
-  for (const handle of ['@kai-stats', '$KaiStats', 'kai.s+tips@example.com', '(702) 555-0100']) {
+  // Each with the app it belongs to: a $cashtag is not a Venmo handle, and a
+  // phone number cannot be put in a Venmo or Cash App link.
+  for (const [method, handle, stored] of [
+    ['venmo', '@kai-stats', '@kai-stats'],
+    ['venmo', 'kai_stats', '@kai_stats'],
+    ['cashapp', '$KaiStats', '$KaiStats'],
+    ['cashapp', 'KaiStats', '$KaiStats'],
+    ['zelle', 'kai.s+tips@example.com', 'kai.s+tips@example.com'],
+    ['zelle', '(702) 555-0100', '(702) 555-0100'],
+  ]) {
+    let written;
     const original = globalThis.fetch;
     globalThis.fetch = async (url, init = {}) => {
       const u = new URL(url);
       if (u.pathname.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'owner', email: 'o@example.com' }), { status: 200 });
       if ((init.method || 'GET') === 'PATCH') {
-        return new Response(JSON.stringify([{ ...session, ...JSON.parse(init.body) }]), { status: 200 });
+        const patch = JSON.parse(init.body);
+        written = patch.host_payment_info;
+        return new Response(JSON.stringify([{ ...session, ...patch }]), { status: 200 });
       }
       return new Response(JSON.stringify([session]), { status: 200 });
     };
@@ -152,9 +164,38 @@ test('ordinary handles are still accepted', async () => {
       const res = await HANDLERS.updateSplitSettings({
         env: ENV,
         request: new Request('https://billtap.app/api/fn/updateSplitSettings', { method: 'POST', headers: { authorization: 'Bearer x' } }),
-        body: { session_id: 's1', host_payment_info: { method: 'venmo', handle } },
+        body: { session_id: 's1', host_payment_info: { method, handle } },
       });
-      assert.equal(res.status, 200, handle);
+      assert.equal(res.status, 200, `${method} ${handle}`);
+      assert.deepEqual(written, { method, handle: stored }, `${method} ${handle}`);
+    } finally { globalThis.fetch = original; }
+  }
+});
+
+test('a handle that belongs to a different app is refused, with a sentence the host can act on', async () => {
+  const session = { id: 's1', created_by_id: 'owner', participants: [], status: 'waiting', version: 1 };
+  for (const [method, handle, says] of [
+    ['venmo', '(702) 555-0100', /Venmo needs your username/],
+    ['cashapp', 'kai@example.com', /Cash App needs your \$Cashtag/],
+    ['zelle', '@kai', /Zelle needs the email or US phone/],
+  ]) {
+    const original = globalThis.fetch;
+    let wrote = false;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = new URL(url);
+      if (u.pathname.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'owner', email: 'o@example.com' }), { status: 200 });
+      if ((init.method || 'GET') !== 'GET') wrote = true;
+      return new Response(JSON.stringify([session]), { status: 200 });
+    };
+    try {
+      const res = await HANDLERS.updateSplitSettings({
+        env: ENV,
+        request: new Request('https://billtap.app/api/fn/updateSplitSettings', { method: 'POST', headers: { authorization: 'Bearer x' } }),
+        body: { session_id: 's1', host_payment_info: { method, handle } },
+      });
+      assert.equal(res.status, 400, `${method} ${handle}`);
+      assert.match((await res.json()).error, says);
+      assert.equal(wrote, false);
     } finally { globalThis.fetch = original; }
   }
 });
