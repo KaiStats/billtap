@@ -107,7 +107,7 @@ test('the analytics tags are still actually loaded', () => {
  * matcher below is the thing being tested, and a regex over the source would
  * pass while the logic was wrong.
  */
-function analyticsAt(pathname, { gpc = false } = {}) {
+function analyticsAt(pathname, { gpc = false, stored = {} } = {}) {
   const src = read('public/analytics.js');
   const loaded = [];
   const scriptEl = () => ({
@@ -119,6 +119,7 @@ function analyticsAt(pathname, { gpc = false } = {}) {
   const win = {
     location: { pathname },
     navigator: { globalPrivacyControl: gpc },
+    localStorage: { getItem: (k) => (k in stored ? stored[k] : null) },
     dataLayer: [],
     document: {
       createElement: scriptEl,
@@ -173,6 +174,19 @@ test('the Google tag loads everywhere, including for guests', () => {
   for (const path of ['/', '/restaurants', '/claim', '/r/test-kitchen', '/dashboard']) {
     assert.equal(analyticsAt(path).ga, true, `the Google tag is missing on ${path}`);
   }
+});
+
+test('an opt-out chosen on /privacy loads neither tag, like GPC', () => {
+  const optOut = { stored: { billtap_privacy_optout: '1' } };
+  for (const path of ['/', '/restaurants', '/claim']) {
+    const r = analyticsAt(path, optOut);
+    assert.equal(r.pixel, false, `the Pixel loads on ${path} after opting out`);
+    assert.equal(r.ga, false, `the Google tag loads on ${path} after opting out`);
+  }
+  assert.equal(analyticsAt('/', { gpc: true }).pixel, false);
+  // Storage that throws (blocked site data) must not break the page.
+  const blocked = { stored: new Proxy({}, { has() { throw new Error('blocked'); } }) };
+  assert.equal(analyticsAt('/', blocked).ga, true);
 });
 
 test('the fonts are still actually applied', () => {
@@ -234,8 +248,23 @@ test('every origin script-src allows is one the app actually calls', () => {
 // the day it is read. The product sells review integrity. It cannot be caught
 // manufacturing its own.
 
+/**
+ * The /restaurants page's source: Restaurants.jsx and every file under
+ * pages/restaurants/, where its sections and copy now live. Read as one so a
+ * claim cannot escape these guards by being moved into a section file.
+ */
+function pitchPageSource() {
+  const dir = new URL('./pages/restaurants/', import.meta.url);
+  const parts = readdirSync(dir).filter((f) => /\.jsx?$/.test(f)).sort();
+  assert.ok(parts.length >= 8, 'the pitch page sections are where this guard expects them');
+  return [
+    readFileSync(new URL('./pages/Restaurants.jsx', import.meta.url), 'utf8'),
+    ...parts.map((f) => readFileSync(new URL(f, dir), 'utf8')),
+  ].join('\n');
+}
+
 test('the pitch page names no restaurant as a customer', () => {
-  const src = readFileSync(new URL('./pages/Restaurants.jsx', import.meta.url), 'utf8');
+  const src = pitchPageSource();
   // Everything outside a comment — the copy a visitor actually reads.
   const copy = src
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -259,7 +288,7 @@ test('the pitch page names no restaurant as a customer', () => {
 });
 
 test('the pitch page states no performance metric it cannot support', () => {
-  const src = readFileSync(new URL('./pages/Restaurants.jsx', import.meta.url), 'utf8');
+  const src = pitchPageSource();
   const copy = src
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')

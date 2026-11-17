@@ -151,6 +151,7 @@ export function SiteFooter({ audience }) {
             <Link to="/blog" className={linkClass}>Blog</Link>
             <Link to="/terms" className={linkClass}>Terms</Link>
             <Link to="/privacy" className={linkClass}>Privacy</Link>
+            <Link to="/privacy#privacy-choices" className={linkClass}>Your Privacy Choices</Link>
             <Link to="/security" className={linkClass}>Security</Link>
           </div>
         </div>

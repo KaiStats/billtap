@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import Seo from "@/components/Seo";
+import { gpcEnabled, isOptedOut, setOptedOut } from "@/lib/privacyChoices";
 const Section = ({ title, children }) => (
   <section className="space-y-3">
     <h2 className="text-xl font-bold text-foreground">{title}</h2>
@@ -42,6 +44,69 @@ const TableHead = ({ cols }) => (
     </tr>
   </thead>
 );
+
+/**
+ * "Your privacy choices": the CCPA opt-out of sale or sharing, for a browser
+ * that does not send Global Privacy Control. Read after mount, because the
+ * choice lives in this browser's storage and the prerendered page has none.
+ */
+const PrivacyChoices = () => {
+  const [state, setState] = useState({ ready: false, gpc: false, optedOut: false, failed: false });
+
+  useEffect(() => {
+    setState({ ready: true, gpc: gpcEnabled(), optedOut: isOptedOut(), failed: false });
+    // Footers link to /privacy#privacy-choices; a client-side navigation does
+    // not scroll to a hash on its own.
+    if (window.location.hash === "#privacy-choices") {
+      requestAnimationFrame(() => document.getElementById("privacy-choices")?.scrollIntoView({ block: "start" }));
+    }
+  }, []);
+
+  const choose = (optOut) => {
+    const saved = setOptedOut(optOut);
+    setState((s) => ({ ...s, optedOut: saved ? optOut : s.optedOut, failed: !saved }));
+  };
+
+  const covered = state.gpc || state.optedOut;
+  return (
+    <div id="privacy-choices" className="mt-4 rounded-lg border border-border p-4 scroll-mt-6">
+      <h3 className="font-semibold text-foreground">Your privacy choices</h3>
+      <p className="mt-1 text-sm">
+        Opting out stops this browser loading Google Analytics and the Meta Pixel on BillTap, so no page
+        views from it are shared with Meta. It is remembered in this browser only; opt out again on each
+        browser or device you use.
+      </p>
+      {state.ready && (
+        <div className="mt-3 text-sm" aria-live="polite">
+          {state.gpc ? (
+            <p className="text-foreground">
+              Your browser is sending Global Privacy Control, so you are already opted out. Nothing else to do.
+            </p>
+          ) : (
+            <>
+              <p className="text-foreground">
+                {covered ? "You have opted out on this browser." : "You have not opted out on this browser."}
+              </p>
+              <button
+                type="button"
+                onClick={() => choose(!state.optedOut)}
+                className="mt-2 inline-flex items-center rounded-md border border-border px-3 py-1.5 font-medium text-foreground hover:bg-surface"
+              >
+                {state.optedOut ? "Opt back in" : "Do not sell or share my personal information"}
+              </button>
+            </>
+          )}
+          {state.failed && (
+            <p className="mt-2 text-destructive">
+              This browser would not let us save the choice (private browsing or blocked site data). Turn on
+              Global Privacy Control, or email privacy@billtap.app.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Privacy = () => (
   <div className="min-h-screen bg-background px-5 py-16">
@@ -87,7 +152,7 @@ const Privacy = () => (
             <li><strong>Financial Intelligence</strong> — documents a restaurant uploads are sent to an AI provider to read the figures into a draft the owner confirms. They are used only to produce that restaurant&apos;s own reports.</li>
             <li><strong>Billing</strong> — keeping track of who is on which plan, and sending subscription receipts and notices.</li>
             <li><strong>Analytics</strong> — anonymized usage data helps us understand how the app is used and improve features.</li>
-            <li><strong>Measuring our own advertising</strong> — our marketing pages load Google Analytics and the Meta Pixel so we can tell which ads bring visitors. The Meta Pixel is not loaded on the signed-in app, on a split, or on any restaurant&apos;s guest page. If your browser sends the Global Privacy Control signal, neither Google Analytics nor the Meta Pixel is loaded at all.</li>
+            <li><strong>Measuring our own advertising</strong> — our marketing pages load Google Analytics and the Meta Pixel so we can tell which ads bring visitors. The Meta Pixel is not loaded on the signed-in app, on a split, or on any restaurant&apos;s guest page. If your browser sends the Global Privacy Control signal, or you opt out under <a href="#privacy-choices" className="text-primary hover:underline">Your privacy choices</a>, neither Google Analytics nor the Meta Pixel is loaded at all.</li>
             <li><strong>Security</strong> — rate-limiting and abuse prevention.</li>
             <li><strong>Legal compliance</strong> — retaining records we are required to keep by law.</li>
           </ul>
@@ -134,7 +199,7 @@ const Privacy = () => (
             <li><strong>Right to Know</strong> — You may request disclosure of the categories and specific pieces of personal information we have collected about you.</li>
             <li><strong>Right to Delete</strong> — You may request deletion of personal information we hold about you, subject to legal exceptions.</li>
             <li><strong>Right to Correct</strong> — You may request correction of inaccurate personal information.</li>
-            <li><strong>Right to Opt-Out of Sale</strong> — We do <strong>not</strong> sell personal information. No opt-out is required.</li>
+            <li><strong>Right to Opt-Out of Sale or Sharing</strong> — We do <strong>not</strong> sell personal information. Our marketing pages do send page-view events to Meta to measure our own ads, which California law can treat as &ldquo;sharing&rdquo;. You can opt out of that below, or by turning on Global Privacy Control in your browser.</li>
             <li><strong>Right to Non-Discrimination</strong> — Exercising any of these rights will not result in denial of service.</li>
           </ul>
           <p className="mt-3">
@@ -142,6 +207,7 @@ const Privacy = () => (
             <a href="mailto:privacy@billtap.app" className="text-primary hover:underline">privacy@billtap.app</a>
             {" "}with the subject line <em>&ldquo;Privacy Request&rdquo;</em>. We will respond within <strong>45 days</strong> as required by the CCPA.
           </p>
+          <PrivacyChoices />
         </Section>
 
         <Section title="6. Account & Data Deletion">

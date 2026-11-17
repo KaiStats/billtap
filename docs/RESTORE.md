@@ -27,9 +27,25 @@ billtap-backup-2026-11-15/AuthUser.json.enc      Supabase Auth users (no passwor
 Objects end in `.json` instead of `.json.enc` if `BACKUP_ENCRYPTION_KEY` was
 not set that night; the manifest's `encryption` field says which.
 
-**Not in the backup:** receipt images (Storage bucket `receipts`, deleted after
-30 days anyway) and finance uploads (bucket `finance-uploads`). Those live only
-in Supabase Storage and Supabase's own backups.
+**Not in the backup, deliberately:** receipt images (Storage bucket
+`receipts`) and finance uploads (bucket `finance-uploads`). They live only in
+Supabase Storage, and Supabase's database backups do **not** cover them: those
+hold the objects' metadata, not the files. So if the Storage buckets were lost,
+the files would be gone.
+
+That is accepted, for two reasons:
+
+- **What they produced is backed up.** A receipt image exists to be read into
+  line items, and a finance upload to be read into figures the owner confirms.
+  The line items (`receipts`, `sessions`) and the confirmed figures are in the
+  nightly backup above. Losing an original means at worst asking for a re-upload.
+- **Copying them would break the retention promise.** The privacy policy says
+  receipt images are deleted 30 days after a session completes and finance
+  originals after 90 days. A second copy in R2, kept 60 days, would keep guest
+  receipts and payroll files longer than that.
+
+Revisit this if an original ever has to be kept as a record in its own right,
+for example a document that has to be produced later.
 
 | Entity | Table |
 |--------|-------|
