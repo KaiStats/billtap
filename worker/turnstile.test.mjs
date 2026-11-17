@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { checkTurnstile, TURNSTILE_HEADER } from './lib/turnstile.js';
+import { checkTurnstile, TURNSTILE_HEADER, TURNSTILE_STATUS_HEADER } from './lib/turnstile.js';
 import { onRequestPost as scan } from './routes/scan-receipt.js';
 import { onRequestPost as lead } from './routes/restaurant-lead.js';
 
@@ -90,4 +90,49 @@ test('both browser callers attach the token, and the CSP allows only the Turnsti
   assert.match(scanPage, /challenge_failed/);
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /frame-src https:\/\/challenges\.cloudflare\.com;/);
+});
+
+// ── The secret is set but the browser build has no site key ────────────────
+//
+// Then every scan and lead arrives with no token and is refused, and nothing
+// said why: the scanner just fell back to "split evenly". The Worker cannot
+// see the build's variables, so a build without a site key says so in a
+// header, and the Worker raises an alarm when it holds the secret. A forged
+// header can only raise that alarm (once a minute); it never lets a request in.
+
+function capture() {
+  const lines = [];
+  console.error = (line) => { lines.push(String(line)); };
+  return lines;
+}
+
+test('on, with a build that has no site key: refused, and an alarm names the missing key', async () => {
+  globalThis.fetch = async () => { throw new Error('should not be called'); };
+  const lines = capture();
+  const result = await checkTurnstile(req({ [TURNSTILE_STATUS_HEADER]: 'no-site-key' }), ON);
+  assert.equal(result, 'missing_token', 'still refused');
+  const alarm = lines.map((l) => { try { return JSON.parse(l); } catch { return {}; } })
+    .find((l) => l.alarm === 'turnstile_site_key_missing');
+  assert.ok(alarm, 'an alarm was raised');
+  assert.equal(alarm.severity, 'critical');
+  assert.match(alarm.effect, /VITE_TURNSTILE_SITE_KEY/);
+});
+
+test('on, a request with no token and no such header raises nothing', async () => {
+  globalThis.fetch = async () => { throw new Error('should not be called'); };
+  const lines = capture();
+  assert.equal(await checkTurnstile(req(), ON), 'missing_token');
+  assert.ok(!lines.some((l) => l.includes('turnstile_site_key_missing')), 'a script without a token is not a misconfiguration');
+});
+
+test('off, the header is ignored', async () => {
+  const lines = capture();
+  assert.equal(await checkTurnstile(req({ [TURNSTILE_STATUS_HEADER]: 'no-site-key' }), {}), null);
+  assert.equal(lines.length, 0);
+});
+
+test('a browser build with no site key says so on every guarded request', async () => {
+  const client = await import('../src/lib/turnstile.js');
+  assert.deepEqual(await client.turnstileHeaders(), { [TURNSTILE_STATUS_HEADER]: 'no-site-key' });
+  assert.equal(client.TURNSTILE_STATUS_HEADER, TURNSTILE_STATUS_HEADER, 'both sides name the same header');
 });

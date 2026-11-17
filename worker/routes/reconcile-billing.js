@@ -1,6 +1,14 @@
 /**
  * Ask Stripe, nightly, what it thinks each subscription is doing.
  *
+ * ── Now the pass behind the webhook ─────────────────────────────────────────
+ *
+ * The section below was written before routes/stripe-webhook.js existed, and
+ * its first sentence is no longer true. The webhook now applies events as they
+ * arrive, and this job is the reconciliation pass it recommends keeping: it
+ * repairs what a dropped delivery got wrong, for restaurants and, since
+ * November 2026, for consumer Pro profiles too (reconcilePro below).
+ *
  * ── Why pull and not a webhook ──────────────────────────────────────────────
  *
  * This app has no Stripe webhook, and `plan` could therefore only ever move
@@ -81,6 +89,53 @@ const MAX_PER_RUN = 200;
  *   an exception out of a scheduled handler marks the invocation failed and
  *   loses the summary that says which restaurant it died on.
  */
+/**
+ * Consumer Pro, the same question asked of every profile with a subscription.
+ *
+ * Pro was kept in step by the webhook alone. resolvePartyLimit honours Pro only
+ * while plan_expires_at is in the future, so a renewal event that never arrived
+ * dropped a paying subscriber to the free ten-person limit when their period
+ * ended, and nothing read Stripe again to put it right.
+ *
+ * Reads and writes through the webhook's own readSubscription and
+ * applySubscription, so a night here lands on exactly the row a delivery would
+ * have. A row is rewritten only when it differs from what Stripe says.
+ *
+ * Applied only when the subscription names this profile in its metadata.
+ * Anything else is reported, never applied: awarding or removing a paid plan on
+ * a guess is the failure the webhook's subjectOf is written to refuse.
+ */
+async function reconcilePro(env, svc) {
+  const { readSubscription, applySubscription, proPlanFor } = await import('./stripe-webhook.js');
+  const profiles = (await svc.entity('Profile').filter(
+    { stripe_subscription_id: { not: 'is.null' } },
+    { select: 'id,plan,plan_expires_at,stripe_subscription_id', order: 'created_date', limit: MAX_PER_RUN },
+  )).filter((p) => p.stripe_subscription_id);
+
+  let checked = 0;
+  let changed = 0;
+  const failures = [];
+  for (const p of profiles) {
+    checked += 1;
+    try {
+      const sub = await readSubscription(env, p.stripe_subscription_id);
+      if (!sub) { failures.push({ profile_id: p.id, reason: 'not_found' }); continue; }
+      if (String(sub.metadata?.user_id || '') !== String(p.id)) {
+        failures.push({ profile_id: p.id, reason: 'user_mismatch' });
+        continue;
+      }
+      const want = proPlanFor(sub);
+      if (!want) continue;
+      if (want.plan === p.plan && Number(want.plan_expires_at) === Number(p.plan_expires_at)) continue;
+      await applySubscription(env, { kind: 'pro', id: String(p.id) }, sub);
+      changed += 1;
+    } catch (error) {
+      failures.push({ profile_id: p.id, error: error.message });
+    }
+  }
+  return { checked, changed, failures, truncated: profiles.length === MAX_PER_RUN };
+}
+
 export async function scheduled(env) {
   const key = env.STRIPE_SECRET_KEY;
   if (!key) {
@@ -203,10 +258,23 @@ export async function scheduled(env) {
     await syncRoomBilling(svc, r.id, { plan: r.plan ?? 'trial', trial_ends_at: r.trial_ends_at ?? null });
   }
 
+  // After the restaurants, and isolated: a failure here must not undo or
+  // hide the night's restaurant work above.
+  let pro = { checked: 0, changed: 0, failures: [], truncated: false };
+  try {
+    pro = await reconcilePro(env, svc);
+  } catch (error) {
+    pro.failures.push({ pro: 'read_failed', error: error.message });
+  }
+  failures.push(...pro.failures);
+
   return {
     job: 'reconcile-billing',
     checked,
     changed,
+    pro_checked: pro.checked,
+    pro_changed: pro.changed,
+    ...(pro.truncated ? { pro_truncated: MAX_PER_RUN } : {}),
     ...(roomLinesFixed ? { room_lines_fixed: roomLinesFixed } : {}),
     ...(failures.length ? { failures } : {}),
     ...(subscribed.length === MAX_PER_RUN ? { truncated: MAX_PER_RUN } : {}),

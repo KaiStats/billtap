@@ -159,6 +159,42 @@ test('a deployment without the new binding still meters the costly paths', () =>
   assert.equal(limiterFor(env, '/api/rating-alert'), 'standard');
 });
 
+test('falling back from the costly binding raises an alarm, and the request is still metered', async () => {
+  // Without it the money paths quietly shared the 60-a-minute read bucket and
+  // nobody knew the 10-a-minute ceiling had gone.
+  const realError = console.error;
+  const lines = [];
+  console.error = (line) => { lines.push(String(line)); };
+  let keyed = null;
+  const env = { API_RATE_LIMITER: { limit: async ({ key }) => { keyed = key; return { success: true }; } } };
+  try {
+    const res = await rateLimit(
+      new Request('https://billtap.app/api/rating-alert', { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.9' } }),
+      env, '/api/rating-alert',
+    );
+    assert.equal(res, null, 'still served, by the standard limiter');
+    assert.equal(keyed, '203.0.113.9');
+  } finally { console.error = realError; }
+  const alarm = lines.map((l) => { try { return JSON.parse(l); } catch { return {}; } })
+    .find((l) => l.alarm === 'rate_limiter_costly_binding_missing');
+  assert.ok(alarm, 'no alarm raised');
+  assert.equal(alarm.key, '/api/rating-alert');
+});
+
+test('a costly path with its own binding raises no fallback alarm', async () => {
+  const realError = console.error;
+  const lines = [];
+  console.error = (line) => { lines.push(String(line)); };
+  const ok = { limit: async () => ({ success: true }) };
+  try {
+    await rateLimit(new Request('https://billtap.app/api/rating-alert', { method: 'POST' }),
+      { API_RATE_LIMITER: ok, API_RATE_LIMITER_COSTLY: ok }, '/api/rating-alert');
+    await rateLimit(new Request('https://billtap.app/api/fn/getSplitStatus', { method: 'POST' }),
+      { API_RATE_LIMITER: ok }, '/api/fn/getSplitStatus');
+  } finally { console.error = realError; }
+  assert.ok(!lines.some((l) => l.includes('rate_limiter_costly_binding_missing')));
+});
+
 test('the SMS and email senders are both on the money budget', () => {
   // Named individually because these are the two that turn a request into a
   // bill somebody receives.

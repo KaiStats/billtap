@@ -85,6 +85,7 @@ Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b1
 |------|------|----------|---------|
 | `DAILY_SCAN_BUDGET` | var | no (default 500) | Max AI receipt scans per UTC day, all callers |
 | `DAILY_SMS_BUDGET` | var | no (default 100) | Max SMS alerts per UTC day, all restaurants |
+| `DAILY_FINANCE_AI_BUDGET` | var | no (default 100) | Max Claude finance reads (document uploads and combined insights) per UTC day, all restaurants. Added by the post-audit verification. |
 | `TURNSTILE_SECRET_KEY` | secret | no | Enables Turnstile verification in the Worker |
 | `VITE_TURNSTILE_SITE_KEY` | build var | no | Renders the Turnstile widget in the browser |
 | `BACKUP_ENCRYPTION_KEY` | secret | strongly recommended | 32-byte base64 key for AES-256-GCM backups |

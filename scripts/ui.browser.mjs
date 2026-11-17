@@ -1214,7 +1214,7 @@ test('a diner arriving shows up on the host screen without a refresh', async () 
   } finally { await context.close(); }
 });
 
-test('polling stops once the split is finished', async () => {
+test('polling slows right down once the split is finished', async () => {
   const done = structuredClone(HOST_SESSION);
   done.status = 'completed';
   done.participants = done.participants.map((p) => ({ ...p, payment_status: 'paid', paid_amount: p.amount_owed }));
@@ -1229,7 +1229,38 @@ test('polling stops once the split is finished', async () => {
     await page.waitForTimeout(6000);
     const settled = pollCalls.length;
     await page.waitForTimeout(8000);
-    assert.equal(pollCalls.length, settled, 'a finished split has nothing left to watch');
+    assert.equal(pollCalls.length, settled, 'a finished split is checked rarely, not every few seconds');
+  } finally { await context.close(); }
+});
+
+test('a host undo after the split finished reaches the diner\'s open screen', async () => {
+  /**
+   * Polling used to stop at "completed", on the reasoning that nothing further
+   * happens to a finished split. Undo does: the host takes back a confirmation,
+   * the split reopens, and the diner owes again. Their open screen kept saying
+   * "confirmed" until they reloaded. It now keeps checking every 30 seconds.
+   */
+  const paid = (p) => ({ ...p, payment_status: 'paid', paid_amount: p.amount_owed, paid_at: 1 });
+  const done = {
+    ...structuredClone(HOST_SESSION),
+    host_payment_info: { method: 'venmo', handle: '@kai' },
+    status: 'completed',
+  };
+  done.participants = done.participants.map(paid);
+  const { context, page, host, setHost } = await phone({ hostSession: done });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /Payment confirmed by the host/ }).waitFor({ timeout: 15000 });
+
+    const undone = structuredClone(host());
+    undone.status = 'claiming';
+    undone.participants = undone.participants.map((p) => (p.participant_id === 'p_1700000000001_bbb'
+      ? { participant_id: p.participant_id, name: p.name, amount_owed: p.amount_owed, payment_status: 'unpaid' }
+      : p));
+    setHost(undone);
+
+    await page.getByRole('button', { name: /^Pay \$.* via Venmo/i }).waitFor({ timeout: 40000 });
   } finally { await context.close(); }
 });
 

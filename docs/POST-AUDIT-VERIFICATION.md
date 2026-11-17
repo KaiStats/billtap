@@ -1,7 +1,9 @@
 # Post-audit verification, November 2026
 
 Checked against `main` at `90228a0` (PR #84) on 2026-11-17, on branch
-`claude/post-audit-verification`. Sources: [`AUDIT-2026-11.md`](./AUDIT-2026-11.md),
+`claude/post-audit-verification`. **Updated the same day:** findings S2–S7, the
+stale-screen issue and the Cash App fix are now fixed on this branch too (see
+§3 and §6). Sources: [`AUDIT-2026-11.md`](./AUDIT-2026-11.md),
 [`IMPROVEMENT-PLAN-2026-11.md`](./IMPROVEMENT-PLAN-2026-11.md),
 [`RESTORE.md`](./RESTORE.md), [`PILOT.md`](./PILOT.md), [`METRICS.md`](./METRICS.md).
 
@@ -72,7 +74,7 @@ None of these can be done or checked from the repository.
 | C4 | Create the Turnstile widget, then set `TURNSTILE_SECRET_KEY` (Worker) **and** `VITE_TURNSTILE_SITE_KEY` (build) together. Setting only the secret makes every scan and lead submission fail, with no alarm (§3, S5). | Cloudflare | 1.5 |
 | C5 | `BACKUP_ENCRYPTION_KEY` as a Worker secret **and** in the password manager. | Cloudflare + password manager | 2.9 |
 | C6 | R2 lifecycle rule: delete `billtap-backups` objects after 60 days. | Cloudflare R2 | 2.6 |
-| C7 | Sentry: alert rule on `alarm:*` issues; confirm the four cron monitors (`nightly-backup`, `retention`, `reconcile-billing`, `monthly-report`) exist and alert. Without `SENTRY_DSN` every alarm is a log line only. | Sentry | 1.10, 2.2 |
+| C7 | Sentry: alert rule on `alarm:*` issues (now including `turnstile_site_key_missing`, `stripe_webhook_not_configured` and `rate_limiter_costly_binding_missing`); confirm the four cron monitors (`nightly-backup`, `retention`, `reconcile-billing`, `monthly-report`) exist and alert. Without `SENTRY_DSN` every alarm is a log line only. | Sentry | 1.10, 2.2 |
 | C8 | Rehearse a restore into a scratch project (checklist in §2a). | Supabase scratch project | 2.7 |
 | C9 | Protect `main` and require CI. | GitHub | 2.8 |
 | C10 | Supabase leaked-password protection (needs Pro plan). | Supabase | 1.6 |
@@ -103,12 +105,12 @@ Into a **scratch** Supabase project only. Never production. Follow
 | ID | Severity | Finding | Status |
 |---|---|---|---|
 | **S1** | **High** | **"Send test alert" was an uncapped SMS relay.** `sendTestAlert` texted the restaurant's `alert_phone` without drawing on the daily `sms` budget, and sat in the ordinary limiter (60/min per address, fails open). Any signed-up account gets a restaurant on trial, can set `alert_phone` to any number, and could press the button in a loop, from rotating addresses without limit. | **Fixed here.** It now takes one unit from the `sms` budget (fails closed, email still goes, the dashboard says "today's text limit is reached"), and is in the costly limiter set (10/min, fails closed). Tests: `worker/onboarding-tools.test.mjs` (2 new), `worker/rate-limit.test.mjs`. |
-| **S2** | Medium | **Finance AI has no global daily cap.** `uploadFinancialDocument` (an 8 MB PDF or CSV to Claude) and `generateCombinedInsights` are metered only per address (costly, 10/min). Any new account is on a trial and can switch Finance on with `startFinanceTrial`, so the total is bounded only by the Anthropic console cap (C1). | **Proposed**, not changed: a `finance_ai` budget bucket via `consumeDailyBudget`. Needs an owner decision on the number, because it could refuse a paying owner. |
-| **S3** | Low | **Gemini retries are counted once.** A stalled first attempt is retried inside one `scan` unit, so the 500/day cap can admit up to about 1,000 Gemini calls in the worst case. | **Proposed**: take a second unit before the retry. |
-| **S4** | Low | **A missing `STRIPE_WEBHOOK_SECRET` is a log line, not an alarm.** Every delivery is refused (correctly) but nothing reaches Sentry; Stripe's own failure emails are the only signal. | **Proposed**: `raiseAlarm('stripe_webhook_not_configured', critical)`. |
-| **S5** | Low | **The Turnstile secret without the site key fails silently.** Every scan and lead returns 403 `missing_token`, which is not alarmed, so the scanner just falls back to "split evenly". | **Proposed**: alarm when `missing_token` dominates, or have `scripts/check-env.mjs` refuse a production build without `VITE_TURNSTILE_SITE_KEY` once the secret is in use. |
-| **S6** | Low | **A missing `API_RATE_LIMITER_COSTLY` is silent.** `limiterFor` falls back to the standard 60/min bucket and raises nothing, so money paths would share the read bucket. | **Proposed**: alarm on fallback. |
-| **S7** | Low | **Consumer Pro has no reconciliation pass.** `reconcile-billing.js` walks restaurants only; Pro is enforced by the `plan_expires_at` clock (`session-model.js`), so a dropped *cancellation* still lapses at period end, but a dropped *renewal* lapses a paying subscriber to the free 10-person limit, and nothing re-reads Stripe to repair it. Its header also still says "This app has no Stripe webhook", which is no longer true. | **Proposed.** |
+| **S2** | Medium | **Finance AI has no global daily cap.** `uploadFinancialDocument` (an 8 MB PDF or CSV to Claude) and `generateCombinedInsights` are metered only per address (costly, 10/min). Any new account is on a trial and can switch Finance on with `startFinanceTrial`, so the total is bounded only by the Anthropic console cap (C1). | **Fixed.** Both calls take one unit from a new `finance_ai` daily budget first (default **100 a day across all restaurants**, override with the Worker var `DAILY_FINANCE_AI_BUDGET`). Fails closed with "Document reading has reached today's limit. Your figures are safe; try again tomorrow." Checked before the upload is stored, and not taken when no Claude key is set. Tests in `worker/finance.test.mjs` and `worker/budget.test.mjs`. |
+| **S3** | Low | **Gemini retries are counted once.** A stalled first attempt is retried inside one `scan` unit, so the 500/day cap can admit up to about 1,000 Gemini calls in the worst case. | **Fixed.** The retry takes its own unit; with none left the diner gets the usual "busy" (and the even-split fallback) instead of a second Gemini call. Tests in `worker/budget.test.mjs`. |
+| **S4** | Low | **A missing `STRIPE_WEBHOOK_SECRET` is a log line, not an alarm.** Every delivery is refused (correctly) but nothing reaches Sentry; Stripe's own failure emails are the only signal. | **Fixed.** Raises `stripe_webhook_not_configured` (critical). Test in `worker/stripe-webhook.test.mjs`. |
+| **S5** | Low | **The Turnstile secret without the site key fails silently.** Every scan and lead returns 403 `missing_token`, which is not alarmed, so the scanner just falls back to "split evenly". | **Fixed.** A build with no site key now sends `X-Turnstile-Status: no-site-key`; when the Worker holds the secret it raises `turnstile_site_key_missing` (critical) and still refuses. A forged header can only raise that alarm (once a minute), never admit a request. Tests in `worker/turnstile.test.mjs`. |
+| **S6** | Low | **A missing `API_RATE_LIMITER_COSTLY` is silent.** `limiterFor` falls back to the standard 60/min bucket and raises nothing, so money paths would share the read bucket. | **Fixed.** Raises `rate_limiter_costly_binding_missing` (warning) per path; the request is still metered by the standard limiter. Tests in `worker/rate-limit.test.mjs`. |
+| **S7** | Low | **Consumer Pro has no reconciliation pass.** `reconcile-billing.js` walks restaurants only; Pro is enforced by the `plan_expires_at` clock (`session-model.js`), so a dropped *cancellation* still lapses at period end, but a dropped *renewal* lapses a paying subscriber to the free 10-person limit, and nothing re-reads Stripe to repair it. Its header also still says "This app has no Stripe webhook", which is no longer true. | **Fixed.** `reconcile-billing.js` now also walks profiles with a subscription, re-reads each from Stripe through the webhook's own `readSubscription`, and writes through its `applySubscription`, with the Pro rule shared in one function (`proPlanFor`). It only applies when the subscription's `metadata.user_id` is that profile; otherwise it reports `user_mismatch`. A 404 is reported as `not_found` and left alone. Rows that already match are not rewritten. The stale header is corrected. Tests in `worker/reconcile-billing.test.mjs` (7 new). |
 | **S8** | Info | **Turnstile covers 2 of the 11 costly paths** (scanner, lead form). `rating-alert`, `waitlist`, `createSession` and `createReceiptUpload` rely on the limiter, the budgets and application caps. | Accepted as designed; noted. |
 | D1 | — | **`RESTORE.md` lost all Finance data.** The backup includes FinancialUpload, MonthlySnapshot and CombinedInsight, but the entity table and step 6 never restored them. Rooms (migration 0030) can also fail the restaurant self-reference when the newest-first order puts a room before its parent across batches. | **Fixed here**: three tables added; a two-pass restaurant restore. The restore function from the doc was **dry-run against a local stub** to confirm the payloads. |
 | D2 | — | **A stale restore comment** in `nightly-backup.js` said Pro could be rebuilt from "the $0.99 price"; no such price is active (Stripe read above). | **Fixed here** (comment only). One more historical "99-cent tier" phrase remains in a comment in `worker/routes/fn/session-model.js`; it is harmless and was left alone. |
@@ -127,7 +129,7 @@ Chromium). Real-device runs with real Venmo and Cash App are still the owner's
 | Several people claiming items | ✅ | "a second diner claiming does not erase the first diner claim", "a guest joining an item someone else holds splits it", "a settled diner cannot go back and claim more" |
 | Tax and tip allocation | ✅ | "a shared item carries its share of tax and tip, and the bill still balances", "a tip preset adds the right amount", "an absurd tax or tip is refused" |
 | Simultaneous joins | ✅ | "five diners joining and claiming at the same instant all survive", "a join that never lands is reported as busy, not as joined" |
-| Venmo / Cash App handoffs | ✅ Venmo on `main`. ⚠️ Cash App, see the note below. | "tapping Pay hands off to Venmo and asks how it went", "the question survives the tab being reloaded while Venmo was open" |
+| Venmo / Cash App / Zelle handoffs | ✅ on this branch (Cash App fixed, see the note below) | "tapping Pay hands off to Venmo and asks how it went", "the question survives the tab being reloaded while Venmo was open" |
 | Failed and abandoned payments | ✅ | "back from Venmo, 'No, I didn't pay' puts the Pay button back", "a stale handoff is dropped rather than asked about hours later", "a share that changed since Venmo was opened is pointed out" |
 | Host confirmation and undo | ✅ | "a confirmed diner turns into an undo, and the tally moves", "a diner cannot undo the host confirmation by tapping 'I paid' again", "confirming twice is a no-op" |
 | Refresh / reopen | ✅ | "the question survives the tab being reloaded", "a diner arriving shows up on the host screen without a refresh" |
@@ -137,12 +139,17 @@ Chromium). Real-device runs with real Venmo and Cash App are still the owner's
 `cashapp://cash.app/$tag/amount` link whose web fallback (`cash.app/$tag`)
 drops the amount. Cash App cannot carry the memo either, so hosts cannot tell
 Cash App payers apart. The server also accepts any handle shape for any app.
-**A fix exists on branch `claude/peaceful-cori-owntl5`** (commit `8267ade`, not
-merged). It is not repeated here, to avoid reimplementing work.
+**Fixed on this branch** by cherry-picking `8267ade` from
+`claude/peaceful-cori-owntl5`: Cash App opens `https://cash.app/$tag/amount`
+with the amount filled in, shows and copies the memo first, and the server
+checks each handle against its app. Browser tests cover Cash App and Zelle.
 
-**Minor, not fixed.** `src/hooks/useLiveSplit.js` stops polling once a split is
-`completed`. If the host then undoes a confirmation (which reopens the split),
-a diner's open screen does not show it until they return to the tab or reload.
+**Fixed: stale screen after undo.** `src/hooks/useLiveSplit.js` used to stop
+polling once a split was `completed`, so a host undo (which reopens the split)
+did not reach a diner's open screen until they reloaded. It now checks a
+finished split every 30 seconds instead of never. New browser test: "a host
+undo after the split finished reaches the diner's open screen"; the old
+"polling stops" test became "polling slows right down".
 
 ---
 
@@ -216,33 +223,35 @@ order by 1;
 | `docs/RESTORE.md` | Finance tables, two-pass restaurant restore, what is not backed up (D1) |
 | `worker/routes/nightly-backup.js` | Comment only: the stale "$0.99 price" (D2) |
 | `docs/POST-AUDIT-VERIFICATION.md` | This report |
+| `worker/routes/finance.js`, `worker/lib/budget.js` | S2: `finance_ai` daily budget |
+| `worker/routes/scan-receipt.js` | S3: the Gemini retry takes its own unit |
+| `worker/routes/stripe-webhook.js` | S4 alarm; `readSubscription`, `applySubscription` exported and `proPlanFor` extracted for S7 (behaviour unchanged) |
+| `worker/lib/turnstile.js`, `src/lib/turnstile.js` | S5: `X-Turnstile-Status` header and `turnstile_site_key_missing` alarm |
+| `worker/lib/rate-limit.js` | S6: `rate_limiter_costly_binding_missing` alarm |
+| `worker/routes/reconcile-billing.js` | S7: `reconcilePro`, header corrected |
+| `src/hooks/useLiveSplit.js` | Finished splits polled every 30 s instead of never |
+| `shared/payment-apps.js`, `src/pages/Claim.jsx`, `src/pages/SessionHost.jsx`, `src/lib/paymentHandoff.js`, `worker/routes/fn/splits.js` (+ tests) | Cash App, Zelle and per-app handles (cherry-picked `8267ade`) |
+| `worker/finance.test.mjs`, `worker/budget.test.mjs`, `worker/turnstile.test.mjs`, `worker/stripe-webhook.test.mjs`, `worker/rate-limit.test.mjs`, `worker/reconcile-billing.test.mjs`, `scripts/ui.browser.mjs` | Tests for the above |
 
 **Proposed, not changed:**
 
 | File | For |
 |---|---|
 | `src/pages/TableEntry.jsx`; new `supabase/migrations/0034_*.sql` | Zero-join metric (§5) |
-| `worker/routes/finance.js`, `worker/lib/budget.js` | S2: finance AI daily cap |
-| `worker/routes/scan-receipt.js` | S3: count the Gemini retry |
-| `worker/routes/stripe-webhook.js` | S4: alarm on a missing secret |
-| `worker/lib/turnstile.js` or `scripts/check-env.mjs` | S5 |
-| `worker/lib/rate-limit.js` (`limiterFor`) | S6 |
-| `worker/routes/reconcile-billing.js` | S7: reconcile Pro, fix the stale header |
-| `src/hooks/useLiveSplit.js` | Keep polling slowly after completion, so an undo shows up |
-| Merge `claude/peaceful-cori-owntl5` | Cash App link, memo and per-app handle checks |
+| `worker/routes/reconcile-billing.js` | Its summary reports problems as `failures`, but the cron monitor (`summaryFailed` in `worker/lib/cron-monitor.js`) only looks at `failed`, so a night with failures still checks in as `ok` and nothing reaches Sentry. Existing behaviour, noticed while adding S7; adding a `failed` count would start alerting on, for example, a restaurant whose subscription id Stripe no longer knows. Worth doing deliberately. |
 
 ---
 
 ## 7. Prioritised next actions
 
 1. **Owner: C1 provider spend caps.** It is the only control that cannot be bypassed, and S2 and S3 lean on it.
-2. **Deploy this branch** (S1), after review. No migration is needed.
+2. **Deploy this branch** (S1–S7, the stale-screen fix, Cash App), after review. No migration is needed: `finance_ai` is a new row in the existing `daily_budget` table.
 3. **Owner: run the §5 SQL.** It decides whether the zero-join problem is a metric bug or a product problem.
-4. **Merge the payments branch** (`claude/peaceful-cori-owntl5`) so Cash App works, then do the real-phone run (plan 3.1) with Venmo, Cash App and Zelle.
+4. **Real-phone run** (plan 3.1) with Venmo, Cash App and Zelle. The Cash App fix is on this branch; `claude/peaceful-cori-owntl5` no longer needs merging separately.
 5. **Owner: C5 + C6 + C8.** Set the backup key, add the lifecycle rule, rehearse the restore.
 6. **Owner: C7.** Sentry alert rules, so S1–S6-style alarms reach a person.
 7. **Owner: C2 + C3.** Confirm the Pro price id; archive the stray prices.
-8. Decide S2's cap, then implement S2–S7 (small, independent changes).
+8. Confirm or change the Finance AI cap (default 100 a day; `DAILY_FINANCE_AI_BUDGET`). Decide whether reconcile failures should page (see §6).
 9. **Owner: C4** Turnstile, both keys together.
 
 ---
@@ -252,24 +261,29 @@ order by 1;
 Nothing below has been done.
 
 - Deploying this branch to the production Worker.
-- Merging `claude/peaceful-cori-owntl5` and deploying it.
 - Any new migration (the §5 metric fix), applied to production Supabase.
 - Running the §5 query (read-only, but it is the production database).
 - Archiving Stripe prices (C3). **No live price is to be edited.**
-- Setting Worker secrets and vars: `TURNSTILE_SECRET_KEY`, `BACKUP_ENCRYPTION_KEY`, any `DAILY_*` override, and confirming `STRIPE_PRO_PRICE_ID`.
+- Setting Worker secrets and vars: `TURNSTILE_SECRET_KEY`, `BACKUP_ENCRYPTION_KEY`, any `DAILY_*` override (including the new `DAILY_FINANCE_AI_BUDGET`), and confirming `STRIPE_PRO_PRICE_ID`.
 - R2 lifecycle rule, Sentry alert rules, GitHub branch protection, provider spend caps, Supabase Pro / leaked-password protection.
 - A restore into anything other than a scratch project.
 
-## Test runs (2026-11-17, this branch)
+## Test runs (2026-11-17, this branch, after the S2–S7 fixes)
 
 | Command | Result |
 |---|---|
 | `npm run lint` | exit 0 |
 | `npm run typecheck` | exit 0 |
-| `npm run test:unit` | 1,286 tests: 1,284 pass, 0 fail, 2 skipped (the live-DB smoke tests, which need production DB credentials) |
+| `npm run test:unit` | 1,318 tests: 1,316 pass, 0 fail, 2 skipped (the live-DB smoke tests, which need production DB credentials) |
 | `npm run test:boundaries` | 62 / 62 pass |
-| `npm run test:ui` | 152 / 152 pass; prerender 16/16 routes |
+| `npm run test:ui` | 156 / 156 pass; prerender 16/16 routes |
 | `npm run test:e2e` | 11 / 11 pass |
+
+The first typecheck run after the S7 change failed (two errors in
+`stripe-webhook.js`: the Pro patch object's inferred type no longer allowed
+the Stripe id fields). Fixed with a JSDoc type annotation; typecheck, lint and
+the unit suite were re-run green afterwards. The browser suites ran before
+that annotation, which is a type-only comment in Worker code.
 
 `test:ui` and `test:e2e` need Chromium. In this container they ran only with
 `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`; without it the prerender

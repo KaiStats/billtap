@@ -22,6 +22,12 @@ import { raiseAlarm } from './alarm.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TIMEOUT_MS = 5_000;
 export const TURNSTILE_HEADER = 'X-Turnstile-Token';
+/**
+ * Sent by a browser build that has no VITE_TURNSTILE_SITE_KEY, so the Worker
+ * can tell "this build cannot get a token" from "this caller did not send
+ * one". Only ever used to raise an alarm; it never admits a request.
+ */
+export const TURNSTILE_STATUS_HEADER = 'X-Turnstile-Status';
 
 export function turnstileEnabled(env) {
   return Boolean(env?.TURNSTILE_SECRET_KEY);
@@ -35,6 +41,16 @@ export async function checkTurnstile(request, env) {
   if (!turnstileEnabled(env)) return null;
 
   const token = request.headers.get(TURNSTILE_HEADER) || '';
+  if (!token && request.headers.get(TURNSTILE_STATUS_HEADER) === 'no-site-key') {
+    // The secret is set here and the site key is not set in the build, so
+    // every scan and lead is being refused. Without this it looked like an
+    // ordinary scan failure and the diner was offered "split evenly".
+    await raiseAlarm(env, {
+      alarm: 'turnstile_site_key_missing',
+      severity: 'critical',
+      effect: 'every guarded request refused — set VITE_TURNSTILE_SITE_KEY in the build, or unset TURNSTILE_SECRET_KEY',
+    });
+  }
   // Real tokens are well under 2,048 characters; anything longer is not one.
   if (!token || token.length > 2048) return 'missing_token';
 

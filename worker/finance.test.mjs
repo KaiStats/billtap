@@ -130,9 +130,10 @@ const ENV = {
   SUPABASE_ANON_KEY: 'anon-key',
 };
 
-function stub({ user = 'user_1', modules = ['guest_recovery', 'finance'], uploads = [], snapshots = [] } = {}) {
+function stub({ user = 'user_1', modules = ['guest_recovery', 'finance'], uploads = [], snapshots = [], budget = true } = {}) {
   const original = globalThis.fetch;
   const writes = [];
+  const budgetCalls = [];
   const tables = {
     restaurants: [
       { id: 'r1', owner_id: 'user_1', name: 'Mine', modules },
@@ -147,6 +148,12 @@ function stub({ user = 'user_1', modules = ['guest_recovery', 'finance'], upload
     const u = new URL(url);
     if (u.pathname.includes('/auth/v1/user')) {
       return user ? new Response(JSON.stringify({ id: user }), { status: 200 }) : new Response('{}', { status: 401 });
+    }
+    // The daily Finance AI budget (worker/lib/budget.js). Allowed unless a
+    // test says otherwise, so every other test here is about what it names.
+    if (u.pathname.endsWith('/rpc/consume_daily_budget')) {
+      budgetCalls.push(JSON.parse(init.body));
+      return new Response(JSON.stringify(budget), { status: 200 });
     }
     const from = u.pathname.replace('/rest/v1/', '').split('?')[0];
     const method = init.method || 'GET';
@@ -164,7 +171,7 @@ function stub({ user = 'user_1', modules = ['guest_recovery', 'finance'], upload
     });
     return new Response(JSON.stringify(rows), { status: 200 });
   };
-  return { writes, restore: () => { globalThis.fetch = original; } };
+  return { writes, budgetCalls, restore: () => { globalThis.fetch = original; } };
 }
 
 const req = (name) => new Request(`https://billtap.app/api/fn/${name}`, {
@@ -390,4 +397,79 @@ test('an insight goes stale when last year is re-confirmed or a target changes',
   const noTargets = { month: '2026-09-01', created_at: 1000, facts: [] };
   assert.equal(insightIsCurrent(noTargets, [snap], { labor_pct: 0.3 }), false, 'target added');
   assert.equal(insightIsCurrent(noTargets, [snap], null), true);
+});
+
+// ── The daily Finance AI budget ─────────────────────────────────────────────
+//
+// Every new account is on a trial and can switch Finance on, and each call is
+// a Claude read of a document up to 8 MB. Per-address limits do not bound the
+// total, so both Claude paths draw on the `finance_ai` daily budget first.
+
+const CLAUDE_ENV = { ...ENV, ANTHROPIC_API_KEY: 'test-key' };
+
+function countClaude() {
+  const inner = globalThis.fetch;
+  const seen = { claude: 0, storage: 0 };
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(typeof url === 'string' ? url : url.url);
+    if (u.hostname === 'api.anthropic.com') { seen.claude += 1; return new Response('{}', { status: 500 }); }
+    if (u.pathname.startsWith('/storage/v1/object/')) { seen.storage += 1; return new Response('{}', { status: 200 }); }
+    return inner(url, init);
+  };
+  return { seen, restore: () => { globalThis.fetch = inner; } };
+}
+
+test('a document upload takes one unit of the finance_ai budget before Claude is asked', async () => {
+  const s = stub();
+  const c = countClaude();
+  try {
+    await call('uploadFinancialDocument', {
+      file_name: 'sept.csv', media_type: 'text/csv', kind: 'pnl', base64: btoa('Revenue,100000'),
+    }, CLAUDE_ENV);
+    assert.deepEqual(s.budgetCalls.map((b) => b.p_bucket), ['finance_ai']);
+  } finally { c.restore(); s.restore(); }
+});
+
+test('with the day\'s finance_ai budget spent, an upload is refused before storage or Claude', async () => {
+  const s = stub({ budget: false });
+  const c = countClaude();
+  try {
+    const res = await call('uploadFinancialDocument', {
+      file_name: 'sept.csv', media_type: 'text/csv', kind: 'pnl', base64: btoa('Revenue,100000'),
+    }, CLAUDE_ENV);
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.code, 'busy');
+    assert.match(body.error, /today/i);
+    assert.equal(c.seen.claude, 0, 'Claude is not called');
+    assert.equal(c.seen.storage, 0, 'nothing is stored for a read that will not happen');
+    assert.equal(s.writes.filter((w) => w.table === 'financial_uploads').length, 0);
+  } finally { c.restore(); s.restore(); }
+});
+
+test('with the day\'s finance_ai budget spent, insights are refused before Claude', async () => {
+  const s = stub({
+    budget: false,
+    snapshots: [{ id: 'm1', restaurant_id: 'r1', month: '2026-09-01', revenue: 100000, labor_cost: 30000 }],
+  });
+  const c = countClaude();
+  try {
+    const res = await call('generateCombinedInsights', {}, CLAUDE_ENV);
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).code, 'busy');
+    assert.equal(c.seen.claude, 0);
+    assert.deepEqual(s.budgetCalls.map((b) => b.p_bucket), ['finance_ai']);
+  } finally { c.restore(); s.restore(); }
+});
+
+test('without a Claude key nothing is taken from the budget', async () => {
+  const s = stub();
+  try {
+    const res = await call('uploadFinancialDocument', {
+      file_name: 'sept.csv', media_type: 'text/csv', kind: 'pnl', base64: btoa('Revenue,100000'),
+    });
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).code, 'not_configured');
+    assert.equal(s.budgetCalls.length, 0);
+  } finally { s.restore(); }
 });

@@ -30,9 +30,9 @@ const SUBSCRIBED = () => ({
 });
 
 /** Stubs Supabase and Stripe; `subs` maps subscription id to what Stripe says. */
-function stub({ restaurants = [], subs = {}, stripeStatus = 200 } = {}) {
+function stub({ restaurants = [], profiles = [], subs = {}, stripeStatus = 200 } = {}) {
   const original = globalThis.fetch;
-  const tables = { restaurants: structuredClone(restaurants), audit_log: [] };
+  const tables = { restaurants: structuredClone(restaurants), profiles: structuredClone(profiles), audit_log: [] };
   const asked = [];
 
   globalThis.fetch = async (url, init = {}) => {
@@ -41,6 +41,7 @@ function stub({ restaurants = [], subs = {}, stripeStatus = 200 } = {}) {
       const id = u.pathname.split('/').pop();
       asked.push(id);
       if (stripeStatus !== 200) return new Response(JSON.stringify({ error: {} }), { status: stripeStatus });
+      if (typeof subs[id] === 'number') return new Response(JSON.stringify({ error: {} }), { status: subs[id] });
       return new Response(JSON.stringify(subs[id] || {}), { status: 200 });
     }
     const from = u.pathname.replace('/rest/v1/', '').split('?')[0];
@@ -247,5 +248,94 @@ test('a room added while the nightly fix runs is billed: the job settles on the 
       assert.match(sent[0], /quantity=1/);
       assert.match(sent[1], /quantity=2/, 'the newer count wins');
     } finally { globalThis.fetch = inner; }
+  });
+});
+
+// ── Consumer Pro ────────────────────────────────────────────────────────────
+//
+// Pro used to be kept in step by the webhook alone. resolvePartyLimit honours
+// Pro only while plan_expires_at is in the future, so a renewal event that
+// never arrived dropped a paying subscriber to the free 10-person limit at the
+// end of their period, and nothing re-read Stripe to repair it. The nightly
+// pass now does, through the webhook's own read and apply.
+
+const NOW_S = Math.floor(Date.now() / 1000);
+const PRO = (over = {}) => ({
+  id: 'u1', plan: 'pro', plan_expires_at: (NOW_S - 86400) * 1000,
+  stripe_subscription_id: 'sub_pro_1', stripe_customer_id: 'cus_1', ...over,
+});
+const PRO_SUB = (over = {}) => ({
+  id: 'sub_pro_1', status: 'active', customer: 'cus_1',
+  current_period_end: NOW_S + 30 * 86400, metadata: { user_id: 'u1', kind: 'pro' }, ...over,
+});
+
+test('a Pro renewal the webhook missed is repaired from Stripe', async () => {
+  await withStub({ profiles: [PRO()], subs: { sub_pro_1: PRO_SUB() } }, async ({ tables }) => {
+    const summary = await reconcile(ENV);
+    assert.equal(tables.profiles[0].plan, 'pro');
+    assert.equal(tables.profiles[0].plan_expires_at, (NOW_S + 30 * 86400) * 1000, 'paid-through date moved forward');
+    assert.equal(summary.pro_checked, 1);
+    assert.equal(summary.pro_changed, 1);
+  });
+});
+
+test('a Pro cancellation whose period is over is applied', async () => {
+  await withStub({
+    profiles: [PRO({ plan_expires_at: (NOW_S + 86400) * 1000 })],
+    subs: { sub_pro_1: PRO_SUB({ status: 'canceled', current_period_end: NOW_S - 3600 }) },
+  }, async ({ tables }) => {
+    await reconcile(ENV);
+    assert.equal(tables.profiles[0].plan, 'free');
+  });
+});
+
+test('a healthy Pro row that already matches Stripe is not rewritten', async () => {
+  const end = NOW_S + 30 * 86400;
+  await withStub({
+    profiles: [PRO({ plan_expires_at: end * 1000 })],
+    subs: { sub_pro_1: PRO_SUB({ current_period_end: end }) },
+  }, async ({ tables }) => {
+    const before = JSON.stringify(tables.profiles[0]);
+    const summary = await reconcile(ENV);
+    assert.equal(summary.pro_changed, 0);
+    assert.equal(JSON.stringify(tables.profiles[0]), before);
+  });
+});
+
+test('a profile with no subscription is never asked about', async () => {
+  await withStub({ profiles: [PRO({ stripe_subscription_id: null })] }, async ({ asked }) => {
+    const summary = await reconcile(ENV);
+    assert.deepEqual(asked, []);
+    assert.equal(summary.pro_checked, 0);
+  });
+});
+
+test('a subscription that names a different user is reported, not applied', async () => {
+  await withStub({
+    profiles: [PRO()],
+    subs: { sub_pro_1: PRO_SUB({ metadata: { user_id: 'someone_else' } }) },
+  }, async ({ tables }) => {
+    const summary = await reconcile(ENV);
+    assert.equal(tables.profiles[0].plan_expires_at, (NOW_S - 86400) * 1000, 'untouched');
+    assert.ok(summary.failures.some((f) => f.profile_id === 'u1' && f.reason === 'user_mismatch'));
+  });
+});
+
+test('a Pro subscription Stripe does not know is reported and left alone', async () => {
+  await withStub({ profiles: [PRO()], subs: { sub_pro_1: 404 } }, async ({ tables }) => {
+    const summary = await reconcile(ENV);
+    assert.equal(tables.profiles[0].plan, 'pro');
+    assert.ok(summary.failures.some((f) => f.profile_id === 'u1' && f.reason === 'not_found'));
+  });
+});
+
+test('one Pro read failing does not stop the next', async () => {
+  await withStub({
+    profiles: [PRO({ id: 'u0', stripe_subscription_id: 'sub_broken' }), PRO()],
+    subs: { sub_broken: 500, sub_pro_1: PRO_SUB() },
+  }, async ({ tables }) => {
+    const summary = await reconcile(ENV);
+    assert.ok(summary.failures.some((f) => f.profile_id === 'u0'));
+    assert.equal(tables.profiles.find((p) => p.id === 'u1').plan_expires_at, (NOW_S + 30 * 86400) * 1000);
   });
 });

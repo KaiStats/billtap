@@ -168,6 +168,24 @@ test('an unconfigured secret refuses everything rather than trusting anything', 
   assert.equal(res.status, 503);
 });
 
+test('an unconfigured secret raises an alarm, not just a log line', async () => {
+  // Every delivery is refused (correctly), so every payment stops being
+  // provisioned. Stripe's own failure email was the only sign of it.
+  const realError = console.error;
+  const lines = [];
+  console.error = (line) => { lines.push(String(line)); };
+  try {
+    await deliver(
+      { type: 'customer.subscription.updated', data: { object: PRO_SUB() } },
+      { env: { ...ENV, STRIPE_WEBHOOK_SECRET: undefined } },
+    );
+  } finally { console.error = realError; }
+  const alarm = lines.map((l) => { try { return JSON.parse(l); } catch { return {}; } })
+    .find((l) => l.alarm === 'stripe_webhook_not_configured');
+  assert.ok(alarm, 'no alarm raised');
+  assert.equal(alarm.severity, 'critical');
+});
+
 test('the signature check accepts more than one v1 during a rotation', async () => {
   // Stripe sends both the old and new signature while a secret is being
   // rotated. Checking only the first would break every delivery for the length
