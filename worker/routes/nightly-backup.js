@@ -31,6 +31,7 @@ import { appId } from '../lib/base44.js';
 import { mayRunScheduledWork, environmentName } from '../lib/environment.js';
 import { importBackupKey, sealBackup } from '../lib/backup-crypto.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
+import { raiseAlarm } from '../lib/alarm.js';
 
 /**
  * Everything worth restoring. Session and Receipt were the original two.
@@ -318,12 +319,11 @@ export async function runBackup(env) {
   // plaintext because a secret was mistyped would be the silent failure.
   const cryptoKey = env.BACKUP_ENCRYPTION_KEY ? await importBackupKey(env.BACKUP_ENCRYPTION_KEY) : null;
   if (!cryptoKey) {
-    console.error(JSON.stringify({
-      at: new Date().toISOString(),
+    await raiseAlarm(env, {
       alarm: 'backup_unencrypted',
       severity: 'warning',
       effect: 'backup objects written as plain JSON — set BACKUP_ENCRYPTION_KEY',
-    }));
+    });
   }
 
   /** Writes one entity's JSON, sealed when a key is configured. */

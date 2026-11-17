@@ -1,0 +1,35 @@
+/**
+ * The privacy policy has to describe what the code actually does (independent
+ * audit, section C). Each assertion pairs a fact in the code with the sentence
+ * in src/pages/Privacy.jsx that discloses it, so one cannot change alone.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const policy = read('src/pages/Privacy.jsx');
+
+test('Global Privacy Control: honoured in code, and said so in the policy', () => {
+  assert.match(read('public/analytics.js'), /navigator\.globalPrivacyControl === true/);
+  assert.match(policy, /Global Privacy Control/);
+});
+
+test('Turnstile: used in code, and Cloudflare named for it in the policy', () => {
+  assert.match(read('worker/lib/turnstile.js'), /challenges\.cloudflare\.com/);
+  assert.match(policy, /Cloudflare Turnstile/);
+});
+
+test('every provider the Worker sends personal data to is named', () => {
+  const sources = [
+    ['worker/routes/scan-receipt.js', /generativelanguage\.googleapis\.com/, /Google/],
+    ['worker/lib/claude.js', /anthropic/i, /Anthropic/],
+    ['worker/lib/email.js', /postmarkapp\.com/, /Postmark/],
+    ['worker/lib/email.js', /api\.resend\.com/, /Resend/],
+    ['worker/lib/email.js', /api\.twilio\.com/, /Twilio/],
+  ];
+  for (const [file, inCode, inPolicy] of sources) {
+    assert.match(read(file), inCode, `${file} no longer calls this provider; update the test and the policy`);
+    assert.match(policy, inPolicy, `${file} sends data to a provider the privacy policy does not name`);
+  }
+});

@@ -22,6 +22,7 @@
  * Production always has Supabase configured.
  */
 import { fetchWithTimeout, TIMEOUTS } from './http.js';
+import { raiseAlarm } from './alarm.js';
 
 export const BUDGETS = {
   scan: { envVar: 'DAILY_SCAN_BUDGET', fallback: 500 },
@@ -39,8 +40,9 @@ export function capFor(env, bucket) {
   return Number.isInteger(n) && n >= 0 ? n : spec.fallback;
 }
 
-function alarm(fields) {
-  console.error(JSON.stringify({ at: new Date().toISOString(), ...fields }));
+/** Logged, and sent to Sentry once a minute per bucket (worker/lib/alarm.js). */
+function alarm(env, fields) {
+  return raiseAlarm(env, { key: fields.bucket, ...fields });
 }
 
 /**
@@ -51,7 +53,7 @@ export async function consumeDailyBudget(env, bucket) {
   const cap = capFor(env, bucket);
 
   if (!env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) {
-    alarm({ alarm: 'daily_budget_not_configured', bucket, effect: 'not counted' });
+    console.error(JSON.stringify({ at: new Date().toISOString(), alarm: 'daily_budget_not_configured', bucket, effect: 'not counted' }));
     return true;
   }
 
@@ -70,7 +72,7 @@ export async function consumeDailyBudget(env, bucket) {
       TIMEOUTS.database,
     );
     if (!res.ok) {
-      alarm({
+      await alarm(env, {
         alarm: 'daily_budget_unavailable',
         severity: 'critical',
         bucket,
@@ -81,11 +83,11 @@ export async function consumeDailyBudget(env, bucket) {
     }
     const allowed = (await res.json()) === true;
     if (!allowed) {
-      alarm({ alarm: 'daily_budget_exhausted', severity: 'warning', bucket, cap });
+      await alarm(env, { alarm: 'daily_budget_exhausted', severity: 'warning', bucket, cap });
     }
     return allowed;
   } catch (error) {
-    alarm({
+    await alarm(env, {
       alarm: 'daily_budget_unavailable',
       severity: 'critical',
       bucket,

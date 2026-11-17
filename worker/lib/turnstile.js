@@ -17,6 +17,7 @@
  * Fails closed: an unreachable siteverify counts as a failed challenge.
  */
 import { fetchWithTimeout } from './http.js';
+import { raiseAlarm } from './alarm.js';
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TIMEOUT_MS = 5_000;
@@ -46,14 +47,14 @@ export async function checkTurnstile(request, env) {
   try {
     const res = await fetchWithTimeout(SITEVERIFY, { method: 'POST', body: form }, TIMEOUT_MS);
     if (!res.ok) {
-      console.error(JSON.stringify({ alarm: 'turnstile_unavailable', status: res.status, effect: 'refused' }));
+      await raiseAlarm(env, { alarm: 'turnstile_unavailable', severity: 'critical', status: res.status, effect: 'refused' });
       return 'unavailable';
     }
     const outcome = await res.json();
     if (outcome?.success === true) return null;
     return 'rejected';
   } catch (error) {
-    console.error(JSON.stringify({ alarm: 'turnstile_unavailable', message: error?.message, effect: 'refused' }));
+    await raiseAlarm(env, { alarm: 'turnstile_unavailable', severity: 'critical', message: error?.message, effect: 'refused' });
     return 'unavailable';
   }
 }

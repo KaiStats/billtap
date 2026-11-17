@@ -53,7 +53,7 @@ const Privacy = () => (
     <div className="max-w-2xl mx-auto">
       <a href="/" className="text-primary text-sm font-medium mb-8 block hover:underline">← Back to BillTap</a>
       <h1 className="text-4xl font-black text-foreground mb-2">Privacy Policy</h1>
-      <p className="text-muted-foreground text-sm mb-2">Last updated: November 10, 2026</p>
+      <p className="text-muted-foreground text-sm mb-2">Last updated: November 17, 2026</p>
       <p className="text-muted-foreground text-sm mb-10">
         This policy applies to BillTap, operated by C&amp;H Consulting Services, LLC (&ldquo;we&rdquo;, &ldquo;us&rdquo;), and describes how we collect, use, retain, and delete personal information in compliance with the California Consumer Privacy Act (CCPA) and other applicable privacy laws.
       </p>
@@ -87,7 +87,7 @@ const Privacy = () => (
             <li><strong>Financial Intelligence</strong> — documents a restaurant uploads are sent to an AI provider to read the figures into a draft the owner confirms. They are used only to produce that restaurant&apos;s own reports.</li>
             <li><strong>Billing</strong> — keeping track of who is on which plan, and sending subscription receipts and notices.</li>
             <li><strong>Analytics</strong> — anonymized usage data helps us understand how the app is used and improve features.</li>
-            <li><strong>Measuring our own advertising</strong> — our marketing pages load Google Analytics and the Meta Pixel so we can tell which ads bring visitors. The Meta Pixel is not loaded on the signed-in app, on a split, or on any restaurant&apos;s guest page.</li>
+            <li><strong>Measuring our own advertising</strong> — our marketing pages load Google Analytics and the Meta Pixel so we can tell which ads bring visitors. The Meta Pixel is not loaded on the signed-in app, on a split, or on any restaurant&apos;s guest page. If your browser sends the Global Privacy Control signal, neither Google Analytics nor the Meta Pixel is loaded at all.</li>
             <li><strong>Security</strong> — rate-limiting and abuse prevention.</li>
             <li><strong>Legal compliance</strong> — retaining records we are required to keep by law.</li>
           </ul>
@@ -183,6 +183,7 @@ const Privacy = () => (
             <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
             <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
             <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>
+            <li><strong>Bot protection (Cloudflare Turnstile)</strong> — when switched on, the receipt scanner and the restaurant contact form ask Cloudflare to check that the request comes from a real browser. Cloudflare receives browser signals and your IP address for that check only.</li>
           </ul>
           <p className="mt-2">We do <strong>not</strong> sell, rent, or trade personal information with any third party for commercial purposes.</p>
         </Section>
