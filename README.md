@@ -3,6 +3,11 @@
 Split a restaurant bill from a QR code on the table. No app, no account for the
 diner: they scan, claim what they ate, and pay their share.
 
+**Groups** do the same for money that keeps happening between the same
+people: roommates, couples and trips. They come with unlimited expenses, every
+split mode, repeating bills and settle-up through Venmo, Cash App or Zelle, and
+nobody but the bookkeeper needs an account. See [`docs/GROUPS.md`](docs/GROUPS.md).
+
 The repository was generated from a Base44 template and this file was never
 rewritten, so until now it welcomed you to a Base44 project, sent you to
 Base44.com to publish, and listed `VITE_BASE44_APP_ID` as the variable to set.

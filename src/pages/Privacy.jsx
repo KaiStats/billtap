@@ -19,6 +19,7 @@ const RETENTION_ROWS = [
   ["Demo restaurant pages", "Up to 7 days", "Deleted automatically, with any ratings and contacts collected on them"],
   ["Financial documents uploaded by a restaurant", "90 days after upload, or sooner if the owner deletes them", "Original files deleted automatically; the figures the owner confirmed are kept"],
   ["Confirmed financial figures", "While the restaurant's account is open", "Deleted with the restaurant's account"],
+  ["Groups (roommates, couples, trips): member names, expenses and payments", "While the group is in use", "Deleted at once when someone with the edit link deletes the group, or automatically after 18 months with no activity"],
   ["Subscription and billing records", "As long as tax and accounting law requires", "Kept by us and by Stripe"],
 ];
 
@@ -27,6 +28,7 @@ const COLLECTION_ROWS = [
   ["Guest / Session Data", "Self-entered display name used to claim items", "Yes — from guests (no account required)"],
   ["Receipt Images", "Photos of restaurant bills uploaded for AI parsing", "Yes — temporarily, see retention below"],
   ["Usage Data", "Pages visited, session interactions, device type", "Yes — via analytics (anonymized)"],
+  ["Groups", "A group's name, the names its members are given, and the expenses and payments entered in it", "Yes — from whoever creates or edits the group. Members do not need an account and are never contacted by us"],
   ["Payments between diners", "Card numbers, bank details", "No — diners pay each other directly through Venmo / Cash App / Zelle"],
   ["Subscription Billing", "Plan, subscription status, billing address, Stripe customer and subscription IDs", "Yes — from restaurants and Pro subscribers. Card numbers are entered on Stripe's pages and never reach us"],
   ["Restaurant Guest Feedback", "Star rating, what went wrong, optional comment, table and server", "Yes — from guests at a restaurant that uses BillTap, on that restaurant's behalf"],

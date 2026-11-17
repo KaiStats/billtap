@@ -1,0 +1,201 @@
+/**
+ * Groups, end to end in a real browser at phone size.
+ *
+ * The built app (dist/) is served as production serves it, and every
+ * /api/fn/* call is answered by the real handlers in worker/routes/functions.js
+ * over the in-memory PostgREST in scripts/fake-postgrest.mjs. So what is being
+ * driven is the real screen talking to the real Worker logic; only Postgres and
+ * the receipt model are stand-ins.
+ *
+ * Covers the journeys the incumbent's reviews complain about: a family trip
+ * where only one person keeps the books and two newborns pay nothing, a receipt
+ * read from a photo that already exists, settling up, and a relative opening
+ * the view-only link without an account.
+ *
+ * Set GROUPS_SCREENSHOTS=<dir> to save a screenshot of each step.
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { existsSync, mkdirSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { chromium } from 'playwright';
+import { chromiumPath } from './chromium-path.mjs';
+import { fakeDb } from './fake-postgrest.mjs';
+import { HANDLERS } from '../worker/routes/functions.js';
+
+const DIST = resolve(import.meta.dirname, '../dist');
+const SHOTS = process.env.GROUPS_SCREENSHOTS || '';
+const PHONE = { width: 390, height: 844 };
+const ENV = {
+  DATA_BACKEND: 'supabase',
+  SUPABASE_URL: 'https://stub.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+  SUPABASE_ANON_KEY: 'anon-key',
+};
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+};
+const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const SCAN = {
+  title: 'Safeway',
+  items: [
+    { name: 'Steaks', price: 24, quantity: 2 },
+    { name: 'Diapers', price: 18, quantity: 1 },
+    { name: 'Wine', price: 15, quantity: 2 },
+  ],
+  tax: 6, tip: 0, total: 102,
+};
+
+let browser; let base; let server; let db;
+
+before(async () => {
+  assert.ok(existsSync(join(DIST, 'index.html')), 'run `npm run build:test` first');
+  if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+  server = createServer(async (req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let file = join(DIST, path);
+    if (!existsSync(file) || path.endsWith('/')) file = join(DIST, 'index.html');
+    try {
+      res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' });
+      res.end(await readFile(file));
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((ok) => server.listen(0, ok));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch({ executablePath: chromiumPath() });
+  db = fakeDb();
+});
+
+after(async () => {
+  db?.restore();
+  await browser?.close();
+  server?.close();
+});
+
+async function phone() {
+  const context = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.route('**/api/fn/*', async (route) => {
+    const req = route.request();
+    const name = new URL(req.url()).pathname.split('/').pop();
+    const handler = HANDLERS[name];
+    if (!handler) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"unknown"}' });
+    const body = JSON.parse(req.postData() || '{}');
+    try {
+      const res = await handler({ env: ENV, request: new Request(req.url(), { method: 'POST', headers: await req.allHeaders() }), body });
+      return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: res.status === 304 ? '' : await res.text() });
+    } catch (error) {
+      return route.fulfill({ status: error.status || 500, contentType: 'application/json', body: JSON.stringify({ error: error.message }) });
+    }
+  });
+  await page.route('**/api/scan-receipt', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SCAN) }));
+  return { context, page, errors };
+}
+
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
+
+test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, settling up, and a view-only link', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    await page.goto(`${base}/groups`);
+    await page.getByRole('heading', { name: 'Keep shared money simple' }).waitFor();
+    await shot(page, '01-groups-empty');
+
+    await page.getByRole('button', { name: 'Start a group' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Tahoe family trip');
+    await page.getByRole('button', { name: 'Trip' }).click();
+    await page.getByLabel('Your name').fill('Daniela');
+    await page.getByLabel('Who else').fill('Marco, Nonna, Baby Leo, Baby Mia');
+    await page.getByLabel('Who else').press('Enter');
+    await shot(page, '02-create');
+    await page.getByRole('button', { name: 'Create group' }).click();
+
+    await page.waitForURL(/\/g\/g_/);
+    await page.getByText('You’re all settled up').or(page.getByText("You're all settled up")).waitFor();
+    await shot(page, '03-group-new');
+
+    // The rental, by shares: adults 1, the newborns 0.
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Cabin rental');
+    await page.getByLabel('Amount', { exact: true }).fill('1500');
+    await page.getByRole('button', { name: 'Shares' }).click();
+    await page.getByRole('button', { name: 'Fewer shares for Baby Leo' }).click();
+    await page.getByRole('button', { name: 'Fewer shares for Baby Leo' }).click();
+    await page.getByRole('button', { name: 'Fewer shares for Baby Mia' }).click();
+    await page.getByRole('button', { name: 'Fewer shares for Baby Mia' }).click();
+    await page.getByText('$500.00').first().waitFor();
+    await shot(page, '04-shares');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText(/You.re owed/).waitFor();
+    assert.match(await page.locator('body').innerText(), /You.re owed \$1,000\.00/);
+
+    // Groceries from a photo already in the library, itemized.
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByRole('button', { name: 'By item' }).click();
+    await page.getByLabel('Choose a receipt photo').setInputFiles({ name: 'IMG_2041.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByText('Read 3 items').waitFor();
+    assert.equal(await page.getByLabel('Amount', { exact: true }).inputValue(), '102.00');
+    assert.equal(await page.getByLabel('What for').inputValue(), 'Safeway');
+    // Nobody under one is splitting the steak and the wine.
+    for (const baby of ['Baby Leo', 'Baby Mia']) {
+      const chips = page.getByRole('dialog').getByRole('button', { name: baby, exact: true });
+      for (let i = await chips.count() - 1; i >= 0; i--) await chips.nth(i).click();
+    }
+    await shot(page, '05-receipt-items');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+    // Balances: the newborns owe nothing.
+    const balances = await page.locator('body').innerText();
+    assert.doesNotMatch(balances, /Baby (Leo|Mia) owes/);
+    assert.match(balances, /Baby Leo\s*settled/);
+    await shot(page, '06-balances');
+
+    // Marco settles up with Daniela.
+    await page.getByRole('button', { name: 'Record' }).first().click();
+    await page.getByRole('dialog', { name: 'Settle up' }).waitFor();
+    await shot(page, '07-settle');
+    await page.getByRole('button', { name: /^Record \$/ }).click();
+    await page.getByText('Payment recorded').waitFor();
+
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Cabin rental').waitFor();
+    await shot(page, '08-activity');
+    await page.getByRole('tab', { name: 'Insights' }).click();
+    await page.getByText('By category').waitFor();
+    await shot(page, '09-insights');
+
+    // A relative opens the view link: no account, no key, no edit buttons.
+    const groupUrl = page.url();
+    const relative = await phone();
+    await relative.page.goto(groupUrl);
+    await relative.page.getByText('View only').waitFor();
+    assert.equal(await relative.page.getByRole('button', { name: 'Add expense' }).count(), 0);
+    await relative.page.getByRole('button', { name: 'Nonna' }).click();
+    await relative.page.getByText(/You owe/).first().waitFor();
+    await shot(relative.page, '10-view-only');
+    await relative.context.close();
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an edit link hands over the key and then removes it from the address bar', async () => {
+  const { context, page } = await phone();
+  try {
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Apt 4B', kind: 'home', members: ['Sam', 'Riley'] } });
+    const { group, edit_key } = await created.json();
+    await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await page.getByRole('button', { name: 'Add expense' }).first().waitFor();
+    assert.equal(new URL(page.url()).hash, '', 'the key does not stay in the URL');
+  } finally {
+    await context.close();
+  }
+});

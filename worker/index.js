@@ -145,6 +145,8 @@ const SPA_ROUTES = new Set([
   // reporting itself as missing. It carries noindex of its own; being a real
   // route and being crawlable are different questions.
   '/new',
+  // Groups (src/pages/Groups.jsx). /g/<id> is in DYNAMIC_ROUTES below.
+  '/groups',
 ]);
 
 /**
@@ -162,7 +164,7 @@ const SPA_ROUTES = new Set([
  * crawler — and every link preview — that the address printed on a thousand
  * coffee cups does not exist.
  */
-const DYNAMIC_ROUTES = [/^\/r\/[^/]+$/, /^\/r\/[^/]+\/rate$/];
+const DYNAMIC_ROUTES = [/^\/r\/[^/]+$/, /^\/r\/[^/]+\/rate$/, /^\/g\/g_[A-Za-z0-9_-]{16,32}$/];
 
 /**
  * The prefix a batch of printed cards used by mistake — see the redirect below.

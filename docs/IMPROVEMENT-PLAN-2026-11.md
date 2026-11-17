@@ -76,8 +76,8 @@ Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b1
 ## Deliberately not now
 
 - **Native app store builds.** Decide on a wrapper (Capacitor) versus PWA only after Phase 3 is green, and check the store's in-app purchase rules for the diner Pro subscription before submitting.
-- **Household expense tracking.** Stays out of scope. BillTap wins on the restaurant bill, not on rent.
-- **Repeat groups and shared tabs.** Next product work after Phase 4, not before.
+- **Household expense tracking.** ~~Stays out of scope.~~ Brought into scope after Phase 4 as **Groups** (roommates, couples, trips): see [`GROUPS.md`](./GROUPS.md).
+- **Repeat groups and shared tabs.** Built as Groups, after Phase 4 — see [`GROUPS.md`](./GROUPS.md).
 
 ## New configuration introduced by this plan
 

@@ -63,6 +63,12 @@ const TABLES = {
    * database with no copy of it anywhere.
    */
   AuditLog: 'audit_log',
+  /**
+   * Groups: roommates, couples and trips — see migration 0034. Supabase only;
+   * worker/routes/fn/groups.js refuses on any other backend.
+   */
+  Group: 'groups',
+  GroupEntry: 'group_entries',
 };
 
 export class DbError extends Error {
@@ -244,6 +250,21 @@ function entityApi(env, authHeaders, apikey) {
         });
         if (Array.isArray(rows)) return rows.length ? rows[0] : null;
         return rows;
+      },
+
+      /**
+       * Deletes one row by id and returns how many went (0 or 1).
+       *
+       * Only groups use it — a person deleting a group they made. Everything
+       * else in this schema is redacted or soft-deleted, so this stays narrow:
+       * one id, never a filter.
+       */
+      async remove(id) {
+        if (!id) throw new Error('remove: an id is required');
+        const params = new URLSearchParams();
+        params.append('id', `eq.${id}`);
+        const rows = await call({ path: `/${from}?${params}`, method: 'DELETE', prefer: 'return=representation' });
+        return Array.isArray(rows) ? rows.length : 0;
       },
     };
   };

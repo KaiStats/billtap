@@ -1,0 +1,419 @@
+/**
+ * Groups: a running ledger for roommates, couples and trips.
+ *
+ * The money math is in shared/group-ledger.js and is the same code the group
+ * screen previews with. This file decides who may do what, and stores it.
+ *
+ * ── Who may do what ─────────────────────────────────────────────────────────
+ *
+ *   read    anyone holding the group id (128 random bits, like a split link)
+ *   change  anyone holding the edit key minted by createGroup, which is stored
+ *           only as a SHA-256, or the signed-in person who created the group
+ *
+ * That is the split's host-key model on purpose (see isHost in
+ * session-model.js): one mechanism, already reviewed, rather than a second.
+ *
+ * ── What is free ────────────────────────────────────────────────────────────
+ *
+ * All of it. No cap on groups, members (up to 50 per group, the same as a
+ * split) or entries, and no wait between entries. The incumbent's free tier
+ * limits how many expenses a day you may enter; the rate limiter here exists
+ * to stop a script, not a household.
+ */
+import {
+  GROUP_KINDS, MAX_MEMBERS, RECUR_EVERY, cleanMemberName, dueDates, isDate, normalizeEntry,
+} from '../../../shared/group-ledger.js';
+import { normalizeHandle, PAYMENT_METHODS } from '../../../shared/payment-apps.js';
+import { backendName, currentUser, serviceRole } from '../../lib/data.js';
+import { json } from '../../lib/email.js';
+import { AppError } from '../../lib/errors.js';
+import { b64url, clean, etagJson, safeEqual, sha256Hex } from './shared.js';
+
+export const GROUP_ID_RE = /^g_[A-Za-z0-9_-]{16,32}$/;
+const ENTRY_ID_RE = /^(e_[A-Za-z0-9_-]{8,24}|r_[A-Za-z0-9_-]{4,16}_\d{8})$/;
+const RULE_ID_RE = /^r_[A-Za-z0-9_-]{4,16}$/;
+
+const rand = (bytes) => b64url(crypto.getRandomValues(new Uint8Array(bytes)));
+export const mintGroupId = () => `g_${rand(16)}`;
+const mintMemberId = () => `m_${rand(6)}`;
+const mintEntryId = () => `e_${rand(12)}`;
+const mintRuleId = () => `r_${rand(6)}`;
+const mintEditKey = () => rand(24);
+
+/** How many entries one read returns at most. A decade of daily groceries. */
+const MAX_ENTRIES_READ = 5000;
+const PAGE = 1000;
+
+function requireSupabase(env) {
+  if (backendName(env) !== 'supabase') {
+    throw new AppError('groups_unavailable', 'Groups are not available on this server.', 503);
+  }
+}
+
+function requireGroupId(id) {
+  if (typeof id !== 'string' || !GROUP_ID_RE.test(id)) {
+    throw new AppError('invalid_group', 'That group link is not valid.', 400);
+  }
+}
+
+async function loadGroup(svc, groupId) {
+  const rows = await svc.entity('Group').filter({ id: groupId });
+  const group = rows[0];
+  if (!group) throw new AppError('group_not_found', 'That group does not exist, or it was deleted.', 404);
+  return group;
+}
+
+/** May this request change the group? The edit key, or being its signed-in creator. */
+export async function canEditGroup(env, request, group, editKey) {
+  if (group.edit_key_hash && typeof editKey === 'string' && editKey) {
+    if (safeEqual(await sha256Hex(editKey), group.edit_key_hash)) return true;
+  }
+  if (!group.created_by_id) return false;
+  const user = await currentUser(env, request).catch(() => null);
+  return Boolean(user?.id && user.id === group.created_by_id);
+}
+
+async function requireEditor(env, request, group, editKey) {
+  if (!(await canEditGroup(env, request, group, editKey))) {
+    throw new AppError('group_read_only', 'You can view this group but not change it. Ask whoever made it for the edit link.', 403);
+  }
+}
+
+/** The group as a client sees it: everything but the edit key's hash. */
+export function publicGroup(group) {
+  const { edit_key_hash, ...rest } = group || {};
+  return rest;
+}
+
+const memberIds = (group) => (Array.isArray(group?.members) ? group.members.map((m) => m.id) : []);
+
+/** A member's saved payment app, validated the same way a split host's is. */
+function cleanPayment(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.handle) return null;
+  if (!PAYMENT_METHODS.includes(raw.method)) return null;
+  const r = normalizeHandle(raw.method, raw.handle);
+  return 'handle' in r ? { method: raw.method, handle: r.handle } : null;
+}
+
+/**
+ * A compare-and-swap on the group row, retried on contention.
+ * `mutate(latest)` returns the patch, or null for nothing to do.
+ */
+async function patchGroup(svc, groupId, mutate, attempts = 6) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 20 * attempt * (0.5 + Math.random())));
+    const latest = await loadGroup(svc, groupId);
+    const patch = mutate(latest);
+    if (!patch) return latest;
+    const written = await svc.entity('Group').update(
+      groupId,
+      { ...patch, version: (latest.version || 0) + 1, updated_date: new Date().toISOString() },
+      { ifMatch: { version: latest.version || 0 } },
+    );
+    if (written) return written;
+  }
+  throw new AppError('group_busy', 'Several people are changing this group right now. Please try again.', 503, { retry: true });
+}
+
+/** Every live entry of a group, newest first. */
+async function readEntries(svc, groupId) {
+  const out = [];
+  for (let offset = 0; offset < MAX_ENTRIES_READ; offset += PAGE) {
+    const rows = await svc.entity('GroupEntry').filter(
+      { group_id: groupId, deleted_at: { is: 'null' } },
+      { order: '-created_date', limit: PAGE, offset },
+    );
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out.sort((a, b) => String(b.occurred_on).localeCompare(String(a.occurred_on))
+    || String(b.created_date).localeCompare(String(a.created_date)));
+}
+
+/** The first entry of a recurring rule and every one after it get the same, predictable id. */
+const recurringEntryId = (ruleId, date) => `${ruleId}_${date.replace(/-/g, '')}`;
+
+const isConflict = (error) => error?.status === 409 || error?.body?.code === '23505';
+
+/**
+ * Creates every recurring expense that has come due, and records how far each
+ * rule has got.
+ *
+ * Done on read rather than by a nightly job: rent is "added" the first time
+ * anybody opens the group after the 1st, which is the only time anybody could
+ * notice whether it had been. Entry ids are derived from the rule and the date,
+ * so two phones opening the group at once insert the same row twice and the
+ * second insert is refused by the primary key instead of doubling the rent.
+ */
+async function materializeRecurring(svc, group, today) {
+  const rules = Array.isArray(group.recurring) ? group.recurring : [];
+  const ids = memberIds(group);
+  const advanced = {};
+  for (const rule of rules) {
+    const dates = dueDates(rule, today, rule.last_on || null);
+    for (const date of dates) {
+      const result = normalizeEntry({ ...rule.template, occurred_on: date }, ids);
+      if ('error' in result) break; // a member was removed; the rule stops rather than guessing
+      try {
+        await svc.entity('GroupEntry').create({
+          ...result.entry,
+          id: recurringEntryId(rule.id, date),
+          group_id: group.id,
+          recurring_id: rule.id,
+        });
+      } catch (error) {
+        if (!isConflict(error)) throw error;
+      }
+      advanced[rule.id] = date;
+    }
+  }
+  if (!Object.keys(advanced).length) return group;
+  return patchGroup(svc, group.id, (latest) => ({
+    recurring: (latest.recurring || []).map((r) => (advanced[r.id] && (!r.last_on || advanced[r.id] > r.last_on)
+      ? { ...r, last_on: advanced[r.id] } : r)),
+    last_activity_at: new Date().toISOString(),
+  }));
+}
+
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+/** Bumps the activity clock without touching anything a concurrent writer might be changing. */
+function touch(svc, groupId) {
+  return svc.entity('Group').update(groupId, { last_activity_at: new Date().toISOString() }).catch(() => null);
+}
+
+/** The fields of an expense a recurring rule repeats. */
+function templateOf(input) {
+  const t = {
+    type: 'expense',
+    description: input.description,
+    amount_cents: input.amount_cents,
+    split: input.split,
+    category: input.category,
+    note: input.note || null,
+  };
+  if (input.paid_amounts) t.paid_amounts = input.paid_amounts;
+  else t.paid_by = input.paid_by;
+  return t;
+}
+
+export const GROUP_HANDLERS = {
+  async createGroup({ env, request, body }) {
+    requireSupabase(env);
+    const name = clean(body?.name, 60).replace(/\s+/g, ' ');
+    if (!name) return json({ error: 'Give the group a name.' }, 400);
+    const kind = GROUP_KINDS.includes(body?.kind) ? body.kind : 'other';
+    const names = (Array.isArray(body?.members) ? body.members : [])
+      .map((m) => cleanMemberName(typeof m === 'string' ? m : m?.name))
+      .filter(Boolean);
+    // The first spelling of a name wins: "Ben" then "ben" is one Ben.
+    const byKey = new Map();
+    for (const n of names) if (!byKey.has(n.toLowerCase())) byKey.set(n.toLowerCase(), n);
+    const unique = [...byKey.values()];
+    if (!unique.length) return json({ error: 'Add at least one person.' }, 400);
+    if (unique.length > MAX_MEMBERS) return json({ error: `A group can have up to ${MAX_MEMBERS} people.` }, 400);
+
+    const members = unique.map((n) => ({ id: mintMemberId(), name: n }));
+    const editKey = mintEditKey();
+    const user = await currentUser(env, request).catch(() => null);
+    const svc = serviceRole(env);
+    const group = await svc.entity('Group').create({
+      id: mintGroupId(),
+      name,
+      kind,
+      members,
+      recurring: [],
+      edit_key_hash: await sha256Hex(editKey),
+      created_by_id: user?.id || null,
+    });
+    // The key is returned exactly once. The client keeps it; we keep its hash.
+    return json({ group: publicGroup(group), edit_key: editKey, me: members[0].id, can_edit: true });
+  },
+
+  async getGroup({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const svc = serviceRole(env);
+    let group = await loadGroup(svc, body.group_id);
+    group = await materializeRecurring(svc, group, todayUtc());
+    const entries = await readEntries(svc, group.id);
+    const can_edit = await canEditGroup(env, request, group, body?.edit_key);
+    return etagJson(request, { group: publicGroup(group), entries, can_edit });
+  },
+
+  /** Groups a signed-in person created, for their list on a new device. */
+  async listMyGroups({ env, request }) {
+    requireSupabase(env);
+    const user = await currentUser(env, request).catch(() => null);
+    if (!user?.id) return json({ groups: [] });
+    const rows = await serviceRole(env).entity('Group').filter(
+      { created_by_id: user.id },
+      { select: 'id,name,kind,members,last_activity_at', order: '-last_activity_at', limit: 200 },
+    );
+    return json({ groups: rows });
+  },
+
+  /**
+   * Name, kind and members.
+   *
+   * `members` is the whole list as the client wants it. A member who is gone
+   * from the list but appears in any entry is kept and marked as left, so the
+   * history still adds up; one who never took part is removed outright.
+   */
+  async updateGroup({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+
+    const name = body?.name !== undefined ? clean(body.name, 60).replace(/\s+/g, ' ') : null;
+    if (name === '') return json({ error: 'Give the group a name.' }, 400);
+    const kind = GROUP_KINDS.includes(body?.kind) ? body.kind : null;
+
+    let referenced = null;
+    if (Array.isArray(body?.members)) {
+      const entries = await readEntries(svc, group.id);
+      referenced = new Set();
+      for (const e of entries) {
+        for (const id of [...Object.keys(e.paid || {}), ...Object.keys(e.owed || {})]) referenced.add(id);
+      }
+      for (const rule of group.recurring || []) {
+        const t = rule.template || {};
+        for (const id of [t.paid_by, ...Object.keys(t.paid_amounts || {}), ...(t.split?.members || []),
+          ...Object.keys(t.split?.amounts || {}), ...Object.keys(t.split?.percents || {}), ...Object.keys(t.split?.shares || {})]) {
+          if (id) referenced.add(id);
+        }
+      }
+    }
+
+    let invalid = null;
+    const updated = await patchGroup(svc, group.id, (latest) => {
+      const patch = {};
+      if (name) patch.name = name;
+      if (kind) patch.kind = kind;
+      if (referenced) {
+        const current = new Map((latest.members || []).map((m) => [m.id, m]));
+        const next = [];
+        const seen = new Set();
+        for (const raw of body.members.slice(0, MAX_MEMBERS + 1)) {
+          const memberName = cleanMemberName(raw?.name);
+          if (!memberName) continue;
+          const existing = raw?.id && current.get(raw.id);
+          const id = existing ? existing.id : mintMemberId();
+          if (seen.has(id)) continue;
+          seen.add(id);
+          const payment = raw?.payment === null ? null : (cleanPayment(raw?.payment) || existing?.payment || null);
+          next.push({ id, name: memberName, ...(payment ? { payment } : {}) });
+        }
+        for (const m of latest.members || []) {
+          if (seen.has(m.id)) continue;
+          if (referenced.has(m.id)) next.push({ ...m, left: true });
+        }
+        if (!next.some((m) => !m.left)) { invalid = 'A group needs at least one person.'; return null; }
+        if (next.length > MAX_MEMBERS) { invalid = `A group can have up to ${MAX_MEMBERS} people.`; return null; }
+        patch.members = next;
+      }
+      return Object.keys(patch).length ? { ...patch, last_activity_at: new Date().toISOString() } : null;
+    });
+    if (invalid) return json({ error: invalid }, 400);
+    return json({ group: publicGroup(updated) });
+  },
+
+  async addGroupEntry({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+
+    const input = body?.entry || {};
+    const result = normalizeEntry(input, memberIds(group));
+    if ('error' in result) return json({ error: result.error }, 400);
+
+    const repeat = result.entry.type === 'expense' && RECUR_EVERY.includes(input.repeat) ? input.repeat : null;
+    let id = mintEntryId();
+    let recurring_id = null;
+    if (repeat) {
+      recurring_id = mintRuleId();
+      id = recurringEntryId(recurring_id, result.entry.occurred_on);
+      const rule = {
+        id: recurring_id,
+        every: repeat,
+        start_on: result.entry.occurred_on,
+        last_on: result.entry.occurred_on,
+        ...(isDate(input.repeat_until) ? { until: input.repeat_until } : {}),
+        template: templateOf({ ...input, ...result.entry, paid_by: input.paid_by, paid_amounts: input.paid_amounts }),
+      };
+      await patchGroup(svc, group.id, (latest) => {
+        if ((latest.recurring || []).length >= 50) throw new AppError('too_many_recurring', 'A group can have up to 50 repeating expenses.', 400);
+        return { recurring: [...(latest.recurring || []), rule] };
+      });
+    }
+
+    const row = await svc.entity('GroupEntry').create({ ...result.entry, id, group_id: group.id, recurring_id });
+    await touch(svc, group.id);
+    return json({ entry: row });
+  },
+
+  async updateGroupEntry({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    if (!ENTRY_ID_RE.test(String(body?.entry_id || ''))) return json({ error: 'Invalid entry_id' }, 400);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+
+    const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
+    if (!rows[0]) return json({ error: 'That entry was not found.' }, 404);
+    const result = normalizeEntry(body?.entry || {}, memberIds(group));
+    if ('error' in result) return json({ error: result.error }, 400);
+    const row = await svc.entity('GroupEntry').update(body.entry_id, { ...result.entry, updated_date: new Date().toISOString() });
+    await touch(svc, group.id);
+    return json({ entry: row });
+  },
+
+  /** Deletes an entry, or with `undo: true` brings it back. */
+  async deleteGroupEntry({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    if (!ENTRY_ID_RE.test(String(body?.entry_id || ''))) return json({ error: 'Invalid entry_id' }, 400);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+    const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
+    if (!rows[0]) return json({ error: 'That entry was not found.' }, 404);
+    const row = await svc.entity('GroupEntry').update(body.entry_id, {
+      deleted_at: body?.undo ? null : new Date().toISOString(),
+      updated_date: new Date().toISOString(),
+    });
+    await touch(svc, group.id);
+    return json({ entry: row });
+  },
+
+  /** Stops a repeating expense. What it already added stays. */
+  async stopRecurring({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    if (!RULE_ID_RE.test(String(body?.rule_id || ''))) return json({ error: 'Invalid rule_id' }, 400);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+    const updated = await patchGroup(svc, group.id, (latest) => {
+      const next = (latest.recurring || []).filter((r) => r.id !== body.rule_id);
+      return next.length === (latest.recurring || []).length ? null : { recurring: next };
+    });
+    return json({ group: publicGroup(updated) });
+  },
+
+  /** Deletes the group and every entry in it. Cannot be undone. */
+  async deleteGroup({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+    await svc.entity('Group').remove(group.id);
+    return json({ deleted: true });
+  },
+};

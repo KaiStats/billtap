@@ -482,6 +482,40 @@ export function deleteRestaurant(env, restaurantId) {
 }
 
 /**
+ * Groups nobody has opened or changed in eighteen months.
+ *
+ * A group holds the names of people who never signed up for anything, so it
+ * should not outlive its use. Eighteen months rather than thirty days because
+ * a group is a ledger people come back to — the annual cabin trip, the
+ * roommate who moved out in spring and settles up in the autumn — and the
+ * privacy policy says so in those words. Opening a group counts as activity
+ * (getGroup materialises recurring expenses and every write touches it), so a
+ * household still paying rent through it is never swept.
+ *
+ * Entries go with the group: group_entries cascades on delete.
+ */
+export const GROUP_IDLE_DAYS = 548;
+const GROUP_BATCH = 100;
+
+export async function sweepIdleGroups(env, svc, { now = Date.now(), limit = GROUP_BATCH } = {}) {
+  const cutoff = new Date(now - GROUP_IDLE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const due = await svc.entity('Group').filter(
+    { last_activity_at: { lt: cutoff } },
+    { select: 'id,last_activity_at', order: 'last_activity_at', limit },
+  );
+  const summary = { considered: due.length, deleted: 0, failed: 0 };
+  for (const group of due) {
+    try {
+      summary.deleted += await svc.entity('Group').remove(group.id);
+    } catch (error) {
+      summary.failed += 1;
+      console.error(JSON.stringify({ level: 'error', job: 'retention', step: 'groups', group_id: group.id, message: error?.message }));
+    }
+  }
+  return summary;
+}
+
+/**
  * The nightly pass. Called from the Worker's scheduled handler.
  *
  * Returns a summary rather than logging only, so the scheduled handler can put
@@ -589,6 +623,13 @@ export async function scheduled(env) {
    * important thing the nightly job does and it must not be able to report the
    * redaction as failed.
    */
+  // Groups idle for eighteen months. Isolated like the rest.
+  try {
+    summary.groups = await sweepIdleGroups(env, svc);
+  } catch (error) {
+    summary.groups = { error: error?.message || String(error) };
+  }
+
   // Original finance uploads past their 90 days. Isolated like the rest.
   try {
     summary.finance_files = await purgeFinanceOriginals(env, svc);
