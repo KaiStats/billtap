@@ -8,6 +8,8 @@
  */
 import { currentUser } from '../../lib/data.js';
 import { AppError } from '../../lib/errors.js';
+// The same clamp the scan applies to the model's output, applied again to the
+// browser's. See ticketColumns below for why it is shared rather than copied.
 import { ticketFrom } from '../scan-receipt.js';
 import { b64url, safeEqual, sha256Hex } from './shared.js';
 

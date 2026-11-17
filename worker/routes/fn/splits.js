@@ -8,6 +8,9 @@
 import { validateReceiptParse as computeParse } from '../../../shared/receipt-math.js';
 import { ACTIONS } from '../../lib/audit.js';
 import { backendName, currentUser, serviceRole } from '../../lib/data.js';
+// Straight from db.js rather than through the backend switch: storage is
+// Supabase's and there is no Base44 equivalent to route to. createReceiptUpload
+// checks the backend itself before calling this.
 import { createSignedUpload } from '../../lib/db.js';
 import { json } from '../../lib/email.js';
 import { AppError } from '../../lib/errors.js';
