@@ -41,7 +41,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = readFileSync(join(HERE, 'routes', 'functions.js'), 'utf8');
+// functions.js routes; the handlers live in worker/routes/fn/ since plan step
+// 4.1. Read them together so every handler is still checked.
+const SRC = [join(HERE, 'routes', 'functions.js'),
+  ...readdirSync(join(HERE, 'routes', 'fn')).filter((f) => f.endsWith('.js')).sort().map((f) => join(HERE, 'routes', 'fn', f))]
+  .map((f) => readFileSync(f, 'utf8')).join('\n');
 
 /** Handler bodies keyed by name: each spans one `  async name(` to the next. */
 function handlerBodies() {

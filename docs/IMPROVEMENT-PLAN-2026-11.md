@@ -8,7 +8,7 @@ account change only the account holder can make.
 
 Status key: ✅ done on branch `claude/blissful-bohr-2d1y7c` (not live until merged and deployed) · 🟡 partly done · ⬜ not started · 👤 owner action
 
-Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b19256`). Phase 3 code is on the branch and not yet deployed.
+Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b19256`, PR #80). Phase 3 was deployed the same day (version `d3f4b7fc`, PR #81). Phase 4 is in the Week 4 pull request.
 
 **Deploy order for the Phase 1–2 code:** migration `0032_daily_budget.sql` is **applied to production** (2026-11-15), so the branch is safe to deploy.
 
@@ -57,10 +57,10 @@ Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b1
 
 | # | Step | Who | Status |
 |---|------|-----|--------|
-| 4.1 | Split `worker/routes/functions.js` (4,082 lines) by domain, **one module per PR**, API contracts unchanged, full test suite green after each: splits/sessions → restaurants → demos → rooms/locations → financial intelligence. | Code | ⬜ |
-| 4.2 | Restaurant reporting: low ratings by shift, recurring complaints, time to respond, recovery outcomes. Move aggregation from the browser into SQL. | Code | ⬜ |
-| 4.3 | Conversion and retention metrics: scan → split created → all paid; restaurant trial → paid; diner Pro trial → paid. | Code + Owner | ⬜ |
-| 4.4 | Controlled restaurant pilot: 3 to 5 venues, weekly check-in, success criteria written down first. | Owner | ⬜ |
+| 4.1 | Split `worker/routes/functions.js` by domain, API contracts unchanged. **Done:** 4,122 lines became a 158-line router plus eight modules in `worker/routes/fn/` (shared, session-model, restaurant-model, demo-model; splits, restaurants, demos, rooms). Moved verbatim in four commits with the full suite green after each; imports computed by ESLint's scope analyser; every previous export still exported; the same 34 functions served. | Code | ✅ |
+| 4.2 | Restaurant reporting. **Done:** a "Last 30 days" section on the dashboard, computed on the server from a 60-day window (`getRestaurantReport`, `shared/restaurant-report.js`): ratings and average with change, complaints with trend and a *recurring* flag, low ratings by shift as a rate, time to pick up an alert, recovery rate vs last month. Counts only, no guest rows. | Code | ✅ |
+| 4.3 | Conversion and retention metrics. **Done:** five private SQL views in the `metrics` schema (migration 0033, applied and verified): split funnel by week and split mode, host retention, restaurant funnel, Pro funnel, restaurant activity. See [`METRICS.md`](./METRICS.md), including the first reading: itemized splits settle ~8× as often as even ones, and **no split since 14 September has been joined**. | Code + Owner | ✅ code · 👤 investigate the join drop |
+| 4.4 | Controlled restaurant pilot: 3 to 5 venues, weekly check-in, success criteria written down first. Checklist, criteria table and check-in log in [`PILOT.md`](./PILOT.md). | Owner | 👤 |
 
 ## Documentation clean-up
 
