@@ -10,6 +10,7 @@ import { setRoom } from "@/lib/room";
 import FinanceModule from "@/components/FinanceModule";
 import { hasModule, TIERS } from "../../shared/finance.js";
 import { OUTCOMES, issueLabel, outcomeLabel, summarizeRecovery, worstPeriod, returnVisits } from "../../shared/guest-recovery.js";
+import RestaurantReport from "@/components/RestaurantReport";
 
 const GOLD = "#f0b429";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -743,6 +744,9 @@ export default function RestaurantDashboard() {
             </div>
           )}
         </section>
+
+        {/* What changed this month, computed on the server (plan step 4.2). */}
+        <RestaurantReport />
 
         {/* Guest list */}
         <section className="mt-12">

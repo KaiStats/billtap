@@ -138,3 +138,36 @@ test('the audit row counts what was actually returned', async () => {
     restore();
   }
 });
+
+// ── The report (plan step 4.2) ──────────────────────────────────────────────
+
+test('the report is built on the server from the last 60 days, and carries no guest row', async () => {
+  const now = Date.now();
+  const ratings = [
+    { id: 'a', restaurant_id: 'r1', stars: 1, created_at: now - 2 * 86400000, issue: 'slow_service', guest_email: 'x@example.com', comment: 'Cold' },
+    { id: 'b', restaurant_id: 'r1', stars: 5, created_at: now - 3 * 86400000 },
+    { id: 'c', restaurant_id: 'r1', stars: 2, created_at: now - 40 * 86400000, issue: 'slow_service' },
+  ];
+  const s = stub({ ratings });
+  try {
+    const res = await HANDLERS.getRestaurantReport({ env: ENV, request: request(), body: { time_zone: 'America/Chicago' } });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.report.volume.ratings, 2);
+    assert.equal(body.report.volume.previousRatings, 1);
+    assert.equal(body.report.window.timeZone, 'America/Chicago');
+    assert.equal(body.report.complaints[0].recurring, false, 'once now and once before is not yet a pattern');
+    const text = JSON.stringify(body);
+    assert.ok(!text.includes('x@example.com') && !text.includes('Cold'), 'no guest data in the report');
+    assert.ok(!('ratings' in body) && !('contacts' in body), 'no raw rows');
+  } finally { s.restore(); }
+});
+
+test('the report needs a signed-in owner', async () => {
+  const res = await HANDLERS.getRestaurantReport({
+    env: ENV,
+    request: new Request('https://billtap.app/api/fn/getRestaurantReport', { method: 'POST' }),
+    body: {},
+  });
+  assert.equal(res.status, 401);
+});

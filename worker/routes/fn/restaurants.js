@@ -8,11 +8,12 @@
  */
 import { isEntitled } from '../../../shared/entitlement.js';
 import { isIssue, isRecoveryStatus } from '../../../shared/guest-recovery.js';
+import { buildRestaurantReport } from '../../../shared/restaurant-report.js';
 import { ACTIONS } from '../../lib/audit.js';
 import { currentUser, serviceRole } from '../../lib/data.js';
 import { json, sendEmail, sendSms } from '../../lib/email.js';
 import { DEFAULT_RATING_THRESHOLD, TRIAL_DAYS, findOrAdoptRestaurant, ownerView, ratingThreshold, reserveSlug, restaurantPatch, serviceStyle } from './restaurant-model.js';
-import { DASHBOARD_MAX, EMAIL_RE, NO_AUDIT, clean, escHtml, readAll } from './shared.js';
+import { DASHBOARD_MAX, EMAIL_RE, NO_AUDIT, clean, escHtml, readAll, recentRows } from './shared.js';
 
 export const RESTAURANT_HANDLERS = {
   /** Guest-visible restaurant fields, and nothing else. */
@@ -560,6 +561,39 @@ export const RESTAURANT_HANDLERS = {
         }
         : {}),
     });
+  },
+
+  /**
+   * The owner's report: the last 30 days against the 30 before (plan step 4.2).
+   *
+   * Computed here, from that 60-day window only, with
+   * shared/restaurant-report.js. It answers with counts and rates and never a
+   * guest's row, so it carries no contact data and needs no export audit row.
+   * The owner's time zone comes from their browser so "dinner" means their
+   * dinner; anything that is not a real zone falls back to the default.
+   */
+  async getRestaurantReport({ env, request, body, audit = NO_AUDIT }) {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+
+    const svc = serviceRole(env);
+    const restaurant = await findOrAdoptRestaurant(svc, user, audit, request);
+    if (!restaurant) return json({ report: null });
+
+    const days = 30;
+    const now = Date.now();
+    const since = now - 2 * days * 24 * 60 * 60 * 1000;
+    const rows = svc.queryOperators
+      ? await recentRows(svc, 'GuestRating', restaurant.id, since)
+      : (await readAll(svc, 'GuestRating', restaurant.id)).rows;
+
+    const report = buildRestaurantReport(rows, {
+      now,
+      days,
+      threshold: ratingThreshold(restaurant.rating_threshold),
+      timeZone: body?.time_zone,
+    });
+    return json({ restaurant_id: restaurant.id, report });
   },
 
   /**
