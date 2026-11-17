@@ -31,7 +31,7 @@ const LOCAL_DIR = "/img/restaurants";
 
 /**
  * How each slot is rendered here, and therefore which widths are worth
- * generating. `sizes` mirrors the grids in Restaurants.jsx.
+ * generating. `sizes` mirrors the grids in the /restaurants page sections (src/pages/restaurants/).
  *
  * Page-owned rather than shared with /: this page's steps sit three across
  * where the landing page's sit four, and the two sets of originals differ in
