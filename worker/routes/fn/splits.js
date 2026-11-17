@@ -6,6 +6,7 @@
  * and re-exports what it exported before.
  */
 import { validateReceiptParse as computeParse } from '../../../shared/receipt-math.js';
+import { PAYMENT_METHODS, normalizeHandle } from '../../../shared/payment-apps.js';
 import { ACTIONS } from '../../lib/audit.js';
 import { backendName, currentUser, serviceRole } from '../../lib/data.js';
 // Straight from db.js rather than through the backend switch: storage is
@@ -243,7 +244,7 @@ export const SPLIT_HANDLERS = {
     if (host_payment_info !== undefined) {
       const method = host_payment_info?.method;
       const handle = clean(host_payment_info?.handle, 64);
-      if (!['venmo', 'cashapp', 'zelle'].includes(method)) {
+      if (!PAYMENT_METHODS.includes(method)) {
         return json({ error: 'Pick Venmo, Cash App or Zelle' }, 400);
       }
       if (!handle) return json({ error: 'A payment handle is required' }, 400);
@@ -255,7 +256,14 @@ export const SPLIT_HANDLERS = {
       if (!PAYMENT_HANDLE_RE.test(handle)) {
         return json({ error: 'That payment handle has characters we cannot use. Use the username, email or phone number only.' }, 400);
       }
-      patch.host_payment_info = { method, handle };
+      // And the shape the chosen app can actually be pointed at: a Venmo
+      // username, a Cash App $cashtag, a Zelle email or phone. Accepting any of
+      // them for any app meant a phone number saved as a Venmo handle, and a
+      // whole table handed a link that opened Venmo on nobody.
+      // See shared/payment-apps.js.
+      const normalized = normalizeHandle(method, handle);
+      if ('error' in normalized) return json({ error: normalized.error }, 400);
+      patch.host_payment_info = { method, handle: normalized.handle };
     }
 
     // The host opening claiming, and nothing else. 'completed' belongs to

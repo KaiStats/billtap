@@ -7,8 +7,11 @@ so the pilot is judged against what was predicted, not explained afterwards.
 ## Before it starts
 
 - [ ] Real-phone run of the whole journey (plan step 3.1): scan a receipt,
-      claim, pay by Venmo or Cash App, come back, host confirms. iPhone and
-      Android. Fix anything found before a restaurant sees it.
+      claim, pay by Venmo, by Cash App and by Zelle, come back, host
+      confirms. iPhone and Android. For Cash App, check that
+      `cash.app/$tag/amount` opens the app with the amount filled in; for
+      Venmo, that the note arrives. Fix anything found before a restaurant
+      sees it.
 - [ ] Spending limits set at Google AI, Anthropic and Twilio (step 1.1).
 - [ ] `BACKUP_ENCRYPTION_KEY` set and one restore rehearsed (steps 2.7, 2.9).
 - [ ] Sentry alert rules on the four cron monitors (step 2.2).

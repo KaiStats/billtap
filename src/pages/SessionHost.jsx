@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import CustomSplitConfig from "@/components/CustomSplitConfig";
 import { sessionPath, claimUrl as sessionClaimUrl } from '@/lib/sessionLinks';
+import { PAYMENT_METHODS, HANDLE_PROMPT, methodName, normalizeHandle } from '../../shared/payment-apps.js';
 
 function SessionHostComponent() {
   const navigate = useNavigate();
@@ -240,7 +241,15 @@ function SessionHostComponent() {
   };
 
   const savePaymentInfo = async () => {
-    if (!paymentMethod || !paymentHandle.trim()) { setShowPaymentSetup(false); return; }
+    // Nothing typed is a skip. A handle typed with no app picked is not: it
+    // used to close the sheet as if it had saved, and the table found out at
+    // the Pay button.
+    if (!paymentHandle.trim()) { setShowPaymentSetup(false); return; }
+    if (!paymentMethod) { setSaveError("Pick Venmo, Cash App or Zelle."); return; }
+    // The same check the server makes, so a wrong shape is caught before the
+    // round trip. The server's answer is still the one that counts.
+    const checked = normalizeHandle(paymentMethod, paymentHandle);
+    if ('error' in checked) { setSaveError(checked.error); return; }
     try {
       const res = await saveSettings({
         host_payment_info: { method: paymentMethod, handle: paymentHandle.trim() },
@@ -329,15 +338,15 @@ function SessionHostComponent() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-3 gap-2">
-                    {["venmo","cashapp","zelle"].map(m => (
-                      <Button key={m} variant={paymentMethod === m ? "default" : "outline"} onClick={() => setPaymentMethod(m)} className={`capitalize ${paymentMethod === m ? "bg-brand hover:bg-brand/90" : ""}`}>
-                        {m === "cashapp" ? "Cash App" : m.charAt(0).toUpperCase() + m.slice(1)}
+                    {PAYMENT_METHODS.map(m => (
+                      <Button key={m} variant={paymentMethod === m ? "default" : "outline"} aria-pressed={paymentMethod === m} onClick={() => { setPaymentMethod(m); setSaveError(null); }} className={paymentMethod === m ? "bg-brand hover:bg-brand/90" : ""}>
+                        {methodName(m)}
                       </Button>
                     ))}
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">{paymentMethod === "zelle" ? "Phone or Email" : "@Username"}</label>
-                    <Input value={paymentHandle} onChange={e => setPaymentHandle(e.target.value)} placeholder={paymentMethod === "zelle" ? "e.g. (555) 123-4567" : "e.g. @yourname"} className="rounded-xl" autoFocus />
+                    <label htmlFor="payment-handle" className="text-xs text-muted-foreground mb-1 block">{(HANDLE_PROMPT[paymentMethod] || HANDLE_PROMPT.venmo).label}</label>
+                    <Input id="payment-handle" value={paymentHandle} onChange={e => { setPaymentHandle(e.target.value); setSaveError(null); }} placeholder={(HANDLE_PROMPT[paymentMethod] || HANDLE_PROMPT.venmo).placeholder} inputMode={paymentMethod === "zelle" ? "email" : "text"} autoCapitalize="none" autoCorrect="off" spellCheck={false} className="rounded-xl" autoFocus />
                   </div>
                   {saveError && (
                     <p role="alert" className="text-sm text-danger-muted-foreground bg-danger-muted rounded-xl px-3 py-2">
