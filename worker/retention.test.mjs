@@ -546,3 +546,72 @@ test("the server's name is redacted with the guests', the table number is not", 
     assert.equal(row.ticket_number, '4471');
   } finally { s.restore(); }
 });
+
+// ── Every step's failures reach the cron check ─────────────────────────────
+//
+// The Sentry cron check (summaryFailed in worker/lib/cron-monitor.js) reads the
+// top-level `failed`. It used to count only sessions that would not redact;
+// a broken orphan sweep, demo sweep, finance-file purge or error-log prune sat
+// in a nested object and the night checked in as healthy. `failed` is now the
+// total, and the session-only number is kept as `sessions_failed`.
+
+test('nested step failures are counted: thrown, counted, and an unavailable prune', async () => {
+  const { stepFailures } = await import('./routes/retention.js');
+  assert.equal(stepFailures({}), 0);
+  assert.equal(stepFailures({
+    orphans: { scanned: 4, failed: 0 },
+    demos: { considered: 1, deleted: 1, failed: 0 },
+    finance_files: { considered: 0, deleted: 0, failed: 0 },
+    error_log_pruned: { removed: 3 },
+  }), 0);
+  assert.equal(stepFailures({
+    orphans: { error: 'list failed' },
+    demos: { failed: 2 },
+    finance_files: { error: 'boom' },
+    error_log_pruned: { skipped: 'unavailable', status: 500 },
+  }), 5);
+  // Not configured is a skip, not a failure.
+  assert.equal(stepFailures({ error_log_pruned: { skipped: 'not_configured' } }), 0);
+});
+
+async function runWith(breakPath) {
+  const { restore } = stub([]);
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => (
+    new URL(url).pathname === breakPath ? new Response('down', { status: 500 }) : inner(url, init));
+  const realError = console.error;
+  console.error = () => {};
+  try {
+    return await scheduled(env);
+  } finally {
+    console.error = realError;
+    globalThis.fetch = inner;
+    restore();
+  }
+}
+
+test('a broken orphan sweep checks the night in as failed', async () => {
+  const { summaryFailed } = await import('./lib/cron-monitor.js');
+  const summary = await runWith('/storage/v1/object/list/receipts');
+  assert.equal(summary.sessions_failed, 0, 'no session failed');
+  assert.ok(summary.failed >= 1);
+  assert.equal(summaryFailed(summary), true);
+});
+
+test('a failed error-log prune checks the night in as failed', async () => {
+  const { summaryFailed } = await import('./lib/cron-monitor.js');
+  const summary = await runWith('/rest/v1/rpc/prune_error_log');
+  assert.equal(summary.error_log_pruned.skipped, 'unavailable');
+  assert.equal(summaryFailed(summary), true);
+});
+
+test('a clean night checks in as healthy, and sessions_failed is reported', async () => {
+  const { summaryFailed } = await import('./lib/cron-monitor.js');
+  const { restore } = stub([]);
+  try {
+    const summary = await scheduled(env);
+    assert.equal(summary.failed, 0);
+    assert.equal(summary.sessions_failed, 0);
+    assert.equal(summaryFailed(summary), false);
+  } finally { restore(); }
+});

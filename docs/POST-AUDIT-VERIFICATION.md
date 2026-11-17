@@ -230,6 +230,7 @@ order by 1;
 | `worker/lib/rate-limit.js` | S6: `rate_limiter_costly_binding_missing` alarm |
 | `worker/routes/reconcile-billing.js` | S7: `reconcilePro`, header corrected |
 | `src/hooks/useLiveSplit.js` | Finished splits polled every 30 s instead of never |
+| `worker/routes/retention.js` | Same fix for the retention job: `failed` is now the total across every step (orphan sweep, demo sweep, finance-file purge, error-log prune, including a prune the database refused), so any of them failing makes the cron check-in `error`. The session-only count is kept as `sessions_failed`. Four tests in `worker/retention.test.mjs`. |
 | `worker/routes/reconcile-billing.js` (again) | Summary now carries `failed: <count>`, which the Sentry cron check reads, so a night with any failure (a subscription Stripe no longer knows, a broken read, a Pro mismatch) checks in as `error` instead of healthy. Two tests in `worker/reconcile-billing.test.mjs`. |
 | `shared/payment-apps.js`, `src/pages/Claim.jsx`, `src/pages/SessionHost.jsx`, `src/lib/paymentHandoff.js`, `worker/routes/fn/splits.js` (+ tests) | Cash App, Zelle and per-app handles (cherry-picked `8267ade`) |
 | `worker/finance.test.mjs`, `worker/budget.test.mjs`, `worker/turnstile.test.mjs`, `worker/stripe-webhook.test.mjs`, `worker/rate-limit.test.mjs`, `worker/reconcile-billing.test.mjs`, `scripts/ui.browser.mjs` | Tests for the above |
@@ -239,7 +240,7 @@ order by 1;
 | File | For |
 |---|---|
 | `src/pages/TableEntry.jsx`; new `supabase/migrations/0034_*.sql` | Zero-join metric (§5) |
-| `worker/routes/retention.js` | Same blind spot as the one fixed in reconcile-billing: only session-redaction failures reach the top-level `failed`; failures in the orphan sweep, the demo sweep, finance-file purge and error-log pruning are nested and invisible to the cron check. Not changed, pending a decision, because fixing it would start alerting on those. |
+| — | Nothing outstanding from the code review; the zero-join metric fix above is the only proposed change left. |
 
 ---
 
@@ -252,7 +253,7 @@ order by 1;
 5. **Owner: C5 + C6 + C8.** Set the backup key, add the lifecycle rule, rehearse the restore.
 6. **Owner: C7.** Sentry alert rules, so S1–S6-style alarms reach a person.
 7. **Owner: C2 + C3.** Confirm the Pro price id; archive the stray prices.
-8. Confirm or change the Finance AI cap (default 100 a day; `DAILY_FINANCE_AI_BUDGET`). Expect `reconcile-billing` cron alerts now on nights with failures; decide whether retention should do the same (§6).
+8. Confirm or change the Finance AI cap (default 100 a day; `DAILY_FINANCE_AI_BUDGET`). Expect `reconcile-billing` and `retention` cron alerts now on nights with any failure.
 9. **Owner: C4** Turnstile, both keys together.
 
 ---
@@ -275,7 +276,7 @@ Nothing below has been done.
 |---|---|
 | `npm run lint` | exit 0 |
 | `npm run typecheck` | exit 0 |
-| `npm run test:unit` | 1,320 tests: 1,318 pass, 0 fail, 2 skipped (the live-DB smoke tests, which need production DB credentials). Re-run after the reconcile cron-status fix, with lint, typecheck, boundaries (62/62) and E2E (11/11); the UI suite was not re-run for that Worker-only change. |
+| `npm run test:unit` | 1,324 tests: 1,322 pass, 0 fail, 2 skipped (the live-DB smoke tests, which need production DB credentials). Re-run after the reconcile and retention cron-status fixes, with lint, typecheck, boundaries (62/62) and E2E (11/11); the UI suite was not re-run for those Worker-only changes. |
 | `npm run test:boundaries` | 62 / 62 pass |
 | `npm run test:ui` | 156 / 156 pass; prerender 16/16 routes |
 | `npm run test:e2e` | 11 / 11 pass |

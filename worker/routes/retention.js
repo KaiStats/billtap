@@ -602,7 +602,34 @@ export async function scheduled(env) {
     summary.error_log_pruned = { error: error?.message || String(error) };
   }
 
+  // `failed` is what the Sentry cron check reads (summaryFailed in
+  // worker/lib/cron-monitor.js). It counted only sessions that would not
+  // redact, so every other step could fail every night and check in healthy.
+  // It is now the total; the session-only number stays as `sessions_failed`.
+  summary.sessions_failed = summary.failed;
+  summary.failed += stepFailures(summary);
+
   return summary;
+}
+
+/**
+ * Failures inside the steps that run after the session batch.
+ *
+ * Each step either returns its own `failed` count, or is caught above and
+ * replaced by `{ error }`. pruneErrorLog reports a database refusal as
+ * `skipped: 'unavailable'`, which is a failure too; `not_configured` is a
+ * genuine skip and is not counted.
+ */
+export function stepFailures(summary) {
+  let total = 0;
+  for (const key of ['orphans', 'demos', 'finance_files', 'error_log_pruned']) {
+    const step = summary?.[key];
+    if (!step || typeof step !== 'object') continue;
+    if (step.error) total += 1;
+    else if (typeof step.failed === 'number') total += step.failed;
+    else if (step.skipped === 'unavailable') total += 1;
+  }
+  return total;
 }
 
 /** Days of error log kept. The database refuses anything lower. */
