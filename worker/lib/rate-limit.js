@@ -32,6 +32,7 @@
  * GuestRating.alerted_at before sending, and createSession caps a restaurant at
  * 100 guest sessions an hour. This is the outer wall, not the only one.
  */
+import { raiseAlarm } from './alarm.js';
 
 /**
  * Every /api endpoint metered here.
@@ -441,15 +442,16 @@ export async function rateLimit(request, env, path) {
   const limiter = limiterFor(env, path);
   if (!limiter) {
     const failOpen = !costly || failOpenAllowed(env);
-    console.error(JSON.stringify({
-      at: new Date().toISOString(),
+    // Logged and sent to Sentry (worker/lib/alarm.js): a protection that is
+    // off has to reach a person, not just a log.
+    await raiseAlarm(env, {
       alarm: 'rate_limiter_binding_missing',
-      path,
+      key: path,
       severity: costly ? 'critical' : 'warning',
       effect: failOpen
         ? 'request allowed unmetered — check the bindings in wrangler.jsonc'
         : 'costly request refused (fail closed) — check the bindings in wrangler.jsonc',
-    }));
+    });
     return failOpen ? null : meteringUnavailable();
   }
 
@@ -458,14 +460,13 @@ export async function rateLimit(request, env, path) {
     if (success && await addressBackstop(request, env, path)) return null;
   } catch (error) {
     const failOpen = !costly || failOpenAllowed(env);
-    console.error(JSON.stringify({
-      at: new Date().toISOString(),
+    await raiseAlarm(env, {
       alarm: 'rate_limiter_error',
-      path,
+      key: path,
       severity: costly ? 'critical' : 'warning',
       message: error?.message,
       effect: failOpen ? 'request allowed unmetered' : 'costly request refused (fail closed)',
-    }));
+    });
     return failOpen ? null : meteringUnavailable();
   }
 

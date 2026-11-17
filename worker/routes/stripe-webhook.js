@@ -38,6 +38,7 @@ import { json } from '../lib/email.js';
 import { serviceRole } from '../lib/data.js';
 import { audit, ACTIONS } from '../lib/audit.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
+import { raiseAlarm } from '../lib/alarm.js';
 import { PLAN_FOR } from './reconcile-billing.js';
 import { subscriptionPeriodEnd } from '../lib/stripe.js';
 
@@ -374,16 +375,16 @@ export async function onRequestPost({ request, env, ctx, requestId = null }) {
         const customer = typeof subscription?.customer === 'string'
           ? subscription.customer
           : subscription?.customer?.id || object?.customer || null;
-        console.error(JSON.stringify({
-          at: new Date().toISOString(),
+        await raiseAlarm(env, {
           job: 'stripe-webhook',
+          severity: 'critical',
           alarm: 'paid_subscription_not_matched_to_an_account',
           event: type,
           subscription_id: subscription?.id || object?.subscription || null,
           customer_id: customer,
           status: subscription?.status || null,
           hint: 'created outside create-pro-checkout/create-checkout — a Payment Link or the Stripe dashboard. Nothing was provisioned.',
-        }));
+        });
         await audit(env, ctx, {
           action: ACTIONS.BILLING_UNMATCHED,
           request,

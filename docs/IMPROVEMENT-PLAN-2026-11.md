@@ -27,6 +27,7 @@ Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b1
 | 1.7 | Archive the stray Stripe prices: the two "DO NOT SELL" one-time prices, the three $0 prices, the duplicate $149 price (SEC-025). | Owner | 👤 |
 | 1.8 | **Reconcile diner Pro pricing.** Live Stripe has one active diner price, $3.99/mo (`price_1U5Qol…`), and no $0.99 price: the $0.99 was a stale code comment, now fixed. Site and README already said $3.99. Owner: confirm `STRIPE_PRO_PRICE_ID` in the Worker is that price id. No yearly price exists, so the $29/yr toggle stays hidden (correctly) until one is created. | Code + Owner | ✅ code · 👤 confirm env var |
 | 1.9 | Apply migration `0032_daily_budget.sql` to production, then deploy. | Owner | ✅ migration applied 2026-11-15 and verified (RLS on, no guest grants, service-role-only execute, cap enforced) · 👤 deploy |
+| 1.10 | **Alarms reach a person.** The protection alarms (limiter missing or failing, budget unavailable or exhausted, Turnstile down, backup unencrypted, paid subscription matching no account) were log lines only. `worker/lib/alarm.js` now also sends each to Sentry, at most once a minute per alarm, grouped into one issue each. Add a Sentry alert rule on `alarm:*` issues (or the default high-priority rule covers the critical ones). | Code + Owner | ✅ code · 👤 alert rule |
 
 ## Phase 2 (week 2): make operations dependable
 
@@ -68,6 +69,7 @@ Phases 1–2 were deployed to production on 2026-11-16 (Cloudflare version `07b1
 |---|------|-----|--------|
 | D.1 | `AUDIT-2026-11.md`: SEC-014 marked fixed in its own section; SEC-010, 011, 012 annotated with what is done and what is still the owner's. | Code | ✅ |
 | D.2 | Privacy policy: confirm the Gemini key is on a **paid** tier (Google does not train on paid-tier API data). If it is not, remove the "not used for training" sentence or move to a paid key. State retention: receipt images 30 days, finance uploads per `retention.js`. | Owner | 👤 |
+| D.3 | Privacy policy matches the code: Global Privacy Control (neither analytics tag loads) and Cloudflare Turnstile are now disclosed; a test ties each disclosure, and every provider the Worker sends data to, to the code that does it. | Code | ✅ |
 
 ## Deliberately not now
 
