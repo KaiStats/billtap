@@ -165,6 +165,7 @@ test('the SMS and email senders are both on the money budget', () => {
   assert.ok(COSTLY.has('/api/rating-alert'), 'rating-alert sends an SMS per call');
   assert.ok(COSTLY.has('/api/restaurant-lead'), 'restaurant-lead sends email');
   assert.ok(COSTLY.has('/api/scan-receipt'), 'every scan is a model invocation that is billed');
+  assert.ok(COSTLY.has('/api/fn/sendTestAlert'), 'the test alert sends an SMS to a number any account can set');
 });
 
 // ── Behaviour under failure ─────────────────────────────────────────────────

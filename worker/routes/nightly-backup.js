@@ -72,8 +72,10 @@ export const ENTITIES = [
    * Recovering it: Stripe is authoritative, not this file. Since
    * create-pro-checkout and the webhook shipped, a Pro row is created by a
    * subscription event, so `plan`, `plan_expires_at` and both stripe_* columns
-   * can be rebuilt by listing subscriptions on the $0.99 price and replaying
-   * them through applySubscription. This comment used to say the opposite —
+   * can be rebuilt by listing subscriptions on the Pro price (the Worker's
+   * STRIPE_PRO_PRICE_ID, $3.99/mo; plus STRIPE_PRO_ANNUAL_PRICE_ID if one is
+   * ever created) and replaying them through applySubscription. It said "the
+   * $0.99 price" until November 2026; no such price is active in Stripe. This comment used to say the opposite —
    * that the rows were granted by hand with no Stripe record behind them —
    * which was true when it was written and was made false by a later commit on
    * the same branch. It is the only written guidance on restoring consumer

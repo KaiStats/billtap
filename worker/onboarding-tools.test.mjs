@@ -131,3 +131,55 @@ test('a link in the restaurant name is not mailed back to the address it came wi
     assert.ok(!/evil\.example/.test(ack.Subject + ack.TextBody + ack.HtmlBody));
   } finally { s.restore(); }
 });
+
+// ── The test SMS draws on the same daily cap as a real alert ────────────────
+//
+// Any signed-in account can create a restaurant, put any number in
+// alert_phone, and press "Send test alert". Before this the text went out with
+// no daily cap at all, so the button was an SMS relay bounded only by the
+// per-address limiter. It now takes from the `sms` bucket rating-alert uses.
+
+const SMS_ENV = { ...ENV, TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_FROM_NUMBER: '+15550000000' };
+
+function smsStub({ budget }) {
+  const original = globalThis.fetch;
+  const texts = [];
+  const budgetCalls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.hostname === 'api.twilio.com') { texts.push(String(init.body)); return new Response('{}', { status: 201 }); }
+    if (u.hostname.includes('postmarkapp.com')) return new Response('{}', { status: 200 });
+    if (u.pathname.endsWith('/rpc/consume_daily_budget')) {
+      budgetCalls.push(JSON.parse(init.body));
+      return new Response(JSON.stringify(budget));
+    }
+    if (u.pathname.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'user_1' }));
+    if (u.pathname.endsWith('/restaurants')) {
+      return new Response(JSON.stringify([{ id: 'r1', owner_id: 'user_1', name: 'Test Kitchen', alert_email: 'gm@kitchen.co', alert_phone: '7025550100' }]));
+    }
+    return new Response(JSON.stringify([{ id: 'x' }]));
+  };
+  return { texts, budgetCalls, restore: () => { globalThis.fetch = original; } };
+}
+
+test('a test SMS takes one unit from the daily SMS budget before it is sent', async () => {
+  const s = smsStub({ budget: true });
+  try {
+    const data = await (await HANDLERS.sendTestAlert({ env: SMS_ENV, request: req() })).json();
+    assert.equal(data.sms.ok, true);
+    assert.equal(s.texts.length, 1);
+    assert.deepEqual(s.budgetCalls.map((b) => b.p_bucket), ['sms']);
+  } finally { s.restore(); }
+});
+
+test('with the day\'s SMS budget spent, the test text is not sent but the email still is', async () => {
+  const s = smsStub({ budget: false });
+  try {
+    const data = await (await HANDLERS.sendTestAlert({ env: SMS_ENV, request: req() })).json();
+    assert.equal(s.texts.length, 0, 'no text past the cap');
+    assert.equal(data.sms.ok, false);
+    assert.equal(data.sms.reason, 'daily_budget');
+    assert.equal(data.email.ok, true);
+    assert.equal(data.ok, true);
+  } finally { s.restore(); }
+});

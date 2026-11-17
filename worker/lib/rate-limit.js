@@ -305,6 +305,10 @@ const COSTLY = new Set([
   // Spends at the model provider.
   '/api/fn/uploadFinancialDocument',
   '/api/fn/generateCombinedInsights',
+  // Sends an SMS to the restaurant's alert phone. Signed in, but any account
+  // can create a restaurant and set that phone, so it is metered like
+  // rating-alert: its own bucket, and refused when the limiter is down.
+  '/api/fn/sendTestAlert',
 ]);
 
 /** Which binding a path draws from. */

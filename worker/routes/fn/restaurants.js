@@ -10,6 +10,7 @@ import { isEntitled } from '../../../shared/entitlement.js';
 import { isIssue, isRecoveryStatus } from '../../../shared/guest-recovery.js';
 import { buildRestaurantReport } from '../../../shared/restaurant-report.js';
 import { ACTIONS } from '../../lib/audit.js';
+import { consumeDailyBudget } from '../../lib/budget.js';
 import { currentUser, serviceRole } from '../../lib/data.js';
 import { json, sendEmail, sendSms } from '../../lib/email.js';
 import { DEFAULT_RATING_THRESHOLD, TRIAL_DAYS, findOrAdoptRestaurant, ownerView, ratingThreshold, reserveSlug, restaurantPatch, serviceStyle } from './restaurant-model.js';
@@ -659,6 +660,11 @@ export const RESTAURANT_HANDLERS = {
     const name = String(restaurant.name || 'Your restaurant').slice(0, 120);
     const text = `TEST from BillTap: this is what a low-rating alert looks like for ${name}. `
       + 'When a real guest rates you low you will get one of these with the table and what went wrong.';
+    // The same daily SMS cap a real alert draws on (worker/lib/budget.js).
+    // Any signed-in account can create a restaurant and put any number in
+    // alert_phone, so without it this button was an uncapped SMS relay. Fails
+    // closed; the email still goes.
+    const smsAllowed = phone ? await consumeDailyBudget(env, 'sms') : false;
     const [email, sms] = await Promise.all([
       to ? sendEmail(env, {
         to,
@@ -668,7 +674,9 @@ export const RESTAURANT_HANDLERS = {
           <p style="margin:0 0 6px;color:#16a34a;font-size:12px;letter-spacing:.12em;text-transform:uppercase">Test alert</p>
           <p style="font-size:15px;line-height:1.55">${escHtml(text)}</p></div>`,
       }) : { ok: false, reason: 'no_alert_email' },
-      phone ? sendSms(env, { to: phone, body: text }) : { ok: false, reason: 'no_alert_phone' },
+      !phone ? { ok: false, reason: 'no_alert_phone' }
+        : smsAllowed ? sendSms(env, { to: phone, body: text })
+          : { ok: false, reason: 'daily_budget' },
     ]);
     return json({
       ok: Boolean(email.ok || sms.ok),
