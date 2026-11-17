@@ -339,3 +339,35 @@ test('one Pro read failing does not stop the next', async () => {
     assert.equal(tables.profiles.find((p) => p.id === 'u1').plan_expires_at, (NOW_S + 30 * 86400) * 1000);
   });
 });
+
+// ── A night with failures checks in as failed ──────────────────────────────
+//
+// The summary listed problems under `failures`, but the Sentry cron check
+// (summaryFailed in worker/lib/cron-monitor.js) reads `failed`. So a night on
+// which Stripe did not know a subscription, or a read broke, checked in as
+// healthy and nobody heard about it.
+
+test('a night with failures carries a failed count the cron check reads', async () => {
+  const { summaryFailed } = await import('./lib/cron-monitor.js');
+  await withStub({ restaurants: [SUBSCRIBED()], stripeStatus: 404 }, async () => {
+    const summary = await reconcile(ENV);
+    assert.equal(summary.failed, 1);
+    assert.equal(summaryFailed(summary), true, 'checks in as error');
+  });
+  await withStub({ profiles: [PRO()], subs: { sub_pro_1: PRO_SUB({ metadata: { user_id: 'x' } }) } }, async () => {
+    const summary = await reconcile(ENV);
+    assert.equal(summaryFailed(summary), true, 'a Pro mismatch counts too');
+  });
+});
+
+test('a clean night checks in as healthy', async () => {
+  const { summaryFailed } = await import('./lib/cron-monitor.js');
+  await withStub({
+    restaurants: [SUBSCRIBED()],
+    subs: { sub_live_1: { status: 'active', current_period_end: 1780000000 } },
+  }, async () => {
+    const summary = await reconcile(ENV);
+    assert.equal(summary.failed, 0);
+    assert.equal(summaryFailed(summary), false);
+  });
+});

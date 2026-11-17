@@ -274,6 +274,14 @@ export async function scheduled(env) {
     changed,
     pro_checked: pro.checked,
     pro_changed: pro.changed,
+    /**
+     * The count the Sentry cron check reads (summaryFailed in
+     * worker/lib/cron-monitor.js looks at `failed`, not `failures`). Without it
+     * a night on which Stripe no longer knew a subscription, or a read broke,
+     * checked in as healthy and nobody heard. Any failure now makes the
+     * check-in `error`; the details stay in `failures` and the log line.
+     */
+    failed: failures.length,
     ...(pro.truncated ? { pro_truncated: MAX_PER_RUN } : {}),
     ...(roomLinesFixed ? { room_lines_fixed: roomLinesFixed } : {}),
     ...(failures.length ? { failures } : {}),
