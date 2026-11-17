@@ -73,8 +73,21 @@
  * neither tag loads for these visitors — not the Pixel, and not the Google
  * tag either, which costs a little measurement and removes the question of
  * whether analytics counts.
+ *
+ * The same opt-out is offered on /privacy for browsers that do not send the
+ * signal ("Your privacy choices", src/lib/privacyChoices.js). That choice is
+ * remembered under the key below; the two are spelled the same on purpose and
+ * src/privacyPolicy.test.mjs holds them together. Reading storage can throw
+ * (blocked site data), and a page that cannot read the choice loads as before.
  */
-var optedOut = navigator.globalPrivacyControl === true;
+function storedOptOut() {
+  try {
+    return window.localStorage.getItem('billtap_privacy_optout') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+var optedOut = navigator.globalPrivacyControl === true || storedOptOut();
 
 var PIXEL_FREE = [
   // Guest surfaces — every diner at every table, so the highest volume by far.
