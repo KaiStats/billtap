@@ -16,14 +16,16 @@
 /** Cents, not floats. 0.1 + 0.2 must not surface as 0.30000000000000004. */
 const round = (n) => Math.round(n * 100) / 100;
 
-export function validateReceiptParse({ items, tax, tip, total }) {
+export function validateReceiptParse({ items, tax, tip, total, fees = 0, discount = 0 }) {
   if (!Array.isArray(items)) return { error: 'Invalid items array' };
 
   const itemSum = items.reduce(
     (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
     0,
   );
-  const calculated = itemSum + (Number(tax) || 0) + (Number(tip) || 0);
+  // fees and discount exist only on the detailed read Groups asks for; a
+  // restaurant scan never has them, so for it this is the sum it always was.
+  const calculated = itemSum + (Number(tax) || 0) + (Number(tip) || 0) + (Number(fees) || 0) - (Number(discount) || 0);
   const difference = Math.abs(calculated - (Number(total) || 0));
 
   const warnings = [];

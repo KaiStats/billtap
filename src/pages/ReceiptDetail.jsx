@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
 import { CheckCircle2, Clock, Users, Receipt, QrCode, PartyPopper, Share2 } from "lucide-react";
@@ -11,7 +11,14 @@ import { useMutationOptimistic } from "@/hooks/useMutationOptimistic";
 import { getHostKey } from "@/lib/hostKey";
 import { useLiveSplit } from "@/hooks/useLiveSplit";
 import { sessionPath } from '@/lib/sessionLinks';
+
 import { settlementSummary, sessionStatusLabel } from '../../shared/settlement.js';
+
+/*
+ * Running Tab 2.0: carry this bill into a group. Loaded only when opened, so a
+ * host settling one dinner downloads none of the Groups screens.
+ */
+const AddToGroupSheet = lazy(() => import("@/components/groups/AddToGroupSheet"));
 
 /**
  * What each state means to a person, rather than what it is called in the
@@ -39,6 +46,7 @@ export default function ReceiptDetail() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isHost, setIsHost] = useState(false);
+  const [addToGroup, setAddToGroup] = useState(false);
 
   const sessionId = new URLSearchParams(window.location.search).get("id");
 
@@ -459,7 +467,24 @@ export default function ReceiptDetail() {
             })}
           </div>
         </div>
+
+        {isHost && participants.length > 0 && (
+          <div className="rounded-2xl p-5 space-y-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Same people next week?</h2>
+              <p className="text-sm text-muted-foreground mt-1">Put this bill on a running tab with them and settle up once, instead of after every meal.</p>
+            </div>
+            <Button variant="outline" onClick={() => setAddToGroup(true)} className="w-full h-11 rounded-xl font-semibold">
+              Add this bill to a group
+            </Button>
+          </div>
+        )}
       </div>
+      {addToGroup && (
+        <Suspense fallback={null}>
+          <AddToGroupSheet open={addToGroup} onClose={() => setAddToGroup(false)} session={session} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -1,0 +1,490 @@
+/**
+ * One group: who owes whom, every expense, where the money went, and answers
+ * to questions about it.
+ *
+ * Reached at /g/<id>. Anyone with that link can see it and say they have paid;
+ * this device can change it when it holds the edit key (from creating the
+ * group, or from an edit link's #k= fragment) or when its signed-in user
+ * created it. See worker/routes/fn/groups.js for the rules and
+ * shared/group-ledger.js for the math, which this screen and the Worker share.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { ArrowLeft, Eye, Plus, Settings, Share2, Wallet } from "lucide-react";
+import {
+  balances, categoryLabel, formatCents, pendingPayments, reminderText, simplifyDebts,
+} from "../../shared/group-ledger.js";
+import { methodName } from "../../shared/payment-apps.js";
+import { invoke } from "@/api/functions";
+import { useAuth } from "@/lib/AuthContext";
+import {
+  clearHandoff, editLink, forgetGroup, getEditKey, getMe, keyFromHash, pendingHandoff, rememberGroup,
+  setMe as storeMe, viewLink,
+} from "@/lib/groupStore";
+import ExpenseSheet from "@/components/groups/ExpenseSheet";
+import SettleSheet from "@/components/groups/SettleSheet";
+import PeopleSheet from "@/components/groups/PeopleSheet";
+import ShareSheet from "@/components/groups/ShareSheet";
+import BalancesTab from "@/components/groups/BalancesTab";
+import ActivityTab from "@/components/groups/ActivityTab";
+import InsightsTab from "@/components/groups/InsightsTab";
+import AskTab from "@/components/groups/AskTab";
+import { Avatar, CARD_STYLE, inputBase, shareOrCopy } from "@/components/groups/ui";
+import Seo from "@/components/Seo";
+
+/** One-tap starting points, so the usual bills take two fields instead of six. */
+const QUICK_ADDS = {
+  home: [
+    { label: "Rent", preset: { description: "Rent", category: "rent", repeat: "month" } },
+    { label: "Utilities", preset: { description: "Utilities", category: "utilities", repeat: "month" } },
+    { label: "Internet", preset: { description: "Internet", category: "utilities", repeat: "month" } },
+    { label: "Groceries", preset: { description: "Groceries", category: "groceries" } },
+    { label: "Subscription", preset: { description: "Streaming", category: "subscriptions", repeat: "month" } },
+  ],
+  couple: [
+    { label: "Rent", preset: { description: "Rent", category: "rent", repeat: "month" } },
+    { label: "Groceries", preset: { description: "Groceries", category: "groceries" } },
+    { label: "Date night", preset: { description: "Dinner", category: "dining" } },
+    { label: "Subscription", preset: { description: "Streaming", category: "subscriptions", repeat: "month" } },
+  ],
+  trip: [
+    { label: "Lodging", preset: { description: "Lodging", category: "travel" } },
+    { label: "Flights", preset: { description: "Flights", category: "travel" } },
+    { label: "Gas", preset: { description: "Gas", category: "transport" } },
+    { label: "Dinner", preset: { description: "Dinner", category: "dining" } },
+    { label: "Activity", preset: { description: "Activity", category: "entertainment" } },
+  ],
+};
+
+/** Spreadsheet export: one row per entry, amounts in the group's currency, every person's share. */
+function toCsv(group, entries) {
+  const people = group.members;
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["Date", "Type", "Status", "Description", "Category", `Amount (${group.currency || "USD"})`, "Original amount", "Paid by", ...people.map((m) => `${m.name} share`)];
+  const rows = [...entries].reverse().map((e) => [
+    e.occurred_on,
+    e.type,
+    e.status || "confirmed",
+    e.description,
+    e.type === "expense" ? categoryLabel(e.category) : "Payment",
+    (e.amount_cents / 100).toFixed(2),
+    e.orig_currency ? `${(e.orig_amount_cents / 100).toFixed(2)} ${e.orig_currency} @ ${e.fx_rate}` : "",
+    Object.keys(e.paid || {}).map((id) => people.find((m) => m.id === id)?.name).join(" + "),
+    ...people.map((m) => (e.owed?.[m.id] ? (e.owed[m.id] / 100).toFixed(2) : "")),
+  ]);
+  return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+}
+
+export default function Group() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
+  const [group, setGroup] = useState(null);
+  const [entries, setEntries] = useState([]);
+  const [canEdit, setCanEdit] = useState(false);
+  const [groupPro, setGroupPro] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [me, setMeState] = useState(() => getMe(id));
+  const [tab, setTab] = useState("balances");
+  const [sheet, setSheet] = useState(null); // 'expense' | 'settle' | 'people' | 'share'
+  const [editing, setEditing] = useState(null);
+  const [preset, setPreset] = useState(null);
+  const [suggestion, setSuggestion] = useState(null);
+  const [undo, setUndo] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [pro, setPro] = useState(false);
+  const [saved, setSaved] = useState(null); // 'creator' | 'saved' | null
+  const [handoff, setHandoff] = useState(null);
+  const [joinName, setJoinName] = useState("");
+  const etag = useRef(null);
+
+  // An edit link carries its key in the fragment. Keep it, then take it out of
+  // the address bar so a screenshot or a re-share of this page does not leak it.
+  useEffect(() => {
+    const key = keyFromHash(window.location.hash);
+    if (key) {
+      rememberGroup({ id, edit_key: key });
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+  }, [id]);
+
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    try {
+      const res = await invoke("getGroup", { group_id: id, edit_key: getEditKey(id) || undefined }, { ifNoneMatch: quiet ? etag.current : null });
+      if (res.notModified) return;
+      etag.current = res.etag;
+      const { group: g, entries: list, can_edit, pro: gp } = res.data;
+      setGroup(g);
+      setEntries(list || []);
+      setCanEdit(Boolean(can_edit));
+      setGroupPro(Boolean(gp));
+      setLoadError("");
+      rememberGroup({ id, name: g.name, kind: g.kind, members: g.members.filter((m) => !m.left).length });
+    } catch (error) {
+      if (!quiet) setLoadError(error?.status === 404 ? "This group doesn't exist, or it was deleted." : (error?.message || "Couldn't load this group."));
+    }
+  }, [id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Fresh when you come back to it, and every half minute while it is open.
+  // Coming back is also when a payment-app hand-off gets its question.
+  useEffect(() => {
+    const onFocus = () => {
+      if (document.visibilityState !== "visible") return;
+      load({ quiet: true });
+      setHandoff(pendingHandoff(id));
+    };
+    onFocus();
+    document.addEventListener("visibilitychange", onFocus);
+    const t = setInterval(onFocus, 30000);
+    return () => { document.removeEventListener("visibilitychange", onFocus); clearInterval(t); };
+  }, [load, id]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    invoke("getMyPlan", {}).then((r) => setPro(Boolean(r?.data?.pro))).catch(() => {});
+    invoke("listMyGroups", {}).then((r) => {
+      const row = (r?.data?.groups || []).find((g) => g.id === id);
+      setSaved(row ? row.role : null);
+      if (row?.me && !getMe(id)) { storeMe(id, row.me); setMeState(row.me); }
+    }).catch(() => {});
+  }, [isAuthenticated, id]);
+
+  const members = useMemo(() => group?.members || [], [group]);
+  const ids = useMemo(() => members.map((m) => m.id), [members]);
+  const nameOf = useCallback((mid) => members.find((m) => m.id === mid)?.name || "Someone", [members]);
+  const bal = useMemo(() => balances(ids, entries), [ids, entries]);
+  const plan = useMemo(() => simplifyDebts(bal, ids), [bal, ids]);
+  const pending = useMemo(() => pendingPayments(entries), [entries]);
+  const meValid = me && ids.includes(me) ? me : null;
+  const currency = group?.currency || "USD";
+  const money = useCallback((c) => formatCents(c, { currency }), [currency]);
+
+  const pickMe = (mid) => {
+    storeMe(id, mid);
+    setMeState(mid);
+    if (saved === "saved") invoke("saveGroup", { group_id: id, member_id: mid }).catch(() => {});
+  };
+
+  const write = async (name, body) => {
+    const res = await invoke(name, { group_id: id, edit_key: getEditKey(id) || undefined, ...body });
+    await load();
+    return res.data;
+  };
+
+  const flash = (text) => { setNotice(text); setTimeout(() => setNotice(""), 3500); };
+
+  const saveExpense = async (input) => {
+    if (editing) await write("updateGroupEntry", { entry_id: editing.id, entry: input });
+    else await write("addGroupEntry", { entry: input });
+    flash(editing ? "Saved" : "Added");
+  };
+
+  /** Editors' payments count at once; everyone else's wait to be confirmed. The Worker decides. */
+  const savePayment = async (input) => {
+    const data = await write("reportGroupPayment", { payment: input });
+    clearHandoff();
+    setHandoff(null);
+    flash(data?.entry?.status === "reported" ? "Sent for confirmation" : "Payment recorded");
+  };
+
+  const deleteEntry = async (entry) => {
+    setSheet(null);
+    await write("deleteGroupEntry", { entry_id: entry.id });
+    setUndo(entry);
+    setTimeout(() => setUndo((u) => (u?.id === entry.id ? null : u)), 7000);
+  };
+
+  const share = async (kind) => {
+    const url = kind === "edit" ? editLink(id, getEditKey(id)) : viewLink(id);
+    const result = await shareOrCopy({
+      title: group.name,
+      text: kind === "edit" ? `Help keep the books for "${group.name}" on BillTap:` : `See what you owe in "${group.name}" on BillTap, no app or sign-up needed:`,
+      url,
+    });
+    if (result === "copied") flash("Link copied");
+  };
+
+  const remind = async (s) => {
+    const text = reminderText({ groupName: group.name, fromName: nameOf(s.from), toName: nameOf(s.to), cents: s.cents, link: viewLink(id), currency });
+    const result = await shareOrCopy({ title: "Reminder", text });
+    if (result === "copied") flash("Reminder copied — paste it in a text");
+  };
+
+  const toggleSave = async () => {
+    if (saved === "saved") {
+      await invoke("unsaveGroup", { group_id: id });
+      setSaved(null);
+      flash("Removed from your account");
+    } else if (saved !== "creator") {
+      await invoke("saveGroup", { group_id: id, member_id: meValid || undefined });
+      setSaved("saved");
+      flash("Saved to your account");
+    }
+  };
+
+  const exportCsv = () => {
+    const blob = new Blob([toCsv(group, entries)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${group.name.replace(/[^\w -]/g, "").trim() || "group"}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  if (loadError) {
+    return (
+      <div className="max-w-xl mx-auto px-5 pt-16 text-center space-y-4">
+        <h1 className="text-xl font-bold text-foreground">{loadError}</h1>
+        <button type="button" onClick={() => navigate("/groups")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">Your groups</button>
+      </div>
+    );
+  }
+
+  if (!group) {
+    return (
+      <div className="max-w-xl mx-auto px-5 pt-8 space-y-4" aria-busy="true">
+        <div className="h-8 w-48 rounded-lg bg-white/5 animate-pulse" />
+        <div className="h-28 rounded-2xl bg-white/5 animate-pulse" />
+        <div className="h-16 rounded-2xl bg-white/5 animate-pulse" />
+        <div className="h-16 rounded-2xl bg-white/5 animate-pulse" />
+      </div>
+    );
+  }
+
+  const myBal = meValid ? bal[meValid] : null;
+  const active = members.filter((m) => !m.left);
+  const quickAdds = canEdit ? QUICK_ADDS[group.kind] || [] : [];
+  const handoffValid = handoff && ids.includes(handoff.from) && ids.includes(handoff.to);
+
+  return (
+    <div className="max-w-2xl mx-auto px-5 pb-32 pt-4 space-y-5">
+      <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
+
+      {/* Header */}
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => navigate("/groups")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-white/5">
+          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-black text-foreground tracking-tight truncate">{group.name}</h1>
+          <p className="text-xs text-muted-foreground">
+            {active.length} {active.length === 1 ? "person" : "people"}{currency !== "USD" && ` · ${currency}`}
+            {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" /> View only</span>}
+          </p>
+        </div>
+        <button type="button" onClick={() => setSheet("share")} aria-label="Invite people" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-white/5">
+          <Share2 className="w-5 h-5" aria-hidden="true" />
+        </button>
+        {canEdit && (
+          <button type="button" onClick={() => setSheet("people")} aria-label="People and settings" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-white/5">
+            <Settings className="w-5 h-5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Back from a payment app: did it go through? */}
+      {handoffValid && (
+        <div className="rounded-2xl p-4 space-y-3" style={{ background: "rgba(240,180,41,0.08)", border: "1px solid rgba(240,180,41,0.35)" }} role="status">
+          <p className="font-semibold text-foreground">
+            Did your {methodName(handoff.method)} payment of {money(handoff.cents)} to {nameOf(handoff.to)} go through?
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} className="press h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">Yes, it did</button>
+            <button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">No</button>
+            <button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">Open again</button>
+          </div>
+        </div>
+      )}
+
+      {/* Who are you? */}
+      {!meValid ? (
+        <div className="rounded-2xl p-4 space-y-3" style={CARD_STYLE}>
+          <p className="font-semibold text-foreground">Which one are you?</p>
+          <p className="text-xs text-muted-foreground -mt-2">So this phone can tell you what you owe. You can change it later.</p>
+          <div className="flex flex-wrap gap-2">
+            {active.map((m) => (
+              <button key={m.id} type="button" onClick={() => pickMe(m.id)} className="press flex items-center gap-2 pl-1 pr-3 h-10 rounded-full border border-border hover:border-primary/50">
+                <Avatar id={m.id} name={m.name} size={30} /> <span className="text-sm font-semibold">{m.name}</span>
+              </button>
+            ))}
+          </div>
+          {/* An invitee who isn't listed adds themselves, without the edit key. */}
+          <form
+            className="flex gap-2 pt-1"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const name = joinName.trim();
+              if (!name) return;
+              try {
+                const res = await invoke("joinGroup", { group_id: id, name, edit_key: getEditKey(id) || undefined });
+                pickMe(res.data.me);
+                setJoinName("");
+                await load();
+                flash(`Welcome, ${name}`);
+              } catch (err) {
+                flash(err?.message || "Couldn't add you. Try again.");
+              }
+            }}
+          >
+            <input
+              aria-label="Not on the list? Your name"
+              className={`${inputBase} h-10 flex-1 min-w-0`}
+              value={joinName}
+              maxLength={40}
+              placeholder="Not on the list? Your name"
+              onChange={(e) => setJoinName(e.target.value)}
+            />
+            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-white/5">Add me</button>
+          </form>
+        </div>
+      ) : (
+        <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg, rgba(0,200,150,0.12), rgba(0,200,150,0.02))", border: "1px solid rgba(0,200,150,0.25)" }}>
+          <p className="text-sm text-muted-foreground">
+            {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>not you?</button>
+          </p>
+          <p className="mt-1 text-2xl font-black tracking-tight">
+            {myBal === 0 && <span className="text-foreground">You&apos;re all settled up</span>}
+            {myBal > 0 && <span className="text-primary">You&apos;re owed <span className="mono">{money(myBal)}</span></span>}
+            {myBal < 0 && <span style={{ color: "#f0b429" }}>You owe <span className="mono">{money(-myBal)}</span></span>}
+          </p>
+          {myBal < 0 && !canEdit && (
+            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Pay now</button>
+          )}
+        </div>
+      )}
+
+      {/* Actions */}
+      {canEdit && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }} className="press h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow flex items-center justify-center gap-2">
+              <Plus className="w-5 h-5" aria-hidden="true" /> Add expense
+            </button>
+            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl border border-border font-bold text-foreground flex items-center justify-center gap-2 hover:bg-white/5">
+              <Wallet className="w-5 h-5" aria-hidden="true" /> Settle up
+            </button>
+          </div>
+          {quickAdds.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1" aria-label="Quick add">
+              {quickAdds.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => { setEditing(null); setPreset(q.preset); setSheet("expense"); }}
+                  className="press shrink-0 px-3 h-9 rounded-full text-sm font-semibold border border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                >
+                  + {q.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)" }} role="tablist">
+        {[["balances", "Balances"], ["activity", "Activity"], ["insights", "Insights"], ["ask", "Ask"]].map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press flex-1 h-9 rounded-lg text-sm font-semibold transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "#f0b429" }} aria-label={`${pending.length} waiting`} />}
+          </button>
+        ))}
+      </div>
+
+      {tab === "balances" && (
+        <BalancesTab
+          plan={plan} bal={bal} members={members} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
+          pending={pending}
+          onDecide={async (p, decision) => { await write("confirmGroupPayment", { entry_id: p.id, decision }); flash(decision === "confirm" ? "Confirmed" : "Marked as not received"); }}
+          onPay={(s) => { setSuggestion(s); setSheet("settle"); }}
+          onRemind={remind}
+          empty={!entries.length}
+          onAdd={() => { setEditing(null); setPreset(null); setSheet("expense"); }}
+        />
+      )}
+
+      {tab === "activity" && (
+        <ActivityTab
+          entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
+          onOpen={(e) => { if (canEdit && e.type === "expense") { setEditing(e); setSheet("expense"); } }}
+          onDelete={deleteEntry}
+          onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash("Stopped repeating"); }}
+        />
+      )}
+
+      {tab === "insights" && (
+        <InsightsTab group={group} entries={entries} members={members} pro={pro} groupPro={groupPro} money={money} onExport={exportCsv} onUpgrade={() => navigate("/split-bills#pricing")} />
+      )}
+
+      {tab === "ask" && <AskTab group={group} entries={entries} me={meValid} />}
+
+      {/* Toasts */}
+      {(undo || notice) && (
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 text-sm bg-surface-raised border border-border" role="status">
+          {undo ? (
+            <>
+              <span>Deleted “{undo.description}”</span>
+              <button type="button" className="font-bold text-primary" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>Undo</button>
+            </>
+          ) : <span>{notice}</span>}
+        </div>
+      )}
+
+      <ExpenseSheet
+        open={sheet === "expense"}
+        onClose={() => { setSheet(null); setEditing(null); setPreset(null); }}
+        onSave={saveExpense}
+        members={members}
+        me={meValid}
+        entry={editing}
+        currency={currency}
+        defaultSplit={group.default_split || null}
+        preset={preset}
+        onDelete={editing ? () => deleteEntry(editing) : undefined}
+      />
+      <SettleSheet
+        open={sheet === "settle"}
+        onClose={() => setSheet(null)}
+        onSave={savePayment}
+        members={members}
+        suggestion={suggestion}
+        groupId={id}
+        groupName={group.name}
+        canEdit={canEdit}
+        currency={currency}
+      />
+      {canEdit && (
+        <PeopleSheet
+          open={sheet === "people"}
+          onClose={() => setSheet(null)}
+          group={group}
+          hasEntries={entries.length > 0}
+          me={meValid}
+          onPickMe={pickMe}
+          onSave={async (patch) => { await write("updateGroup", patch); flash("Saved"); }}
+          onForget={() => { forgetGroup(id); navigate("/groups"); }}
+          onDeleteGroup={async () => {
+            if (!window.confirm(`Delete "${group.name}" and every expense in it, for everyone? This cannot be undone.`)) return;
+            await invoke("deleteGroup", { group_id: id, edit_key: getEditKey(id) || undefined });
+            forgetGroup(id);
+            navigate("/groups");
+          }}
+        />
+      )}
+      <ShareSheet
+        open={sheet === "share"}
+        onClose={() => setSheet(null)}
+        group={group}
+        viewUrl={viewLink(id)}
+        canShareEdit={canEdit && Boolean(getEditKey(id))}
+        onShare={share}
+        isAuthenticated={isAuthenticated}
+        saved={saved === "saved" || saved === "creator"}
+        onSave={toggleSave}
+        onSignIn={() => navigate(`/login?redirect=${encodeURIComponent(`/g/${id}`)}`)}
+      />
+    </div>
+  );
+}

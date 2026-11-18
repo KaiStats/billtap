@@ -276,9 +276,10 @@ test('the polled reads are the only endpoints that answer 304', async () => {
       .map((f) => join(ROOT, 'worker/routes/fn', f))]
     .map((f) => readFileSync(f, 'utf8')).join('\n');
   const users = [...source.matchAll(/^\s*return etagJson\(/gm)];
-  assert.equal(users.length, 2, `etagJson has ${users.length} call sites, expected the two polled reads`);
+  assert.equal(users.length, 3, `etagJson has ${users.length} call sites, expected the three polled reads`);
 
-  for (const name of ['getSplitStatus', 'getSessionAsHost']) {
+  // getGroup is the group screen's refresh; it is a read like the other two.
+  for (const name of ['getSplitStatus', 'getSessionAsHost', 'getGroup']) {
     const start = source.indexOf(`async ${name}(`);
     assert.ok(start > 0, `${name} not found`);
     const body = source.slice(start, source.indexOf('\n  async ', start + 10));

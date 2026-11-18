@@ -71,6 +71,31 @@ const LIMITED = new Set([
   '/api/fn/validateReceiptParse',
   '/api/fn/generateQRSignature',
   /**
+   * Groups (worker/routes/fn/groups.js). The writes are counted so a script
+   * cannot fill a table; sixty a minute is far beyond a person typing in a
+   * week of receipts. getGroup is a read and is not listed, so opening a
+   * busy group never competes with adding to it.
+   */
+  '/api/fn/createGroup',
+  '/api/fn/updateGroup',
+  '/api/fn/addGroupEntry',
+  '/api/fn/updateGroupEntry',
+  '/api/fn/deleteGroupEntry',
+  '/api/fn/stopRecurring',
+  '/api/fn/deleteGroup',
+  // Anyone with a view link may report a payment, so it is counted like a write.
+  '/api/fn/reportGroupPayment',
+  '/api/fn/confirmGroupPayment',
+  '/api/fn/saveGroup',
+  '/api/fn/unsaveGroup',
+  // Reaches an outside rate service; cached, but counted so a loop cannot hammer it.
+  '/api/fn/getFxRate',
+  // Anyone with an invite link may add their own name, so it is counted.
+  '/api/fn/joinGroup',
+  // Each call can read up to fifty splits to check the caller's part in them.
+  '/api/fn/saveMySplits',
+  '/api/fn/forgetMySplits',
+  /**
    * The whole point of that endpoint. Receipt uploads went browser-to-storage
    * and so were never metered by anything at all; minting the ticket here is
    * what makes an upload countable.
@@ -293,6 +318,8 @@ const COSTLY = new Set([
   '/api/waitlist',
   // Writes a session row, and mints a host key.
   '/api/fn/createSession',
+  // Writes a group row, and mints an edit key. Unauthenticated, like createSession.
+  '/api/fn/createGroup',
   // Spends at the model provider.
   '/api/scan-receipt',
   // Signs an upload, which is what permits an object to be created.

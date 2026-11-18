@@ -46,6 +46,8 @@ test('every provider the Worker sends personal data to is named', () => {
     ['worker/lib/email.js', /postmarkapp\.com/, /Postmark/],
     ['worker/lib/email.js', /api\.resend\.com/, /Resend/],
     ['worker/lib/email.js', /api\.twilio\.com/, /Twilio/],
+    // Sends only two currency codes, but it is still a third party our server calls.
+    ['worker/routes/fn/groups.js', /api\.frankfurter\.app/, /Frankfurter/],
   ];
   for (const [file, inCode, inPolicy] of sources) {
     assert.match(read(file), inCode, `${file} no longer calls this provider; update the test and the policy`);

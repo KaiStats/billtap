@@ -91,6 +91,17 @@ export const ENTITIES = [
   'FinancialUpload',
   'MonthlySnapshot',
   'CombinedInsight',
+  /**
+   * Groups (migration 0034). A household's ledger is months or years of
+   * entries typed in by hand, with nothing else to rebuild it from — the same
+   * argument as the confirmed finance months above.
+   */
+  'Group',
+  'GroupEntry',
+  'GroupSave',
+  // Bill history people chose to keep (migration 0036). It outlives the
+  // splits it points at, so there is nothing to rebuild it from.
+  'SplitSave',
 ];
 
 /**

@@ -79,6 +79,8 @@ const Tent = lazy(() => import('@/pages/Tent'));
 const Changelog   = lazyPage(() => import('@/pages/Changelog'));
 const Profile     = lazy(() => import('@/pages/Profile'));
 const NewDemo     = lazy(() => import('@/pages/NewDemo'));
+const Groups      = lazy(() => import('@/pages/Groups'));
+const Group       = lazy(() => import('@/pages/Group'));
 
 /**
  * Routes whose code src/main.jsx fetches before mounting, so a prerendered
@@ -332,6 +334,14 @@ const AuthenticatedApp = () => {
               else's.
             */}
             <Route path="/dashboard" element={<AnimatedPage direction={direction}><Dashboard /></AnimatedPage>} />
+            {/*
+              Groups: roommates, couples and trips. Open, for the reason every
+              split screen is: nobody in a group needs an account. /g/<id> is
+              readable by anyone with the link; changes need the edit key or
+              the creator's sign-in, checked in worker/routes/fn/groups.js.
+            */}
+            <Route path="/groups" element={<AnimatedPage direction={direction}><Groups /></AnimatedPage>} />
+            <Route path="/g/:id" element={<AnimatedPage direction={direction}><Group /></AnimatedPage>} />
             <Route path="/restaurants" element={<Restaurants />} />
             <Route path="/new-restaurants" element={<NewRestaurants />} />
             <Route path="/guest-recovery-audit" element={<GuestRecoveryAudit />} />

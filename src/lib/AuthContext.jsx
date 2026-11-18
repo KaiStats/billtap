@@ -34,6 +34,9 @@ function clearBillTapStorage() {
     'billtap-last-session',
     'divvy_participant_id',   // legacy key
     'divvy_participant_name', // legacy key
+    // Keeping bill history in an account is a choice made per account; the
+    // next person to sign in on this browser has not made it.
+    'billtap-history-sync',
   ];
   keysToRemove.forEach(k => localStorage.removeItem(k));
 

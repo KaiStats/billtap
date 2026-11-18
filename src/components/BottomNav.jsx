@@ -1,12 +1,13 @@
 import { memo } from "react";
 import { useLocation } from "react-router";
-import { Home, LayoutDashboard, Plus, UserCircle } from "lucide-react";
+import { Home, LayoutDashboard, Plus, UserCircle, Users } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
 
 const navItems = [
   { label: "Home", icon: Home, path: "/home" },
+  { label: "Groups", icon: Users, path: "/groups" },
   { label: "New Split", icon: Plus, path: "/new-receipt", highlight: true },
-  { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
+  { label: "Bills", icon: LayoutDashboard, path: "/dashboard" },
   { label: "Profile", icon: UserCircle, path: "/profile" },
 ];
 

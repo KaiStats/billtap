@@ -373,6 +373,9 @@ export default function Landing() {
     "Basic settlement via payment links",
     "Venmo/Cash App/Zelle",
     "Guest access (no account)",
+    "Groups for roommates, couples and trips: unlimited expenses, no sign-up for anyone in them",
+    "Split by amount, %, shares or item, plus repeating rent and bills",
+    "Travel in any currency, a settlement center across all your groups, and answers to \"who owes me?\" from your own records",
   ];
 
   /**
@@ -404,6 +407,8 @@ export default function Landing() {
      * "unlimited" is a refund and a bad review rather than a support ticket.
      */
     "Up to 50 people per split — five times the free limit",
+    "Group insights: every month side by side, all-time totals, spreadsheet export",
+    "Covers everyone in the groups you create, so they never need their own subscription",
   ];
 
   const [proBusy, setProBusy] = useState(false);
@@ -903,7 +908,7 @@ export default function Landing() {
                     className={`press px-3 py-1.5 rounded-lg transition ${billingInterval === "annual" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     Yearly
-                    <span className="ml-1.5 text-[10px] font-bold" style={{ color: billingInterval === "annual" ? "inherit" : "#00c896" }}>SAVE 39%</span>
+                    <span className="ml-1.5 text-[10px] font-bold" style={{ color: billingInterval === "annual" ? "inherit" : "#00c896" }}>SAVE 37%</span>
                   </button>
                 </div>
               )}
@@ -911,7 +916,7 @@ export default function Landing() {
               <div className="mt-5 flex items-baseline gap-1.5">
                 {billingInterval === "annual" ? (
                   <>
-                    <span className="mono text-5xl font-semibold tabular-nums">$29</span>
+                    <span className="mono text-5xl font-semibold tabular-nums">$29.99</span>
                     <span className="text-muted-foreground">/ year</span>
                   </>
                 ) : (
@@ -922,9 +927,9 @@ export default function Landing() {
                 )}
               </div>
               {billingInterval === "annual" && (
-                // $29 / 12 = $2.42, and the honest anchor is the real monthly
+                // $29.99 / 12 = $2.50, and the honest anchor is the real monthly
                 // price, not a round number invented to flatter the saving.
-                <p className="text-xs text-primary mt-1.5">Just $2.42/mo, billed yearly · vs $3.99/mo</p>
+                <p className="text-xs text-primary mt-1.5">Just $2.50/mo, billed yearly · vs $3.99/mo</p>
               )}
               <ul className="space-y-3 mt-7 mb-8 flex-1">
                 {proFeatures.map(f => (
@@ -960,7 +965,7 @@ export default function Landing() {
               {proError && (
                 <p className="text-center text-xs mt-3" style={{ color: "#e5484d" }}>{proError}</p>
               )}
-              <p className="text-center text-xs mt-3 text-muted-foreground">14-day free trial · Then {billingInterval === "annual" ? "$29/yr" : "$3.99/mo"}</p>
+              <p className="text-center text-xs mt-3 text-muted-foreground">14-day free trial · Then {billingInterval === "annual" ? "$29.99/yr" : "$3.99/mo"}</p>
               {/*
                 Naming the processor, because it is the one trust mark this
                 page has actually earned.

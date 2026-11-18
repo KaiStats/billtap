@@ -182,6 +182,15 @@ function entityApi(env, authHeaders) {
     update(id, data, _options) {
       return call({ path: `/entities/${name}/${encodeURIComponent(id)}`, method: 'PUT', body: data });
     },
+
+    /**
+     * Present so the two backends keep one interface (worker/db.test.mjs).
+     * Only groups delete rows, and groups refuse to run on this backend, so
+     * reaching this is a bug: it throws rather than guessing at an endpoint.
+     */
+    async remove(_id) {
+      throw new Error('remove() is not supported on the Base44 backend');
+    },
   });
 }
 

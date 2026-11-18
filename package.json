@@ -19,7 +19,7 @@
     "deploy": "npm run build:static && wrangler deploy --env=\"\"",
     "versions": "wrangler versions list",
     "rollback": "wrangler rollback",
-    "test:ui": "npm run build:test && node --test --test-concurrency=2 scripts/ui.browser.mjs",
+    "test:ui": "npm run build:test && node --test --test-concurrency=2 scripts/ui.browser.mjs scripts/groups.browser.mjs",
     "check:env": "node scripts/check-env.mjs",
     "test:boundaries": "vitest run",
     "test:e2e": "npm run build:test && node --test --test-concurrency=2 scripts/boundaries.e2e.mjs",
