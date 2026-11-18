@@ -29,7 +29,7 @@ import BalancesTab from "@/components/groups/BalancesTab";
 import ActivityTab from "@/components/groups/ActivityTab";
 import InsightsTab from "@/components/groups/InsightsTab";
 import AskTab from "@/components/groups/AskTab";
-import { Avatar, CARD_STYLE, shareOrCopy } from "@/components/groups/ui";
+import { Avatar, CARD_STYLE, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 
 /** One-tap starting points, so the usual bills take two fields instead of six. */
@@ -96,6 +96,7 @@ export default function Group() {
   const [pro, setPro] = useState(false);
   const [saved, setSaved] = useState(null); // 'creator' | 'saved' | null
   const [handoff, setHandoff] = useState(null);
+  const [joinName, setJoinName] = useState("");
   const etag = useRef(null);
 
   // An edit link carries its key in the fragment. Keep it, then take it out of
@@ -310,6 +311,34 @@ export default function Group() {
               </button>
             ))}
           </div>
+          {/* An invitee who isn't listed adds themselves, without the edit key. */}
+          <form
+            className="flex gap-2 pt-1"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const name = joinName.trim();
+              if (!name) return;
+              try {
+                const res = await invoke("joinGroup", { group_id: id, name, edit_key: getEditKey(id) || undefined });
+                pickMe(res.data.me);
+                setJoinName("");
+                await load();
+                flash(`Welcome, ${name}`);
+              } catch (err) {
+                flash(err?.message || "Couldn't add you. Try again.");
+              }
+            }}
+          >
+            <input
+              aria-label="Not on the list? Your name"
+              className={`${inputBase} h-10 flex-1 min-w-0`}
+              value={joinName}
+              maxLength={40}
+              placeholder="Not on the list? Your name"
+              onChange={(e) => setJoinName(e.target.value)}
+            />
+            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-white/5">Add me</button>
+          </form>
         </div>
       ) : (
         <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg, rgba(0,200,150,0.12), rgba(0,200,150,0.02))", border: "1px solid rgba(0,200,150,0.25)" }}>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, memo } from "react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
-import { Plus, Receipt, CheckCircle2, Clock, Users, ChevronRight } from "lucide-react";
+import { Plus, Receipt, CheckCircle2, Clock, Users, ChevronRight, CloudUpload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSaveScroll } from "@/hooks/useTabHistory";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,6 +10,7 @@ import { listSplits, rememberSplit } from "@/lib/splitHistory";
 import { getHostKey } from "@/lib/hostKey";
 import DashboardSkeleton from "@/components/DashboardSkeleton";
 import { sessionPath } from '@/lib/sessionLinks';
+import { isSyncOn, setSyncOn, syncHistory } from '@/lib/historySync';
 
 const statusConfig = {
   waiting:   { label: "Waiting",     cls: "bg-amber-500/15 text-amber-400 border border-amber-500/20" },
@@ -65,6 +66,47 @@ export default function Dashboard() {
   const { ref: scrollRef, onScroll, restoreScroll } = useSaveScroll("dashboard");
   const navigate = useNavigate();
   const { isAuthenticated, isLoadingAuth } = useAuth();
+  const [syncOn, setSyncState] = useState(() => isSyncOn());
+  const [saved, setSaved] = useState([]);
+  const [syncBusy, setSyncBusy] = useState(false);
+
+  /**
+   * Bill history in the account, for a signed-in person who turned it on.
+   *
+   * Optional and off by default: splitting never needs an account and the list
+   * above is already kept on this phone. Turned on, every split this phone can
+   * prove a part in is saved (worker/routes/fn/history.js), and the account's
+   * list comes back here, including bills from another phone and bills older
+   * than the thirty days a phone keeps.
+   */
+  const refreshSaved = useCallback(async () => {
+    if (!isAuthenticated || !isSyncOn()) { setSaved([]); return; }
+    try {
+      await syncHistory();
+      const res = await invoke("listMySplits", {});
+      setSaved(res?.data?.splits || []);
+    } catch { /* the phone's own list still shows */ }
+  }, [isAuthenticated]);
+
+  useEffect(() => { if (!isLoadingAuth) refreshSaved(); }, [refreshSaved, isLoadingAuth]);
+
+  const turnSyncOn = async () => {
+    setSyncBusy(true);
+    setSyncOn(true);
+    setSyncState(true);
+    await refreshSaved();
+    setSyncBusy(false);
+  };
+
+  const turnSyncOff = async () => {
+    if (!window.confirm("Stop keeping your bill history in your account? It is removed from the account; this phone's list stays.")) return;
+    setSyncBusy(true);
+    try { await invoke("forgetMySplits", { all: true }); } catch { /* removed next time */ }
+    setSyncOn(false);
+    setSyncState(false);
+    setSaved([]);
+    setSyncBusy(false);
+  };
 
   const myId = useMemo(() => {
     try { return localStorage.getItem("billtap_participant_id"); } catch { return null; }
@@ -210,6 +252,26 @@ export default function Dashboard() {
               ))}
             </div>
 
+            {/* Keeping history: optional, and only ever offered, never required. */}
+            {(sessions.length > 0 || isAuthenticated) && !syncOn && (
+              <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                <CloudUpload className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-foreground text-sm">Keep your bill history if you change phones</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Optional. It&apos;s kept on this phone already. Saving it to an account keeps your own share of each bill, never anyone else&apos;s.</p>
+                  {isAuthenticated ? (
+                    <button type="button" onClick={turnSyncOn} disabled={syncBusy} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60">
+                      {syncBusy ? "Saving…" : "Keep my history"}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => navigate("/login?redirect=" + encodeURIComponent("/dashboard"))} className="press mt-3 h-10 px-4 rounded-xl border border-border text-sm font-semibold">
+                      Sign in to keep it (email or Google, free)
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Sessions list */}
             {sessions.length === 0 ? (
               <div
@@ -247,6 +309,37 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
+
+            {syncOn && isAuthenticated && (() => {
+              const onPhone = new Set(sessions.map((x) => x.id));
+              const older = saved.filter((x) => !onPhone.has(x.session_id));
+              return (
+                <div className="space-y-2">
+                  {older.length > 0 && <h2 className="text-lg font-semibold text-foreground">Saved in your account</h2>}
+                  {older.map((x) => (
+                    <div key={x.session_id} className="rounded-2xl p-4 flex items-center gap-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                      <div className="w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0"><Receipt className="w-5 h-5 text-primary" aria-hidden="true" /></div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-bold text-foreground truncate">{x.title || "Split"}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {x.split_date ? new Date(x.split_date).toLocaleDateString() : ""}
+                          {x.people ? ` · ${x.people} people` : ""}
+                          {x.role === "host" ? " · you hosted" : ""}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="mono text-sm font-semibold tabular-nums text-foreground">${Number(x.total || 0).toFixed(2)}</div>
+                        {x.my_share != null && <div className="text-xs text-muted-foreground">your share ${Number(x.my_share).toFixed(2)}</div>}
+                      </div>
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground">
+                    Your bill history is saved to your account.{" "}
+                    <button type="button" onClick={turnSyncOff} disabled={syncBusy} className="underline">Stop and remove it</button>
+                  </p>
+                </div>
+              );
+            })()}
           </div>
         </ListLayout>
       )}

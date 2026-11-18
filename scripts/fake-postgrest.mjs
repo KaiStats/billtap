@@ -8,7 +8,7 @@
  * scripts/groups.browser.mjs, so the two cannot drift.
  */
 export function fakeDb({ user = null } = {}) {
-  const tables = { groups: new Map(), group_entries: new Map(), group_saves: new Map(), profiles: new Map() };
+  const tables = { groups: new Map(), group_entries: new Map(), group_saves: new Map(), profiles: new Map(), split_saves: new Map(), sessions: new Map() };
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url);

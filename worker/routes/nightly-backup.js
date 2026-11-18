@@ -99,6 +99,9 @@ export const ENTITIES = [
   'Group',
   'GroupEntry',
   'GroupSave',
+  // Bill history people chose to keep (migration 0036). It outlives the
+  // splits it points at, so there is nothing to rebuild it from.
+  'SplitSave',
 ];
 
 /**

@@ -22,7 +22,7 @@ Splitwise, built around the complaints in that app's own reviews.
 | 4 | Travel mode | Each group has a currency (37 to pick from). An expense can be entered in another currency: the ECB rate is suggested and can be overwritten with the card's real rate, the Worker converts once, and both amounts are kept and shown. Trip insights show the whole trip, **cost per person** and **cost per day**. Trips get quick-adds for lodging, flights, gas, dinner and activities. |
 | 5 | Household mode | One-tap **Rent, Utilities, Internet, Groceries, Subscription** (repeating monthly where it makes sense), a new Subscriptions category, and a **usual split** per group (e.g. 60/40 by income) that every new expense starts from. |
 | 6 | Ask your ledger | An **Ask** tab answers "who owes me the most?", "how much did we spend eating out?", "what did the trip cost?", "who hasn't settled?", "how much did I spend this month?", and the biggest expense, with periods ("last month", "in October", "last 30 days"). It is not a language model: each question maps to an exact sum over confirmed entries (`shared/group-ask.js`), every answer says what it counted, and a question it can't work out gets suggestions, never a guess. It runs on the phone. |
-| 7 | Universal guest access | Invite by **QR code**, **text message** or link; nobody needs an account. Guests can optionally **save a group to their account** (with which member they are), so it follows them to a new phone. A Pro creator unlocks Pro group features **for everyone in the group**. |
+| 7 | Universal guest access | **No account to join** a bill or a group, ever. **Share by QR, text or link** for bills (already there) and groups (QR, text, link, edit link). **Guests save their history only if they choose**: Your Bills offers "Keep my history", which saves each bill this phone can prove a part in (host key or participant key, checked by the Worker) with the person's own share only, including bills older than the phone's 30 days, and "Stop and remove it" deletes it (`worker/routes/fn/history.js`, migration 0036). Groups can be saved to an account too. **Invite into permanent groups**: an invitee who isn't listed taps *Add me* (`joinGroup`: adds one name, no edit rights), and adding a bill to a group ends with *Invite the table*. **No forced subscription**: a Pro creator unlocks Pro for everyone in the group. |
 
 ## Pricing
 
@@ -81,7 +81,7 @@ are in the nightly backup.
 
 1. **Apply `supabase/migrations/0034_groups.sql` and then
    `0035_groups_settlement_travel.sql`** in the production Supabase SQL editor,
-   then deploy. Both are needed: the code writes the 0035 columns on every
+   then deploy (and `0036_split_saves.sql` for saved bill history). All are needed: the code writes the 0035 columns on every
    entry. Until they are applied, every group call returns a database error.
    The rest of the app is unaffected.
 2. **Create the yearly Pro price in Stripe:** $29.99/year, recurring, on the

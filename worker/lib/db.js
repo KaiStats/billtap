@@ -71,6 +71,8 @@ const TABLES = {
   GroupEntry: 'group_entries',
   /** A signed-in person's bookmark on a group they did not create — migration 0035. */
   GroupSave: 'group_saves',
+  /** Bill history a signed-in guest chose to keep — migration 0036. */
+  SplitSave: 'split_saves',
 };
 
 export class DbError extends Error {

@@ -227,6 +227,25 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
   }
 });
 
+test('an invitee who is not on the list adds their own name, with no account and no edit rights', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Reunion 2027', kind: 'trip', members: ['Daniela', 'Marco'] } });
+    const { group } = await created.json();
+    await page.goto(`${base}/g/${group.id}`);
+    await page.getByText('Which one are you?').waitFor();
+    await page.getByLabel('Not on the list? Your name').fill('Uncle Sal');
+    await page.getByRole('button', { name: 'Add me' }).click();
+    await page.getByText('Welcome, Uncle Sal').waitFor();
+    await page.getByText(/Uncle Sal · not you\?/).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Add expense' }).count(), 0, 'joining is not editing');
+    await shot(page, '17-joined');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('an edit link hands over the key and then removes it from the address bar', async () => {
   const { context, page } = await phone();
   try {

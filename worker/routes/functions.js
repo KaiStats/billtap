@@ -23,6 +23,7 @@ import { AppError, errorResponse, requestId } from '../lib/errors.js';
 import { financeHandlers } from './finance.js';
 import { DEMO_HANDLERS } from './fn/demos.js';
 import { GROUP_HANDLERS } from './fn/groups.js';
+import { HISTORY_HANDLERS } from './fn/history.js';
 import { findOrAdoptRestaurant, ownerView } from './fn/restaurant-model.js';
 import { RESTAURANT_HANDLERS } from './fn/restaurants.js';
 import { ROOM_HANDLERS } from './fn/rooms.js';
@@ -34,6 +35,7 @@ const HANDLERS = {
   ...DEMO_HANDLERS,
   ...ROOM_HANDLERS,
   ...GROUP_HANDLERS,
+  ...HISTORY_HANDLERS,
 };
 
 

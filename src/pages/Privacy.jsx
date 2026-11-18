@@ -20,6 +20,7 @@ const RETENTION_ROWS = [
   ["Financial documents uploaded by a restaurant", "90 days after upload, or sooner if the owner deletes them", "Original files deleted automatically; the figures the owner confirmed are kept"],
   ["Confirmed financial figures", "While the restaurant's account is open", "Deleted with the restaurant's account"],
   ["Groups (roommates, couples, trips): member names, expenses and payments", "While the group is in use", "Deleted at once when someone with the edit link deletes the group, or automatically after 18 months with no activity"],
+  ["Bill history you chose to save to your account (your own share of each bill, its title, total and date)", "Until you turn it off or delete your account", "Removed at once when you tap \"Stop and remove it\", or with your account"],
   ["Subscription and billing records", "As long as tax and accounting law requires", "Kept by us and by Stripe"],
 ];
 

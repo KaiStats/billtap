@@ -11,9 +11,9 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@/api/functions";
-import { listGroups, rememberGroup } from "@/lib/groupStore";
+import { listGroups, rememberGroup, viewLink } from "@/lib/groupStore";
 import { billToEntries, sameName as same } from "@/lib/billToGroup";
-import { FieldLabel, Sheet, inputClass } from "./ui";
+import { FieldLabel, Sheet, inputClass, shareOrCopy } from "./ui";
 
 export default function AddToGroupSheet({ open, onClose, session }) {
   const editable = useMemo(() => listGroups().filter((g) => g.edit_key), []);
@@ -90,7 +90,28 @@ export default function AddToGroupSheet({ open, onClose, session }) {
       )}
     >
       {done ? (
-        <p className="text-sm text-foreground">Added. The bill is now part of that group&apos;s running balance, and anyone who already paid you at the table is marked as paid.</p>
+        <div className="space-y-4">
+          <p className="text-sm text-foreground">Added. The bill is now part of that group&apos;s running balance, and anyone who already paid you at the table is marked as paid.</p>
+          <div className="rounded-xl p-4 space-y-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+            <p className="font-semibold text-foreground text-sm">Invite the table</p>
+            <p className="text-xs text-muted-foreground">They see what they owe and can pay from the link. No app and no account, and anyone not on the list can add their own name.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={`sms:?&body=${encodeURIComponent(`Our bills are on a running tab now, no app needed: ${viewLink(done)}`)}`}
+                className="press h-11 rounded-xl border border-border font-semibold text-sm flex items-center justify-center"
+              >
+                Text it
+              </a>
+              <button
+                type="button"
+                onClick={() => shareOrCopy({ title: "Our running tab", text: "Our bills are on a running tab now, no app needed:", url: viewLink(done) })}
+                className="press h-11 rounded-xl border border-border font-semibold text-sm"
+              >
+                Share link
+              </button>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">Same people every week? Put the bill on a running tab with them and settle up once, not after every dinner.</p>

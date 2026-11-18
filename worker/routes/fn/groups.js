@@ -518,6 +518,42 @@ export const GROUP_HANDLERS = {
     return json({ entry: row });
   },
 
+  /**
+   * "Not on the list? Add me": someone who opened an invite link adds their own
+   * name to the group.
+   *
+   * Open to anyone holding the link, like reporting a payment, because the
+   * people being invited are exactly the ones without the edit key, and asking
+   * the bookkeeper to type in every cousin is the friction this removes. What
+   * it can do is narrow: add one name, never rename or remove anyone, never
+   * touch an expense. A name already in the group (any capitalisation) returns
+   * that member instead of a duplicate. The group's cap of 50 still holds, and
+   * the bookkeeper can remove anyone added by mistake.
+   */
+  async joinGroup({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const name = cleanMemberName(body?.name);
+    if (!name) return json({ error: 'Add your name.' }, 400);
+    const svc = serviceRole(env);
+    let joined = null;
+    let full = false;
+    const updated = await patchGroup(svc, body.group_id, (latest) => {
+      const members = latest.members || [];
+      const existing = members.find((m) => m.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        joined = existing.id;
+        return existing.left ? { members: members.map((m) => (m.id === existing.id ? { id: m.id, name: m.name, ...(m.payment ? { payment: m.payment } : {}) } : m)) } : null;
+      }
+      if (members.length >= MAX_MEMBERS) { full = true; return null; }
+      joined = mintMemberId();
+      return { members: [...members, { id: joined, name }], last_activity_at: new Date().toISOString() };
+    });
+    if (full) return json({ error: `This group already has ${MAX_MEMBERS} people. Ask whoever keeps the books to make room.` }, 409);
+    const can_edit = await canEditGroup(env, request, updated, body?.edit_key);
+    return json({ group: publicGroup(updated), me: joined, can_edit });
+  },
+
   /** Confirms a reported payment ("it arrived") or rejects it ("it didn't"). Edit key only. */
   async confirmGroupPayment({ env, request, body }) {
     requireSupabase(env);

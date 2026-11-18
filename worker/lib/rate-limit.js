@@ -90,6 +90,11 @@ const LIMITED = new Set([
   '/api/fn/unsaveGroup',
   // Reaches an outside rate service; cached, but counted so a loop cannot hammer it.
   '/api/fn/getFxRate',
+  // Anyone with an invite link may add their own name, so it is counted.
+  '/api/fn/joinGroup',
+  // Each call can read up to fifty splits to check the caller's part in them.
+  '/api/fn/saveMySplits',
+  '/api/fn/forgetMySplits',
   /**
    * The whole point of that endpoint. Receipt uploads went browser-to-storage
    * and so were never metered by anything at all; minting the ticket here is
