@@ -13,6 +13,7 @@ import { ACTIONS } from '../../lib/audit.js';
 import { consumeDailyBudget } from '../../lib/budget.js';
 import { currentUser, serviceRole } from '../../lib/data.js';
 import { json, sendEmail, sendSms } from '../../lib/email.js';
+import { verifyAnnualPrice } from '../../lib/pro-annual-price.js';
 import { DEFAULT_RATING_THRESHOLD, TRIAL_DAYS, findOrAdoptRestaurant, ownerView, ratingThreshold, reserveSlug, restaurantPatch, serviceStyle } from './restaurant-model.js';
 import { DASHBOARD_MAX, EMAIL_RE, NO_AUDIT, clean, escHtml, readAll, recentRows } from './shared.js';
 
@@ -487,7 +488,11 @@ export const RESTAURANT_HANDLERS = {
    * which the client has no use for and which belongs on the server.
    */
   async getBillingConfig({ env }) {
-    return json({ annual_available: Boolean(env?.STRIPE_PRO_ANNUAL_PRICE_ID) });
+    // Bound is not enough: the price must be the one the page advertises.
+    // See worker/lib/pro-annual-price.js for the day that mattered.
+    if (!env?.STRIPE_PRO_ANNUAL_PRICE_ID) return json({ annual_available: false });
+    const { ok } = await verifyAnnualPrice(env);
+    return json({ annual_available: ok });
   },
 
   /**

@@ -15,6 +15,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { onRequestPost } from './routes/create-pro-checkout.js';
+import { clearAnnualPriceCache } from './lib/pro-annual-price.js';
+
+/** The real yearly Pro price, as Stripe describes it. */
+const ANNUAL_PRICE = { id: 'price_ProAnnual2999', object: 'price', active: true, type: 'recurring', currency: 'usd', unit_amount: 2999, billing_scheme: 'per_unit', recurring: { interval: 'year', interval_count: 1, usage_type: 'licensed' } };
 
 const ENV = {
   STRIPE_SECRET_KEY: 'sk_test_x',
@@ -34,7 +38,8 @@ const USER = { id: 'user_kai', email: 'kai@example.com' };
  * `sent` is the point of it — every assertion below is about which parameters
  * reached Checkout.
  */
-function stub({ profile = null, stripeStatus = 200 } = {}) {
+function stub({ profile = null, stripeStatus = 200, annualPrice = ANNUAL_PRICE } = {}) {
+  clearAnnualPriceCache();
   const original = globalThis.fetch;
   const sent = [];
   globalThis.fetch = async (url, init = {}) => {
@@ -44,6 +49,11 @@ function stub({ profile = null, stripeStatus = 200 } = {}) {
     }
     if (href.includes('/rest/v1/profiles')) {
       return new Response(JSON.stringify(profile ? [profile] : []), { status: 200 });
+    }
+    if (href.startsWith('https://api.stripe.com/v1/prices/')) {
+      return annualPrice
+        ? new Response(JSON.stringify(annualPrice), { status: 200 })
+        : new Response(JSON.stringify({ error: { message: 'No such price' } }), { status: 404 });
     }
     if (href.startsWith('https://api.stripe.com/')) {
       sent.push(new URLSearchParams(String(init.body)));
@@ -181,7 +191,7 @@ test('an anonymous caller is refused before anything is read', async () => {
 
 // ── Annual, a distinct Stripe price gated on its own binding ─────────────────
 
-const ANNUAL_ENV = { ...ENV, STRIPE_PRO_ANNUAL_PRICE_ID: 'price_pro_annual' };
+const ANNUAL_ENV = { ...ENV, STRIPE_PRO_ANNUAL_PRICE_ID: 'price_ProAnnual2999' };
 
 test('a monthly checkout uses the monthly price', async () => {
   await withStub({ profile: null }, async ({ sent }) => {
@@ -194,7 +204,7 @@ test('an annual checkout uses the annual price when it is configured', async () 
   await withStub({ profile: null }, async ({ sent }) => {
     const res = await post({ plan: 'annual' }, ANNUAL_ENV);
     assert.equal(res.status, 200);
-    assert.equal(sent[0].get('line_items[0][price]'), 'price_pro_annual');
+    assert.equal(sent[0].get('line_items[0][price]'), 'price_ProAnnual2999');
     // Still once-per-person trial and the same user metadata — nothing about
     // the interval changes who it is for or the webhook that provisions it.
     assert.equal(sent[0].get('subscription_data[metadata][user_id]'), 'user_kai');
@@ -229,5 +239,32 @@ test('switching monthly to annual is not blocked as a duplicate', async () => {
     await post({ plan: 'monthly' });
     await post({ plan: 'annual' }, ANNUAL_ENV);
     assert.equal(sent.length, 2);
+  });
+});
+
+// ── Launch day: the three prices that were pasted before the right one ──────
+
+for (const [what, price] of [
+  ['bills $29.99 every month', { ...ANNUAL_PRICE, recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } }],
+  ['is one-time, never renews', { ...ANNUAL_PRICE, type: 'one_time', recurring: null }],
+  ['is the old $29.00', { ...ANNUAL_PRICE, unit_amount: 2900 }],
+  ['is archived', { ...ANNUAL_PRICE, active: false }],
+  ['does not exist', null],
+]) {
+  test(`yearly is refused when the configured price ${what}`, async () => {
+    await withStub({ profile: null, annualPrice: price }, async ({ sent }) => {
+      const res = await post({ plan: 'annual' }, ANNUAL_ENV);
+      assert.equal(res.status, 503);
+      assert.equal((await res.json()).code, 'not_configured');
+      assert.equal(sent.length, 0, 'no checkout may be created at a price the page does not show');
+    });
+  });
+}
+
+test('a wrong yearly price never blocks monthly', async () => {
+  await withStub({ profile: null, annualPrice: { ...ANNUAL_PRICE, unit_amount: 2900 } }, async ({ sent }) => {
+    const res = await post({ plan: 'monthly' }, ANNUAL_ENV);
+    assert.equal(res.status, 200);
+    assert.equal(sent[0].get('line_items[0][price]'), 'price_pro');
   });
 });

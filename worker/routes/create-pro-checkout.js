@@ -25,6 +25,7 @@
 import { json } from '../lib/email.js';
 import { currentUser, serviceRole } from '../lib/data.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
+import { verifyAnnualPrice } from '../lib/pro-annual-price.js';
 
 /** Matches the "14-day free trial" the pricing card has always promised. */
 const TRIAL_DAYS = 14;
@@ -62,6 +63,22 @@ export async function onRequestPost({ request, env }) {
     const missing = [!key && 'STRIPE_SECRET_KEY', !price && priceVar].filter(Boolean);
     console.error(`create-pro-checkout: not configured — ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} empty or unset`);
     return json({ error: 'Billing is not configured yet.', code: 'not_configured' }, 503);
+  }
+
+  /**
+   * Yearly is sold only when the configured price really is $29.99 a year.
+   *
+   * The pricing card hides the toggle in the same case, so this is reached
+   * only by a stale page or a hand-made request. Refusing is the safe answer:
+   * the alternative is checking out whatever the secret names, which on launch
+   * day was briefly a price that billed $29.99 every month.
+   */
+  if (interval === 'annual') {
+    const check = await verifyAnnualPrice(env);
+    if (!check.ok) {
+      console.error(`create-pro-checkout: yearly refused — ${check.reason}`);
+      return json({ error: 'Yearly billing is not available right now. Monthly works.', code: 'not_configured' }, 503);
+    }
   }
 
   /**
