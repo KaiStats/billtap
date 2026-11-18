@@ -36,7 +36,7 @@ Splitwise, built around the complaints in that app's own reviews.
   that group gets the Pro features there, with no subscription of their own.
 
 The pricing page shows the yearly option only once `STRIPE_PRO_ANNUAL_PRICE_ID`
-is set (see "Owner actions").
+is set (see "Going live").
 
 ## How it works
 
@@ -77,19 +77,18 @@ activity. Opening a group counts as activity. Deleting a group in the app
 removes it and its entries at once. The privacy policy states both. Both tables
 are in the nightly backup.
 
-## Owner actions before this is live
+## Going live
 
-1. **Apply `supabase/migrations/0034_groups.sql` and then
-   `0035_groups_settlement_travel.sql`** in the production Supabase SQL editor,
-   then deploy (and `0036_split_saves.sql` for saved bill history). All are needed: the code writes the 0035 columns on every
-   entry. Until they are applied, every group call returns a database error.
-   The rest of the app is unaffected.
-2. **Create the yearly Pro price in Stripe:** $29.99/year, recurring, on the
-   same product as the $3.99/month price. Then run
-   `npx wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID` (or set it as a var)
-   with the new price id. The yearly toggle appears on `/split-bills#pricing`
-   by itself once that is set.
-3. Optional: add a Sentry alert on `retention` failures with `step: groups`.
+| # | Step | Status |
+| --- | --- | --- |
+| 1 | Apply migrations `0034_groups`, `0035_groups_settlement_travel` and `0036_split_saves` to production | ✅ Applied 2026-11-18 to `skrqxxhoxbrvlviqrhjt`, in that order. Verified: RLS on, no policies, `anon` and `authenticated` have no access, `service_role` can read and write. A smoke test inserted a group, an expense in euros, a reported payment and a default split, checked that an unknown status is refused and that deleting a group cascades, then rolled everything back. All four tables are empty. |
+| 2 | Create the yearly Pro price in Stripe: **$29.99/year**, recurring, tax-inclusive (like the monthly price), on the **Pro** product `prod_V5c2gHHrcJSnWp` (the monthly is `price_1U5QolRiJY0jzqFsd4nNzEKS`). Then set the Worker secret: `npx wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID`. | 👤 Owner. The Stripe connector in the build session was read-only. Until the secret is set, the yearly toggle stays hidden and everything else works. |
+| 3 | Merge the pull request, then GitHub → Actions → **Deploy** → Run workflow. | 👤 Owner. Deploys are deliberately manual (see `.github/workflows/deploy.yml`). |
+| 4 | Optional: a Sentry alert on `retention` failures with `step: groups`. | 👤 Owner |
+
+The migrations only add tables, plus columns on those new tables, so the code
+live before this deploy is unaffected by them. If the deploy is rolled back
+(`npm run rollback`), the new tables simply sit unused.
 
 ## Not built yet
 
