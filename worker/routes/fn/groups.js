@@ -21,12 +21,14 @@
  * to stop a script, not a household.
  */
 import {
-  GROUP_KINDS, MAX_MEMBERS, RECUR_EVERY, cleanMemberName, dueDates, isDate, normalizeEntry,
+  GROUP_KINDS, MAX_AMOUNT_CENTS, MAX_MEMBERS, RECUR_EVERY, cleanMemberName, dueDates, isCurrency, isDate,
+  normalizeEntry, sanitizeDefaultSplit,
 } from '../../../shared/group-ledger.js';
 import { normalizeHandle, PAYMENT_METHODS } from '../../../shared/payment-apps.js';
 import { backendName, currentUser, serviceRole } from '../../lib/data.js';
 import { json } from '../../lib/email.js';
 import { AppError } from '../../lib/errors.js';
+import { fetchWithTimeout } from '../../lib/http.js';
 import { b64url, clean, etagJson, safeEqual, sha256Hex } from './shared.js';
 
 export const GROUP_ID_RE = /^g_[A-Za-z0-9_-]{16,32}$/;
@@ -39,6 +41,12 @@ const mintMemberId = () => `m_${rand(6)}`;
 const mintEntryId = () => `e_${rand(12)}`;
 const mintRuleId = () => `r_${rand(6)}`;
 const mintEditKey = () => rand(24);
+
+/** Exchange rates, per isolate, for six hours: reference rates move once a day. */
+const fxCache = new Map();
+const FX_TTL_MS = 6 * 60 * 60 * 1000;
+/** A rate is a suggestion; the form works without one, so it is not worth a long wait. */
+const FX_TIMEOUT_MS = 4000;
 
 /** How many entries one read returns at most. A decade of daily groceries. */
 const MAX_ENTRIES_READ = 5000;
@@ -86,6 +94,27 @@ export function publicGroup(group) {
 }
 
 const memberIds = (group) => (Array.isArray(group?.members) ? group.members.map((m) => m.id) : []);
+const currencyOf = (group) => (isCurrency(group?.currency) ? group.currency : 'USD');
+
+/** How many unconfirmed payments a group may hold, so a view link cannot be used to flood it. */
+const MAX_PENDING = 50;
+
+/**
+ * Whether the group's creator is on Pro, which unlocks Pro's group features for
+ * everybody in it. One subscription per group, not one per person: the
+ * bookkeeper pays, the in-laws do not have to.
+ */
+async function creatorIsPro(svc, group) {
+  if (!group?.created_by_id) return false;
+  try {
+    const rows = await svc.entity('Profile').filter({ id: group.created_by_id }, { select: 'id,plan,plan_expires_at' });
+    const profile = rows[0];
+    const expires = Number(profile?.plan_expires_at) || null;
+    return profile?.plan === 'pro' && (!expires || Date.now() < expires);
+  } catch {
+    return false;
+  }
+}
 
 /** A member's saved payment app, validated the same way a split host's is. */
 function cleanPayment(raw) {
@@ -152,7 +181,7 @@ async function materializeRecurring(svc, group, today) {
   for (const rule of rules) {
     const dates = dueDates(rule, today, rule.last_on || null);
     for (const date of dates) {
-      const result = normalizeEntry({ ...rule.template, occurred_on: date }, ids);
+      const result = normalizeEntry({ ...rule.template, occurred_on: date }, ids, { currency: currencyOf(group) });
       if ('error' in result) break; // a member was removed; the rule stops rather than guessing
       try {
         await svc.entity('GroupEntry').create({
@@ -203,6 +232,7 @@ export const GROUP_HANDLERS = {
     const name = clean(body?.name, 60).replace(/\s+/g, ' ');
     if (!name) return json({ error: 'Give the group a name.' }, 400);
     const kind = GROUP_KINDS.includes(body?.kind) ? body.kind : 'other';
+    const currency = isCurrency(body?.currency) ? body.currency : 'USD';
     const names = (Array.isArray(body?.members) ? body.members : [])
       .map((m) => cleanMemberName(typeof m === 'string' ? m : m?.name))
       .filter(Boolean);
@@ -221,6 +251,7 @@ export const GROUP_HANDLERS = {
       id: mintGroupId(),
       name,
       kind,
+      currency,
       members,
       recurring: [],
       edit_key_hash: await sha256Hex(editKey),
@@ -236,21 +267,69 @@ export const GROUP_HANDLERS = {
     const svc = serviceRole(env);
     let group = await loadGroup(svc, body.group_id);
     group = await materializeRecurring(svc, group, todayUtc());
-    const entries = await readEntries(svc, group.id);
-    const can_edit = await canEditGroup(env, request, group, body?.edit_key);
-    return etagJson(request, { group: publicGroup(group), entries, can_edit });
+    const [entries, can_edit, pro] = await Promise.all([
+      readEntries(svc, group.id),
+      canEditGroup(env, request, group, body?.edit_key),
+      creatorIsPro(svc, group),
+    ]);
+    return etagJson(request, { group: publicGroup(group), entries, can_edit, pro });
   },
 
-  /** Groups a signed-in person created, for their list on a new device. */
+  /**
+   * Groups a signed-in person created or saved, for their list on any device,
+   * with which member they said they are in each.
+   */
   async listMyGroups({ env, request }) {
     requireSupabase(env);
     const user = await currentUser(env, request).catch(() => null);
     if (!user?.id) return json({ groups: [] });
-    const rows = await serviceRole(env).entity('Group').filter(
-      { created_by_id: user.id },
-      { select: 'id,name,kind,members,last_activity_at', order: '-last_activity_at', limit: 200 },
-    );
-    return json({ groups: rows });
+    const svc = serviceRole(env);
+    const select = 'id,name,kind,currency,members,last_activity_at';
+    const [created, saves] = await Promise.all([
+      svc.entity('Group').filter({ created_by_id: user.id }, { select, order: '-last_activity_at', limit: 200 }),
+      svc.entity('GroupSave').filter({ user_id: user.id }, { select: 'group_id,member_id', limit: 200 }).catch(() => []),
+    ]);
+    const me = Object.fromEntries(saves.map((r) => [r.group_id, r.member_id || null]));
+    const have = new Set(created.map((g) => g.id));
+    const saved = [];
+    for (const id of saves.map((r) => r.group_id).filter((id) => !have.has(id))) {
+      const rows = await svc.entity('Group').filter({ id }, { select });
+      if (rows[0]) saved.push(rows[0]);
+    }
+    const groups = [...created.map((g) => ({ ...g, role: 'creator' })), ...saved.map((g) => ({ ...g, role: 'saved' }))]
+      .map((g) => ({ ...g, me: me[g.id] || null }));
+    return json({ groups });
+  },
+
+  /**
+   * Keep a group in a signed-in person's list, and remember which member they
+   * are. Grants nothing: a saved group is exactly as editable as it was.
+   */
+  async saveGroup({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const user = await currentUser(env, request).catch(() => null);
+    if (!user?.id) return json({ error: 'Sign in to save this group to your account.', code: 'unauthorized' }, 401);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    const member = typeof body?.member_id === 'string' && memberIds(group).includes(body.member_id) ? body.member_id : null;
+    const id = `${user.id}:${group.id}`;
+    const existing = await svc.entity('GroupSave').filter({ id });
+    if (existing[0]) {
+      await svc.entity('GroupSave').update(id, { member_id: member });
+    } else {
+      await svc.entity('GroupSave').create({ id, user_id: user.id, group_id: group.id, member_id: member });
+    }
+    return json({ saved: true, member_id: member });
+  },
+
+  async unsaveGroup({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const user = await currentUser(env, request).catch(() => null);
+    if (!user?.id) return json({ error: 'Sign in first.', code: 'unauthorized' }, 401);
+    await serviceRole(env).entity('GroupSave').remove(`${user.id}:${body.group_id}`);
+    return json({ saved: false });
   },
 
   /**
@@ -270,6 +349,13 @@ export const GROUP_HANDLERS = {
     const name = body?.name !== undefined ? clean(body.name, 60).replace(/\s+/g, ' ') : null;
     if (name === '') return json({ error: 'Give the group a name.' }, 400);
     const kind = GROUP_KINDS.includes(body?.kind) ? body.kind : null;
+    const currency = isCurrency(body?.currency) && body.currency !== currencyOf(group) ? body.currency : null;
+    if (currency) {
+      // Every stored amount is in the group's currency, so changing it under
+      // existing entries would relabel them rather than convert them.
+      const live = await svc.entity('GroupEntry').filter({ group_id: group.id, deleted_at: { is: 'null' } }, { select: 'id', limit: 1 });
+      if (live.length) return json({ error: 'The currency can only be changed before the first expense. Add expenses in other currencies instead; they are converted.' }, 400);
+    }
 
     let referenced = null;
     if (Array.isArray(body?.members)) {
@@ -292,6 +378,8 @@ export const GROUP_HANDLERS = {
       const patch = {};
       if (name) patch.name = name;
       if (kind) patch.kind = kind;
+      if (currency) patch.currency = currency;
+      if (body?.default_split !== undefined) patch.default_split = sanitizeDefaultSplit(body.default_split, memberIds(latest));
       if (referenced) {
         const current = new Map((latest.members || []).map((m) => [m.id, m]));
         const next = [];
@@ -328,8 +416,10 @@ export const GROUP_HANDLERS = {
     await requireEditor(env, request, group, body?.edit_key);
 
     const input = body?.entry || {};
-    const result = normalizeEntry(input, memberIds(group));
+    const result = normalizeEntry(input, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
+    // Whoever keeps the books is the authority: what they record is confirmed.
+    result.entry.status = 'confirmed';
 
     const repeat = result.entry.type === 'expense' && RECUR_EVERY.includes(input.repeat) ? input.repeat : null;
     let id = mintEntryId();
@@ -366,7 +456,7 @@ export const GROUP_HANDLERS = {
 
     const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
     if (!rows[0]) return json({ error: 'That entry was not found.' }, 404);
-    const result = normalizeEntry(body?.entry || {}, memberIds(group));
+    const result = normalizeEntry(body?.entry || {}, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { ...result.entry, updated_date: new Date().toISOString() });
     await touch(svc, group.id);
@@ -389,6 +479,90 @@ export const GROUP_HANDLERS = {
     });
     await touch(svc, group.id);
     return json({ entry: row });
+  },
+
+  /**
+   * "I paid": a payment reported from any link, edit key or not.
+   *
+   * The person paying back is usually the one with the view-only link, and the
+   * one place the incumbent's reviews say settling up goes wrong is recording a
+   * payment made outside the app. So anyone with the link may say they paid,
+   * and it is shown to everyone as on its way, but it moves no balance until
+   * someone who keeps the books confirms it. A tap on "Open Venmo" is not
+   * money arriving, and the ledger does not pretend it is.
+   */
+  async reportGroupPayment({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    const input = { ...(body?.payment || {}), type: 'payment' };
+    const result = normalizeEntry(input, memberIds(group), { currency: currencyOf(group) });
+    if ('error' in result) return json({ error: result.error }, 400);
+    if (result.entry.amount_cents > MAX_AMOUNT_CENTS) return json({ error: 'That amount is too large.' }, 400);
+
+    const editor = await canEditGroup(env, request, group, body?.edit_key);
+    const pending = editor ? [] : await svc.entity('GroupEntry').filter(
+      { group_id: group.id, status: 'reported', deleted_at: { is: 'null' } }, { select: 'id', limit: MAX_PENDING },
+    );
+    if (pending.length >= MAX_PENDING) {
+      return json({ error: 'This group has a lot of payments waiting to be confirmed. Ask whoever keeps the books to confirm them first.' }, 429);
+    }
+    const row = await svc.entity('GroupEntry').create({
+      ...result.entry,
+      id: mintEntryId(),
+      group_id: group.id,
+      status: editor ? 'confirmed' : 'reported',
+    });
+    await touch(svc, group.id);
+    return json({ entry: row });
+  },
+
+  /** Confirms a reported payment ("it arrived") or rejects it ("it didn't"). Edit key only. */
+  async confirmGroupPayment({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    if (!ENTRY_ID_RE.test(String(body?.entry_id || ''))) return json({ error: 'Invalid entry_id' }, 400);
+    const decision = body?.decision === 'reject' ? 'rejected' : body?.decision === 'confirm' ? 'confirmed' : null;
+    if (!decision) return json({ error: 'decision must be confirm or reject' }, 400);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+    const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
+    if (!rows[0] || rows[0].type !== 'payment') return json({ error: 'That payment was not found.' }, 404);
+    const row = await svc.entity('GroupEntry').update(body.entry_id, { status: decision, updated_date: new Date().toISOString() });
+    await touch(svc, group.id);
+    return json({ entry: row });
+  },
+
+  /**
+   * Today's exchange rate between two currencies, for the expense form to
+   * suggest. The person can always type their own: the rate their card
+   * actually charged is the right one, and this is only a starting point.
+   *
+   * From the European Central Bank's reference rates via Frankfurter, which
+   * needs no key. Only the two currency codes are sent.
+   */
+  async getFxRate({ body }) {
+    const from = String(body?.from || '');
+    const to = String(body?.to || '');
+    if (!isCurrency(from) || !isCurrency(to)) return json({ error: 'Unknown currency' }, 400);
+    if (from === to) return json({ rate: 1, date: null, source: 'same' });
+    const cached = fxCache.get(`${from}${to}`);
+    if (cached && Date.now() - cached.at < FX_TTL_MS) return json(cached.value);
+    try {
+      const res = await fetchWithTimeout(`https://api.frankfurter.app/latest?from=${from}&to=${to}`, {}, FX_TIMEOUT_MS);
+      const data = await res.json();
+      const rate = Number(data?.rates?.[to]);
+      if (!res.ok || !Number.isFinite(rate) || rate <= 0) throw new Error(`status ${res.status}`);
+      const value = { rate, date: data.date || null, source: 'ECB' };
+      fxCache.set(`${from}${to}`, { at: Date.now(), value });
+      return json(value);
+    } catch (error) {
+      console.error(JSON.stringify({ level: 'warn', fn: 'getFxRate', from, to, message: error?.message }));
+      // Not every currency has an ECB rate (COP, ARS...). The form asks for one by hand.
+      return json({ rate: null, error: 'No rate available right now. Enter the rate from your card or bank.' });
+    }
   },
 
   /** Stops a repeating expense. What it already added stays. */

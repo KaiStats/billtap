@@ -1,19 +1,31 @@
 /**
- * Settle up: open the payment app with the amount filled in, then record it.
+ * Settle up: open the payment app with the amount filled in, then say so.
  *
- * Uses the same hand-off as a restaurant split (shared/payment-apps.js), so a
+ * Uses the same hand-off as a restaurant split (shared/payment-apps.js): a
  * Venmo username saved on a member opens Venmo on the right person with the
  * amount and a note, Cash App opens on the $cashtag with the amount, and Zelle
  * — which has no public link — shows the handle and the amount to copy.
  *
- * Nothing here moves money or proves it moved. Recording the payment is a
- * separate tap, said plainly, so the ledger only changes when somebody says
- * the money went.
+ * ── Opening an app is not paying ────────────────────────────────────────────
+ *
+ * Nothing here moves money or proves it moved. So:
+ *
+ *   - Tapping "Open Venmo" records nothing. It remembers the hand-off on this
+ *     phone, and when the person comes back the group screen asks "Did your
+ *     Venmo payment go through?" (src/lib/groupStore.js, rememberHandoff).
+ *   - Someone with the view link who says "I paid" creates a *reported*
+ *     payment: everyone sees it as on its way, and no balance moves until the
+ *     person keeping the books confirms it arrived.
+ *   - Whoever keeps the books records a payment as received, and it counts.
+ *
+ * Any amount can be paid, so a partial payment is just a smaller number, and
+ * the sheet says what will still be owed after it.
  */
 import { useEffect, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { formatCents, toCents } from "../../../shared/group-ledger.js";
 import { methodName, paymentLinks } from "../../../shared/payment-apps.js";
+import { rememberHandoff } from "@/lib/groupStore";
 import { FieldLabel, Sheet, inputClass } from "./ui";
 
 const METHODS = [
@@ -29,10 +41,10 @@ const METHODS = [
  *   open: boolean, onClose: () => void, onSave: (input: object) => Promise<void>,
  *   members: Array<{ id: string, name: string, left?: boolean, payment?: { method: string, handle: string } }>,
  *   suggestion: { from: string, to: string, cents: number } | null,
- *   groupName: string, canEdit: boolean,
+ *   groupId: string, groupName: string, canEdit: boolean, currency?: string,
  * }} props
  */
-export default function SettleSheet({ open, onClose, onSave, members, suggestion, groupName, canEdit }) {
+export default function SettleSheet({ open, onClose, onSave, members, suggestion, groupId, groupName, canEdit, currency = "USD" }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -40,6 +52,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const money = (c) => formatCents(c, { currency });
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +73,10 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
   const cents = toCents(amount);
   const note = `${groupName} · BillTap`;
   const handle = receiver?.payment?.method === method ? receiver.payment.handle : null;
-  const links = handle && Number.isInteger(cents) && cents > 0 ? paymentLinks({ method, handle }, cents / 100, note) : null;
+  // Pay links carry dollars; a group kept in another currency shows the handle instead.
+  const links = handle && currency === "USD" && Number.isInteger(cents) && cents > 0 ? paymentLinks({ method, handle }, cents / 100, note) : null;
+  const owedNow = suggestion && suggestion.from === from && suggestion.to === to ? suggestion.cents : null;
+  const partialLeft = owedNow && Number.isInteger(cents) && cents > 0 && cents < owedNow ? owedNow - cents : 0;
 
   const record = async () => {
     setError("");
@@ -77,27 +93,39 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
     }
   };
 
+  const handOff = () => {
+    rememberHandoff(groupId, { from, to, cents, method, at: Date.now() });
+    setTimeout(() => { if (document.visibilityState === "visible" && links) window.location.href = links.web; }, 1200);
+  };
+
   const copyHandle = async () => {
     try {
-      await navigator.clipboard.writeText(`${handle} ${formatCents(cents)} — ${note}`);
+      await navigator.clipboard.writeText(`${handle} ${money(cents)} — ${note}`);
       setCopied(true);
+      rememberHandoff(groupId, { from, to, cents, method, at: Date.now() });
     } catch { /* the handle is on screen to type */ }
   };
 
   const people = members.filter((m) => !m.left || m.id === from || m.id === to);
+  const amountText = Number.isInteger(cents) && cents > 0 ? money(cents) : "payment";
 
   return (
     <Sheet
       open={open}
       onClose={onClose}
       title="Settle up"
-      footer={canEdit ? (
-        <button type="button" onClick={record} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
-          {saving ? "Recording…" : `Record ${Number.isInteger(cents) && cents > 0 ? formatCents(cents) : "payment"}`}
-        </button>
-      ) : (
-        <p className="text-xs text-center text-muted-foreground">You have the view-only link, so ask whoever keeps the group to record it once it is paid.</p>
-      )}
+      footer={
+        <div className="space-y-2">
+          <button type="button" onClick={record} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
+            {saving ? "Saving…" : canEdit ? `Record ${amountText} as received` : `I've sent ${amountText}`}
+          </button>
+          <p className="text-[11px] text-center text-muted-foreground">
+            {canEdit
+              ? "Counts straight away. Use it once the money has actually arrived."
+              : "Shows as on its way until whoever keeps the books confirms it arrived."}
+          </p>
+        </div>
+      }
     >
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
@@ -115,11 +143,11 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
           </div>
         </div>
         <div>
-          <FieldLabel htmlFor="settle-amount">Amount</FieldLabel>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-            <input id="settle-amount" className={`${inputClass} pl-7 mono tabular-nums text-lg`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
+          <FieldLabel htmlFor="settle-amount">Amount ({currency})</FieldLabel>
+          <input id="settle-amount" className={`${inputClass} mono tabular-nums text-lg`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          {partialLeft > 0 && (
+            <p className="text-xs text-amber-400 mt-1.5">Partial payment: {money(partialLeft)} still owed after this. That's fine, pay the rest later.</p>
+          )}
         </div>
         <div>
           <FieldLabel>How</FieldLabel>
@@ -146,19 +174,15 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
                   {receiver?.name}&apos;s {methodName(method)}: <span className="text-foreground font-semibold">{handle}</span>
                 </p>
                 {links ? (
-                  <a
-                    href={links.app}
-                    onClick={() => setTimeout(() => { if (document.visibilityState === "visible") window.location.href = links.web; }, 1200)}
-                    className="press flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-sm border border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    Open {methodName(method)} with {formatCents(cents)} filled in <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  <a href={links.app} onClick={handOff} className="press flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-sm border border-primary/40 text-primary hover:bg-primary/10">
+                    Open {methodName(method)} with {money(cents)} filled in <ExternalLink className="w-4 h-4" aria-hidden="true" />
                   </a>
                 ) : (
                   <button type="button" onClick={copyHandle} className="press w-full flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-sm border border-primary/40 text-primary hover:bg-primary/10">
                     <Copy className="w-4 h-4" aria-hidden="true" /> {copied ? "Copied" : `Copy ${methodName(method)} details`}
                   </button>
                 )}
-                <p className="text-xs text-muted-foreground">Then come back and record it, so everyone&apos;s balance updates.</p>
+                <p className="text-xs text-muted-foreground">Opening the app doesn&apos;t record anything. When you come back, BillTap asks whether it went through.</p>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">

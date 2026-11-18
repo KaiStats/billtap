@@ -43,7 +43,7 @@ const SCAN = {
   title: 'Safeway',
   items: [
     { name: 'Steaks', price: 24, quantity: 2 },
-    { name: 'Diapers', price: 18, quantity: 1 },
+    { name: 'Diapers', price: 18, quantity: 1, uncertain: true },
     { name: 'Wine', price: 15, quantity: 2 },
   ],
   tax: 6, tip: 0, total: 102,
@@ -93,7 +93,9 @@ async function phone() {
       return route.fulfill({ status: error.status || 500, contentType: 'application/json', body: JSON.stringify({ error: error.message }) });
     }
   });
-  await page.route('**/api/scan-receipt', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SCAN) }));
+  // The rate service is outside; the real handler is exercised in worker/groups.test.mjs.
+  await page.route('**/api/fn/getFxRate', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rate: 1.0837, date: '2026-11-17', source: 'ECB' }) }));
+  await page.route('**/api/scan-receipt**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SCAN) }));
   return { context, page, errors };
 }
 
@@ -179,7 +181,45 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await relative.page.getByRole('button', { name: 'Nonna' }).click();
     await relative.page.getByText(/You owe/).first().waitFor();
     await shot(relative.page, '10-view-only');
+
+    // Nonna pays from the view link. It is reported, not counted.
+    await relative.page.getByRole('button', { name: 'Pay now' }).click();
+    await relative.page.getByRole('button', { name: /^I've sent \$/ }).click();
+    await relative.page.getByText('Sent for confirmation').waitFor();
+    await relative.page.getByText('On its way').waitFor();
+    assert.match(await relative.page.locator('body').innerText(), /Waiting for whoever keeps the books/);
+    await shot(relative.page, '11-reported');
     await relative.context.close();
+
+    // Daniela sees it waiting and confirms it arrived.
+    await page.getByRole('tab', { name: 'Balances' }).click();
+    await page.reload();
+    await page.getByText('On its way').waitFor();
+    await shot(page, '12-confirm');
+    const before = await page.getByText(/You.re owed/).first().innerText();
+    await page.getByRole('button', { name: 'It arrived' }).click();
+    await page.getByText('Confirmed').waitFor();
+    await page.waitForFunction((b) => !document.body.innerText.includes(b), before);
+    assert.equal(await page.getByText('On its way').count(), 0);
+
+    // Ask the ledger.
+    await page.getByRole('tab', { name: 'Ask' }).click();
+    await page.getByRole('button', { name: 'What did this trip cost?' }).click();
+    await page.getByText(/The trip cost \$1,602\.00, about \$320\.40 a person/).waitFor();
+    // Marco and Nonna have both paid by now, so the honest answer is "nobody".
+    await page.getByLabel("Ask about this group's money").fill('who owes me the most?');
+    await page.getByLabel("Ask about this group's money").press('Enter');
+    await page.getByText('Nobody owes you anything right now.').waitFor();
+    await page.getByLabel("Ask about this group's money").fill('how much did we spend on groceries?');
+    await page.getByLabel("Ask about this group's money").press('Enter');
+    await page.getByText(/spent \$102\.00 on groceries/).waitFor();
+    await shot(page, '13-ask');
+
+    // The settlement center on the groups list counts this group.
+    await page.goto(`${base}/groups`);
+    await page.getByLabel('Settlement center').waitFor();
+    await page.getByText('Tahoe family trip').first().waitFor();
+    await shot(page, '14-settlement-center');
 
     assert.deepEqual(errors, []);
   } finally {
@@ -195,6 +235,33 @@ test('an edit link hands over the key and then removes it from the address bar',
     await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
     await page.getByRole('button', { name: 'Add expense' }).first().waitFor();
     assert.equal(new URL(page.url()).hash, '', 'the key does not stay in the URL');
+
+    // A household: rent starts from one tap, repeating monthly.
+    await page.getByRole('button', { name: 'Sam' }).click();
+    await page.getByRole('button', { name: '+ Rent' }).click();
+    assert.equal(await page.getByLabel('What for').inputValue(), 'Rent');
+    assert.equal(await page.getByLabel('Repeats').inputValue(), 'month');
+    await page.getByLabel('Amount', { exact: true }).fill('2400');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+    // A cost in euros, converted at a rate that can be checked.
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Paris hotel');
+    await page.getByLabel('Amount', { exact: true }).fill('300');
+    await page.getByLabel('Currency').selectOption('EUR');
+    await page.getByText('ECB reference rate for 2026-11-17').waitFor();
+    assert.equal(await page.getByLabel('Exchange rate').inputValue(), '1.0837');
+    await page.getByText('$325.11').waitFor();
+    await shot(page, '15-currency');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText(/€300\.00 at 1\.0837/).waitFor();
+
+    await page.getByRole('button', { name: 'Invite people' }).click();
+    await page.getByLabel("QR code for the group's view link").waitFor();
+    await shot(page, '16-invite');
   } finally {
     await context.close();
   }

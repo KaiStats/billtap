@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, UserMinus } from "lucide-react";
 import { HANDLE_PROMPT, normalizeHandle } from "../../../shared/payment-apps.js";
+import { CURRENCIES } from "../../../shared/group-ledger.js";
 import { Avatar, Chip, FieldLabel, Sheet, inputBase, inputClass } from "./ui";
 
 const KINDS = [
@@ -23,15 +24,18 @@ const KINDS = [
 /**
  * @param {{
  *   open: boolean, onClose: () => void,
- *   group: { name: string, kind: string, members: Array<any> },
+ *   group: { name: string, kind: string, members: Array<any>, currency?: string, default_split?: any }, hasEntries?: boolean,
  *   onSave: (patch: object) => Promise<void>,
  *   onDeleteGroup: () => void, onForget: () => void,
  *   me: string|null, onPickMe: (id: string) => void,
  * }} props
  */
-export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGroup, onForget, me, onPickMe }) {
+export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGroup, onForget, me, onPickMe, hasEntries = false }) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState("other");
+  const [currency, setCurrency] = useState("USD");
+  const [splitMode, setSplitMode] = useState("equal");
+  const [splitValues, setSplitValues] = useState({});
   const [people, setPeople] = useState([]);
   const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -41,6 +45,10 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
     if (!open) return;
     setName(group.name);
     setKind(group.kind);
+    setCurrency(group.currency || "USD");
+    const d = group.default_split;
+    setSplitMode(d?.mode || "equal");
+    setSplitValues(d?.mode === "percent" ? { ...d.percents } : d?.mode === "shares" ? { ...d.shares } : {});
     setPeople(group.members.filter((m) => !m.left).map((m) => ({
       id: m.id,
       name: m.name,
@@ -76,7 +84,13 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
     if (!members.length) { setError("A group needs at least one person."); return; }
     setSaving(true);
     try {
-      await onSave({ name, kind, members });
+      const values = Object.fromEntries(Object.entries(splitValues).map(([k, v]) => [k, Number(v) || 0]));
+      if (splitMode === "percent") {
+        const sum = Object.values(values).reduce((a, b) => a + b, 0);
+        if (Math.abs(sum - 100) > 0.001) { setError(`The default percentages add up to ${sum}%, not 100%.`); setSaving(false); return; }
+      }
+      const default_split = splitMode === "equal" ? null : splitMode === "percent" ? { mode: "percent", percents: values } : { mode: "shares", shares: values };
+      await onSave({ name, kind, members, default_split, ...(currency !== (group.currency || "USD") ? { currency } : {}) });
       onClose();
     } catch (err) {
       setError(err?.message || "Could not save. Try again.");
@@ -105,6 +119,45 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
         </div>
         <div className="flex flex-wrap gap-2">
           {KINDS.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</Chip>)}
+        </div>
+
+        <div>
+          <FieldLabel htmlFor="grp-currency">Group currency</FieldLabel>
+          <select id="grp-currency" className={inputClass} value={currency} disabled={hasEntries} onChange={(e) => setCurrency(e.target.value)}>
+            {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <p className="text-xs text-muted-foreground mt-1.5">
+            {hasEntries
+              ? "Balances are kept in this currency. Add expenses in any other currency and they're converted."
+              : "Balances are kept in this currency. Expenses in other currencies are converted when you add them."}
+          </p>
+        </div>
+
+        <div>
+          <FieldLabel>Usual split for new expenses</FieldLabel>
+          <div className="flex flex-wrap gap-2">
+            {[["equal", "Equally"], ["percent", "By %"], ["shares", "By shares"]].map(([id, label]) => (
+              <Chip key={id} active={splitMode === id} onClick={() => setSplitMode(id)}>{label}</Chip>
+            ))}
+          </div>
+          {splitMode !== "equal" && (
+            <div className="mt-3 space-y-1.5">
+              {people.filter((p) => p.id).map((p) => (
+                <div key={p.id} className="flex items-center gap-3">
+                  <span className="flex-1 min-w-0 truncate text-sm">{p.name}</span>
+                  <input
+                    aria-label={`${p.name} default ${splitMode === "percent" ? "percent" : "shares"}`}
+                    className={`${inputBase} h-9 w-20 mono tabular-nums text-right`}
+                    inputMode="decimal"
+                    value={splitValues[p.id] ?? ""}
+                    placeholder={splitMode === "percent" ? "%" : "1"}
+                    onChange={(e) => setSplitValues({ ...splitValues, [p.id]: e.target.value })}
+                  />
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground">Rent split 60/40 by income, or a couple who share 70/30. Every new expense starts this way and can still be changed.</p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-3">

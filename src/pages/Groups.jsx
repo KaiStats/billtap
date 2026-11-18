@@ -6,14 +6,17 @@
  * people in it — nobody else signs up, gets an email or installs anything.
  *
  * The list is the groups this phone has opened (src/lib/groupStore.js), plus,
- * for a signed-in person, the groups they created on any device.
+ * for a signed-in person, the groups they created or saved on any device.
+ * Above it, the settlement center: what you owe and are owed, everywhere.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, Heart, Home as HomeIcon, Plane, Plus, Repeat, ScanLine, Shuffle, Users, Wallet, X } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { useAuth } from "@/lib/AuthContext";
-import { listGroups, rememberGroup } from "@/lib/groupStore";
+import { getMe, listGroups, rememberGroup } from "@/lib/groupStore";
+import { CURRENCIES } from "../../shared/group-ledger.js";
+import SettlementCenter from "@/components/groups/SettlementCenter";
 import { CARD_STYLE, Chip, FieldLabel, Sheet, inputBase, inputClass } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 
@@ -42,7 +45,13 @@ export default function Groups() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    invoke("listMyGroups", {}).then((r) => setRemote(r?.data?.groups || [])).catch(() => {});
+    invoke("listMyGroups", {}).then((r) => {
+      const list = r?.data?.groups || [];
+      // Who you are in each group travels with the account, so a new phone
+      // can show your balances without asking again.
+      for (const g of list) if (g.me && !getMe(g.id)) rememberGroup({ id: g.id, me: g.me });
+      setRemote(list);
+    }).catch(() => {});
   }, [isAuthenticated]);
 
   const groups = useMemo(() => {
@@ -65,6 +74,8 @@ export default function Groups() {
           <Plus className="w-4 h-4" aria-hidden="true" /> New group
         </button>
       </div>
+
+      {groups.length > 0 && <SettlementCenter groups={groups} />}
 
       {groups.length === 0 ? (
         <div className="rounded-2xl p-6 space-y-5" style={CARD_STYLE}>
@@ -125,6 +136,7 @@ export default function Groups() {
 function CreateGroupSheet({ open, onClose, onCreated }) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState("home");
+  const [currency, setCurrency] = useState("USD");
   const [myName, setMyName] = useState("");
   const [others, setOthers] = useState([]);
   const [draft, setDraft] = useState("");
@@ -133,7 +145,7 @@ function CreateGroupSheet({ open, onClose, onCreated }) {
 
   useEffect(() => {
     if (!open) return;
-    setName(""); setKind("home"); setOthers([]); setDraft(""); setError("");
+    setName(""); setKind("home"); setCurrency("USD"); setOthers([]); setDraft(""); setError("");
     try { setMyName(localStorage.getItem("billtap-group-my-name") || ""); } catch { /* none saved */ }
   }, [open]);
 
@@ -153,7 +165,7 @@ function CreateGroupSheet({ open, onClose, onCreated }) {
     setBusy(true);
     try {
       try { localStorage.setItem("billtap-group-my-name", myName.trim()); } catch { /* fine */ }
-      const res = await invoke("createGroup", { name, kind, members: people });
+      const res = await invoke("createGroup", { name, kind, currency, members: people });
       onCreated(res.data.group, res.data.edit_key, res.data.me);
     } catch (err) {
       setError(err?.message || "Couldn't create the group. Try again.");
@@ -184,6 +196,13 @@ function CreateGroupSheet({ open, onClose, onCreated }) {
             {KINDS.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</Chip>)}
           </div>
           <p className="text-xs text-muted-foreground mt-2">{KINDS.find((k) => k.id === kind)?.hint}</p>
+        </div>
+        <div>
+          <FieldLabel htmlFor="new-group-currency">Currency for balances</FieldLabel>
+          <select id="new-group-currency" className={inputClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          {kind === "trip" && <p className="text-xs text-muted-foreground mt-2">Travelling abroad? Keep balances in your home currency and add each expense in whatever currency you paid. BillTap converts it.</p>}
         </div>
         <div>
           <FieldLabel htmlFor="new-group-me">Your name</FieldLabel>

@@ -48,7 +48,8 @@ export const CATEGORIES = /** @type {const} */ ([
   { id: 'dining', label: 'Dining out', words: ['dinner', 'lunch', 'breakfast', 'brunch', 'restaurant', 'pizza', 'sushi', 'tacos', 'cafe', 'coffee', 'bar', 'drinks', 'takeout', 'doordash', 'uber eats', 'grubhub'] },
   { id: 'travel', label: 'Travel & lodging', words: ['airbnb', 'vrbo', 'hotel', 'flight', 'airline', 'motel', 'cabin', 'rental house', 'resort', 'booking'] },
   { id: 'transport', label: 'Transport', words: ['uber', 'lyft', 'taxi', 'gas', 'fuel', 'parking', 'toll', 'car rental', 'train', 'bus', 'metro'] },
-  { id: 'entertainment', label: 'Fun', words: ['movie', 'concert', 'tickets', 'netflix', 'spotify', 'hulu', 'game', 'museum', 'show', 'bowling'] },
+  { id: 'subscriptions', label: 'Subscriptions', words: ['netflix', 'spotify', 'hulu', 'disney+', 'hbo', 'youtube premium', 'subscription', 'icloud', 'prime video', 'apple music', 'apple tv', 'peacock', 'paramount+', 'gym membership'] },
+  { id: 'entertainment', label: 'Fun & activities', words: ['movie', 'concert', 'tickets', 'game', 'museum', 'show', 'bowling', 'tour', 'excursion', 'lift ticket', 'ski pass', 'activity', 'activities', 'park entry'] },
   { id: 'household', label: 'Household', words: ['cleaning', 'furniture', 'ikea', 'supplies', 'toilet paper', 'paper towels', 'repair', 'hardware', 'home depot'] },
   { id: 'other', label: 'Other', words: [] },
 ]);
@@ -69,13 +70,46 @@ export function toCents(value) {
   return Math.round(Number(cleaned) * 100);
 }
 
-/** Cents to "$1,234.56". Negative amounts keep their sign in front of the dollar sign. */
-export function formatCents(cents, { sign = false } = {}) {
+/**
+ * Currencies a group or an expense can be in. A short, common list rather than
+ * all of ISO 4217: a picker of 180 codes is a worse picker, and adding one here
+ * is a one-line change.
+ */
+export const CURRENCIES = /** @type {const} */ ([
+  'USD', 'EUR', 'GBP', 'CAD', 'MXN', 'JPY', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'ISK', 'PLN', 'CZK', 'HUF',
+  'TRY', 'INR', 'CNY', 'HKD', 'SGD', 'KRW', 'THB', 'PHP', 'IDR', 'MYR', 'VND', 'AED', 'ILS', 'ZAR', 'BRL', 'COP',
+  'CLP', 'PEN', 'ARS', 'CRC', 'DOP',
+]);
+export const isCurrency = (c) => typeof c === 'string' && /** @type {readonly string[]} */ (CURRENCIES).includes(c);
+
+/**
+ * Cents to "$1,234.56". Negative amounts keep their sign in front of the
+ * symbol. Amounts are always stored in hundredths of the currency unit, also
+ * for currencies like the yen that print no decimals; those are shown rounded.
+ */
+export function formatCents(cents, /** @type {{ sign?: boolean, currency?: string }} */ { sign = false, currency = 'USD' } = {}) {
   const n = Math.round(Number(cents) || 0);
   const abs = Math.abs(n);
-  const text = `$${Math.floor(abs / 100).toLocaleString('en-US')}.${String(abs % 100).padStart(2, '0')}`;
+  let text;
+  if (!currency || currency === 'USD') {
+    text = `$${Math.floor(abs / 100).toLocaleString('en-US')}.${String(abs % 100).padStart(2, '0')}`;
+  } else {
+    try {
+      text = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(abs / 100);
+    } catch {
+      text = `${currency} ${(abs / 100).toFixed(2)}`;
+    }
+  }
   if (n < 0) return `-${text}`;
   return sign && n > 0 ? `+${text}` : text;
+}
+
+/** Most a rate may be, either way: wide enough for VND per USD, narrow enough to catch a typo. */
+export const MAX_FX_RATE = 100000;
+
+/** Converts cents at `rate` (group currency per unit of the original), rounded to the cent. */
+export function convertCents(cents, rate) {
+  return Math.round(cents * rate);
 }
 
 /**
@@ -224,13 +258,29 @@ export function computeShares(totalCents, spec, memberIds) {
 }
 
 /**
+ * Whether an entry moves anybody's balance.
+ *
+ * A payment reported from a view-only link ("I sent it on Venmo") is shown as
+ * on its way and counts for nothing until someone who keeps the books confirms
+ * it. An entry with no status predates statuses and is confirmed.
+ */
+export function countsTowardBalance(e) {
+  return Boolean(e) && !e.deleted_at && (!e.status || e.status === 'confirmed');
+}
+
+/** Payments somebody says they sent and nobody has confirmed yet. */
+export function pendingPayments(entries) {
+  return (entries || []).filter((e) => e && !e.deleted_at && e.type === 'payment' && e.status === 'reported');
+}
+
+/**
  * Net position per member, in cents: positive is owed money, negative owes.
  * Deleted entries are ignored. Members with no activity are reported at 0.
  */
 export function balances(memberIds, entries) {
   const out = Object.fromEntries(memberIds.map((id) => [id, 0]));
   for (const e of entries || []) {
-    if (!e || e.deleted_at) continue;
+    if (!countsTowardBalance(e)) continue;
     for (const [id, c] of Object.entries(e.paid || {})) out[id] = (out[id] || 0) + (Number(c) || 0);
     for (const [id, c] of Object.entries(e.owed || {})) out[id] = (out[id] || 0) - (Number(c) || 0);
   }
@@ -316,7 +366,7 @@ export function spendingSummary(memberIds, entries, /** @type {{ from?: string, 
   let spent = 0;
   let count = 0;
   for (const e of entries || []) {
-    if (!e || e.deleted_at || e.type !== 'expense') continue;
+    if (!countsTowardBalance(e) || e.type !== 'expense') continue;
     const day = String(e.occurred_on || '').slice(0, 10);
     if (from && day < from) continue;
     if (to && day > to) continue;
@@ -421,8 +471,40 @@ const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ')
  * @param {string[]} memberIds
  * @returns {{ entry: object } | { error: string }}
  */
-export function normalizeEntry(input, memberIds) {
+export function normalizeEntry(input, memberIds, /** @type {{ currency?: string }} */ { currency = 'USD' } = {}) {
   const type = input?.type === 'payment' ? 'payment' : 'expense';
+
+  // Paid in another currency: the shares are worked out in what was printed,
+  // then the whole expense is converted once and divided in the same
+  // proportions, so the converted shares still add up to the converted total.
+  const foreign = type === 'expense' && isCurrency(input?.orig_currency) && input.orig_currency !== currency;
+  if (foreign) {
+    const rate = Number(input?.fx_rate);
+    if (!Number.isFinite(rate) || rate <= 0 || rate > MAX_FX_RATE) return { error: 'Enter the exchange rate.' };
+    const origCents = Number.isInteger(input?.orig_amount_cents) ? input.orig_amount_cents : toCents(input?.orig_amount ?? input?.amount);
+    if (!Number.isInteger(origCents) || origCents <= 0) return { error: 'Enter an amount greater than zero.' };
+    const inOriginal = normalizeEntry({ ...input, orig_currency: null, amount_cents: origCents, amount: undefined }, memberIds, { currency: input.orig_currency });
+    if ('error' in inOriginal) return inOriginal;
+    const converted = convertCents(origCents, rate);
+    if (converted <= 0) return { error: 'That converts to nothing. Check the rate.' };
+    if (converted > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
+    const scale = (map) => {
+      const ids = memberIds.filter((id) => map[id]);
+      return allocate(converted, ids, ids.map((id) => Math.max(0, map[id])));
+    };
+    return {
+      entry: {
+        ...inOriginal.entry,
+        amount_cents: converted,
+        paid: scale(inOriginal.entry.paid),
+        owed: scale(inOriginal.entry.owed),
+        orig_currency: input.orig_currency,
+        orig_amount_cents: origCents,
+        fx_rate: Math.round(rate * 1e8) / 1e8,
+      },
+    };
+  }
+
   const amount = Number.isInteger(input?.amount_cents) ? input.amount_cents : toCents(input?.amount);
   if (!Number.isInteger(amount) || amount <= 0) return { error: 'Enter an amount greater than zero.' };
   if (amount > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
@@ -487,8 +569,33 @@ export function normalizeEntry(input, memberIds) {
       method: null,
       occurred_on,
       note: clean(input?.note, 280) || null,
+      orig_currency: null,
+      orig_amount_cents: null,
+      fx_rate: null,
     },
   };
+}
+
+/**
+ * A group's default split, kept to what the form can pre-fill: equal (the
+ * default, stored as null), percentages, or shares.
+ */
+export function sanitizeDefaultSplit(spec, memberIds) {
+  if (!spec || spec.mode === 'equal') return null;
+  const known = new Set(memberIds);
+  const pick = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
+    .filter(([k, v]) => known.has(k) && Number.isFinite(Number(v)) && Number(v) >= 0)
+    .map(([k, v]) => [k, Number(v)]));
+  if (spec.mode === 'percent') {
+    const percents = pick(spec.percents);
+    const sum = Object.values(percents).reduce((a, b) => a + b, 0);
+    return Math.abs(sum - 100) < 0.001 ? { mode: 'percent', percents } : null;
+  }
+  if (spec.mode === 'shares') {
+    const shares = pick(spec.shares);
+    return Object.values(shares).some((v) => v > 0) ? { mode: 'shares', shares } : null;
+  }
+  return null;
 }
 
 /** Keeps only the fields of a split spec that computeShares reads, bounded. */
@@ -521,7 +628,7 @@ export function cleanMemberName(name) {
  * The text for a reminder, ready for a share sheet or a text message.
  * No amounts of anybody else's, only the one person's.
  */
-export function reminderText({ groupName, fromName, toName, cents, link }) {
-  return `Hi ${fromName}, quick BillTap reminder for "${groupName}": you owe ${toName} ${formatCents(cents)}.`
+export function reminderText({ groupName, fromName, toName, cents, link, currency = 'USD' }) {
+  return `Hi ${fromName}, quick BillTap reminder for "${groupName}": you owe ${toName} ${formatCents(cents, { currency })}.`
     + (link ? ` Details and pay links: ${link}` : '');
 }

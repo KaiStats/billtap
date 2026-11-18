@@ -69,6 +69,8 @@ const TABLES = {
    */
   Group: 'groups',
   GroupEntry: 'group_entries',
+  /** A signed-in person's bookmark on a group they did not create — migration 0035. */
+  GroupSave: 'group_saves',
 };
 
 export class DbError extends Error {

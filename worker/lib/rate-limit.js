@@ -83,6 +83,13 @@ const LIMITED = new Set([
   '/api/fn/deleteGroupEntry',
   '/api/fn/stopRecurring',
   '/api/fn/deleteGroup',
+  // Anyone with a view link may report a payment, so it is counted like a write.
+  '/api/fn/reportGroupPayment',
+  '/api/fn/confirmGroupPayment',
+  '/api/fn/saveGroup',
+  '/api/fn/unsaveGroup',
+  // Reaches an outside rate service; cached, but counted so a loop cannot hammer it.
+  '/api/fn/getFxRate',
   /**
    * The whole point of that endpoint. Receipt uploads went browser-to-storage
    * and so were never metered by anything at all; minting the ticket here is

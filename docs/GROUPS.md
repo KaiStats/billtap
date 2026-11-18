@@ -12,6 +12,18 @@ Splitwise, built around the complaints in that app's own reviews.
 | "Can't itemize an existing photo" (has to photograph a photo on a second screen) | The receipt scanner opens the phone's own chooser (camera, library or files). There is no `capture` attribute. |
 | Useful features paywalled; payment integrations missing | Settle-up opens **Venmo** (amount and note filled in), **Cash App** (amount filled in) or shows the **Zelle** handle to copy. Debt simplification, every split mode, repeating bills and reminders are all free. |
 
+## The seven improvements (round two)
+
+| # | Improvement | What shipped |
+| --- | --- | --- |
+| 1 | Running Tab 2.0 | Groups are the ledger. A restaurant split's host can **add the bill to a group** from the bill screen (`AddToGroupSheet`, `src/lib/billToGroup.js`): exact shares, unclaimed dishes stay with the host, and diners who already paid at the table get a confirmed payment, so nobody is asked twice. |
+| 2 | Smarter scanner | Groups ask for a **detailed read** (`/api/scan-receipt?detail=1`). Discounts and fees come back separately from the items and are shared in proportion, like tax. Lines the model couldn't read clearly are flagged, as are duplicates and $0.00 prices. A duplicate that exactly explains a total mismatch is marked "probably read twice" (`shared/receipt-detail.js`). A line of 3 can be **split into 3**, and a shared plate goes to everyone who had it. Restaurant scans are unchanged. |
+| 3 | Settlement center | `/groups` opens on what you owe and are owed **across every group** (totals per currency), plus payments waiting to be confirmed. Payments made from a view link are **reported** ("on its way") and move no balance until the bookkeeper taps *It arrived* or *Not received*. Opening Venmo records nothing; on return the app asks *"Did your Venmo payment go through?"* Any amount can be paid, so a partial payment shows what will still be owed. Cash is a method. |
+| 4 | Travel mode | Each group has a currency (37 to pick from). An expense can be entered in another currency: the ECB rate is suggested and can be overwritten with the card's real rate, the Worker converts once, and both amounts are kept and shown. Trip insights show the whole trip, **cost per person** and **cost per day**. Trips get quick-adds for lodging, flights, gas, dinner and activities. |
+| 5 | Household mode | One-tap **Rent, Utilities, Internet, Groceries, Subscription** (repeating monthly where it makes sense), a new Subscriptions category, and a **usual split** per group (e.g. 60/40 by income) that every new expense starts from. |
+| 6 | Ask your ledger | An **Ask** tab answers "who owes me the most?", "how much did we spend eating out?", "what did the trip cost?", "who hasn't settled?", "how much did I spend this month?", and the biggest expense, with periods ("last month", "in October", "last 30 days"). It is not a language model: each question maps to an exact sum over confirmed entries (`shared/group-ask.js`), every answer says what it counted, and a question it can't work out gets suggestions, never a guess. It runs on the phone. |
+| 7 | Universal guest access | Invite by **QR code**, **text message** or link; nobody needs an account. Guests can optionally **save a group to their account** (with which member they are), so it follows them to a new phone. A Pro creator unlocks Pro group features **for everyone in the group**. |
+
 ## Pricing
 
 - **Free:** unlimited groups, people (up to 50 per group), expenses, every
@@ -19,7 +31,9 @@ Splitwise, built around the complaints in that app's own reviews.
   settle-up links, reminders, this-month and last-month insights.
 - **Pro, $3.99/month or $29.99/year:** everything already in Pro for splits,
   plus all-time group insights, a month-by-month trend and spreadsheet (CSV)
-  export. The gate is on the Insights tab only.
+  export. The gate is on the Insights tab only, and a trip's whole-trip cost is
+  free. **Group premium:** when the person who made a group has Pro, everyone in
+  that group gets the Pro features there, with no subscription of their own.
 
 The pricing page shows the yearly option only once `STRIPE_PRO_ANNUAL_PRICE_ID`
 is set (see "Owner actions").
@@ -31,6 +45,9 @@ is set (see "Owner actions").
 | Money math (split, balances, simplify, recurring dates, categories) | `shared/group-ledger.js`, shared by the Worker and the screen |
 | API: `createGroup`, `getGroup`, `listMyGroups`, `updateGroup`, `addGroupEntry`, `updateGroupEntry`, `deleteGroupEntry`, `stopRecurring`, `deleteGroup` | `worker/routes/fn/groups.js` |
 | Tables `groups` and `group_entries` | `supabase/migrations/0034_groups.sql` |
+| Payment status, foreign amounts, default split, `group_saves` | `supabase/migrations/0035_groups_settlement_travel.sql` |
+| More API: `reportGroupPayment` (any link), `confirmGroupPayment`, `saveGroup`, `unsaveGroup`, `getFxRate` | `worker/routes/fn/groups.js` |
+| Ask, scan detail, bill to group | `shared/group-ask.js`, `shared/receipt-detail.js`, `src/lib/billToGroup.js` |
 | Screens `/groups` and `/g/<id>` | `src/pages/Groups.jsx`, `src/pages/Group.jsx`, `src/components/groups/` |
 | What this phone knows (edit key, which member is "me") | `src/lib/groupStore.js` |
 
@@ -62,9 +79,11 @@ are in the nightly backup.
 
 ## Owner actions before this is live
 
-1. **Apply `supabase/migrations/0034_groups.sql`** in the production Supabase SQL
-   editor, then deploy. Until the migration is applied, every group call
-   returns a database error. The rest of the app is unaffected.
+1. **Apply `supabase/migrations/0034_groups.sql` and then
+   `0035_groups_settlement_travel.sql`** in the production Supabase SQL editor,
+   then deploy. Both are needed: the code writes the 0035 columns on every
+   entry. Until they are applied, every group call returns a database error.
+   The rest of the app is unaffected.
 2. **Create the yearly Pro price in Stripe:** $29.99/year, recurring, on the
    same product as the $3.99/month price. Then run
    `npx wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID` (or set it as a var)
@@ -77,7 +96,11 @@ are in the nightly backup.
 - Emailed or texted reminders on a schedule. Reminders today go through the
   phone's share sheet, so they need no member contact details and no consent
   flow. Scheduled reminders would need both.
-- Multiple currencies. The `currency` column exists, but everything is USD.
+- Per-person home currencies. A group has one currency for balances; other
+  currencies are converted at entry. Zero-decimal currencies (yen, won) are
+  stored in hundredths and shown rounded.
+- Pay links in other currencies. Venmo and Cash App take dollars, so a group
+  kept in euros shows the handle to copy instead.
 - Paying through BillTap (Stripe Connect). Settle-up hands off to Venmo, Cash
   App and Zelle, and records the payment when someone says it went through.
 - Bank connections.

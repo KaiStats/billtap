@@ -220,3 +220,132 @@ test('the retention sweep deletes only groups idle for eighteen months', async (
     assert.deepEqual([...db.tables.groups.keys()], ['g_new']);
   } finally { db.restore(); }
 });
+
+// ── Round two: settlement, currency, saved groups, group Pro ────────────────
+
+test('a payment reported from a view link waits; the bookkeeper confirms or rejects it', async () => {
+  const db = fakeDb();
+  try {
+    const { group, edit_key } = await newGroup();
+    const ids = group.members.map((m) => m.id);
+    const [ana, ben] = ids;
+    await call('addGroupEntry', { group_id: group.id, edit_key, entry: { description: 'Gas', amount: '60', paid_by: ana, split: { mode: 'equal', members: ids } } });
+
+    // Ben has only the view link.
+    const reported = await call('reportGroupPayment', { group_id: group.id, payment: { from: ben, to: ana, amount: '20', method: 'venmo' } });
+    assert.equal(reported.data.entry.status, 'reported');
+    let view = await call('getGroup', { group_id: group.id });
+    assert.equal(balances(ids, view.data.entries)[ben], -2000, 'not counted until confirmed');
+
+    await assert.rejects(
+      HANDLERS.confirmGroupPayment({ env: ENV, request: req('confirmGroupPayment'), body: { group_id: group.id, entry_id: reported.data.entry.id, decision: 'confirm' } }),
+      (e) => e.status === 403,
+      'a view link cannot confirm its own payment',
+    );
+    await call('confirmGroupPayment', { group_id: group.id, edit_key, entry_id: reported.data.entry.id, decision: 'confirm' });
+    view = await call('getGroup', { group_id: group.id });
+    assert.equal(balances(ids, view.data.entries)[ben], 0);
+
+    const second = await call('reportGroupPayment', { group_id: group.id, payment: { from: ben, to: ana, amount: '5' } });
+    await call('confirmGroupPayment', { group_id: group.id, edit_key, entry_id: second.data.entry.id, decision: 'reject' });
+    view = await call('getGroup', { group_id: group.id });
+    assert.equal(balances(ids, view.data.entries)[ben], 0, 'a rejected report never counts');
+
+    // Reported by the bookkeeper: confirmed straight away.
+    const own = await call('reportGroupPayment', { group_id: group.id, edit_key, payment: { from: ids[2], to: ana, amount: '20', method: 'cash' } });
+    assert.equal(own.data.entry.status, 'confirmed');
+  } finally { db.restore(); }
+});
+
+test('an expense in another currency is converted once and still adds up', async () => {
+  const db = fakeDb();
+  try {
+    const { group, edit_key } = await newGroup({ currency: 'USD' });
+    const ids = group.members.map((m) => m.id);
+    const { data } = await call('addGroupEntry', {
+      group_id: group.id, edit_key,
+      entry: { description: 'Hotel in Lisbon', orig_currency: 'EUR', orig_amount: '300', fx_rate: 1.0837, paid_by: ids[0], split: { mode: 'equal', members: ids } },
+    });
+    assert.equal(data.entry.amount_cents, 32511);
+    assert.equal(data.entry.orig_amount_cents, 30000);
+    assert.equal(data.entry.orig_currency, 'EUR');
+    assert.equal(Object.values(data.entry.owed).reduce((a, b) => a + b, 0), 32511);
+    const bad = await call('addGroupEntry', { group_id: group.id, edit_key, entry: { description: 'X', orig_currency: 'EUR', orig_amount: '1', paid_by: ids[0], split: { mode: 'equal', members: ids } } });
+    assert.match(bad.data.error, /exchange rate/);
+  } finally { db.restore(); }
+});
+
+test('the currency can be set before the first expense and not after', async () => {
+  const db = fakeDb();
+  try {
+    const { group, edit_key } = await newGroup();
+    const ok = await call('updateGroup', { group_id: group.id, edit_key, currency: 'EUR' });
+    assert.equal(ok.data.group.currency, 'EUR');
+    const ana = group.members[0].id;
+    await call('addGroupEntry', { group_id: group.id, edit_key, entry: { description: 'Wine', amount: '10', paid_by: ana, split: { mode: 'equal', members: [ana] } } });
+    const refused = await call('updateGroup', { group_id: group.id, edit_key, currency: 'GBP' });
+    assert.equal(refused.status, 400);
+  } finally { db.restore(); }
+});
+
+test('a household default split is stored only when it adds up', async () => {
+  const db = fakeDb();
+  try {
+    const { group, edit_key } = await newGroup();
+    const [a, b] = group.members.map((m) => m.id);
+    const ok = await call('updateGroup', { group_id: group.id, edit_key, default_split: { mode: 'percent', percents: { [a]: 60, [b]: 40 } } });
+    assert.deepEqual(ok.data.group.default_split, { mode: 'percent', percents: { [a]: 60, [b]: 40 } });
+    const off = await call('updateGroup', { group_id: group.id, edit_key, default_split: { mode: 'percent', percents: { [a]: 60 } } });
+    assert.equal(off.data.group.default_split, null);
+  } finally { db.restore(); }
+});
+
+test('a signed-in guest can save a group, with who they are, and it lists on any device', async () => {
+  const userId = '22222222-2222-2222-2222-222222222222';
+  const db = fakeDb({ user: { id: userId, email: 'b@example.com' } });
+  try {
+    const { group } = await newGroup();
+    const ben = group.members[1].id;
+    const anon = await call('saveGroup', { group_id: group.id, member_id: ben });
+    assert.equal(anon.status, 401);
+    await call('saveGroup', { group_id: group.id, member_id: ben }, 'tok');
+    await call('saveGroup', { group_id: group.id, member_id: ben }, 'tok');
+    assert.equal(db.tables.group_saves.size, 1, 'saving twice is one save');
+    const list = await call('listMyGroups', {}, 'tok');
+    assert.deepEqual(list.data.groups.map((g) => [g.id, g.role, g.me]), [[group.id, 'saved', ben]]);
+    const view = await call('getGroup', { group_id: group.id }, 'tok');
+    assert.equal(view.data.can_edit, false, 'saving grants no edit rights');
+    await call('unsaveGroup', { group_id: group.id }, 'tok');
+    assert.equal(db.tables.group_saves.size, 0);
+  } finally { db.restore(); }
+});
+
+test('a Pro creator unlocks Pro for everyone in the group', async () => {
+  const creator = '33333333-3333-3333-3333-333333333333';
+  const db = fakeDb({ user: { id: creator, email: 'c@example.com' } });
+  try {
+    const { group } = (await call('createGroup', { name: 'Home', members: ['Me', 'You'] }, 'tok')).data;
+    assert.equal((await call('getGroup', { group_id: group.id })).data.pro, false);
+    db.tables.profiles.set(creator, { id: creator, plan: 'pro', plan_expires_at: Date.now() + 86400000 });
+    assert.equal((await call('getGroup', { group_id: group.id })).data.pro, true, 'a view-only guest sees Pro');
+    db.tables.profiles.set(creator, { id: creator, plan: 'pro', plan_expires_at: Date.now() - 1 });
+    assert.equal((await call('getGroup', { group_id: group.id })).data.pro, false, 'an expired Pro does not');
+  } finally { db.restore(); }
+});
+
+test('exchange rates come from the reference source, and a missing one asks for a rate by hand', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url) => {
+      assert.match(String(url), /^https:\/\/api\.frankfurter\.app\/latest\?from=EUR&to=USD$/);
+      return new Response(JSON.stringify({ date: '2026-11-17', rates: { USD: 1.0837 } }), { status: 200 });
+    };
+    const ok = await (await HANDLERS.getFxRate({ env: ENV, request: req('getFxRate'), body: { from: 'EUR', to: 'USD' } })).json();
+    assert.deepEqual(ok, { rate: 1.0837, date: '2026-11-17', source: 'ECB' });
+    globalThis.fetch = async () => new Response('{}', { status: 404 });
+    const none = await (await HANDLERS.getFxRate({ env: ENV, request: req('getFxRate'), body: { from: 'COP', to: 'USD' } })).json();
+    assert.equal(none.rate, null);
+    const bad = await HANDLERS.getFxRate({ env: ENV, request: req('getFxRate'), body: { from: 'XXX', to: 'USD' } });
+    assert.equal(bad.status, 400);
+  } finally { globalThis.fetch = original; }
+});

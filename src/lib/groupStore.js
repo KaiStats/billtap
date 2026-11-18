@@ -97,3 +97,37 @@ export function keyFromHash(hash) {
   const m = /(?:^#|&)k=([A-Za-z0-9_-]{20,64})(?:&|$)/.exec(String(hash || ''));
   return m ? m[1] : null;
 }
+
+// ── Payment hand-offs ───────────────────────────────────────────────────────
+//
+// Tapping "Open Venmo" leaves the page, and whether money moved is something
+// only the person can say. The hand-off is remembered here so that when they
+// come back the group screen can ask "Did your Venmo payment go through?",
+// rather than either recording a payment that may not have happened or
+// forgetting the one that did. An hour is long enough to finish a payment and
+// short enough that the question is never asked about yesterday. localStorage
+// rather than sessionStorage, because a phone that discards the tab while the
+// person is in Venmo restores it without its session storage.
+
+const HANDOFF_KEY = 'billtap-group-handoff';
+const HANDOFF_TTL = 60 * 60 * 1000;
+
+/** @param {string} groupId @param {{ from: string, to: string, cents: number, method: string, at: number }} handoff */
+export function rememberHandoff(groupId, handoff) {
+  try { localStorage.setItem(HANDOFF_KEY, JSON.stringify({ groupId, ...handoff })); } catch { /* the question just won't be asked */ }
+}
+
+/** The pending hand-off for this group, if one is fresh. */
+export function pendingHandoff(groupId, now = Date.now()) {
+  try {
+    const h = JSON.parse(localStorage.getItem(HANDOFF_KEY) || 'null');
+    if (!h || h.groupId !== groupId || now - (h.at || 0) > HANDOFF_TTL) return null;
+    return h;
+  } catch {
+    return null;
+  }
+}
+
+export function clearHandoff() {
+  try { localStorage.removeItem(HANDOFF_KEY); } catch { /* nothing to clear */ }
+}

@@ -98,6 +98,7 @@ export const ENTITIES = [
    */
   'Group',
   'GroupEntry',
+  'GroupSave',
 ];
 
 /**

@@ -117,6 +117,50 @@ const PROMPT =
   + 'number sends a manager to the wrong table.';
 
 /**
+ * The detailed read, asked for by Groups with `?detail=1`.
+ *
+ * A restaurant split asks for exactly what it always has: changing that prompt
+ * changes what every table sees, and the review screen there has its own,
+ * tested way of reconciling a total. Groups gets more, because a household's
+ * grocery run is where coupons, bottle deposits and delivery fees live:
+ *
+ *   discount   coupons, member savings and discounts, as one positive number,
+ *              kept out of the items so a coupon is never "claimed" by a person
+ *   fees       service, delivery, bag and other fees that are not tax or tip
+ *   uncertain  per line, when the model could not read the name or the price
+ *              clearly, so the screen can ask a person to check that line
+ *              instead of trusting it
+ */
+const DETAIL_PROMPT = `${PROMPT}
+- discount: the total of any coupons, discounts or savings printed, as a POSITIVE number. 0 if none. Never list a discount as an item.
+- fees: the total of service charges, delivery, bag or other fees that are not tax or tip. 0 if none. Never list a fee as an item.
+- items[].uncertain: true when you could not read that line's name or price clearly. Omit it otherwise.
+- Each printed line is its own item. Do not merge two lines that look the same, and do not split one line into two.`;
+
+export function schemaFor(detail) {
+  if (!detail) return RECEIPT_SCHEMA;
+  return {
+    ...RECEIPT_SCHEMA,
+    properties: {
+      ...RECEIPT_SCHEMA.properties,
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            ...RECEIPT_SCHEMA.properties.items.items.properties,
+            uncertain: { type: 'boolean' },
+          },
+          required: ['name', 'price'],
+        },
+      },
+      discount: { type: 'number' },
+      fees: { type: 'number' },
+    },
+  };
+}
+
+/**
  * One printed ticket field, or null.
  *
  * Short caps, and they are the point rather than tidiness. A table is "14" or
@@ -188,6 +232,7 @@ function base64(buffer) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const detail = new URL(request.url).searchParams.get('detail') === '1';
   const key = env.GEMINI_API_KEY;
   if (!key) {
     // Not an error worth alarming anyone about — it is the state of a
@@ -238,13 +283,13 @@ export async function onRequestPost({ request, env }) {
   const body = JSON.stringify({
     contents: [{
       parts: [
-        { text: PROMPT },
+        { text: detail ? DETAIL_PROMPT : PROMPT },
         { inlineData: { mimeType: contentType, data: base64(buffer) } },
       ],
     }],
     generationConfig: {
       responseMimeType: 'application/json',
-      responseSchema: RECEIPT_SCHEMA,
+      responseSchema: schemaFor(detail),
       // A receipt parse is a few hundred tokens. Unbounded lets a bad
       // response run long while somebody watches a spinner.
       maxOutputTokens: 2048,
@@ -329,12 +374,12 @@ export async function onRequestPost({ request, env }) {
       // sends the diner to retake a picture that was fine. Still a 5xx, so the
       // review screen keeps offering the even split that needs no model.
       if (res.status === 429) {
-        return await backupOr(env, contentType, buffer, json({
+        return await backupOr(env, contentType, buffer, detail, json({
           error: 'Scanning is busy right now. Try again in a minute, or split evenly instead.',
           code: 'busy',
         }, 503));
       }
-      return await backupOr(env, contentType, buffer,
+      return await backupOr(env, contentType, buffer, detail,
         json({ error: 'Could not read that receipt.', code: 'model_error' }, 502));
     }
 
@@ -342,7 +387,7 @@ export async function onRequestPost({ request, env }) {
     if (!text) {
       // A safety block or a truncated response both land here.
       console.error('scan-receipt: no text in response', JSON.stringify(payload).slice(0, 300));
-      return await backupOr(env, contentType, buffer,
+      return await backupOr(env, contentType, buffer, detail,
         json({ error: 'Could not read that receipt.', code: 'empty_response' }, 502));
     }
 
@@ -351,16 +396,16 @@ export async function onRequestPost({ request, env }) {
       parsed = JSON.parse(text);
     } catch {
       console.error('scan-receipt: response was not JSON', text.slice(0, 200));
-      return await backupOr(env, contentType, buffer,
+      return await backupOr(env, contentType, buffer, detail,
         json({ error: 'Could not read that receipt.', code: 'bad_json' }, 502));
     }
 
-    return await withBackup(env, contentType, buffer, normalise(parsed));
+    return await withBackup(env, contentType, buffer, normalise(parsed, detail), detail);
   } catch (error) {
     // Reached only when the retry stalled too, or the network failed outright.
     const aborted = error?.name === 'AbortError';
     console.error(`scan-receipt: ${aborted ? 'timed out twice' : 'threw'}`, error?.message);
-    return await backupOr(env, contentType, buffer, json(
+    return await backupOr(env, contentType, buffer, detail, json(
       { error: 'Could not read that receipt.', code: aborted ? 'timeout' : 'network' },
       504,
     ));
@@ -368,9 +413,9 @@ export async function onRequestPost({ request, env }) {
 }
 
 /** Normalised here so the client gets the same shape whichever model read it. */
-function normalise(parsed) {
+export function normalise(parsed, detail = false) {
   const ticket = ticketFrom(parsed.ticket);
-  return {
+  const base = {
     title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : 'Receipt',
     items: Array.isArray(parsed.items)
       ? parsed.items
@@ -379,6 +424,7 @@ function normalise(parsed) {
             name: String(item.name || '').slice(0, 120),
             price: Number(item.price) || 0,
             quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
+            ...(detail && item.uncertain === true ? { uncertain: true } : {}),
           }))
       : [],
     tax: Number(parsed.tax) || 0,
@@ -390,6 +436,13 @@ function normalise(parsed) {
     // somebody remembers. `ticket` is omitted entirely when nothing was
     // printed, so a caller can test for it rather than for three empties.
     ...(ticket ? { ticket } : {}),
+  };
+  if (!detail) return base;
+  // Absolute values: a model asked for a positive discount sometimes sends -4.
+  return {
+    ...base,
+    discount: Math.abs(Number(parsed.discount) || 0),
+    fees: Math.abs(Number(parsed.fees) || 0),
   };
 }
 
@@ -408,6 +461,13 @@ Reply with only a JSON object, no other text, in exactly this shape:
   + '"tax": number, "tip": number, "total": number, '
   + '"ticket": {"table": string, "server": string, "number": string}}';
 
+const CLAUDE_DETAIL_PROMPT = `${DETAIL_PROMPT}
+
+Reply with only a JSON object, no other text, in exactly this shape:
+{"title": string, "items": [{"name": string, "price": number, "quantity": number, "uncertain": boolean}], `
+  + '"tax": number, "tip": number, "discount": number, "fees": number, "total": number, '
+  + '"ticket": {"table": string, "server": string, "number": string}}';
+
 /** The first {...} in a reply, parsed, or null. */
 export function jsonFrom(text) {
   if (typeof text !== 'string') return null;
@@ -424,7 +484,7 @@ const canBackup = (env, contentType) => Boolean(env.ANTHROPIC_API_KEY) && CLAUDE
  * because it only ever runs when something else already went wrong and its own
  * failure must not replace the original answer with a worse one.
  */
-export async function readWithClaude(env, contentType, buffer) {
+export async function readWithClaude(env, contentType, buffer, detail = false) {
   // Plain fetch, like Gemini and Postmark above. The Anthropic SDK bundles
   // Node-only modules (fs, child_process) that this Worker cannot load without
   // turning on nodejs_compat for every route — too wide a change for a backup.
@@ -448,7 +508,7 @@ export async function readWithClaude(env, contentType, buffer) {
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: contentType, data: base64(buffer) } },
-            { type: 'text', text: CLAUDE_PROMPT },
+            { type: 'text', text: detail ? CLAUDE_DETAIL_PROMPT : CLAUDE_PROMPT },
           ],
         }],
       }),
@@ -468,7 +528,7 @@ export async function readWithClaude(env, contentType, buffer) {
       console.error('scan-receipt: claude reply was not JSON', text.slice(0, 200));
       return null;
     }
-    return normalise(parsed);
+    return normalise(parsed, detail);
   } catch (error) {
     console.error(`scan-receipt: claude ${error?.name === 'AbortError' ? 'timed out' : 'threw'}`, error?.message);
     return null;
@@ -478,20 +538,20 @@ export async function readWithClaude(env, contentType, buffer) {
 }
 
 /** Gemini failed outright: try Claude, else return Gemini's own error. */
-async function backupOr(env, contentType, buffer, failure) {
+async function backupOr(env, contentType, buffer, detail, failure) {
   if (!canBackup(env, contentType)) return failure;
   if (!await consumeDailyBudget(env, 'scan_backup')) return failure;
-  const result = await readWithClaude(env, contentType, buffer);
+  const result = await readWithClaude(env, contentType, buffer, detail);
   if (!result) return failure;
   console.log(JSON.stringify({ job: 'scan-receipt', event: 'claude_backup', reason: 'gemini_failed' }));
   return json(result);
 }
 
 /** Gemini read it: keep it unless its numbers do not add up and Claude's do. */
-async function withBackup(env, contentType, buffer, result) {
+async function withBackup(env, contentType, buffer, result, detail = false) {
   if (validateReceiptParse(result).valid || !canBackup(env, contentType)) return json(result);
   if (!await consumeDailyBudget(env, 'scan_backup')) return json(result);
-  const second = await readWithClaude(env, contentType, buffer);
+  const second = await readWithClaude(env, contentType, buffer, detail);
   if (second && validateReceiptParse(second).valid) {
     console.log(JSON.stringify({ job: 'scan-receipt', event: 'claude_backup', reason: 'gemini_mismatch' }));
     return json(second);

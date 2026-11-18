@@ -251,6 +251,7 @@ const Privacy = () => (
             <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
             <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
             <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>
+            <li><strong>Exchange rates (Frankfurter, European Central Bank reference rates)</strong> — when you add a group expense in another currency, our server asks for that day&apos;s rate. Only the two currency codes are sent: no amounts, names or anything about you.</li>
             <li><strong>Bot protection (Cloudflare Turnstile)</strong> — when switched on, the receipt scanner and the restaurant contact form ask Cloudflare to check that the request comes from a real browser. Cloudflare receives browser signals and your IP address for that check only.</li>
           </ul>
           <p className="mt-2">We do <strong>not</strong> sell, rent, or trade personal information with any third party for commercial purposes.</p>
