@@ -78,7 +78,17 @@ async function attemptSend(request) {
   try {
     const res = await fetchWithTimeout(request.url, request.init, TIMEOUTS.email);
     if (res.ok) return { ok: true };
-    console.error(`email: ${request.name} rejected the send`, res.status, await res.text());
+    const detail = await res.text();
+    console.error(`email: ${request.name} rejected the send`, res.status, detail);
+    // Postmark's ErrorCode 406: the address is suppressed (it bounced, or the
+    // person unsubscribed or marked a message as spam). Named so a caller that
+    // keeps a mailing list can stop writing to it; everyone else sees a failure
+    // as before.
+    if (request.name === 'Postmark' && res.status === 422) {
+      try {
+        if (JSON.parse(detail)?.ErrorCode === 406) return { ok: false, retryable: false, reason: 'inactive_recipient' };
+      } catch { /* not JSON: an ordinary rejection */ }
+    }
     return { ok: false, retryable: res.status >= 500 || res.status === 429, reason: 'email_send_failed' };
   } catch (err) {
     console.error(`email: ${request.name} request threw`, err?.message);
@@ -90,8 +100,16 @@ async function attemptSend(request) {
  * @typedef {{ ok: boolean, reason?: string, retryable?: boolean }} SendResult
  */
 
-/** @returns {Promise<SendResult>} */
-export async function sendEmail(env, /** @type {{ to: string, subject: string, html: string, text: string, replyTo?: string, from?: string }} */ { to, subject, html, text, replyTo, from: fromOverride }) {
+/**
+ * `headers` and `stream` are for list mail (group reminders): extra headers,
+ * and a Postmark message stream other than the default, so complaints about
+ * one kind of mail cannot touch the reputation of the stream that carries
+ * low-rating alerts. Both are optional and every existing caller sends exactly
+ * what it sent before.
+ *
+ * @returns {Promise<SendResult>}
+ */
+export async function sendEmail(env, /** @type {{ to: string, subject: string, html: string, text: string, replyTo?: string, from?: string, headers?: Record<string, string>, stream?: string }} */ { to, subject, html, text, replyTo, from: fromOverride, headers: extraHeaders, stream }) {
   const held = suppressed(env, 'email', to);
   if (held) return held;
 
@@ -134,13 +152,17 @@ export async function sendEmail(env, /** @type {{ to: string, subject: string, h
           HtmlBody: html,
           TextBody: text,
           ...(replyTo ? { ReplyTo: replyTo } : {}),
-          MessageStream: env.POSTMARK_MESSAGE_STREAM || 'outbound',
+          ...(extraHeaders ? { Headers: Object.entries(extraHeaders).map(([Name, Value]) => ({ Name, Value })) } : {}),
+          MessageStream: stream || env.POSTMARK_MESSAGE_STREAM || 'outbound',
         }),
       },
       name: 'Postmark',
     });
   }
-  if (resendKey) {
+  // A named stream is a Postmark stream, with Postmark's unsubscribe handling
+  // on it. Falling back to Resend would deliver around that handling, so a
+  // send that asks for a stream goes through Postmark or not at all.
+  if (resendKey && !stream) {
     providers.push({
       url: 'https://api.resend.com/emails',
       init: {
@@ -150,6 +172,7 @@ export async function sendEmail(env, /** @type {{ to: string, subject: string, h
           from,
           to: [to],
           ...(replyTo ? { reply_to: replyTo } : {}),
+          ...(extraHeaders ? { headers: extraHeaders } : {}),
           subject,
           html,
           text,
@@ -182,6 +205,8 @@ export async function sendEmail(env, /** @type {{ to: string, subject: string, h
       last = result;
       if (!result.retryable) break;
     }
+    // The person asked not to be emailed. Another provider is not a second chance.
+    if (last.reason === 'inactive_recipient') break;
   }
   return { ok: false, reason: last.reason };
 }

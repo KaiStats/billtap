@@ -24,6 +24,7 @@ import {
   GROUP_KINDS, MAX_AMOUNT_CENTS, MAX_MEMBERS, RECUR_EVERY, cleanMemberName, dueDates, isCurrency, isDate,
   normalizeEntry, sanitizeDefaultSplit,
 } from '../../../shared/group-ledger.js';
+import { sanitizePolicy } from '../../../shared/group-reminders.js';
 import { normalizeHandle, PAYMENT_METHODS } from '../../../shared/payment-apps.js';
 import { backendName, currentUser, serviceRole } from '../../lib/data.js';
 import { json } from '../../lib/email.js';
@@ -52,19 +53,19 @@ const FX_TIMEOUT_MS = 4000;
 const MAX_ENTRIES_READ = 5000;
 const PAGE = 1000;
 
-function requireSupabase(env) {
+export function requireSupabase(env) {
   if (backendName(env) !== 'supabase') {
     throw new AppError('groups_unavailable', 'Groups are not available on this server.', 503);
   }
 }
 
-function requireGroupId(id) {
+export function requireGroupId(id) {
   if (typeof id !== 'string' || !GROUP_ID_RE.test(id)) {
     throw new AppError('invalid_group', 'That group link is not valid.', 400);
   }
 }
 
-async function loadGroup(svc, groupId) {
+export async function loadGroup(svc, groupId) {
   const rows = await svc.entity('Group').filter({ id: groupId });
   const group = rows[0];
   if (!group) throw new AppError('group_not_found', 'That group does not exist, or it was deleted.', 404);
@@ -145,7 +146,7 @@ async function patchGroup(svc, groupId, mutate, attempts = 6) {
 }
 
 /** Every live entry of a group, newest first. */
-async function readEntries(svc, groupId) {
+export async function readEntries(svc, groupId) {
   const out = [];
   for (let offset = 0; offset < MAX_ENTRIES_READ; offset += PAGE) {
     const rows = await svc.entity('GroupEntry').filter(
@@ -174,7 +175,7 @@ const isConflict = (error) => error?.status === 409 || error?.body?.code === '23
  * so two phones opening the group at once insert the same row twice and the
  * second insert is refused by the primary key instead of doubling the rent.
  */
-async function materializeRecurring(svc, group, today) {
+export async function materializeRecurring(svc, group, today) {
   const rules = Array.isArray(group.recurring) ? group.recurring : [];
   const ids = memberIds(group);
   const advanced = {};
@@ -380,6 +381,10 @@ export const GROUP_HANDLERS = {
       if (kind) patch.kind = kind;
       if (currency) patch.currency = currency;
       if (body?.default_split !== undefined) patch.default_split = sanitizeDefaultSplit(body.default_split, memberIds(latest));
+      // Weekly reminders on or off for the group. Turning them on emails
+      // nobody: each member still opts in with their own address (see
+      // fn/group-reminders.js). Anything malformed is stored as off.
+      if (body?.reminder_policy !== undefined) patch.reminder_policy = sanitizePolicy(body.reminder_policy);
       if (referenced) {
         const current = new Map((latest.members || []).map((m) => [m.id, m]));
         const next = [];

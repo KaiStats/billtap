@@ -22,6 +22,7 @@ import { dataMisconfiguration } from '../lib/data.js';
 import { AppError, errorResponse, requestId } from '../lib/errors.js';
 import { financeHandlers } from './finance.js';
 import { DEMO_HANDLERS } from './fn/demos.js';
+import { GROUP_REMINDER_HANDLERS } from './fn/group-reminders.js';
 import { GROUP_HANDLERS } from './fn/groups.js';
 import { HISTORY_HANDLERS } from './fn/history.js';
 import { findOrAdoptRestaurant, ownerView } from './fn/restaurant-model.js';
@@ -35,6 +36,7 @@ const HANDLERS = {
   ...DEMO_HANDLERS,
   ...ROOM_HANDLERS,
   ...GROUP_HANDLERS,
+  ...GROUP_REMINDER_HANDLERS,
   ...HISTORY_HANDLERS,
 };
 
