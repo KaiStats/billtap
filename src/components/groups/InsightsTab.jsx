@@ -60,11 +60,11 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
             <p className="text-xs text-muted-foreground mt-1">{s.count} expense{s.count === 1 ? "" : "s"} · repayments not counted</p>
             {trip && range === "all" && s.spent > 0 && (
               <div className="grid grid-cols-2 gap-3 mt-4">
-                <div className="rounded-xl p-3" style={{ background: "rgba(0,200,150,0.08)" }}>
+                <div className="rounded-xl p-3" style={{ background: "hsl(var(--primary) / 0.08)" }}>
                   <p className="text-xs text-muted-foreground flex items-center gap-1"><Plane className="w-3 h-3" aria-hidden="true" /> Per person</p>
                   <p className="mono text-lg font-semibold">{money(Math.round(s.spent / people))}</p>
                 </div>
-                <div className="rounded-xl p-3" style={{ background: "rgba(0,200,150,0.08)" }}>
+                <div className="rounded-xl p-3" style={{ background: "hsl(var(--primary) / 0.08)" }}>
                   <p className="text-xs text-muted-foreground">Per day ({days} day{days === 1 ? "" : "s"})</p>
                   <p className="mono text-lg font-semibold">{money(Math.round(s.spent / Math.max(1, days)))}</p>
                 </div>
@@ -78,7 +78,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
               {s.byCategory.map((c) => (
                 <div key={c.id}>
                   <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{c.label}</span><span className="mono tabular-nums">{money(c.cents)}</span></div>
-                  <div className="h-2 rounded-full bg-white/5"><div className="h-2 rounded-full bg-primary" style={{ width: `${(c.cents / maxCat) * 100}%` }} /></div>
+                  <div className="h-2 rounded-full bg-foreground/5"><div className="h-2 rounded-full bg-primary" style={{ width: `${(c.cents / maxCat) * 100}%` }} /></div>
                 </div>
               ))}
             </section>
@@ -121,7 +121,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
           type="button"
           onClick={unlocked ? onExport : onUpgrade}
           disabled={!entries.length && unlocked}
-          className="press w-full h-11 rounded-xl border border-border text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white/5 disabled:opacity-50"
+          className="press w-full h-11 rounded-xl border border-border text-sm font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5 disabled:opacity-50"
         >
           {unlocked ? <><Download className="w-4 h-4" aria-hidden="true" /> Export to spreadsheet (CSV)</> : <><Lock className="w-4 h-4" aria-hidden="true" /> Unlock trends & export with Pro</>}
         </button>
@@ -133,7 +133,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
 
 function ProCard({ onUpgrade }) {
   return (
-    <div className="rounded-2xl p-5 space-y-3" style={{ background: "linear-gradient(135deg, rgba(0,200,150,0.14), rgba(0,200,150,0.02))", border: "1px solid rgba(0,200,150,0.3)" }}>
+    <div className="rounded-2xl p-5 space-y-3" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.3)" }}>
       <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" /> All-time insights are part of Pro</p>
       <p className="text-sm text-muted-foreground">Every month&apos;s trend, all-time totals by category and person, and a spreadsheet export. $3.99/month or $29.99/year, and one subscription covers everyone in the groups you make.</p>
       <button type="button" onClick={onUpgrade} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">See Pro</button>

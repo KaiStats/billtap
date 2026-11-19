@@ -174,7 +174,7 @@ export default function Profile() {
           <button
             onClick={handleLogoutClick}
             aria-label="Sign out"
-            className="p-2 rounded-xl text-white/40 hover:text-destructive hover:bg-danger-muted transition-colors"
+            className="p-2 rounded-xl text-foreground/40 hover:text-destructive hover:bg-danger-muted transition-colors"
           >
             <LogOut className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -184,18 +184,18 @@ export default function Profile() {
       {/* Hero Header */}
       <div
         className="relative overflow-hidden px-5 pt-8 pb-8"
-        style={{ background: 'linear-gradient(165deg, #070b16 0%, #0d1728 100%)' }}
+        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)' }}
       >
         <div className="absolute inset-0 pointer-events-none">
-          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '40vw', height: '40vw', maxWidth: 220, maxHeight: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,200,150,0.28) 0%, transparent 70%)', filter: 'blur(40px)' }} />
+          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '40vw', height: '40vw', maxWidth: 220, maxHeight: 220, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.28) 0%, transparent 70%)', filter: 'blur(40px)' }} />
         </div>
         <div className="relative z-10 max-w-lg mx-auto flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shrink-0 shadow-glow">
             <User className="w-8 h-8 text-primary-foreground" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white tracking-tight">{user?.full_name || "You"}</h1>
-            <p className="text-white/50 text-sm mt-0.5">{user?.email}</p>
+            <h1 className="text-2xl font-black text-foreground tracking-tight">{user?.full_name || "You"}</h1>
+            <p className="text-foreground/50 text-sm mt-0.5">{user?.email}</p>
           </div>
         </div>
       </div>
@@ -208,12 +208,12 @@ export default function Profile() {
           <Link
             to="/restaurant-dashboard"
             className="w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left transition-all"
-            style={{ background: 'rgba(240,180,41,0.08)', border: '1px solid rgba(240,180,41,0.25)', color: '#f0b429' }}
+            style={{ background: 'hsl(var(--notice) / 0.1)', border: '1px solid hsl(var(--notice) / 0.3)', color: 'var(--notice-text)' }}
           >
             <Store className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">
               <span className="block truncate">{myRestaurant.name || "Your restaurant"}</span>
-              <span className="block text-xs font-normal" style={{ color: 'rgba(240,180,41,0.6)' }}>
+              <span className="block text-xs font-normal" style={{ color: 'var(--notice-text)', opacity: 0.75 }}>
                 Owner dashboard — settings, ratings, guest list
               </span>
             </span>
@@ -227,7 +227,7 @@ export default function Profile() {
               onClick={openProBilling}
               disabled={billing === "opening"}
               className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left text-foreground transition-all disabled:opacity-60"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}
+              style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--foreground) / 0.1)' }}
             >
               <CreditCard className="w-5 h-5 shrink-0 text-primary" aria-hidden="true" />
               <span className="flex-1 min-w-0">
@@ -251,9 +251,9 @@ export default function Profile() {
         <button
           onClick={handleLogoutClick}
           className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-destructive transition-all text-left"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(239,68,68,0.2)' }}
-          onMouseEnter={e => e.currentTarget.style.border = '1px solid rgba(239,68,68,0.4)'}
-          onMouseLeave={e => e.currentTarget.style.border = '1px solid rgba(239,68,68,0.2)'}
+          style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--destructive) / 0.2)' }}
+          onMouseEnter={e => e.currentTarget.style.border = '1px solid hsl(var(--destructive) / 0.4)'}
+          onMouseLeave={e => e.currentTarget.style.border = '1px solid hsl(var(--destructive) / 0.2)'}
         >
           <LogOut className="w-5 h-5" aria-hidden="true" />
           Sign Out
@@ -262,7 +262,7 @@ export default function Profile() {
         {/* Danger Zone */}
         <div
           className="rounded-2xl p-5 space-y-4"
-          style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(239,68,68,0.15)' }}
+          style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--destructive) / 0.15)' }}
         >
           <div className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />

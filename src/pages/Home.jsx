@@ -79,19 +79,19 @@ export default function Home() {
       {/* Hero Header */}
       <div
         className="relative overflow-hidden px-5 pt-10 pb-8"
-        style={{ background: 'linear-gradient(165deg, #070b16 0%, #0d1728 55%, #070b16 100%)' }}
+        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 55%, hsl(var(--background)) 100%)' }}
       >
         {/* Glow blobs — teal aurora */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '50vw', height: '50vw', maxWidth: 300, maxHeight: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,200,150,0.28) 0%, transparent 70%)', filter: 'blur(50px)' }} />
-          <div style={{ position: 'absolute', bottom: '-30%', left: '-10%', width: '40vw', height: '40vw', maxWidth: 250, maxHeight: 250, borderRadius: '50%', background: 'radial-gradient(circle, rgba(56,189,248,0.16) 0%, transparent 70%)', filter: 'blur(40px)' }} />
+          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '50vw', height: '50vw', maxWidth: 300, maxHeight: 300, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.28) 0%, transparent 70%)', filter: 'blur(50px)' }} />
+          <div style={{ position: 'absolute', bottom: '-30%', left: '-10%', width: '40vw', height: '40vw', maxWidth: 250, maxHeight: 250, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--info) / 0.16) 0%, transparent 70%)', filter: 'blur(40px)' }} />
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto">
-          <h1 className="font-display text-3xl font-bold text-white tracking-tight leading-tight mb-1.5">
+          <h1 className="font-display text-3xl font-bold text-foreground tracking-tight leading-tight mb-1.5">
             Welcome back, {user?.full_name ? user.full_name.split(' ')[0] : 'friend'} 👋
           </h1>
-          <p className="text-white/60 text-base">Split bills with friends in seconds</p>
+          <p className="text-foreground/60 text-base">Split bills with friends in seconds</p>
         </div>
       </div>
 
@@ -114,11 +114,11 @@ export default function Home() {
               <div
                 key={stat.label}
                 className="rounded-2xl p-4"
-                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
               >
                 <div className="flex flex-col items-start gap-3">
                   <div className={`w-9 h-9 rounded-xl bg-linear-to-br ${stat.color} flex items-center justify-center`}>
-                    <Icon className="w-4 h-4 text-white" aria-hidden="true" />
+                    <Icon className="w-4 h-4 text-foreground" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="mono text-2xl font-semibold tabular-nums text-foreground">{stat.value}</p>
@@ -138,8 +138,8 @@ export default function Home() {
               <h2 className="text-lg font-semibold text-foreground">Your Tab</h2>
               <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">PRO</span>
             </div>
-            <div className="rounded-2xl p-4 mb-2" style={{ background: 'rgba(0,200,150,0.06)', border: '1px solid rgba(0,200,150,0.18)' }}>
-              <p className="text-sm text-white/70">
+            <div className="rounded-2xl p-4 mb-2" style={{ background: 'hsl(var(--primary) / 0.06)', border: '1px solid hsl(var(--primary) / 0.18)' }}>
+              <p className="text-sm text-foreground/70">
                 <span className="font-semibold text-foreground">{tab.count}</span> bill{tab.count === 1 ? '' : 's'} still settling
                 {tab.asHost > 0 && <> · you hosted {tab.asHost}</>}
               </p>
@@ -147,7 +147,7 @@ export default function Home() {
                   know per-person shares, so the app does not claim to. */}
               <p className="mono text-2xl font-semibold tabular-nums text-primary mt-1">
                 ${tab.billsTotal.toFixed(2)}
-                <span className="text-xs text-white/40 font-sans ml-2">across these bills</span>
+                <span className="text-xs text-foreground/40 font-sans ml-2">across these bills</span>
               </p>
             </div>
             <div className="space-y-2">
@@ -157,8 +157,8 @@ export default function Home() {
                   <button
                     key={e.id}
                     onClick={() => navigate(sessionPath('/receipt-detail', e.id, { host: e.role === 'host' ? 1 : 0 }))}
-                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/5 group"
-                    style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-foreground/5 group"
+                    style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
                   >
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-foreground truncate">{e.title || 'Split'}</h3>
@@ -186,7 +186,7 @@ export default function Home() {
             <button
               onClick={() => navigate('/split-bills#pricing')}
               className="press w-full rounded-2xl p-4 text-left flex items-center gap-3 transition-transform duration-200 hover:-translate-y-0.5"
-              style={{ background: 'rgba(0,200,150,0.06)', border: '1px solid rgba(0,200,150,0.18)' }}
+              style={{ background: 'hsl(var(--primary) / 0.06)', border: '1px solid hsl(var(--primary) / 0.18)' }}
             >
               <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5 text-primary" aria-hidden="true" />
@@ -215,10 +215,10 @@ export default function Home() {
                   <button
                     key={session.id}
                     onClick={() => navigate(sessionPath('/receipt-detail', session.id, { host: 1 }))}
-                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/5 group"
-                    style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                    className="press w-full rounded-2xl p-4 text-left flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-foreground/5 group"
+                    style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
                     onMouseEnter={e => e.currentTarget.style.borderColor = 'hsl(var(--primary) / 0.35)'}
-                    onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = 'hsl(var(--foreground) / 0.07)'}
                   >
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-foreground truncate">{session.title}</h3>
@@ -240,7 +240,7 @@ export default function Home() {
 
         {/* Empty State */}
         {recentSessions.length === 0 && (
-          <div className="text-center py-14 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="text-center py-14 rounded-2xl" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
             <div className="w-16 h-16 rounded-2xl bg-primary/10 ring-hairline flex items-center justify-center mx-auto mb-4">
               <Users className="w-8 h-8 text-primary" aria-hidden="true" />
             </div>

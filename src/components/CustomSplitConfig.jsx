@@ -117,7 +117,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
             className={`p-3 rounded-xl border-2 transition-all text-center ${
               subMode === mode.id
                 ? "border-brand bg-brand/5"
-                : "border-white/10 bg-white/5 hover:border-brand/30"
+                : "border-foreground/10 bg-foreground/5 hover:border-brand/30"
             }`}
           >
             <div className="text-lg font-bold mb-1">{mode.icon}</div>
@@ -144,7 +144,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
           <div
             key={participant.participant_id}
             className="rounded-xl p-3"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+            style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
           >
             <div className="flex items-center justify-between mb-2">
               <Label className="text-sm font-semibold">{participant.name || "Unnamed"}</Label>

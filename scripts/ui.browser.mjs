@@ -87,6 +87,7 @@ const SCAN = {
 const SUBTOTAL = 57.2;
 
 let browser;
+let shotCount = 0;
 let base;
 let httpServer;
 
@@ -115,6 +116,18 @@ async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = 
   });
   const errors = [];
   const page = await context.newPage();
+  // UI_SHOTS=<dir>: save what each test's phone was showing when it closed,
+  // numbered in run order with the page's path in the name. For looking at
+  // the screens (a theme change, a layout change), not for asserting.
+  if (process.env.UI_SHOTS) {
+    const close = context.close.bind(context);
+    context.close = async (...args) => {
+      shotCount += 1;
+      const where = (() => { try { return new URL(page.url()).pathname.replace(/[^a-z0-9]+/gi, '-'); } catch { return 'page'; } })();
+      await page.screenshot({ path: `${process.env.UI_SHOTS}/${String(shotCount).padStart(3, '0')}${where}.png` }).catch(() => {});
+      return close(...args);
+    };
+  }
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
 

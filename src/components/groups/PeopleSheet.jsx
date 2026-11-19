@@ -163,7 +163,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
         <div className="space-y-3">
           <FieldLabel>People</FieldLabel>
           {people.map((p, idx) => (
-            <div key={p.id || p.key} className="rounded-xl p-3 space-y-2" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+            <div key={p.id || p.key} className="rounded-xl p-3 space-y-2" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
               <div className="flex items-center gap-2">
                 <Avatar id={p.id || String(p.key)} name={p.name} size={30} />
                 <input
@@ -227,7 +227,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
             <p className="text-xs text-muted-foreground">Left the group but still in past expenses: {left.map((m) => m.name).join(", ")}.</p>
           )}
         </div>
-        {error && <p className="text-sm font-medium" style={{ color: "#e5484d" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
 
         <div className="pt-2 border-t border-border space-y-2">
           <button type="button" onClick={onForget} className="press w-full h-11 rounded-xl border border-border text-sm font-semibold text-muted-foreground hover:text-foreground">

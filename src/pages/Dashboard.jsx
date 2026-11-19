@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, memo } from "react";
+import Illustration from "@/components/Illustration";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
 import { Plus, Receipt, CheckCircle2, Clock, Users, ChevronRight, CloudUpload } from "lucide-react";
@@ -28,10 +29,10 @@ function SessionCard({ session, onClick }) {
     <button
       onClick={onClick}
       aria-label={`${session.title}: $${(session.total_amount || 0).toFixed(2)} - ${paid} of ${total} paid`}
-      className="press w-full text-left rounded-2xl p-4 flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-white/5"
-      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+      className="press w-full text-left rounded-2xl p-4 flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-foreground/5"
+      style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = 'hsl(var(--primary) / 0.35)'}
-      onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
+      onMouseLeave={e => e.currentTarget.style.borderColor = 'hsl(var(--foreground) / 0.07)'}
     >
       <div className="flex items-center gap-4">
         <div className="w-11 h-11 bg-primary/10 ring-hairline rounded-xl flex items-center justify-center shrink-0">
@@ -240,11 +241,11 @@ export default function Dashboard() {
                 <div
                   key={label}
                   className="rounded-2xl p-4"
-                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                  style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
                   aria-label={`${label}: ${value}`}
                 >
                   <div className={`w-9 h-9 rounded-xl bg-linear-to-br ${color} flex items-center justify-center mb-3`}>
-                    <Icon className="w-4 h-4 text-white" aria-hidden="true" />
+                    <Icon className="w-4 h-4 text-foreground" aria-hidden="true" />
                   </div>
                   <div className="mono text-xl font-semibold tabular-nums text-foreground">{value}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{label}</div>
@@ -254,7 +255,7 @@ export default function Dashboard() {
 
             {/* Keeping history: optional, and only ever offered, never required. */}
             {(sessions.length > 0 || isAuthenticated) && !syncOn && (
-              <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+              <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
                 <CloudUpload className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-foreground text-sm">Keep your bill history if you change phones</p>
@@ -276,11 +277,9 @@ export default function Dashboard() {
             {sessions.length === 0 ? (
               <div
                 className="text-center py-16 rounded-2xl"
-                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
               >
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 ring-hairline flex items-center justify-center mx-auto mb-4">
-                  <Receipt className="w-8 h-8 text-primary" aria-hidden="true" />
-                </div>
+                <Illustration name="friends-table" className="w-56 mx-auto mb-4" />
                 <h2 className="text-xl font-bold text-foreground mb-2">No bills yet</h2>
                 <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto">
                   Snap a receipt and split it with your table in 30 seconds.
@@ -317,7 +316,7 @@ export default function Dashboard() {
                 <div className="space-y-2">
                   {older.length > 0 && <h2 className="text-lg font-semibold text-foreground">Saved in your account</h2>}
                   {older.map((x) => (
-                    <div key={x.session_id} className="rounded-2xl p-4 flex items-center gap-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                    <div key={x.session_id} className="rounded-2xl p-4 flex items-center gap-4" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
                       <div className="w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0"><Receipt className="w-5 h-5 text-primary" aria-hidden="true" /></div>
                       <div className="flex-1 min-w-0">
                         <div className="font-bold text-foreground truncate">{x.title || "Split"}</div>

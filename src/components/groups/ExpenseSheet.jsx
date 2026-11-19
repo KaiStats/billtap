@@ -277,7 +277,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
           </div>
         </div>
         {foreign && (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+          <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground shrink-0">1 {state.currency} =</span>
               <input aria-label="Exchange rate" className={`${inputBase} h-9 w-28 mono tabular-nums`} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value, rateNote: "Your rate." })} />
@@ -340,8 +340,8 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
             {active.map((m) => {
               const on = state.equal.includes(m.id);
               return (
-                <label key={m.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 cursor-pointer">
-                  <input type="checkbox" className="w-5 h-5 accent-[#00c896]" checked={on} onChange={() => set({ equal: on ? state.equal.filter((x) => x !== m.id) : [...state.equal, m.id] })} />
+                <label key={m.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-foreground/5 cursor-pointer">
+                  <input type="checkbox" className="w-5 h-5 accent-primary" checked={on} onChange={() => set({ equal: on ? state.equal.filter((x) => x !== m.id) : [...state.equal, m.id] })} />
                   <Avatar id={m.id} name={m.name} size={28} />
                   <span className="flex-1 min-w-0 truncate text-foreground">{m.name}</span>
                   <Share preview={preview} id={m.id} money={money} />
@@ -431,7 +431,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
                 <div
                   key={item.key}
                   className="rounded-xl p-3 space-y-2"
-                  style={{ background: flagged ? "rgba(240,180,41,0.06)" : "rgba(255,255,255,0.03)", border: `1px solid ${flagged ? "rgba(240,180,41,0.35)" : "rgba(255,255,255,0.07)"}` }}
+                  style={{ background: flagged ? "hsl(var(--notice) / 0.06)" : "hsl(var(--foreground) / 0.03)", border: `1px solid ${flagged ? "hsl(var(--notice) / 0.35)" : "hsl(var(--foreground) / 0.07)"}` }}
                 >
                   <div className="flex gap-2">
                     <input aria-label="Item name" className={`${inputBase} h-10 flex-1 min-w-0`} value={item.name} placeholder="Item" onChange={(e) => updateItem(idx, { name: e.target.value, flags: [] })} />
@@ -464,7 +464,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
             <button
               type="button"
               onClick={() => set({ items: [...state.items, { key: `n${Date.now()}`, name: "", price: "", members: active.map((m) => m.id), flags: [], qty: 1 }] })}
-              className="press w-full h-10 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-white/5 flex items-center justify-center gap-2"
+              className="press w-full h-10 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-foreground/5 flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" aria-hidden="true" /> Add an item
             </button>
@@ -482,13 +482,13 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         )}
 
         {preview && "owed" in preview && state.mode !== "equal" && (
-          <div className="rounded-xl p-3 text-sm space-y-1" style={{ background: "rgba(0,200,150,0.06)", border: "1px solid rgba(0,200,150,0.2)" }}>
+          <div className="rounded-xl p-3 text-sm space-y-1" style={{ background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.2)" }}>
             {Object.entries(preview.owed).map(([id, c]) => (
               <div key={id} className="flex justify-between"><span className="text-muted-foreground">{nameOf(id)}</span><span className="mono tabular-nums text-foreground">{money(c)}</span></div>
             ))}
           </div>
         )}
-        {error && <p className="text-sm font-medium" style={{ color: "#e5484d" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
       </form>
     </Sheet>
   );

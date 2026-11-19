@@ -92,7 +92,7 @@ export default function AddToGroupSheet({ open, onClose, session }) {
       {done ? (
         <div className="space-y-4">
           <p className="text-sm text-foreground">Added. The bill is now part of that group&apos;s running balance, and anyone who already paid you at the table is marked as paid.</p>
-          <div className="rounded-xl p-4 space-y-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+          <div className="rounded-xl p-4 space-y-3" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             <p className="font-semibold text-foreground text-sm">Invite the table</p>
             <p className="text-xs text-muted-foreground">They see what they owe and can pay from the link. No app and no account, and anyone not on the list can add their own name.</p>
             <div className="grid grid-cols-2 gap-2">
@@ -133,7 +133,7 @@ export default function AddToGroupSheet({ open, onClose, session }) {
             <input id="atg-host" className={inputClass} value={hostName} maxLength={40} onChange={(e) => setHostName(e.target.value)} />
           </div>
           <p className="text-xs text-muted-foreground">Diners: {diners.join(", ") || "nobody has joined yet"}. Anyone not already in the group is added by name.</p>
-          {error && <p className="text-sm font-medium" style={{ color: "#e5484d" }} role="alert">{error}</p>}
+          {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
         </div>
       )}
     </Sheet>

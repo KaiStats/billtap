@@ -246,10 +246,10 @@ export default function Group() {
   if (!group) {
     return (
       <div className="max-w-xl mx-auto px-5 pt-8 space-y-4" aria-busy="true">
-        <div className="h-8 w-48 rounded-lg bg-white/5 animate-pulse" />
-        <div className="h-28 rounded-2xl bg-white/5 animate-pulse" />
-        <div className="h-16 rounded-2xl bg-white/5 animate-pulse" />
-        <div className="h-16 rounded-2xl bg-white/5 animate-pulse" />
+        <div className="h-8 w-48 rounded-lg bg-foreground/5 animate-pulse" />
+        <div className="h-28 rounded-2xl bg-foreground/5 animate-pulse" />
+        <div className="h-16 rounded-2xl bg-foreground/5 animate-pulse" />
+        <div className="h-16 rounded-2xl bg-foreground/5 animate-pulse" />
       </div>
     );
   }
@@ -265,7 +265,7 @@ export default function Group() {
 
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate("/groups")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-white/5">
+        <button type="button" onClick={() => navigate("/groups")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0">
@@ -275,11 +275,11 @@ export default function Group() {
             {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" /> View only</span>}
           </p>
         </div>
-        <button type="button" onClick={() => setSheet("share")} aria-label="Invite people" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-white/5">
+        <button type="button" onClick={() => setSheet("share")} aria-label="Invite people" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
           <Share2 className="w-5 h-5" aria-hidden="true" />
         </button>
         {canEdit && (
-          <button type="button" onClick={() => setSheet("people")} aria-label="People and settings" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-white/5">
+          <button type="button" onClick={() => setSheet("people")} aria-label="People and settings" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
             <Settings className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
@@ -287,7 +287,7 @@ export default function Group() {
 
       {/* Back from a payment app: did it go through? */}
       {handoffValid && (
-        <div className="rounded-2xl p-4 space-y-3" style={{ background: "rgba(240,180,41,0.08)", border: "1px solid rgba(240,180,41,0.35)" }} role="status">
+        <div className="rounded-2xl p-4 space-y-3" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.4)" }} role="status">
           <p className="font-semibold text-foreground">
             Did your {methodName(handoff.method)} payment of {money(handoff.cents)} to {nameOf(handoff.to)} go through?
           </p>
@@ -337,18 +337,18 @@ export default function Group() {
               placeholder="Not on the list? Your name"
               onChange={(e) => setJoinName(e.target.value)}
             />
-            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-white/5">Add me</button>
+            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-foreground/5">Add me</button>
           </form>
         </div>
       ) : (
-        <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg, rgba(0,200,150,0.12), rgba(0,200,150,0.02))", border: "1px solid rgba(0,200,150,0.25)" }}>
+        <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.12), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.25)" }}>
           <p className="text-sm text-muted-foreground">
             {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>not you?</button>
           </p>
           <p className="mt-1 text-2xl font-black tracking-tight">
             {myBal === 0 && <span className="text-foreground">You&apos;re all settled up</span>}
-            {myBal > 0 && <span className="text-primary">You&apos;re owed <span className="mono">{money(myBal)}</span></span>}
-            {myBal < 0 && <span style={{ color: "#f0b429" }}>You owe <span className="mono">{money(-myBal)}</span></span>}
+            {myBal > 0 && <span style={{ color: "var(--money-owed)" }}>You&apos;re owed <span className="mono">{money(myBal)}</span></span>}
+            {myBal < 0 && <span style={{ color: "var(--money-owe)" }}>You owe <span className="mono">{money(-myBal)}</span></span>}
           </p>
           {myBal < 0 && !canEdit && (
             <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Pay now</button>
@@ -363,7 +363,7 @@ export default function Group() {
             <button type="button" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }} className="press h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow flex items-center justify-center gap-2">
               <Plus className="w-5 h-5" aria-hidden="true" /> Add expense
             </button>
-            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl border border-border font-bold text-foreground flex items-center justify-center gap-2 hover:bg-white/5">
+            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl border border-border font-bold text-foreground flex items-center justify-center gap-2 hover:bg-foreground/5">
               <Wallet className="w-5 h-5" aria-hidden="true" /> Settle up
             </button>
           </div>
@@ -385,10 +385,10 @@ export default function Group() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)" }} role="tablist">
+      <div className="flex gap-1 p-1 rounded-xl" style={{ background: "hsl(var(--foreground) / 0.04)" }} role="tablist">
         {[["balances", "Balances"], ["activity", "Activity"], ["insights", "Insights"], ["ask", "Ask"]].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press flex-1 h-9 rounded-lg text-sm font-semibold transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "#f0b429" }} aria-label={`${pending.length} waiting`} />}
+            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "hsl(var(--notice))" }} aria-label={`${pending.length} waiting`} />}
           </button>
         ))}
       </div>

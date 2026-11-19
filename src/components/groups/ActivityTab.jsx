@@ -46,7 +46,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                 <p className="font-semibold text-foreground truncate">{r.template?.description}</p>
                 <p className="text-xs text-muted-foreground">{money(r.template?.amount_cents)} · next {nextDate(r, today) ? dayLabel(nextDate(r, today)) : "—"}</p>
               </div>
-              {canEdit && <button type="button" onClick={() => onStopRule(r.id)} className="press h-9 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-white/5">Stop</button>}
+              {canEdit && <button type="button" onClick={() => onStopRule(r.id)} className="press h-9 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-foreground/5">Stop</button>}
             </div>
           ))}
         </section>
@@ -55,7 +55,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
       {byMonth.map(([month, list]) => (
         <section key={month} className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{monthLabel(month)}</h2>
-          <div className="rounded-2xl divide-y divide-white/5" style={CARD_STYLE}>
+          <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
             {list.map((e) => {
               const Icon = e.type === "payment" ? Wallet : (CATEGORY_ICON[e.category] || Receipt);
               const payers = Object.keys(e.paid || {});
@@ -87,7 +87,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                       net === 0 && !myShare ? <span className="text-xs text-muted-foreground">not involved</span> : (
                         <>
                           <p className="text-[11px] text-muted-foreground">{net >= 0 ? "you lent" : "you owe"}</p>
-                          <p className="mono tabular-nums text-sm font-semibold" style={{ color: net >= 0 ? "#00c896" : "#f0b429" }}>{money(Math.abs(net))}</p>
+                          <p className="mono tabular-nums text-sm font-semibold" style={{ color: net >= 0 ? "var(--money-owed)" : "var(--money-owe)" }}>{money(Math.abs(net))}</p>
                         </>
                       )
                     ) : (

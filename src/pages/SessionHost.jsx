@@ -155,7 +155,7 @@ function SessionHostComponent() {
       celebratedRef.current = true;
       setAllPaidCelebrated(true);
       if (navigator.vibrate) navigator.vibrate([50, 50, 100]);
-      confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 }, colors: ['#00c896', '#2ee6b0', '#38bdf8', '#f8fafc', '#00c896'] });
+      confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 }, colors: ['#f0b429', '#4c8dff', '#8b6cf6', '#ff7eb6', '#ff9f43', '#1f9d57'] });
       setTimeout(() => confetti({ particleCount: 60, spread: 100, origin: { y: 0.3 } }), 400);
     }
   }, [session]);
@@ -304,28 +304,28 @@ function SessionHostComponent() {
   return (
     <div
       className="min-h-screen flex items-center justify-center p-5 relative overflow-hidden"
-      style={{ background: 'linear-gradient(165deg, #070b16 0%, #0d1728 55%, #070b16 100%)' }}
+      style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 55%, hsl(var(--background)) 100%)' }}
     >
       {/* Glow blobs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div style={{ position:'absolute', top:'-10%', left:'-15%', width:'60vw', height:'60vw', maxWidth:400, maxHeight:400, borderRadius:'50%', background:'radial-gradient(circle, rgba(0,200,150,0.35) 0%, transparent 70%)', filter:'blur(60px)' }} />
-        <div style={{ position:'absolute', bottom:'-10%', right:'-15%', width:'55vw', height:'55vw', maxWidth:350, maxHeight:350, borderRadius:'50%', background:'radial-gradient(circle, rgba(0,200,150,0.28) 0%, transparent 70%)', filter:'blur(60px)' }} />
+        <div style={{ position:'absolute', top:'-10%', left:'-15%', width:'60vw', height:'60vw', maxWidth:400, maxHeight:400, borderRadius:'50%', background:'radial-gradient(circle, hsl(var(--primary) / 0.35) 0%, transparent 70%)', filter:'blur(60px)' }} />
+        <div style={{ position:'absolute', bottom:'-10%', right:'-15%', width:'55vw', height:'55vw', maxWidth:350, maxHeight:350, borderRadius:'50%', background:'radial-gradient(circle, hsl(var(--primary) / 0.28) 0%, transparent 70%)', filter:'blur(60px)' }} />
       </div>
 
       <div className="relative z-10 max-w-sm w-full space-y-5">
         {/* Header */}
         <div className="text-center">
           <div className="text-4xl mb-2">🎉</div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Your bill is ready!</h1>
-          <p className="text-white/60 mt-1 text-sm">{session.title} ·{' '}
-            <span className="mono text-white font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">Your bill is ready!</h1>
+          <p className="text-foreground/60 mt-1 text-sm">{session.title} ·{' '}
+            <span className="mono text-foreground font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
           </p>
         </div>
 
         {/* Main card */}
         <div
           className="rounded-3xl p-6 space-y-5"
-          style={{ background: 'rgba(255,255,255,0.07)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.15)' }}
+          style={{ background: 'var(--panel-fill)', backdropFilter: 'blur(20px)', border: '1px solid var(--panel-edge)', boxShadow: 'var(--card-shadow)' }}
         >
           {/* Payment Setup Modal */}
           {showPaymentSetup && (
@@ -431,18 +431,18 @@ function SessionHostComponent() {
               type="button"
               onClick={() => setShowPaymentSetup(true)}
               className="w-full text-left rounded-2xl p-4 flex items-start gap-3 transition active:scale-[0.99]"
-              style={{ background: "rgba(240,180,41,.10)", border: "1px solid rgba(240,180,41,.35)" }}
+              style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)" }}
             >
-              <DollarSign className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "#f0b429" }} aria-hidden="true" />
+              <DollarSign className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
               <span className="flex-1 min-w-0">
-                <span className="block font-semibold text-sm text-white">
+                <span className="block font-semibold text-sm text-foreground">
                   Guests can&apos;t pay you yet
                 </span>
-                <span className="block text-xs mt-1 text-white/60">
+                <span className="block text-xs mt-1 text-foreground/60">
                   Add your Venmo, Cash App or Zelle so everyone knows where to send it.
                 </span>
               </span>
-              <span className="text-xs font-semibold shrink-0 mt-0.5" style={{ color: "#f0b429" }}>Add →</span>
+              <span className="text-xs font-semibold shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }}>Add →</span>
             </button>
           )}
 
@@ -451,16 +451,16 @@ function SessionHostComponent() {
             <div className="bg-white p-4 rounded-2xl shadow-xl" role="img" aria-label={`QR code to join: ${session.title}`}>
               <QRCodeSVG value={claimUrl} size={200} fgColor="#0a1120" level="H" includeMargin={false} />
             </div>
-            <p className="text-white/60 font-medium text-sm text-center">Have everyone scan this 📱</p>
+            <p className="text-foreground/60 font-medium text-sm text-center">Have everyone scan this 📱</p>
           </div>
 
           {/* Link */}
           <div
             className="flex gap-2 items-center rounded-xl p-3"
-            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+            style={{ background: 'hsl(var(--foreground) / 0.06)', border: '1px solid hsl(var(--foreground) / 0.1)' }}
           >
-            <span className="text-xs text-white/50 font-mono flex-1 truncate">{claimUrl}</span>
-            <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-7 px-3 border-white/20 text-white hover:bg-white/10">
+            <span className="text-xs text-foreground/50 font-mono flex-1 truncate">{claimUrl}</span>
+            <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-7 px-3 border-foreground/20 text-foreground hover:bg-foreground/10">
               {copied
                 ? <><Check className="w-3 h-3 text-emerald-400 mr-1" aria-hidden="true" /><span className="text-xs text-emerald-400">Copied!</span></>
                 : <><Copy className="w-3 h-3 mr-1" aria-hidden="true" /><span className="text-xs">Copy</span></>}
@@ -470,9 +470,9 @@ function SessionHostComponent() {
           {/* Live Participants */}
           <div
             className="flex items-center justify-between rounded-xl p-3"
-            style={{ background: 'rgba(0,200,150,0.15)', border: '1px solid rgba(0,200,150,0.25)' }}
+            style={{ background: 'hsl(var(--primary) / 0.15)', border: '1px solid hsl(var(--primary) / 0.25)' }}
           >
-            <div className="flex items-center gap-2 text-white/80 font-semibold text-sm">
+            <div className="flex items-center gap-2 text-foreground/80 font-semibold text-sm">
               <Users className="w-4 h-4" aria-hidden="true" />
               {participants.length === 0 ? "Waiting for guests…" : `${participants.length} joined`}
             </div>
@@ -483,7 +483,7 @@ function SessionHostComponent() {
                 </div>
               ))}
               {participants.length > 6 && (
-                <div className="w-7 h-7 bg-white/10 text-white/60 rounded-full flex items-center justify-center text-xs">+{participants.length - 6}</div>
+                <div className="w-7 h-7 bg-foreground/10 text-foreground/60 rounded-full flex items-center justify-center text-xs">+{participants.length - 6}</div>
               )}
             </div>
           </div>
@@ -503,14 +503,14 @@ function SessionHostComponent() {
           {party?.full && party.tier === "free" && (
             <div
               className="rounded-2xl p-4 flex items-start gap-3"
-              style={{ background: "rgba(0,200,150,.08)", border: "1px solid rgba(0,200,150,.25)" }}
+              style={{ background: "hsl(var(--primary) / .08)", border: "1px solid hsl(var(--primary) / .25)" }}
             >
               <Users className="w-5 h-5 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm text-white">
+                <p className="font-semibold text-sm text-foreground">
                   That&apos;s {party.limit} people — the table is full
                 </p>
-                <p className="text-xs mt-1 text-white/55">
+                <p className="text-xs mt-1 text-foreground/55">
                   Anyone else who scans will be turned away. Pro lifts the limit for $3.99/month.
                 </p>
                 <button
@@ -529,7 +529,7 @@ function SessionHostComponent() {
             <Button
               variant="outline"
               onClick={() => setShowSplitConfig(true)}
-              className="w-full h-12 rounded-xl border-white/20 text-white hover:bg-white/10"
+              className="w-full h-12 rounded-xl border-foreground/20 text-foreground hover:bg-foreground/10"
             >
               <Settings className="w-4 h-4 mr-2" />
               {session.split_mode === "custom" ? "Edit Custom Split" : "Configure Custom Split"}
@@ -561,23 +561,23 @@ function SessionHostComponent() {
             return (
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className={allDone ? "text-emerald-400" : "text-white/60"}>
+                  <span className={allDone ? "text-emerald-400" : "text-foreground/60"}>
                     {allDone
                       ? "🎉 Everyone paid!"
                       : awaitingCount > 0
                         ? `${paidCount} of ${participants.length} confirmed · ${awaitingCount} to check`
                         : `${paidCount} of ${participants.length} confirmed`}
                   </span>
-                  <span className={allDone ? "text-emerald-400" : "text-white/40"}>{pct}%</span>
+                  <span className={allDone ? "text-emerald-400" : "text-foreground/40"}>{pct}%</span>
                 </div>
                 {/* The same money summary the bill screen shows, so the host
                     sees dollars here too, not just a head count. */}
                 {(() => {
                   const money = settlementSummary(session);
                   return (
-                    <div className="text-xs text-white/50 flex flex-wrap gap-x-3 gap-y-0.5" data-testid="host-money">
+                    <div className="text-xs text-foreground/50 flex flex-wrap gap-x-3 gap-y-0.5" data-testid="host-money">
                       <span>
-                        <span className="mono text-white font-semibold tabular-nums">${money.collected.toFixed(2)}</span> of <span className="mono tabular-nums">${money.total.toFixed(2)}</span> back
+                        <span className="mono text-foreground font-semibold tabular-nums">${money.collected.toFixed(2)}</span> of <span className="mono tabular-nums">${money.total.toFixed(2)}</span> back
                       </span>
                       {money.waiting > 0 && (
                         <span className="text-amber-300">${money.waiting.toFixed(2)} sent, check it</span>
@@ -594,15 +594,15 @@ function SessionHostComponent() {
                   aria-valuemin={0}
                   aria-valuemax={participants.length}
                   aria-label={`${paidCount} of ${participants.length} payments confirmed`}
-                  className="w-full bg-white/10 rounded-full h-2.5 overflow-hidden"
+                  className="w-full bg-foreground/10 rounded-full h-2.5 overflow-hidden"
                 >
                   <div
                     className={`h-2.5 rounded-full transition-all duration-700 ${waitingForLast ? "animate-pulse" : ""}`}
                     style={{
                       width: `${pct}%`,
                       background: allDone
-                        ? 'linear-gradient(90deg, #00c896, #34d399)'
-                        : 'linear-gradient(90deg, #00c896, #2ee6b0)',
+                        ? 'linear-gradient(90deg, var(--money-owed), color-mix(in srgb, var(--money-owed) 70%, white))'
+                        : 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))',
                     }}
                   />
                 </div>
@@ -613,11 +613,11 @@ function SessionHostComponent() {
           {/* Items claimed progress */}
           {session.status === "claiming" && totalItems > 0 && (
             <div className="space-y-1">
-              <div className="flex justify-between text-xs text-white/50">
+              <div className="flex justify-between text-xs text-foreground/50">
                 <span>Items claimed</span><span>{claimedItems}/{totalItems}</span>
               </div>
-              <div role="progressbar" aria-valuenow={claimedItems} aria-valuemin={0} aria-valuemax={totalItems} aria-label="Items claimed" className="w-full bg-white/10 rounded-full h-2">
-                <div className="h-2 rounded-full transition-all" style={{ width: `${(claimedItems / totalItems) * 100}%`, background: 'linear-gradient(90deg, #00c896, #2ee6b0)' }} />
+              <div role="progressbar" aria-valuenow={claimedItems} aria-valuemin={0} aria-valuemax={totalItems} aria-label="Items claimed" className="w-full bg-foreground/10 rounded-full h-2">
+                <div className="h-2 rounded-full transition-all" style={{ width: `${(claimedItems / totalItems) * 100}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
               </div>
             </div>
           )}
@@ -626,13 +626,13 @@ function SessionHostComponent() {
           {allPaidCelebrated && (
             <div
               className="rounded-2xl p-4 text-center space-y-3"
-              style={{ background: 'linear-gradient(135deg, rgba(0,200,150,0.15), rgba(52,211,153,0.1))', border: '1px solid rgba(0,200,150,0.3)' }}
+              style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.15), hsl(var(--success) / 0.1))', border: '1px solid hsl(var(--primary) / 0.3)' }}
             >
               <p className="text-emerald-300 font-black text-lg">🎉 Everyone's paid! Enjoy your meal!</p>
               <button
                 onClick={() => setShowSummaryCard(true)}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all active:scale-95"
-                style={{ background: 'rgba(0,200,150,0.25)', border: '1px solid rgba(0,200,150,0.4)' }}
+                className="px-4 py-2 rounded-xl text-sm font-bold text-foreground transition-all active:scale-95"
+                style={{ background: 'hsl(var(--primary) / 0.25)', border: '1px solid hsl(var(--primary) / 0.4)' }}
               >
                 Share Split Summary ↗
               </button>
@@ -668,11 +668,11 @@ function SessionHostComponent() {
                 <div
                   className="w-full max-w-sm rounded-3xl p-6 space-y-4 text-center"
                   onClick={e => e.stopPropagation()}
-                  style={{ background: 'linear-gradient(165deg, #070b16 0%, #0d1728 100%)', border: '1px solid rgba(255,255,255,0.12)' }}
+                  style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)', border: '1px solid hsl(var(--foreground) / 0.12)' }}
                 >
                   <div className="text-4xl">🎉</div>
                   <div className="space-y-1">
-                    <p className="text-white font-black text-lg">BillTap split at</p>
+                    <p className="text-foreground font-black text-lg">BillTap split at</p>
                     <p className="text-brand font-black text-2xl">{session.title}</p>
                   </div>
                   <div className="grid grid-cols-3 gap-3 py-2">
@@ -681,9 +681,9 @@ function SessionHostComponent() {
                       { label: "Total", value: `$${(session.total_amount || 0).toFixed(2)}` },
                       { label: minutesTaken ? `${minutesTaken}min ⚡` : "Done", value: "Paid ✓" },
                     ].map(({ label, value }) => (
-                      <div key={label} className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.05)' }}>
-                        <div className="mono text-white font-semibold text-lg tabular-nums">{value}</div>
-                        <div className="text-white/40 text-xs">{label}</div>
+                      <div key={label} className="rounded-xl p-3" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
+                        <div className="mono text-foreground font-semibold text-lg tabular-nums">{value}</div>
+                        <div className="text-foreground/40 text-xs">{label}</div>
                       </div>
                     ))}
                   </div>
@@ -697,11 +697,11 @@ function SessionHostComponent() {
                     src/lib/fairness.js for why that case invents nothing.
                   */}
                   {fairness && (
-                    <div className="rounded-xl py-3 px-4" style={{ background: 'rgba(0,200,150,0.1)', border: '1px solid rgba(0,200,150,0.25)' }}>
-                      <div className="mono font-black text-xl tabular-nums" style={{ color: '#00c896' }}>
+                    <div className="rounded-xl py-3 px-4" style={{ background: 'hsl(var(--primary) / 0.1)', border: '1px solid hsl(var(--primary) / 0.25)' }}>
+                      <div className="mono font-black text-xl tabular-nums" style={{ color: 'var(--money-owed)' }}>
                         ${fairness.moved.toFixed(2)}
                       </div>
-                      <div className="text-white/50 text-xs mt-0.5">
+                      <div className="text-foreground/50 text-xs mt-0.5">
                         went back to the {fairness.spared} {fairness.spared === 1 ? "person" : "people"} who ordered less
                       </div>
                     </div>
@@ -714,7 +714,7 @@ function SessionHostComponent() {
                     >
                       Share Summary
                     </button>
-                    <button onClick={() => setShowSummaryCard(false)} className="h-12 px-4 rounded-xl font-bold text-white/50 text-sm" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                    <button onClick={() => setShowSummaryCard(false)} className="h-12 px-4 rounded-xl font-bold text-foreground/50 text-sm" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
                       Close
                     </button>
                   </div>
@@ -725,14 +725,14 @@ function SessionHostComponent() {
 
           {/* Share Options */}
           <div>
-            <p className="text-center text-xs text-white/40 mb-3">Or share via</p>
+            <p className="text-center text-xs text-foreground/40 mb-3">Or share via</p>
             <div className="flex gap-2 justify-center">
               {[
                 { label: "Text",  icon: MessageSquare, onClick: shareViaText },
                 { label: "Email", icon: Mail,          onClick: shareViaEmail },
                 { label: "More",  icon: Share2,        onClick: shareNative },
               ].map(({ label, icon: Icon, onClick }) => (
-                <button key={label} onClick={onClick} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-white/70 hover:text-white transition-colors" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                <button key={label} onClick={onClick} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-foreground/70 hover:text-foreground transition-colors" style={{ background: 'hsl(var(--foreground) / 0.06)', border: '1px solid hsl(var(--foreground) / 0.1)' }}>
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {label}
                 </button>
               ))}

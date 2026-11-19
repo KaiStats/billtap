@@ -8,6 +8,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import BottomNav from '@/components/BottomNav';
 import ThemeProvider from '@/components/ThemeProvider';
+import RouteTheme from '@/components/RouteTheme';
 import { TabNavigationProvider, useTabNav } from '@/lib/TabNavigationContext';
 import EnvironmentBadge from '@/components/EnvironmentBadge';
 import { useScrollBehavior } from '@/hooks/useScrollBehavior';
@@ -450,6 +451,7 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           <Router>
+            <RouteTheme />
             <TabNavigationProvider>
               <AuthenticatedApp />
             </TabNavigationProvider>

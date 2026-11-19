@@ -167,7 +167,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
         </div>
 
         {["venmo", "cashapp", "zelle"].includes(method) && (
-          <div className="rounded-xl p-4 space-y-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+          <div className="rounded-xl p-4 space-y-3" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             {handle ? (
               <>
                 <p className="text-sm text-muted-foreground">
@@ -191,7 +191,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
             )}
           </div>
         )}
-        {error && <p className="text-sm font-medium" style={{ color: "#e5484d" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
       </div>
     </Sheet>
   );

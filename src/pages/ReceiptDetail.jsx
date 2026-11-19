@@ -213,10 +213,10 @@ export default function ReceiptDetail() {
       {/* Hero Summary */}
       <div
         className="relative overflow-hidden px-5 pt-6 pb-6"
-        style={{ background: 'linear-gradient(165deg, #070b16 0%, #0d1728 100%)' }}
+        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)' }}
       >
         <div className="absolute inset-0 pointer-events-none">
-          <div style={{ position: 'absolute', top: '-30%', right: '-10%', width: '40vw', height: '40vw', maxWidth: 220, maxHeight: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,200,150,0.35) 0%, transparent 70%)', filter: 'blur(40px)' }} />
+          <div style={{ position: 'absolute', top: '-30%', right: '-10%', width: '40vw', height: '40vw', maxWidth: 220, maxHeight: 220, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.35) 0%, transparent 70%)', filter: 'blur(40px)' }} />
         </div>
         <div className="relative z-10 max-w-2xl mx-auto">
           {/* All Settled Banner. Gated on the money adding up as well as the
@@ -224,7 +224,7 @@ export default function ReceiptDetail() {
               no celebration. */}
           {allPaid && shortfall <= 0.01 && (
             <div className="mb-4 space-y-3">
-              <div className="flex items-center gap-3 px-4 py-3 rounded-2xl" style={{ background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)' }}>
+              <div className="flex items-center gap-3 px-4 py-3 rounded-2xl" style={{ background: 'hsl(var(--success) / 0.12)', border: '1px solid hsl(var(--success) / 0.3)' }}>
                 <PartyPopper className="w-5 h-5 text-emerald-400" aria-hidden="true" />
                 <div>
                   <p className="font-bold text-emerald-400 text-sm">All Settled! 🎉</p>
@@ -244,10 +244,10 @@ export default function ReceiptDetail() {
 
           <div className="flex items-start justify-between mb-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-3 text-white/60 text-sm flex-wrap">
+              <div className="flex items-center gap-3 text-foreground/60 text-sm flex-wrap">
                 <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" aria-hidden="true" /> {total} people</span>
                 <span className="flex items-center gap-1"><Receipt className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="mono text-white font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
+                  <span className="mono text-foreground font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
                 </span>
               </div>
               <div className="flex items-center gap-3 text-sm flex-wrap">
@@ -259,7 +259,7 @@ export default function ReceiptDetail() {
                 {awaiting > 0 && (
                   <span className="text-amber-300 font-semibold">{awaiting} waiting on you</span>
                 )}
-                <span className="text-white/40">{claimedCount}/{items.length} items claimed</span>
+                <span className="text-foreground/40">{claimedCount}/{items.length} items claimed</span>
               </div>
             </div>
             <span className={`shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold ${session.status === "completed" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"}`}>
@@ -271,34 +271,34 @@ export default function ReceiptDetail() {
               are settled; this says whether the bill is, which is the number
               the host is actually carrying. */}
           <div>
-            <div className="flex justify-between text-xs text-white/40 mb-1">
+            <div className="flex justify-between text-xs text-foreground/40 mb-1">
               <span>
-                <span className="mono text-white font-semibold tabular-nums">${collected.toFixed(2)}</span> of <span className="mono tabular-nums">${billTotal.toFixed(2)}</span> collected
+                <span className="mono text-foreground font-semibold tabular-nums">${collected.toFixed(2)}</span> of <span className="mono tabular-nums">${billTotal.toFixed(2)}</span> collected
               </span>
               <span>{paidPct}%</span>
             </div>
-            <div role="progressbar" aria-valuenow={paid} aria-valuemin={0} aria-valuemax={total} aria-label={`${paid} of ${total} payments confirmed`} className="w-full bg-white/10 rounded-full h-2">
-              <div className="h-2 rounded-full transition-all" style={{ width: `${paidPct}%`, background: 'linear-gradient(90deg, #00c896, #2ee6b0)' }} />
+            <div role="progressbar" aria-valuenow={paid} aria-valuemin={0} aria-valuemax={total} aria-label={`${paid} of ${total} payments confirmed`} className="w-full bg-foreground/10 rounded-full h-2">
+              <div className="h-2 rounded-full transition-all" style={{ width: `${paidPct}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
             </div>
             {/* Where every dollar of the bill stands. The four add up to the
                 total, so nothing the host is carrying can hide between them. */}
             {participants.length > 0 && (
               <dl className="grid grid-cols-2 gap-2 mt-3 text-xs" data-testid="money-breakdown">
-                <div className="rounded-xl px-3 py-2 bg-white/5">
-                  <dt className="text-white/50">Back to you</dt>
+                <div className="rounded-xl px-3 py-2 bg-foreground/5">
+                  <dt className="text-foreground/50">Back to you</dt>
                   <dd className="mono text-emerald-400 font-semibold text-base tabular-nums">${money.collected.toFixed(2)}</dd>
                 </div>
-                <div className="rounded-xl px-3 py-2 bg-white/5">
-                  <dt className="text-white/50">Sent, check it arrived</dt>
+                <div className="rounded-xl px-3 py-2 bg-foreground/5">
+                  <dt className="text-foreground/50">Sent, check it arrived</dt>
                   <dd className="mono text-amber-300 font-semibold text-base tabular-nums">${money.waiting.toFixed(2)}</dd>
                 </div>
-                <div className="rounded-xl px-3 py-2 bg-white/5">
-                  <dt className="text-white/50">Not paid yet</dt>
-                  <dd className="mono text-white font-semibold text-base tabular-nums">${money.unpaid.toFixed(2)}</dd>
+                <div className="rounded-xl px-3 py-2 bg-foreground/5">
+                  <dt className="text-foreground/50">Not paid yet</dt>
+                  <dd className="mono text-foreground font-semibold text-base tabular-nums">${money.unpaid.toFixed(2)}</dd>
                 </div>
-                <div className="rounded-xl px-3 py-2 bg-white/5">
-                  <dt className="text-white/50">Nobody has claimed</dt>
-                  <dd className={`mono font-semibold text-base tabular-nums ${money.unclaimed > 0.01 ? "text-red-300" : "text-white/60"}`}>${money.unclaimed.toFixed(2)}</dd>
+                <div className="rounded-xl px-3 py-2 bg-foreground/5">
+                  <dt className="text-foreground/50">Nobody has claimed</dt>
+                  <dd className={`mono font-semibold text-base tabular-nums ${money.unclaimed > 0.01 ? "text-red-300" : "text-foreground/60"}`}>${money.unclaimed.toFixed(2)}</dd>
                 </div>
               </dl>
             )}
@@ -344,14 +344,14 @@ export default function ReceiptDetail() {
 
         {/* Receipt image */}
         {session.image_url && (
-          <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--card-edge)' }}>
             <img src={session.image_url} alt={`Receipt for ${session.title}`} loading="lazy" decoding="async" className="w-full max-h-64 object-contain bg-muted" />
           </div>
         )}
 
         {/* Items */}
         {items.length > 0 && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
             <div className="px-5 pt-4 pb-2">
               <h2 className="text-lg font-semibold text-foreground">Items</h2>
             </div>
@@ -392,7 +392,7 @@ export default function ReceiptDetail() {
         )}
 
         {/* Participants */}
-        <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
           <div className="px-5 pt-4 pb-2">
             <h2 className="text-lg font-semibold text-foreground">Who owes what</h2>
           </div>
@@ -414,7 +414,7 @@ export default function ReceiptDetail() {
                 <div
                   key={p.participant_id}
                   className="p-4 rounded-xl space-y-3"
-                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}
+                  style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--foreground) / 0.05)' }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -469,7 +469,7 @@ export default function ReceiptDetail() {
         </div>
 
         {isHost && participants.length > 0 && (
-          <div className="rounded-2xl p-5 space-y-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="rounded-2xl p-5 space-y-3" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
             <div>
               <h2 className="text-base font-semibold text-foreground">Same people next week?</h2>
               <p className="text-sm text-muted-foreground mt-1">Put this bill on a running tab with them and settle up once, instead of after every meal.</p>

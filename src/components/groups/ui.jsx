@@ -10,7 +10,8 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-export const CARD_STYLE = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" };
+/** A card's surface. Theme-owned (src/index.css): a faint lift on navy, a white card with a soft shadow on paper. */
+export const CARD_STYLE = { background: "var(--card-fill)", border: "1px solid var(--card-edge)", boxShadow: "var(--card-shadow)" };
 
 /** @param {{ open: boolean, onClose: () => void, title: string, children?: any, footer?: any }} props */
 export function Sheet({ open, onClose, title, children, footer }) {
@@ -89,7 +90,9 @@ export function Chip({ active, onClick, children, label }) {
   );
 }
 
-const AVATAR_COLORS = ["#00c896", "#f0b429", "#5b8def", "#e5484d", "#a78bfa", "#f97316", "#14b8a6", "#ec4899"];
+// Theme-owned (index.css --avatar-1..8): the dark set is the one this used to
+// hard-code; the bright set is the category palette.
+const AVATAR_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--avatar-${n})`);
 
 function colorFor(id) {
   let h = 0;
@@ -104,7 +107,15 @@ export function Avatar({ id, name, size = 32 }) {
     <span
       aria-hidden="true"
       className="inline-flex items-center justify-center rounded-full font-bold shrink-0"
-      style={{ width: size, height: size, fontSize: size * 0.38, background: `${colorFor(id)}26`, color: colorFor(id), border: `1px solid ${colorFor(id)}55` }}
+      // Dark: a 15% tint with the colour as the letters (as it always was).
+      // Bright: a solid fill with ink letters, like the rest of the colourful
+      // UI. The theme picks via --avatar-fill/-ink/-edge (src/index.css).
+      style={{
+        width: size, height: size, fontSize: size * 0.38,
+        background: `color-mix(in srgb, ${colorFor(id)} var(--avatar-fill, 15%), transparent)`,
+        color: `color-mix(in srgb, #1e2430 var(--avatar-ink, 0%), ${colorFor(id)})`,
+        border: `1px solid color-mix(in srgb, ${colorFor(id)} var(--avatar-edge, 33%), transparent)`,
+      }}
     >
       {initials}
     </span>
