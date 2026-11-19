@@ -10,7 +10,7 @@ Splitwise, built around the complaints in that app's own reviews.
 | "Allow group splitting without requiring everyone to sign up" (14-person family trip, retired relatives) | A member is a name. One person keeps the books; everyone else gets a **view link** that needs no account or app. |
 | Two newborns on the trip, so "dividing evenly across total humans doesn't make sense" | **Shares** split: any weight, including 0 and 0.5. Also equal (any subset), exact amounts, percentages, and by item. |
 | "Can't itemize an existing photo" (has to photograph a photo on a second screen) | The receipt scanner opens the phone's own chooser (camera, library or files). There is no `capture` attribute. |
-| Useful features paywalled; payment integrations missing | Settle-up opens **Venmo** (amount and note filled in), **Cash App** (amount filled in) or shows the **Zelle** handle to copy. Debt simplification, every split mode, repeating bills and reminders are all free. |
+| Useful features paywalled; payment integrations missing | Settle-up opens **Venmo** (amount and note filled in), **Cash App** (amount filled in) or shows the **Zelle** handle to copy. Debt simplification, every split mode, repeating bills and reminders (share-sheet, and weekly email for members who opt in) are all free. |
 
 ## The seven improvements (round two)
 
@@ -93,9 +93,8 @@ live before this deploy is unaffected by them. If the deploy is rolled back
 
 ## Not built yet
 
-- Emailed or texted reminders on a schedule. Reminders today go through the
-  phone's share sheet, so they need no member contact details and no consent
-  flow. Scheduled reminders would need both.
+- Texted reminders. Weekly **email** reminders are built (opt-in by the
+  member, see `docs/GROUP-REMINDERS.md`); SMS waits on A2P 10DLC registration.
 - Per-person home currencies. A group has one currency for balances; other
   currencies are converted at entry. Zero-decimal currencies (yen, won) are
   stored in hundredths and shown rounded.

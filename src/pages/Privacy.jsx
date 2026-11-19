@@ -20,6 +20,7 @@ const RETENTION_ROWS = [
   ["Financial documents uploaded by a restaurant", "90 days after upload, or sooner if the owner deletes them", "Original files deleted automatically; the figures the owner confirmed are kept"],
   ["Confirmed financial figures", "While the restaurant's account is open", "Deleted with the restaurant's account"],
   ["Groups (roommates, couples, trips): member names, expenses and payments", "While the group is in use", "Deleted at once when someone with the edit link deletes the group, or automatically after 18 months with no activity"],
+  ["Group reminder email addresses", "Until the member stops the reminders, is removed from the group, or the group is deleted", "Deleted at once by the \"Stop these reminders\" link in every email; an address never confirmed is deleted after 7 days"],
   ["Bill history you chose to save to your account (your own share of each bill, its title, total and date)", "Until you turn it off or delete your account", "Removed at once when you tap \"Stop and remove it\", or with your account"],
   ["Subscription and billing records", "As long as tax and accounting law requires", "Kept by us and by Stripe"],
 ];
@@ -29,7 +30,8 @@ const COLLECTION_ROWS = [
   ["Guest / Session Data", "Self-entered display name used to claim items", "Yes — from guests (no account required)"],
   ["Receipt Images", "Photos of restaurant bills uploaded for AI parsing", "Yes — temporarily, see retention below"],
   ["Usage Data", "Pages visited, session interactions, device type", "Yes — via analytics (anonymized)"],
-  ["Groups", "A group's name, the names its members are given, and the expenses and payments entered in it", "Yes — from whoever creates or edits the group. Members do not need an account and are never contacted by us"],
+  ["Groups", "A group's name, the names its members are given, and the expenses and payments entered in it", "Yes — from whoever creates or edits the group. Members do not need an account, and we never contact a member unless they ask us to (see Group reminder emails)"],
+  ["Group reminder emails", "An email address, typed in by the group member it belongs to, and when they confirmed it", "Yes — only from the member themselves, and used only after they confirm it from their inbox. Never shown to anyone else in the group, including whoever keeps the books"],
   ["Payments between diners", "Card numbers, bank details", "No — diners pay each other directly through Venmo / Cash App / Zelle"],
   ["Subscription Billing", "Plan, subscription status, billing address, Stripe customer and subscription IDs", "Yes — from restaurants and Pro subscribers. Card numbers are entered on Stripe's pages and never reach us"],
   ["Restaurant Guest Feedback", "Star rating, what went wrong, optional comment, table and server", "Yes — from guests at a restaurant that uses BillTap, on that restaurant's behalf"],
@@ -248,7 +250,7 @@ const Privacy = () => (
             <li><strong>The restaurant you visited</strong> — receives the rating, comment and any email you left there.</li>
             <li><strong>AI providers (Google, Anthropic)</strong> — receipt images are sent to Google or Anthropic to be read, and, for Financial Intelligence, uploaded financial documents are sent to Anthropic. They are sent for reading only and are not used to train models.</li>
             <li><strong>Stripe</strong> — processes subscription payments and holds the card details. We receive the subscription status and billing address, never the card number.</li>
-            <li><strong>Email and text delivery (Postmark, Resend, Twilio)</strong> — send alert emails, monthly reports and sign-in links, and text low-rating alerts to the restaurant when it has asked for them.</li>
+            <li><strong>Email and text delivery (Postmark, Resend, Twilio)</strong> — send alert emails, monthly reports and sign-in links, text low-rating alerts to the restaurant when it has asked for them, and send weekly group reminders to members who asked for them.</li>
             <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
             <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
             <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>

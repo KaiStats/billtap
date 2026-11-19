@@ -43,6 +43,14 @@ import {
 import { b64url, sha256Hex } from './shared.js';
 
 const SITE = 'https://billtap.app';
+/**
+ * Both reminder emails come from, and are answered at, hello@billtap.app, the
+ * public BillTap address. Set here rather than left to LEAD_NOTIFY_FROM, which
+ * names the sender for restaurant alerts and may differ. billtap.app is
+ * verified as a whole domain in Postmark, so any address on it may send.
+ */
+const FROM = 'BillTap <hello@billtap.app>';
+const REPLY_TO = 'hello@billtap.app';
 const MEMBER_ID_RE = /^m_[A-Za-z0-9_-]{1,24}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{30,64}$/;
 
@@ -143,7 +151,9 @@ export function reminderEmail({ env, group, memberName, owed, unsubToken }) {
     // Venmo and Cash App links take dollars; for any other currency the
     // handle is shown on the group page instead.
     const links = currency === 'USD' && payee?.payment ? paymentLinks(payee.payment, s.cents / 100, `${group.name} (BillTap)`) : null;
-    return { name: nameOf(s.to), cents: s.cents, link: links?.web || null, method: payee?.payment ? methodName(payee.payment.method) : null };
+    // Zelle has no link at all; the handle is what the payer needs to copy.
+    const zelle = currency === 'USD' && payee?.payment?.method === 'zelle' ? payee.payment.handle : null;
+    return { name: nameOf(s.to), cents: s.cents, link: links?.web || null, zelle, method: payee?.payment ? methodName(payee.payment.method) : null };
   });
 
   const pendingText = owed.pending > 0 ? `${money(owed.pending)} you reported paying is on its way, so ${money(owed.due)} is still to settle.` : '';
@@ -152,7 +162,7 @@ export function reminderEmail({ env, group, memberName, owed, unsubToken }) {
     `Hi ${memberName},`,
     '',
     `Your weekly BillTap reminder for "${group.name}":`,
-    ...lines.map((l) => `- ${l.name}: ${money(l.cents)}${l.link ? ` (pay with ${l.method}: ${l.link})` : ''}`),
+    ...lines.map((l) => `- ${l.name}: ${money(l.cents)}${l.link ? ` (pay with ${l.method}: ${l.link})` : l.zelle ? ` (Zelle: ${l.zelle})` : ''}`),
     ...(pendingText ? ['', pendingText] : []),
     '',
     `See the details and pay: ${view}`,
@@ -164,7 +174,7 @@ export function reminderEmail({ env, group, memberName, owed, unsubToken }) {
   const rows = lines.map((l) => `<tr>
 <td style="padding:10px 0;border-bottom:1px solid #eef0f3">${esc(l.name)}</td>
 <td style="padding:10px 0;border-bottom:1px solid #eef0f3;text-align:right;font-weight:700">${esc(money(l.cents))}</td>
-<td style="padding:10px 0 10px 12px;border-bottom:1px solid #eef0f3;text-align:right">${l.link ? `<a href="${esc(l.link)}" style="color:#b7791f;font-weight:600">Pay with ${esc(l.method)}</a>` : ''}</td>
+<td style="padding:10px 0 10px 12px;border-bottom:1px solid #eef0f3;text-align:right">${l.link ? `<a href="${esc(l.link)}" style="color:#b7791f;font-weight:600">Pay with ${esc(l.method)}</a>` : l.zelle ? `<span style="color:#6b7280">Zelle: ${esc(l.zelle)}</span>` : ''}</td>
 </tr>`).join('');
 
   const html = layout(
@@ -246,14 +256,16 @@ export const GROUP_REMINDER_HANDLERS = {
     if (!(await consumeDailyBudget(env, 'group_reminders'))) {
       return json({ error: 'Too many reminder emails today. Please try again tomorrow.' }, 429);
     }
-    if (existing) await svc.entity('GroupReminderSub').update(id, row);
-    else await svc.entity('GroupReminderSub').create({ id, group_id: group.id, member_id: member.id, ...row });
-
+    // Sent before anything is stored. If the send fails nothing changes: an
+    // existing confirmed address keeps working, and the person can try again at
+    // once instead of meeting the double-tap guard above.
     const mail = confirmEmail({ env, groupName: group.name, memberName: member.name, token: confirmToken });
-    const sent = await sendEmail(env, { to: email, ...mail });
+    const sent = await sendEmail(env, { to: email, ...mail, from: FROM, replyTo: REPLY_TO });
     if (!sent.ok && sent.reason !== 'suppressed_outside_production') {
       return json({ error: 'We could not send the confirmation email. Check the address and try again.' }, 502);
     }
+    if (existing) await svc.entity('GroupReminderSub').update(id, row);
+    else await svc.entity('GroupReminderSub').create({ id, group_id: group.id, member_id: member.id, ...row });
     return json({ mine: 'pending', email: maskEmail(email) });
   },
 
@@ -368,7 +380,7 @@ export async function sendGroupReminders(env, { now = new Date() } = {}) {
       }
       const memberName = group.members.find((m) => m.id === sub.member_id)?.name || 'there';
       const mail = reminderEmail({ env, group, memberName, owed: decision.owed, unsubToken: sub.unsub_token });
-      const sent = await sendEmail(env, { to: sub.email, ...mail, stream: env.POSTMARK_GROUP_REMINDER_STREAM });
+      const sent = await sendEmail(env, { to: sub.email, ...mail, from: FROM, replyTo: REPLY_TO, stream: env.POSTMARK_GROUP_REMINDER_STREAM });
       if (sent.ok) {
         await svc.entity('GroupReminderSub').update(sub.id, { last_sent_at: now.toISOString(), updated_date: now.toISOString() });
         summary.sent += 1;

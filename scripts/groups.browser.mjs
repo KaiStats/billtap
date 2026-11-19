@@ -75,7 +75,7 @@ after(async () => {
   server?.close();
 });
 
-async function phone() {
+async function phone({ env = ENV } = {}) {
   const context = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   const errors = [];
@@ -87,7 +87,7 @@ async function phone() {
     if (!handler) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"unknown"}' });
     const body = JSON.parse(req.postData() || '{}');
     try {
-      const res = await handler({ env: ENV, request: new Request(req.url(), { method: 'POST', headers: await req.allHeaders() }), body });
+      const res = await handler({ env, request: new Request(req.url(), { method: 'POST', headers: await req.allHeaders() }), body });
       return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: res.status === 304 ? '' : await res.text() });
     } catch (error) {
       return route.fulfill({ status: error.status || 500, contentType: 'application/json', body: JSON.stringify({ error: error.message }) });
@@ -285,3 +285,75 @@ test('an edit link hands over the key and then removes it from the address bar',
     await context.close();
   }
 });
+
+/**
+ * Weekly reminders: the bookkeeper switches them on, a member opts in from the
+ * view link with their own address, confirms from the email, and the group
+ * says so. Postmark is a stand-in that keeps what it was sent.
+ */
+const REMINDER_ENV = { ...ENV, ALLOW_OUTBOUND_MESSAGES: 'true', POSTMARK_SERVER_TOKEN: 'pm', POSTMARK_GROUP_REMINDER_STREAM: 'group-reminders' };
+
+test('weekly reminders: switched on by the bookkeeper, opted into by the member, confirmed by tapping, never by loading', async () => {
+  const sent = [];
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('https://api.postmarkapp.com/')) { sent.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); }
+    return inner(url, init);
+  };
+  const call = async (name, body) => (await HANDLERS[name]({ env: REMINDER_ENV, request: new Request(`${base}/api/fn/${name}`, { method: 'POST' }), body })).json();
+  try {
+    const { group, edit_key } = await call('createGroup', { name: 'Apt 4B', kind: 'home', members: ['Ana', 'Ben'] });
+    const [ana, ben] = group.members.map((m) => m.id);
+    await call('addGroupEntry', { group_id: group.id, edit_key, entry: { description: 'Rent', amount: '2000', paid_by: ana, split: { mode: 'equal', members: [ana, ben] } } });
+
+    // The bookkeeper turns them on from settings.
+    const keeper = await phone({ env: REMINDER_ENV });
+    await keeper.page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await keeper.page.getByRole('button', { name: 'Ana', exact: false }).first().click();
+    await keeper.page.getByRole('button', { name: 'People and settings' }).click();
+    await keeper.page.getByText('Weekly email reminders').waitFor();
+    await keeper.page.getByRole('button', { name: 'On', exact: true }).click();
+    await keeper.page.getByLabel('Day').selectOption('1');
+    await keeper.page.getByText('Weekly email reminders').scrollIntoViewIfNeeded();
+    await shot(keeper.page, '20-reminders-settings');
+    await keeper.page.getByRole('button', { name: 'Save', exact: true }).click();
+    await keeper.page.getByText('Saved').waitFor();
+    assert.deepEqual(db.tables.groups.get(group.id).reminder_policy, { every: 'week', weekday: 1, min_cents: 500 });
+    assert.equal(sent.length, 0, 'switching reminders on emails nobody');
+    assert.deepEqual(keeper.errors, []);
+    await keeper.context.close();
+
+    // Ben, on the view link, opts in.
+    const { context, page, errors } = await phone({ env: REMINDER_ENV });
+    await page.goto(`${base}/g/${group.id}`);
+    await page.getByRole('button', { name: 'Ben' }).click();
+    await page.getByText('Get a reminder on Mondays').waitFor();
+    await shot(page, '21a-reminders-optin');
+    await page.getByLabel('Your email for weekly reminders').fill('ben@example.com');
+    await page.getByRole('button', { name: 'Remind me' }).click();
+    await page.getByText('Check your inbox').waitFor();
+    await page.getByText('b•••@example.com', { exact: false }).waitFor();
+    await shot(page, '21-reminders-pending');
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].To, 'ben@example.com');
+
+    // Loading the confirmation link does nothing; tapping does.
+    const token = /#c=([A-Za-z0-9_-]+)/.exec(sent[0].TextBody)[1];
+    await page.goto(`${base}/reminders#c=${token}`);
+    await page.getByRole('heading', { name: 'Turn on weekly reminders?' }).waitFor();
+    assert.equal(db.tables.group_reminder_subs.get(`${group.id}:${ben}`).confirmed_at, null, 'a mail scanner opening the link confirms nothing');
+    assert.equal(new URL(page.url()).hash, '', 'the token is taken out of the address bar');
+    await page.getByRole('button', { name: 'Confirm reminders' }).click();
+    await page.getByRole('heading', { name: 'Reminders on' }).waitFor();
+    await shot(page, '22-reminders-confirmed');
+    await page.getByRole('link', { name: 'Open the group' }).click();
+    await page.getByText('Weekly reminders are on').waitFor();
+    assert.ok(db.tables.group_reminder_subs.get(`${group.id}:${ben}`).confirmed_at);
+    assert.ok(!(await page.content()).includes('ben@example.com'), 'the full address is never on the page');
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally {
+    globalThis.fetch = inner;
+  }
+});
+

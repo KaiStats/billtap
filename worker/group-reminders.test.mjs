@@ -18,6 +18,7 @@ import { fakeDb } from '../scripts/fake-postgrest.mjs';
 const ENV = {
   DATA_BACKEND: 'supabase',
   ENVIRONMENT: 'production',
+  LEAD_NOTIFY_FROM: 'BillTap Alerts <alerts@billtap.app>',
   SUPABASE_URL: 'https://stub.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'service-key',
   SUPABASE_ANON_KEY: 'anon-key',
@@ -97,6 +98,8 @@ test('subscribe sends exactly one confirmation, on the transactional stream, and
     assert.equal(t.mail.length, 1);
     assert.equal(t.mail[0].To, 'ben@example.com');
     assert.equal(t.mail[0].MessageStream, 'outbound', 'a confirmation is one-off mail, not the broadcast stream');
+    assert.equal(t.mail[0].From, 'BillTap <hello@billtap.app>');
+    assert.equal(t.mail[0].ReplyTo, 'hello@billtap.app');
     assert.match(t.mail[0].Subject, /Confirm weekly reminders for "Apt 4B"/);
 
     const stored = t.db.tables.group_reminder_subs.get(`${group.id}:${ben}`);
@@ -165,6 +168,7 @@ test('only a confirmed address gets the weekly email, with the view link and nev
     const weekly = t.mail.at(-1);
     assert.equal(weekly.To, 'ben@example.com');
     assert.equal(weekly.MessageStream, 'group-reminders');
+    assert.equal(weekly.From, 'BillTap <hello@billtap.app>', 'hello@, even where LEAD_NOTIFY_FROM names another sender');
     assert.equal(weekly.Subject, 'You owe Ana $30.00 in "Apt 4B"');
     assert.ok(weekly.TextBody.includes(`https://billtap.app/g/${group.id}`));
     assert.ok(!weekly.TextBody.includes('#k=') && !weekly.HtmlBody.includes('#k='), 'the edit link is never emailed');
@@ -298,4 +302,26 @@ test('the email: one creditor names them; several give the total; pay links only
   const two = reminderEmail({ env: {}, group: { ...group, currency: 'EUR' }, memberName: 'Ben', owed: { owes: [{ to: 'm_a', cents: 1000 }, { to: 'm_c', cents: 500 }], total: 1500, pending: 0, due: 1500 }, unsubToken: 'u'.repeat(32) });
   assert.equal(two.subject, 'You owe €15.00 in "<Trip>"');
   assert.doesNotMatch(two.text, /venmo\.com/, 'Venmo takes dollars; a euro group shows no pay link');
+
+  const zelle = reminderEmail({ env: {}, group: { ...group, members: [...group.members.slice(0, 2), { id: 'm_c', name: 'Cy', payment: { method: 'zelle', handle: 'cy@example.com' } }] }, memberName: 'Ben', owed: { owes: [{ to: 'm_c', cents: 1000 }], total: 1000, pending: 0, due: 1000 }, unsubToken: 'u'.repeat(32) });
+  assert.match(zelle.text, /Cy: \$10\.00 \(Zelle: cy@example\.com\)/, 'Zelle has no link, so the handle to copy is shown');
+});
+
+test('a failed confirmation send stores nothing, so a confirmed address keeps working and a retry is immediate', async () => {
+  const t = setup();
+  try {
+    const { group, ben } = await groupWithDebt();
+    await call('subscribeGroupReminders', { group_id: group.id, member_id: ben, email: 'ben@example.com' });
+    await call('confirmGroupReminders', { token: tokenFrom(t.mail[0], 'c') });
+    const before = { ...t.db.tables.group_reminder_subs.get(`${group.id}:${ben}`) };
+
+    const dbFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => (String(url).startsWith('https://api.postmarkapp.com/')
+      ? new Response('{"ErrorCode":300,"Message":"Invalid email"}', { status: 422 })
+      : dbFetch(url, init));
+    const failed = await call('subscribeGroupReminders', { group_id: group.id, member_id: ben, email: 'typo@exmaple.com' });
+    globalThis.fetch = dbFetch;
+    assert.equal(failed.status, 502);
+    assert.deepEqual(t.db.tables.group_reminder_subs.get(`${group.id}:${ben}`), before, 'the confirmed address is untouched');
+  } finally { t.restore(); }
 });
