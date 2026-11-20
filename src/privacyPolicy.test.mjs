@@ -54,3 +54,11 @@ test('every provider the Worker sends personal data to is named', () => {
     assert.match(policy, inPolicy, `${file} sends data to a provider the privacy policy does not name`);
   }
 });
+
+test('group reminders: the policy says members are emailed only when they ask, and never says they are never contacted', () => {
+  assert.doesNotMatch(policy, /never contacted by us/, 'members can now opt in to reminder emails');
+  assert.match(policy, /Group reminder emails/);
+  assert.match(policy, /typed in by the group member it belongs to/);
+  assert.match(policy, /Never shown to anyone else in the group/);
+  assert.match(read('worker/routes/fn/group-reminders.js'), /sendEmail/);
+});

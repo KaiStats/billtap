@@ -10,7 +10,7 @@ Splitwise, built around the complaints in that app's own reviews.
 | "Allow group splitting without requiring everyone to sign up" (14-person family trip, retired relatives) | A member is a name. One person keeps the books; everyone else gets a **view link** that needs no account or app. |
 | Two newborns on the trip, so "dividing evenly across total humans doesn't make sense" | **Shares** split: any weight, including 0 and 0.5. Also equal (any subset), exact amounts, percentages, and by item. |
 | "Can't itemize an existing photo" (has to photograph a photo on a second screen) | The receipt scanner opens the phone's own chooser (camera, library or files). There is no `capture` attribute. |
-| Useful features paywalled; payment integrations missing | Settle-up opens **Venmo** (amount and note filled in), **Cash App** (amount filled in) or shows the **Zelle** handle to copy. Debt simplification, every split mode, repeating bills and reminders are all free. |
+| Useful features paywalled; payment integrations missing | Settle-up opens **Venmo** (amount and note filled in), **Cash App** (amount filled in) or shows the **Zelle** handle to copy. Debt simplification, every split mode, repeating bills and reminders (share-sheet, and weekly email for members who opt in) are all free. |
 
 ## The seven improvements (round two)
 
@@ -84,7 +84,7 @@ are in the nightly backup.
 | 1 | Apply migrations `0034_groups`, `0035_groups_settlement_travel` and `0036_split_saves` to production | ✅ Applied 2026-11-18 to `skrqxxhoxbrvlviqrhjt`, in that order. Verified: RLS on, no policies, `anon` and `authenticated` have no access, `service_role` can read and write. A smoke test inserted a group, an expense in euros, a reported payment and a default split, checked that an unknown status is refused and that deleting a group cascades, then rolled everything back. All four tables are empty. |
 | 2 | Yearly Pro price and secret | ✅ `price_1UcxM8RiJY0jzqFsODyTVThI`: $29.99, recurring yearly, active, on the "Pro Annual" product (the webhook keys off checkout metadata, not the product, so that is fine). Three earlier attempts are archived: $29.99 *monthly*, $29.99 *one-time*, and the old $29 one-time. `STRIPE_PRO_ANNUAL_PRICE_ID` is set. **Safety check** (`worker/lib/pro-annual-price.js`): the yearly toggle is shown, and yearly is sold, only when Stripe confirms the configured price is active, recurring, every one year, USD and exactly $29.99. Otherwise yearly is hidden, monthly is untouched, and an `alarm:pro_annual_price_invalid` goes to Sentry. |
 | 3 | Merge and deploy | ✅ PR #86 merged and deployed 2026-11-18 (Deploy run #33). |
-| 3b | Deactivate the Stripe payment link `plink_1UcxNlRiJY0jzqFsyXU1yb05` (`buy.stripe.com/eVq4gB4XW8ZX9cZb7U0Fi08`) | 👤 Owner. Purchases through a payment link carry no `user_id`, so they are charged and never get Pro (`billing.unmatched`). BillTap's own Yearly button does not use it. |
+| 3b | Deactivate the Stripe payment link `plink_1UcxNlRiJY0jzqFsyXU1yb05` (`buy.stripe.com/eVq4gB4XW8ZX9cZb7U0Fi08`) | ✅ Confirmed 2026-11-18 via the Stripe API: `active: false`, zero Checkout Sessions ever created through it (so nobody was charged without getting Pro), and the live account has no active payment links at all. (Purchases through a payment link carry no `user_id`, so they would be charged and never get Pro — `billing.unmatched`. BillTap's own Yearly button does not use it.) |
 | 4 | Optional: a Sentry alert on `retention` failures with `step: groups`. | 👤 Owner |
 
 The migrations only add tables, plus columns on those new tables, so the code
@@ -93,9 +93,8 @@ live before this deploy is unaffected by them. If the deploy is rolled back
 
 ## Not built yet
 
-- Emailed or texted reminders on a schedule. Reminders today go through the
-  phone's share sheet, so they need no member contact details and no consent
-  flow. Scheduled reminders would need both.
+- Texted reminders. Weekly **email** reminders are built (opt-in by the
+  member, see `docs/GROUP-REMINDERS.md`); SMS waits on A2P 10DLC registration.
 - Per-person home currencies. A group has one currency for balances; other
   currencies are converted at entry. Zero-decimal currencies (yen, won) are
   stored in hundredths and shown rounded.

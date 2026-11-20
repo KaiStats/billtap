@@ -27,7 +27,7 @@ import { getParticipantKey, rememberParticipantKey } from '../lib/participantKey
 /**
  * @param {string} name
  * @param {any} [body]
- * @param {{ ifNoneMatch?: string|null }} [options]
+ * @param {{ ifNoneMatch?: string|null, headers?: Record<string, string>|null }} [options]
  *   `ifNoneMatch` makes this a conditional read: pass the `etag` from the
  *   previous response and the Worker answers 304 with no body when nothing has
  *   changed. Only the two polled reads support it — see etagJson() in
@@ -37,7 +37,7 @@ import { getParticipantKey, rememberParticipantKey } from '../lib/participantKey
  *   `data` is null because nothing was sent and the previous response still
  *   stands. A caller that never passes `ifNoneMatch` never sees it.
  */
-export async function invoke(name, body = {}, { ifNoneMatch = null } = {}) {
+export async function invoke(name, body = {}, { ifNoneMatch = null, headers: extraHeaders = null } = {}) {
   /**
    * The diner's own secret, attached here rather than at each call site.
    *
@@ -88,6 +88,13 @@ export async function invoke(name, body = {}, { ifNoneMatch = null } = {}) {
   // The previous response's tag, when the caller kept one. See the doc
   // comment above and etagJson() in the Worker.
   if (ifNoneMatch) headers['If-None-Match'] = ifNoneMatch;
+
+  // A guarded call's own headers (a Turnstile token). Added last, but never
+  // allowed to replace what this function set above: a caller cannot choose
+  // the identity or the participant bucket a request is counted against.
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) if (!(k in headers)) headers[k] = v;
+  }
 
   const res = await fetch(`/api/fn/${name}`, {
     method: 'POST',

@@ -32,6 +32,7 @@ import { onRequestGet as errorLog } from './routes/error-log.js';
 import { scheduled as nightlyBackup } from './routes/nightly-backup.js';
 import { scheduled as applyRetention } from './routes/retention.js';
 import { scheduled as reconcileBilling } from './routes/reconcile-billing.js';
+import { sendGroupReminders } from './routes/fn/group-reminders.js';
 import { rateLimit } from './lib/rate-limit.js';
 import { assertEnvironmentIsolated } from './lib/environment.js';
 import { errorResponse, requestId } from './lib/errors.js';
@@ -62,6 +63,14 @@ export const RECONCILE_CRON = '0 10 * * *';
  * it counts a month whose ratings are already backed up and reconciled.
  */
 export const MONTHLY_REPORT_CRON = '15 10 1 * *';
+
+/**
+ * Weekly group reminders (worker/routes/fn/group-reminders.js). Daily, because
+ * each group picks its own weekday; the job sends only to groups whose day it
+ * is. 16:00 UTC is the same calendar day across the US, 8 or 9 in the morning
+ * Pacific, and well clear of the 09:00-10:15 jobs.
+ */
+export const GROUP_REMINDER_CRON = '0 16 * * *';
 
 /** The nightly backup: the first entry in triggers.crons, and the default branch below. */
 export const BACKUP_CRON = '0 9 * * *';
@@ -368,6 +377,22 @@ export default {
               at: new Date().toISOString(), job: 'monthly-report', level: 'error', message: error?.message || String(error),
             }));
             reportError(env, ctx, error, { id: requestId(), route: 'cron/monthly-report' });
+          }),
+      );
+      return;
+    }
+
+    if (event?.cron === GROUP_REMINDER_CRON) {
+      ctx.waitUntil(
+        withCheckIn(env, { slug: 'group-reminders', schedule: GROUP_REMINDER_CRON }, () => sendGroupReminders(env))
+          .then((summary) => {
+            console.log(JSON.stringify({ at: new Date().toISOString(), ...summary }));
+          })
+          .catch((error) => {
+            console.error(JSON.stringify({
+              at: new Date().toISOString(), job: 'group-reminders', level: 'error', message: error?.message || String(error),
+            }));
+            reportError(env, ctx, error, { id: requestId(), route: 'cron/group-reminders' });
           }),
       );
       return;
