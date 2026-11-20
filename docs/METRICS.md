@@ -50,6 +50,10 @@ only, and a rolled-back smoke test of every constraint.
   check the Stripe dashboard before quoting revenue.
 - **Host retention only sees signed-in hosts.** Guest hosts from a table tent
   have no account to follow.
+- **Demo taps are left out** (migration 0041). The rating button on a demo
+  restaurant's table page makes a session titled "<name> — demo table" that
+  nobody is meant to join. Before 0041 those counted as diner splits, and as
+  the owner returning as a host.
 - Small numbers: at today's volume a single split moves a rate a long way.
 
 ## First reading (17 November 2026)
@@ -71,6 +75,22 @@ Two things worth acting on:
    `scripts/ui.browser.mjs` "an even split still asks", is one candidate). The
    data cannot tell which. Check the real-phone run in plan step 3.1 first, and
    watch `join_rate` over the next few weeks now that Week 3 is live.
+
+**Correction, 20 November 2026.** The reading above counted demo taps as
+diner splits. All 50 splits since 14 September were the owner's demo taps
+(titled "— demo table"), as were 16 more in the week of 17 August. With them
+removed (the query migration 0041 applies, run read-only against production):
+
+| | Splits | Joined | Settled |
+|---|---|---|---|
+| Itemized, all time | 17 | 15 | 10 (59%) |
+| Even, all time | 56 | 51 | 8 (14%) |
+| Since 14 September | 0 | 0 | 0 |
+
+So point 2 was not a broken join: the last real split was 23 August, and
+there have been none since. Point 1 still holds but is smaller: itemized
+splits settle about four times as often as even ones, not eight. The daily
+budget counter also shows no receipt scans since it started on 16 November.
 
 ## Reading `join_funnel`
 
