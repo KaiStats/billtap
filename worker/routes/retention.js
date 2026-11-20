@@ -54,6 +54,7 @@
  */
 
 import { purgeFinanceOriginals, removeFinanceFiles } from './finance.js';
+import { deleteGroupReceipts, RECEIPT_BUCKET } from './fn/group-history.js';
 import { serviceRole, backendName } from '../lib/data.js';
 import { deleteObject, storageKeyFromUrl, listObjects, publicObjectUrl } from '../lib/db.js';
 import { mayRunScheduledWork, environmentName } from '../lib/environment.js';
@@ -506,10 +507,61 @@ export async function sweepIdleGroups(env, svc, { now = Date.now(), limit = GROU
   const summary = { considered: due.length, deleted: 0, failed: 0 };
   for (const group of due) {
     try {
+      await deleteGroupReceipts(env, group.id);
       summary.deleted += await svc.entity('Group').remove(group.id);
     } catch (error) {
       summary.failed += 1;
       console.error(JSON.stringify({ level: 'error', job: 'retention', step: 'groups', group_id: group.id, message: error?.message }));
+    }
+  }
+  return summary;
+}
+
+/**
+ * Receipt photos on group expenses (migration 0038, bucket `group-receipts`).
+ *
+ * A photo is kept while its expense exists. It goes when:
+ *   - its group is gone (deleted by the bookkeeper or by sweepIdleGroups,
+ *     both of which delete photos first; this catches any left behind), or
+ *   - its expense was deleted more than RECEIPT_UNDO_DAYS ago (the undo
+ *     window), or no longer exists, or points at a different photo.
+ *
+ * Walks group folders oldest first, a bounded number per night.
+ */
+export const RECEIPT_UNDO_DAYS = 30;
+const RECEIPT_FOLDERS_PER_RUN = 200;
+
+export async function sweepGroupReceipts(env, svc, { now = Date.now(), folders = RECEIPT_FOLDERS_PER_RUN } = {}) {
+  const summary = { folders: 0, deleted: 0, failed: 0 };
+  const cutoff = new Date(now - RECEIPT_UNDO_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const top = await listObjects(env, RECEIPT_BUCKET, { prefix: '', limit: folders, offset: 0 });
+  for (const folder of top) {
+    const groupId = folder?.name;
+    if (!groupId || !/^g_[A-Za-z0-9_-]+$/.test(groupId)) continue;
+    summary.folders += 1;
+    try {
+      const groups = await svc.entity('Group').filter({ id: groupId }, { select: 'id' });
+      if (!groups[0]) { summary.deleted += await deleteGroupReceipts(env, groupId); continue; }
+      const files = (await listObjects(env, RECEIPT_BUCKET, { prefix: `${groupId}/`, limit: 1000, offset: 0 })).filter((f) => f?.name);
+      for (const f of files) {
+        const key = `${groupId}/${f.name}`;
+        const entryId = f.name.replace(/\.(jpg|webp|png)$/, '');
+        const rows = await svc.entity('GroupEntry').filter({ id: entryId, group_id: groupId }, { select: 'id,deleted_at,receipt_path' });
+        const e = rows[0];
+        const keep = e && e.receipt_path === key && (!e.deleted_at || e.deleted_at > cutoff);
+        if (keep) continue;
+        try {
+          await deleteObject(env, RECEIPT_BUCKET, key);
+          if (e && e.receipt_path === key) await svc.entity('GroupEntry').update(e.id, { receipt_path: null });
+          summary.deleted += 1;
+        } catch (error) {
+          summary.failed += 1;
+          console.error(JSON.stringify({ level: 'error', job: 'retention', step: 'group_receipts', key, message: error?.message }));
+        }
+      }
+    } catch (error) {
+      summary.failed += 1;
+      console.error(JSON.stringify({ level: 'error', job: 'retention', step: 'group_receipts', group_id: groupId, message: error?.message }));
     }
   }
   return summary;
@@ -628,6 +680,13 @@ export async function scheduled(env) {
     summary.groups = await sweepIdleGroups(env, svc);
   } catch (error) {
     summary.groups = { error: error?.message || String(error) };
+  }
+
+  // Receipt photos whose expense or group is gone. Isolated like the rest.
+  try {
+    summary.groupReceipts = await sweepGroupReceipts(env, svc);
+  } catch (error) {
+    summary.groupReceipts = { error: error?.message || String(error) };
   }
 
   // Original finance uploads past their 90 days. Isolated like the rest.

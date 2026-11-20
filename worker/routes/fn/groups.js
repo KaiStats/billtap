@@ -31,9 +31,11 @@ import { json } from '../../lib/email.js';
 import { AppError } from '../../lib/errors.js';
 import { fetchWithTimeout } from '../../lib/http.js';
 import { b64url, clean, etagJson, safeEqual, sha256Hex } from './shared.js';
+import { entryDiff } from '../../../shared/group-events.js';
+import { deleteGroupReceipts, recordEvent } from './group-history.js';
 
 export const GROUP_ID_RE = /^g_[A-Za-z0-9_-]{16,32}$/;
-const ENTRY_ID_RE = /^(e_[A-Za-z0-9_-]{8,24}|r_[A-Za-z0-9_-]{4,16}_\d{8})$/;
+export const ENTRY_ID_RE = /^(e_[A-Za-z0-9_-]{8,24}|r_[A-Za-z0-9_-]{4,16}_\d{8})$/;
 const RULE_ID_RE = /^r_[A-Za-z0-9_-]{4,16}$/;
 
 const rand = (bytes) => b64url(crypto.getRandomValues(new Uint8Array(bytes)));
@@ -82,7 +84,7 @@ export async function canEditGroup(env, request, group, editKey) {
   return Boolean(user?.id && user.id === group.created_by_id);
 }
 
-async function requireEditor(env, request, group, editKey) {
+export async function requireEditor(env, request, group, editKey) {
   if (!(await canEditGroup(env, request, group, editKey))) {
     throw new AppError('group_read_only', 'You can view this group but not change it. Ask whoever made it for the edit link.', 403);
   }
@@ -208,7 +210,7 @@ export async function materializeRecurring(svc, group, today) {
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 /** Bumps the activity clock without touching anything a concurrent writer might be changing. */
-function touch(svc, groupId) {
+export function touch(svc, groupId) {
   return svc.entity('Group').update(groupId, { last_activity_at: new Date().toISOString() }).catch(() => null);
 }
 
@@ -447,6 +449,7 @@ export const GROUP_HANDLERS = {
     }
 
     const row = await svc.entity('GroupEntry').create({ ...result.entry, id, group_id: group.id, recurring_id });
+    await recordEvent(svc, { group, entryId: row.id, kind: 'created', actor: body?.actor });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -464,6 +467,8 @@ export const GROUP_HANDLERS = {
     const result = normalizeEntry(body?.entry || {}, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { ...result.entry, updated_date: new Date().toISOString() });
+    const diff = entryDiff(rows[0], row);
+    if (Object.keys(diff).length) await recordEvent(svc, { group, entryId: row.id, kind: 'edited', actor: body?.actor, diff });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -482,6 +487,7 @@ export const GROUP_HANDLERS = {
       deleted_at: body?.undo ? null : new Date().toISOString(),
       updated_date: new Date().toISOString(),
     });
+    await recordEvent(svc, { group, entryId: row.id, kind: body?.undo ? 'restored' : 'deleted', actor: body?.actor });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -519,6 +525,7 @@ export const GROUP_HANDLERS = {
       group_id: group.id,
       status: editor ? 'confirmed' : 'reported',
     });
+    await recordEvent(svc, { group, entryId: row.id, kind: editor ? 'created' : 'payment_reported', actor: body?.actor });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -572,6 +579,7 @@ export const GROUP_HANDLERS = {
     const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
     if (!rows[0] || rows[0].type !== 'payment') return json({ error: 'That payment was not found.' }, 404);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { status: decision, updated_date: new Date().toISOString() });
+    await recordEvent(svc, { group, entryId: row.id, kind: decision === 'confirmed' ? 'payment_confirmed' : 'payment_rejected', actor: body?.actor });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -628,6 +636,7 @@ export const GROUP_HANDLERS = {
     const svc = serviceRole(env);
     const group = await loadGroup(svc, body.group_id);
     await requireEditor(env, request, group, body?.edit_key);
+    await deleteGroupReceipts(env, group.id).catch(() => 0);
     await svc.entity('Group').remove(group.id);
     return json({ deleted: true });
   },

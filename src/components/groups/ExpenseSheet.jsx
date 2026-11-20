@@ -141,7 +141,7 @@ function specFrom(state) {
 
 /**
  * @param {{
- *   open: boolean, onClose: () => void, onSave: (input: object) => Promise<void>,
+ *   open: boolean, onClose: () => void, onSave: (input: object, extra?: { receipt?: Blob|null }) => Promise<any>,
  *   members: Array<{ id: string, name: string, left?: boolean }>, me: string|null,
  *   entry?: object|null, onDelete?: () => void, currency?: string,
  *   defaultSplit?: object|null, preset?: object|null,
@@ -152,6 +152,9 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [scan, setScan] = useState({ busy: false, note: "" });
+  // The scanned photo, kept with the expense when it is saved (unless unticked).
+  const [photo, setPhoto] = useState(null);
+  const [keepPhoto, setKeepPhoto] = useState(true);
   const fileRef = useRef(null);
 
   // A fresh form each time the sheet opens, for whichever entry it opened on.
@@ -164,6 +167,8 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
     setState(initialState({ entry, ...latest.current }));
     setError("");
     setScan({ busy: false, note: "" });
+    setPhoto(null);
+    setKeepPhoto(true);
   }, [open, entry]);
 
   const set = (patch) => setState((s) => ({ ...s, ...patch }));
@@ -219,7 +224,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         category: state.category || guessCategory(state.description),
         split: specFrom(state),
         ...(state.repeat && !entry ? { repeat: state.repeat } : {}),
-      });
+      }, { receipt: photo && keepPhoto ? photo : null });
       onClose();
     } catch (err) {
       setError(err?.message || "Could not save that. Try again.");
@@ -234,6 +239,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
     setScan({ busy: true, note: "" });
     try {
       const upload = await compressImage(file);
+      setPhoto(upload);
       const res = await fetch("/api/scan-receipt?detail=1", {
         method: "POST",
         headers: { "Content-Type": upload.type || "image/jpeg", ...(await turnstileHeaders()) },
@@ -281,6 +287,27 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
   return (
     <Sheet open={open} onClose={onClose} title={entry ? "Edit expense" : "Add an expense"} footer={footer}>
       <form id="expense-form" onSubmit={submit} className="space-y-5">
+        {/* Any expense can start from a receipt: scanning switches to "By item". */}
+        <div className="space-y-2">
+          <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label="Choose a receipt photo" onChange={(e) => { onReceipt(e.target.files?.[0]); e.target.value = ""; }} />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={scan.busy}
+            className="press w-full h-12 rounded-xl border border-dashed border-primary/50 text-primary font-semibold flex items-center justify-center gap-2 hover:bg-primary/5 disabled:opacity-60"
+          >
+            {scan.busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
+            {scan.busy ? "Reading receipt…" : "Scan a receipt — new photo or one you already have"}
+          </button>
+          {scan.note && <p className="text-xs text-muted-foreground" role="status">{scan.note}</p>}
+          {photo && (
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox" checked={keepPhoto} onChange={(e) => setKeepPhoto(e.target.checked)} className="w-4 h-4 accent-[hsl(var(--primary))]" />
+              Keep this photo with the expense
+            </label>
+          )}
+        </div>
+
         <div>
           <FieldLabel htmlFor="exp-desc">What for</FieldLabel>
           <input id="exp-desc" className={inputClass} value={state.description} maxLength={120} placeholder="Groceries, rent, Airbnb…" onChange={(e) => set({ description: e.target.value })} autoComplete="off" />
@@ -460,17 +487,6 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
 
         {state.mode === "itemized" && (
           <div className="space-y-3">
-            <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label="Choose a receipt photo" onChange={(e) => { onReceipt(e.target.files?.[0]); e.target.value = ""; }} />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={scan.busy}
-              className="press w-full h-12 rounded-xl border border-dashed border-primary/50 text-primary font-semibold flex items-center justify-center gap-2 hover:bg-primary/5 disabled:opacity-60"
-            >
-              {scan.busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
-              {scan.busy ? "Reading receipt…" : "Scan a receipt — new photo or one you already have"}
-            </button>
-            {scan.note && <p className="text-xs text-muted-foreground" role="status">{scan.note}</p>}
             {state.mismatch !== 0 && (
               <p className="text-xs text-amber-400 flex gap-2" role="alert">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />

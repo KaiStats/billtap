@@ -403,6 +403,9 @@ test('two people paid one dinner; the export is free; search finds it here and o
     // Editing shows both payers back.
     await page.getByRole('tab', { name: 'Activity' }).click();
     await page.getByText('Omakase dinner').click();
+    // Tapping an expense opens it in full; Edit opens the form.
+    await page.getByRole('region', { name: 'Who paid and who owes' }).getByText('Ben paid').waitFor();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     assert.equal(await page.getByLabel('Ben paid').inputValue(), '100.00');
     await page.keyboard.press('Escape');
 
@@ -427,6 +430,59 @@ test('two people paid one dinner; the export is free; search finds it here and o
     await page.getByLabel('Search all your expenses').fill('omakase');
     await page.getByRole('region', { name: 'Search results' }).getByText('Omakase dinner').waitFor();
     await shot(page, '31-home-search');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an expense remembers: the scanned photo, every change, and the conversation', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    // The signed photo link points at storage; serve a real image for it.
+    await page.route('**/storage/v1/object/sign/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Cabin weekend', kind: 'trip', members: ['Ana', 'Ben'] } });
+    const { group, edit_key } = await created.json();
+    await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await page.getByRole('button', { name: 'Ana' }).click();
+
+    // Scan a receipt: the photo is kept with the expense by default.
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Groceries run');
+    // The scanner is on every expense now, not only under "By item".
+    await page.getByLabel('Choose a receipt photo').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByText('Read 3 items').waitFor();
+    await page.getByRole('button', { name: 'Equally' }).click();
+    await page.getByLabel('Keep this photo with the expense').waitFor();
+    assert.equal(await page.getByLabel('Keep this photo with the expense').isChecked(), true);
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText('Added, with the receipt photo').waitFor();
+
+    // Change the amount, so there is history.
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Groceries run').first().click();
+    await page.getByRole('img', { name: 'Receipt for Groceries run' }).waitFor();
+    await page.getByText('Ana added it').waitFor();
+    await page.getByText('Ana attached the receipt').waitFor();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    const amount = page.getByLabel('Amount', { exact: true });
+    const before = await amount.inputValue();
+    await amount.fill('120');
+    await page.getByRole('button', { name: /Save/ }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+    await page.getByText('Groceries run').first().click();
+    await page.getByText(new RegExp(`Ana changed the amount from \\$${Number(before).toFixed(2).replace('.', '\\.')} to \\$120\\.00$`)).waitFor();
+
+    // A comment, as the member this phone is.
+    await page.getByLabel('Write a comment').fill('Includes the firewood, FYI');
+    await page.getByRole('button', { name: 'Post comment' }).click();
+    await page.getByText('Includes the firewood, FYI').waitFor();
+    await shot(page, '32-expense-history');
+
+    // The bookkeeper can delete a comment.
+    await page.getByRole('button', { name: 'Delete comment' }).click();
+    await page.getByText('Includes the firewood, FYI').waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

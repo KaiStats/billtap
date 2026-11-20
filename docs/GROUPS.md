@@ -48,6 +48,8 @@ is set (see "Going live").
 | Payment status, foreign amounts, default split, `group_saves` | `supabase/migrations/0035_groups_settlement_travel.sql` |
 | More API: `reportGroupPayment` (any link), `confirmGroupPayment`, `saveGroup`, `unsaveGroup`, `getFxRate` | `worker/routes/fn/groups.js` |
 | Ask, scan detail, bill to group | `shared/group-ask.js`, `shared/receipt-detail.js`, `src/lib/billToGroup.js` |
+| Expense history, comments, receipt photos | `shared/group-events.js`, `worker/routes/fn/group-history.js`, `src/components/groups/EntrySheet.jsx`, migration `0038_group_history_receipts.sql` (table `group_entry_events`, column `group_entries.receipt_path`, private bucket `group-receipts`) |
+| Search | `shared/search.js` (in a group's Activity tab and across groups on Home, on the phone) |
 | Screens: Home (`/home`, which `/groups` now redirects to), `/add`, `/g/<id>` | `src/pages/Home.jsx`, `src/pages/AddExpense.jsx`, `src/pages/Group.jsx`, `src/components/groups/` |
 | Where you stand across groups (Home, settlement center) | `shared/standing.js`, `src/lib/useGroupsOverview.js`, `src/lib/useMyGroups.js` |
 | What this phone knows (edit key, which member is "me") | `src/lib/groupStore.js` |
@@ -87,6 +89,7 @@ are in the nightly backup.
 | 3 | Merge and deploy | ✅ PR #86 merged and deployed 2026-11-18 (Deploy run #33). |
 | 3b | Deactivate the Stripe payment link `plink_1UcxNlRiJY0jzqFsyXU1yb05` (`buy.stripe.com/eVq4gB4XW8ZX9cZb7U0Fi08`) | ✅ Confirmed 2026-11-18 via the Stripe API: `active: false`, zero Checkout Sessions ever created through it (so nobody was charged without getting Pro), and the live account has no active payment links at all. (Purchases through a payment link carry no `user_id`, so they would be charged and never get Pro — `billing.unmatched`. BillTap's own Yearly button does not use it.) |
 | 4 | Optional: a Sentry alert on `retention` failures with `step: groups`. | 👤 Owner |
+| 5 | Apply migration `0038_group_history_receipts.sql` to production **before** deploying the code that uses it. It adds a table, a nullable column and a private bucket, so the code live before it is unaffected. Until it is applied, adding an expense still works (a failed history write is logged, never fatal) but receipt photos and comments return errors. | 👤 Owner |
 
 The migrations only add tables, plus columns on those new tables, so the code
 live before this deploy is unaffected by them. If the deploy is rolled back

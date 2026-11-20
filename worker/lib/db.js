@@ -73,6 +73,7 @@ const TABLES = {
   GroupSave: 'group_saves',
   /** Who asked for weekly reminder emails, per group — migration 0037. */
   GroupReminderSub: 'group_reminder_subs',
+  GroupEntryEvent: 'group_entry_events',
   /** Bill history a signed-in guest chose to keep — migration 0036. */
   SplitSave: 'split_saves',
 };
@@ -345,7 +346,7 @@ export async function deleteObject(env, bucket, key) {
  * Used for finance uploads, which the Worker has already size-checked and
  * tied to an owner — unlike receipts, there is no browser-direct path.
  */
-export async function uploadObject(env, bucket, key, bytes, contentType) {
+export async function uploadObject(env, bucket, key, bytes, contentType, { upsert = false } = {}) {
   const serviceKey = env?.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
 
@@ -356,13 +357,40 @@ export async function uploadObject(env, bucket, key, bytes, contentType) {
       .join('/')}`,
     {
       method: 'POST',
-      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': contentType },
+      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': contentType, ...(upsert ? { 'x-upsert': 'true' } : {}) },
       body: bytes,
     },
     TIMEOUTS.storage,
   );
   if (!res.ok) throw new DbError(res.status, await res.text());
   return key;
+}
+
+/**
+ * A short-lived URL for reading one object in a private bucket.
+ *
+ * The Worker decides who may see the object (for a group's receipt photo:
+ * anyone who can read the group) and hands back a URL that stops working after
+ * `expiresIn` seconds, so the photo is never public and never on a permanent
+ * link that could be passed around.
+ */
+export async function signObjectUrl(env, bucket, key, expiresIn = 300) {
+  const serviceKey = env?.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
+  const res = await fetchWithTimeout(
+    `${supabaseUrl(env)}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${key.split('/').map(encodeURIComponent).join('/')}`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn }),
+    },
+    TIMEOUTS.storage,
+  );
+  if (!res.ok) throw new DbError(res.status, await res.text());
+  const data = await res.json();
+  const path = data?.signedURL || data?.signedUrl;
+  if (typeof path !== 'string') throw new DbError(502, 'no signed URL');
+  return path.startsWith('http') ? path : `${supabaseUrl(env)}/storage/v1${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
 /**
@@ -386,7 +414,7 @@ export function publicObjectUrl(env, bucket, key) {
  * way to find one is to walk the bucket and ask the database about each key,
  * which is what the orphan sweep in worker/routes/retention.js does.
  */
-export async function listObjects(env, bucket, { limit = 100, offset = 0 } = {}) {
+export async function listObjects(env, bucket, { limit = 100, offset = 0, prefix = '' } = {}) {
   const serviceKey = env?.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
 
@@ -398,7 +426,7 @@ export async function listObjects(env, bucket, { limit = 100, offset = 0 } = {})
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      prefix: '',
+      prefix,
       limit,
       offset,
       sortBy: { column: 'created_at', order: 'asc' },

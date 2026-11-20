@@ -23,6 +23,7 @@ import {
   setMe as storeMe, viewLink,
 } from "@/lib/groupStore";
 import ExpenseSheet from "@/components/groups/ExpenseSheet";
+import EntrySheet, { blobToBase64 } from "@/components/groups/EntrySheet";
 import SettleSheet from "@/components/groups/SettleSheet";
 import PeopleSheet from "@/components/groups/PeopleSheet";
 import ShareSheet from "@/components/groups/ShareSheet";
@@ -89,8 +90,9 @@ export default function Group() {
   const [loadError, setLoadError] = useState("");
   const [me, setMeState] = useState(() => getMe(id));
   const [tab, setTab] = useState("balances");
-  const [sheet, setSheet] = useState(null); // 'expense' | 'settle' | 'people' | 'share'
+  const [sheet, setSheet] = useState(null); // 'expense' | 'entry' | 'settle' | 'people' | 'share'
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [preset, setPreset] = useState(null);
   const [suggestion, setSuggestion] = useState(null);
   const [undo, setUndo] = useState(null);
@@ -198,17 +200,37 @@ export default function Group() {
   };
 
   const write = async (name, body) => {
-    const res = await invoke(name, { group_id: id, edit_key: getEditKey(id) || undefined, ...body });
+    // `actor` labels the change in the expense's history with the member this
+    // phone says it is. It grants nothing; the Worker keeps it only if it is a
+    // member of the group.
+    const res = await invoke(name, { group_id: id, edit_key: getEditKey(id) || undefined, actor: meValid || undefined, ...body });
     await load();
     return res.data;
   };
 
   const flash = (text) => { setNotice(text); setTimeout(() => setNotice(""), 3500); };
 
-  const saveExpense = async (input) => {
-    if (editing) await write("updateGroupEntry", { entry_id: editing.id, entry: input });
-    else await write("addGroupEntry", { entry: input });
+  /**
+   * Saves the expense, then attaches the receipt photo the form scanned, if it
+   * should be kept. The expense is saved either way: a photo that fails to
+   * upload is reported, never a reason to lose the expense.
+   */
+  const saveExpense = async (input, { receipt = null } = {}) => {
+    const data = editing
+      ? await write("updateGroupEntry", { entry_id: editing.id, entry: input })
+      : await write("addGroupEntry", { entry: input });
+    const saved = data?.entry || null;
+    if (receipt && saved?.id) {
+      try {
+        await invoke("attachGroupReceipt", { group_id: id, edit_key: getEditKey(id) || undefined, actor: meValid || undefined, entry_id: saved.id, image: await blobToBase64(receipt) });
+        flash(editing ? "Saved, with the receipt photo" : "Added, with the receipt photo");
+      } catch {
+        flash(editing ? "Saved. The photo couldn't be attached; try again from the expense." : "Added. The photo couldn't be attached; try again from the expense.");
+      }
+      return saved;
+    }
     flash(editing ? "Saved" : "Added");
+    return saved;
   };
 
   /** Editors' payments count at once; everyone else's wait to be confirmed. The Worker decides. */
@@ -445,7 +467,7 @@ export default function Group() {
       {tab === "activity" && (
         <ActivityTab
           entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
-          onOpen={(e) => { if (canEdit && e.type === "expense") { setEditing(e); setSheet("expense"); } }}
+          onOpen={(e) => { setViewing(e); setSheet("entry"); }}
           onDelete={deleteEntry}
           onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash("Stopped repeating"); }}
         />
@@ -469,6 +491,19 @@ export default function Group() {
         </div>
       )}
 
+      <EntrySheet
+        open={sheet === "entry"}
+        onClose={() => { setSheet(null); setViewing(null); }}
+        groupId={id}
+        group={group}
+        entry={viewing}
+        me={meValid}
+        canEdit={canEdit}
+        nameOf={nameOf}
+        money={money}
+        onEdit={() => { setEditing(viewing); setViewing(null); setSheet("expense"); }}
+        onChanged={() => load({ quiet: true })}
+      />
       <ExpenseSheet
         open={sheet === "expense"}
         onClose={() => { setSheet(null); setEditing(null); setPreset(null); }}

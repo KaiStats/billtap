@@ -21,6 +21,8 @@ const RETENTION_ROWS = [
   ["Confirmed financial figures", "While the restaurant's account is open", "Deleted with the restaurant's account"],
   ["Groups (roommates, couples, trips): member names, expenses and payments", "While the group is in use", "Deleted at once when someone with the edit link deletes the group, or automatically after 18 months with no activity"],
   ["Group reminder email addresses", "Until the member stops the reminders, is removed from the group, or the group is deleted", "Deleted at once by the \"Stop these reminders\" link in every email; an address never confirmed is deleted after 7 days"],
+  ["Group expense receipt photos", "While the expense exists", "Deleted 30 days after the expense is deleted, at once when the photo is removed, and with the group"],
+  ["Group expense history and comments", "While the group is in use", "Deleted with the group; whoever keeps the books can delete any comment"],
   ["Bill history you chose to save to your account (your own share of each bill, its title, total and date)", "Until you turn it off or delete your account", "Removed at once when you tap \"Stop and remove it\", or with your account"],
   ["Subscription and billing records", "As long as tax and accounting law requires", "Kept by us and by Stripe"],
 ];
@@ -32,6 +34,7 @@ const COLLECTION_ROWS = [
   ["Usage Data", "Pages visited, session interactions, device type", "Yes — via analytics (anonymized)"],
   ["Groups", "A group's name, the names its members are given, and the expenses and payments entered in it", "Yes — from whoever creates or edits the group. Members do not need an account, and we never contact a member unless they ask us to (see Group reminder emails)"],
   ["Group reminder emails", "An email address, typed in by the group member it belongs to, and when they confirmed it", "Yes — only from the member themselves, and used only after they confirm it from their inbox. Never shown to anyone else in the group, including whoever keeps the books"],
+  ["Group receipt photos, comments and edit history", "A photo of a receipt attached to a group expense, comments members write on an expense, and a record of each change (what changed, and which member the phone said it was)", "Yes — photos from whoever keeps the books, comments from any member with the group's link. Photos are stored privately and shown only through links that expire after five minutes, to people who can open the group"],
   ["Payments between diners", "Card numbers, bank details", "No — diners pay each other directly through Venmo / Cash App / Zelle"],
   ["Subscription Billing", "Plan, subscription status, billing address, Stripe customer and subscription IDs", "Yes — from restaurants and Pro subscribers. Card numbers are entered on Stripe's pages and never reach us"],
   ["Restaurant Guest Feedback", "Star rating, what went wrong, optional comment, table and server", "Yes — from guests at a restaurant that uses BillTap, on that restaurant's behalf"],

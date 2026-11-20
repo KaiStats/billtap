@@ -98,6 +98,16 @@ const LIMITED = new Set([
   '/api/fn/subscribeGroupReminders',
   '/api/fn/confirmGroupReminders',
   '/api/fn/unsubscribeGroupReminders',
+  // Expense history (worker/routes/fn/group-history.js). Comments can be
+  // written from any view link, so they are counted like a reported payment;
+  // a photo upload is also COSTLY. Reading the history and signing a photo
+  // link are counted so a loop cannot hammer storage.
+  '/api/fn/commentOnGroupEntry',
+  '/api/fn/deleteGroupComment',
+  '/api/fn/attachGroupReceipt',
+  '/api/fn/removeGroupReceipt',
+  '/api/fn/getGroupReceiptUrl',
+  '/api/fn/getGroupEntryHistory',
   // Each call can read up to fifty splits to check the caller's part in them.
   '/api/fn/saveMySplits',
   '/api/fn/forgetMySplits',
@@ -328,6 +338,8 @@ const COSTLY = new Set([
   '/api/fn/createGroup',
   // Sends an email to an address the caller typed, from any view link.
   '/api/fn/subscribeGroupReminders',
+  // Stores up to 1.5 MB in private storage.
+  '/api/fn/attachGroupReceipt',
   // Spends at the model provider.
   '/api/scan-receipt',
   // Signs an upload, which is what permits an object to be created.
