@@ -376,6 +376,7 @@ export default function Landing() {
     "Groups for roommates, couples and trips: unlimited expenses, no sign-up for anyone in them",
     "Split by amount, %, shares or item, plus repeating rent and bills",
     "Travel in any currency, a settlement center across all your groups, and answers to \"who owes me?\" from your own records",
+    "Several people can pay one expense, and every group exports to a spreadsheet",
   ];
 
   /**
@@ -407,7 +408,7 @@ export default function Landing() {
      * "unlimited" is a refund and a bad review rather than a support ticket.
      */
     "Up to 50 people per split — five times the free limit",
-    "Group insights: every month side by side, all-time totals, spreadsheet export",
+    "Group insights: every month side by side and all-time totals",
     "Covers everyone in the groups you create, so they never need their own subscription",
   ];
 

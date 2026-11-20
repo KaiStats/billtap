@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
 import {
-  ArrowRightLeft, ChevronRight, Plus, Receipt, Repeat, ScanLine, Shuffle, Sparkles, Users, Wallet,
+  ArrowRightLeft, ChevronRight, Plus, Receipt, Repeat, ScanLine, Search, Shuffle, Sparkles, Users, Wallet,
 } from "lucide-react";
 import { listSplits } from "@/lib/splitHistory";
 import { computeTab, stillOwing } from "@/lib/runningTab";
@@ -32,6 +32,7 @@ import CreateGroupSheet, { KIND_ICON } from "@/components/groups/CreateGroupShee
 import { CARD_STYLE } from "@/components/groups/ui";
 import { formatCents } from "../../shared/group-ledger.js";
 import { recentActivity } from "../../shared/standing.js";
+import { searchGroups } from "../../shared/search.js";
 
 const PERKS = [
   { icon: Users, text: "Add anyone by name. Nobody has to sign up" },
@@ -53,6 +54,7 @@ export default function Home() {
   const { groups, refresh } = useMyGroups();
   const overview = useGroupsOverview(groups);
   const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState("");
 
   // ?new=1 (from the Add button) opens the new-group sheet, then drops the flag
   // so Back does not reopen it.
@@ -82,6 +84,7 @@ export default function Home() {
   const isPro = Boolean(plan?.pro);
   const tab = computeTab(listSplits());
   const activity = recentActivity(overview.loaded, 8);
+  const results = query.trim() ? searchGroups(overview.loaded, query, 30) : null;
   const firstName = user?.full_name ? user.full_name.split(" ")[0] : null;
   const empty = groups.length === 0 && splits.length === 0;
 
@@ -196,6 +199,32 @@ export default function Home() {
             )}
 
             {activity.length > 0 && (
+              <div className="relative">
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <input type="search" aria-label="Search all your expenses" placeholder="Search every group: tacos, Ana, $45…" className="w-full h-11 rounded-xl pl-9 pr-3 text-sm bg-transparent text-foreground placeholder:text-muted-foreground" style={CARD_STYLE} value={query} onChange={(e) => setQuery(e.target.value)} />
+              </div>
+            )}
+
+            {results && (
+              <section aria-label="Search results">
+                <p className="text-sm text-muted-foreground mb-2">{results.length ? `${results.length}${results.length === 30 ? "+" : ""} found` : `Nothing matches “${query}”.`}</p>
+                {results.length > 0 && (
+                  <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
+                    {results.map(({ group, entry }) => (
+                      <button key={`${group.id}:${entry.id}`} type="button" onClick={() => navigate(`/g/${group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-sm font-semibold text-foreground truncate">{entry.type === "payment" ? "Payment" : entry.description}</span>
+                          <span className="block text-xs text-muted-foreground truncate">{group.name} · {entry.occurred_on}</span>
+                        </span>
+                        <span className="mono tabular-nums text-sm font-semibold text-foreground">{formatCents(entry.amount_cents, { currency: group.currency || "USD" })}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {!results && activity.length > 0 && (
               <section aria-labelledby="home-activity">
                 <h2 id="home-activity" className="text-lg font-semibold text-foreground mb-3">Recent activity</h2>
                 <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>

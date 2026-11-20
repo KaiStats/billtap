@@ -369,3 +369,66 @@ test('weekly reminders: switched on by the bookkeeper, opted into by the member,
   }
 });
 
+
+test('two people paid one dinner; the export is free; search finds it here and on Home', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Supper club', kind: 'other', members: ['Ana', 'Ben', 'Cy'] } });
+    const { group, edit_key } = await created.json();
+    await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await page.getByRole('button', { name: 'Ana' }).click();
+
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Omakase dinner');
+    await page.getByLabel('Amount', { exact: true }).fill('300');
+    await page.getByLabel('Paid by').selectOption({ label: 'Several people' });
+    await page.getByLabel('Ana (you) paid').fill('200');
+    await page.getByText('$100.00 left to assign').waitFor();
+    // Saving before it adds up is refused with the exact remainder.
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText('$100.00 still to assign.').waitFor();
+    await page.getByLabel('Ben paid').fill('100');
+    await page.getByText('Adds up.').waitFor();
+    await shot(page, '30-several-payers');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+    // $300 split three ways: Ana paid 200 (owes 100) → +100; Ben paid 100 → 0; Cy → −100.
+    const stored = await (await HANDLERS.getGroup({ env: ENV, request: new Request(`${base}/api/fn/getGroup`, { method: 'POST' }), body: { group_id: group.id } })).json();
+    const dinner = stored.entries.find((e) => e.description === 'Omakase dinner');
+    assert.deepEqual(dinner.paid, { [group.members[0].id]: 20000, [group.members[1].id]: 10000 });
+    await page.getByRole('tab', { name: 'Balances' }).click();
+    await page.getByText(/Cy.*\$100\.00/).first().waitFor();
+
+    // Editing shows both payers back.
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Omakase dinner').click();
+    assert.equal(await page.getByLabel('Ben paid').inputValue(), '100.00');
+    await page.keyboard.press('Escape');
+
+    // Search inside the group.
+    await page.getByLabel('Search this group').fill('$300');
+    await page.getByText('Omakase dinner').waitFor();
+    await page.getByLabel('Search this group').fill('karaoke');
+    await page.getByText(/Nothing matches/).waitFor();
+    await page.getByLabel('Search this group').fill('');
+
+    // A free account can export.
+    await page.getByRole('tab', { name: 'Insights' }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Export to spreadsheet (CSV)' }).click(),
+    ]);
+    const csv = await readFile(await download.path(), 'utf8');
+    assert.match(csv, /Omakase dinner/);
+
+    // And Home finds it across every group.
+    await page.goto(`${base}/home`);
+    await page.getByLabel('Search all your expenses').fill('omakase');
+    await page.getByRole('region', { name: 'Search results' }).getByText('Omakase dinner').waitFor();
+    await shot(page, '31-home-search');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

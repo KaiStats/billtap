@@ -2,12 +2,13 @@
  * Every expense and payment, newest first, by month, with what each one means
  * for you. Repeating expenses are listed first so they can be stopped.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
-  Car, Home as HomeIcon, Plane, Receipt, Repeat, ShoppingCart, Ticket, Tv, Utensils, Wallet, Zap,
+  Car, Home as HomeIcon, Plane, Receipt, Repeat, Search, ShoppingCart, Ticket, Tv, Utensils, Wallet, Zap,
 } from "lucide-react";
-import { formatCents, nextDate } from "../../../shared/group-ledger.js";
-import { CARD_STYLE } from "./ui";
+import { formatCents, localDate, nextDate } from "../../../shared/group-ledger.js";
+import { matchesQuery } from "../../../shared/search.js";
+import { CARD_STYLE, inputBase } from "./ui";
 
 const CATEGORY_ICON = {
   rent: HomeIcon, utilities: Zap, groceries: ShoppingCart, dining: Utensils, travel: Plane,
@@ -22,16 +23,18 @@ export const monthLabel = (ym) => {
 export const dayLabel = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 
 export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpen, onDelete, onStopRule, money }) {
+  const [query, setQuery] = useState("");
+  const shown = useMemo(() => (query.trim() ? entries.filter((e) => matchesQuery(e, group, query)) : entries), [entries, group, query]);
   const byMonth = useMemo(() => {
     const out = new Map();
-    for (const e of entries) {
+    for (const e of shown) {
       const k = String(e.occurred_on).slice(0, 7);
       if (!out.has(k)) out.set(k, []);
       out.get(k).push(e);
     }
     return [...out.entries()];
-  }, [entries]);
-  const today = new Date().toISOString().slice(0, 10);
+  }, [shown]);
+  const today = localDate();
   const rules = group.recurring || [];
 
   return (
@@ -51,7 +54,14 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
           ))}
         </section>
       )}
+      {entries.length > 0 && (
+        <div className="relative">
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+          <input type="search" aria-label="Search this group" placeholder="Search: tacos, Ana, $45, October…" className={`${inputBase} w-full pl-9`} value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+      )}
       {!entries.length && <p className="text-sm text-muted-foreground text-center py-10">No expenses yet.</p>}
+      {entries.length > 0 && !shown.length && <p className="text-sm text-muted-foreground text-center py-6">Nothing matches &ldquo;{query}&rdquo;.</p>}
       {byMonth.map(([month, list]) => (
         <section key={month} className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{monthLabel(month)}</h2>

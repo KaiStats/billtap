@@ -2,9 +2,9 @@
  * Where the money went.
  *
  * Free: this month and last month by category, and each person's share; for a
- * trip, the whole trip's cost and cost per person. Pro ($3.99/mo or
- * $29.99/yr) adds every month side by side, all-time totals and a spreadsheet
- * export. When the group's creator is on Pro, everybody in the group gets it:
+ * trip, the whole trip's cost and cost per person; and a spreadsheet (CSV)
+ * export of every entry, because your own records are yours. Pro ($3.99/mo or
+ * $29.99/yr) adds every month side by side and all-time totals. When the group's creator is on Pro, everybody in the group gets it:
  * the bookkeeper pays once and nobody else has to subscribe.
  *
  * Balances, every split mode, repeating expenses and settling up are free
@@ -117,16 +117,21 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
         ) : (
           <p className="text-sm text-muted-foreground">See every month side by side and spot the one that ran over. Part of BillTap Pro, and when the person who made the group has Pro, everyone in it gets this.</p>
         )}
-        <button
-          type="button"
-          onClick={unlocked ? onExport : onUpgrade}
-          disabled={!entries.length && unlocked}
-          className="press w-full h-11 rounded-xl border border-border text-sm font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5 disabled:opacity-50"
-        >
-          {unlocked ? <><Download className="w-4 h-4" aria-hidden="true" /> Export to spreadsheet (CSV)</> : <><Lock className="w-4 h-4" aria-hidden="true" /> Unlock trends & export with Pro</>}
-        </button>
+        {!unlocked && (
+          <button type="button" onClick={onUpgrade} className="press w-full h-11 rounded-xl border border-border text-sm font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5">
+            <Lock className="w-4 h-4" aria-hidden="true" /> Unlock month-by-month with Pro
+          </button>
+        )}
       </section>
-      <p className="text-xs text-muted-foreground text-center">Balances, splits and settling up are free forever</p>
+      <button
+        type="button"
+        onClick={onExport}
+        disabled={!entries.length}
+        className="press w-full h-11 rounded-xl border border-border text-sm font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5 disabled:opacity-50"
+      >
+        <Download className="w-4 h-4" aria-hidden="true" /> Export to spreadsheet (CSV)
+      </button>
+      <p className="text-xs text-muted-foreground text-center">Balances, splits, settling up and your export are free forever</p>
     </div>
   );
 }
@@ -135,7 +140,7 @@ function ProCard({ onUpgrade }) {
   return (
     <div className="rounded-2xl p-5 space-y-3" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.3)" }}>
       <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" /> All-time insights are part of Pro</p>
-      <p className="text-sm text-muted-foreground">Every month&apos;s trend, all-time totals by category and person, and a spreadsheet export. $3.99/month or $29.99/year, and one subscription covers everyone in the groups you make.</p>
+      <p className="text-sm text-muted-foreground">Every month&apos;s trend and all-time totals by category and person. $3.99/month or $29.99/year, and one subscription covers everyone in the groups you make.</p>
       <button type="button" onClick={onUpgrade} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">See Pro</button>
     </div>
   );

@@ -203,3 +203,31 @@ test('a reminder names one debt and nobody else\'s', () => {
   const text = reminderText({ groupName: 'Lake trip', fromName: 'Ben', toName: 'Ana', cents: 1333, link: 'https://billtap.app/g/x' });
   assert.equal(text, 'Hi Ben, quick BillTap reminder for "Lake trip": you owe Ana $13.33. Details and pay links: https://billtap.app/g/x');
 });
+
+test('payerInput: one payer, or several that add up exactly, never a guess', async () => {
+  const { payerInput, normalizeEntry: norm } = await import('../shared/group-ledger.js');
+  assert.deepEqual(payerInput({ several: false, paidBy: 'm_a', totalCents: 1000 }), { input: { paid_by: 'm_a' }, left: 0 });
+  const ok = payerInput({ several: true, amounts: { m_a: '20', m_b: '10.00', m_c: '' }, totalCents: 3000 });
+  assert.deepEqual(ok, { input: { paid_amounts: { m_a: 2000, m_b: 1000 } }, left: 0 });
+  assert.equal(payerInput({ several: true, amounts: { m_a: '20' }, totalCents: 3000 }).left, 1000);
+  assert.match(payerInput({ several: true, amounts: { m_a: '20' }, totalCents: 3000 }).error, /\$10\.00 still to assign/);
+  assert.match(payerInput({ several: true, amounts: { m_a: '40' }, totalCents: 3000 }).error, /\$10\.00 more than/);
+  assert.match(payerInput({ several: true, amounts: { m_a: 'abc' }, totalCents: 3000 }).error, /as a number/);
+  assert.match(payerInput({ several: true, amounts: {}, totalCents: 3000 }).error, /what each person paid/);
+  // One name filled in is just one payer.
+  assert.deepEqual(payerInput({ several: true, amounts: { m_a: '30', m_b: '0' }, totalCents: 3000 }).input, { paid_by: 'm_a' });
+  // What the form produces is what the ledger accepts.
+  const ids = ['m_a', 'm_b', 'm_c'];
+  const r = norm({ description: 'Cabin', amount_cents: 3000, ...ok.input, split: { mode: 'equal', members: ids } }, ids);
+  assert.deepEqual(r.entry.paid, { m_a: 2000, m_b: 1000 });
+  // Foreign: typed in euros, converted in the same proportions, still exact.
+  const f = norm({ description: 'Dinner', orig_currency: 'EUR', orig_amount_cents: 10001, fx_rate: 1.0837, paid_amounts: { m_a: 6667, m_b: 3334 }, split: { mode: 'equal', members: ids } }, ids, { currency: 'USD' });
+  assert.equal(Object.values(f.entry.paid).reduce((a, b) => a + b, 0), f.entry.amount_cents);
+});
+
+test('localDate is the calendar date where the person is, not UTC', async () => {
+  const { localDate } = await import('../shared/group-ledger.js');
+  const d = new Date(2026, 10, 19, 23, 30); // 11:30 pm local, Nov 19
+  assert.equal(localDate(d), '2026-11-19');
+  assert.equal(localDate(new Date(2026, 0, 5, 0, 1)), '2026-01-05');
+});

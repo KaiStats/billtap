@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Eye, Plus, Settings, Share2, Wallet } from "lucide-react";
 import {
-  balances, categoryLabel, formatCents, pendingPayments, reminderText, simplifyDebts,
+  balances, categoryLabel, formatCents, localDate, pendingPayments, reminderText, simplifyDebts,
 } from "../../shared/group-ledger.js";
 import { methodName } from "../../shared/payment-apps.js";
 import { sanitizePolicy } from "../../shared/group-reminders.js";
@@ -213,7 +213,8 @@ export default function Group() {
 
   /** Editors' payments count at once; everyone else's wait to be confirmed. The Worker decides. */
   const savePayment = async (input) => {
-    const data = await write("reportGroupPayment", { payment: input });
+    // Dated where the payer is, not by the server's UTC clock.
+    const data = await write("reportGroupPayment", { payment: { occurred_on: localDate(), ...input } });
     clearHandoff();
     setHandoff(null);
     flash(data?.entry?.status === "reported" ? "Sent for confirmation" : "Payment recorded");

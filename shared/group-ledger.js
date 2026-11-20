@@ -63,6 +63,18 @@ export const MAX_ITEMS = 100;
 export const MAX_DESCRIPTION = 120;
 
 /** Dollars (number or string, "$1,234.50" included) to whole cents, or NaN. */
+/**
+ * Today's date where the person is, as YYYY-MM-DD.
+ *
+ * Not toISOString(): that is the UTC date, which in Las Vegas turns 5 pm into
+ * tomorrow, so an expense entered after dinner was dated the next day.
+ * @param {Date} [d]
+ */
+export function localDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function toCents(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 100) : NaN;
   const cleaned = String(value ?? '').replace(/[$,\s]/g, '');
@@ -125,6 +137,34 @@ export function convertCents(cents, rate) {
  * @param {number[]} weights non-negative, same length as ids, at least one > 0
  * @returns {Record<string, number>}
  */
+/**
+ * The expense form's "Paid by" as entry input: one person (`paid_by`), or
+ * several (`paid_amounts`) once their amounts add up to the expense exactly.
+ * Amounts are what each person typed, in the currency the expense is entered
+ * in; the ledger converts a foreign expense in the same proportions.
+ *
+ * @param {{ several: boolean, paidBy?: string, amounts?: Record<string, string|number>, totalCents: number, currency?: string }} p
+ * @returns {{ input?: { paid_by?: string, paid_amounts?: Record<string, number> }, left: number, error?: string }}
+ */
+export function payerInput({ several, paidBy, amounts = {}, totalCents, currency = 'USD' }) {
+  if (!several) return { input: { paid_by: paidBy }, left: 0 };
+  /** @type {Record<string, number>} */
+  const paid = {};
+  let sum = 0;
+  for (const [id, raw] of Object.entries(amounts)) {
+    if (raw === '' || raw === null || raw === undefined) continue;
+    const c = toCents(raw);
+    if (!Number.isInteger(c) || c < 0) return { left: 0, error: 'Enter each amount as a number.' };
+    if (c > 0) { paid[id] = c; sum += c; }
+  }
+  const left = (Number.isInteger(totalCents) ? totalCents : 0) - sum;
+  if (!Object.keys(paid).length) return { left, error: 'Enter what each person paid.' };
+  if (left > 0) return { left, error: `${formatCents(left, { currency })} still to assign.` };
+  if (left < 0) return { left, error: `That is ${formatCents(-left, { currency })} more than the expense.` };
+  const ids = Object.keys(paid);
+  return ids.length === 1 ? { input: { paid_by: ids[0] }, left: 0 } : { input: { paid_amounts: paid }, left: 0 };
+}
+
 export function allocate(total, ids, weights) {
   const sign = total < 0 ? -1 : 1;
   const amount = Math.abs(total);

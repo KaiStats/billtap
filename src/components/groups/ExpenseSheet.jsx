@@ -27,7 +27,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Camera, Loader2, Minus, Plus, Repeat, Scissors, Trash2 } from "lucide-react";
 import {
-  CATEGORIES, CURRENCIES, computeShares, convertCents, formatCents, guessCategory, toCents,
+  CATEGORIES, CURRENCIES, allocate, localDate, computeShares, convertCents, formatCents, guessCategory, payerInput, toCents,
 } from "../../../shared/group-ledger.js";
 import { flagText, itemsFromScan, splitLine } from "../../../shared/receipt-detail.js";
 import { invoke } from "@/api/functions";
@@ -51,8 +51,25 @@ const REPEATS = [
   { id: "year", label: "Yearly" },
 ];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDate();
+/** The "Paid by" choice that opens one amount per person. */
+const SEVERAL = "__several";
 const dollars = (cents) => (Number.isInteger(cents) ? (cents / 100).toFixed(2) : "");
+
+/**
+ * Several payers on a stored entry, as the amounts the form shows. A foreign
+ * entry stores payers in the group's currency, so they are shown back in the
+ * expense's own currency, divided in the same proportions (largest remainder,
+ * so they still add up to the original amount exactly).
+ */
+function severalFrom(entry, foreign) {
+  const ids = Object.keys(entry.paid || {});
+  if (ids.length < 2) return {};
+  const cents = foreign
+    ? allocate(entry.orig_amount_cents, ids, ids.map((id) => entry.paid[id]))
+    : entry.paid;
+  return { several: true, paidAmounts: Object.fromEntries(ids.map((id) => [id, dollars(cents[id])])) };
+}
 
 /** A form state from a stored entry, a preset, or a fresh one. */
 function initialState({ entry, members, me, currency, defaultSplit, preset }) {
@@ -64,6 +81,8 @@ function initialState({ entry, members, me, currency, defaultSplit, preset }) {
     rate: "",
     rateNote: "",
     paid_by: me && active.includes(me) ? me : active[0],
+    several: false,
+    paidAmounts: {},
     occurred_on: today(),
     category: "",
     repeat: "",
@@ -96,6 +115,7 @@ function initialState({ entry, members, me, currency, defaultSplit, preset }) {
     currency: foreign ? entry.orig_currency : currency,
     rate: foreign ? String(entry.fx_rate) : "",
     paid_by: Object.keys(entry.paid || {})[0] || base.paid_by,
+    ...severalFrom(entry, foreign),
     occurred_on: entry.occurred_on || base.occurred_on,
     category: entry.category || "",
     mode: split.mode || "equal",
@@ -175,6 +195,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
     return computeShares(amountCents, specFrom(state), ids);
   }, [amountCents, state, ids]);
 
+  const payers = payerInput({ several: state.several, paidBy: state.paid_by, amounts: state.paidAmounts, totalCents: amountCents, currency: state.currency });
   const itemsTotal = state.items.reduce((s, i) => s + (Number.isInteger(toCents(i.price)) ? toCents(i.price) : 0), 0);
 
   const submit = async (e) => {
@@ -184,6 +205,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
     if (!Number.isInteger(amountCents) || amountCents <= 0) return setError("Enter an amount.");
     if (foreign && !(rate > 0)) return setError("Enter the exchange rate.");
     if (preview && "error" in preview) return setError(preview.error);
+    if (payers.error) return setError(payers.error);
     setSaving(true);
     try {
       await onSave({
@@ -192,7 +214,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         ...(foreign
           ? { orig_currency: state.currency, orig_amount_cents: amountCents, fx_rate: rate }
           : { amount_cents: amountCents }),
-        paid_by: state.paid_by,
+        ...payers.input,
         occurred_on: state.occurred_on,
         category: state.category || guessCategory(state.description),
         split: specFrom(state),
@@ -291,8 +313,14 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         <div className="grid grid-cols-2 gap-3">
           <div>
             <FieldLabel htmlFor="exp-payer">Paid by</FieldLabel>
-            <select id="exp-payer" className={inputClass} value={state.paid_by} onChange={(e) => set({ paid_by: e.target.value })}>
+            <select
+              id="exp-payer"
+              className={inputClass}
+              value={state.several ? SEVERAL : state.paid_by}
+              onChange={(e) => (e.target.value === SEVERAL ? set({ several: true }) : set({ several: false, paid_by: e.target.value }))}
+            >
               {active.map((m) => <option key={m.id} value={m.id}>{m.id === me ? `${m.name} (you)` : m.name}</option>)}
+              {active.length > 1 && <option value={SEVERAL}>Several people</option>}
             </select>
           </div>
           <div>
@@ -300,6 +328,31 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
             <input id="exp-date" type="date" className={inputClass} value={state.occurred_on} max="2100-01-01" onChange={(e) => set({ occurred_on: e.target.value })} />
           </div>
         </div>
+
+        {state.several && (
+          <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--panel-fill)", border: "1px solid var(--panel-edge)" }} role="group" aria-label="What each person paid">
+            {active.map((m) => (
+              <div key={m.id} className="flex items-center gap-3">
+                <label htmlFor={`exp-paid-${m.id}`} className="flex-1 text-sm text-foreground truncate">{m.id === me ? `${m.name} (you)` : m.name} paid</label>
+                <input
+                  id={`exp-paid-${m.id}`}
+                  inputMode="decimal"
+                  className={`${inputBase} w-28 text-right mono`}
+                  placeholder="0.00"
+                  value={state.paidAmounts[m.id] ?? ""}
+                  onChange={(e) => set({ paidAmounts: { ...state.paidAmounts, [m.id]: e.target.value } })}
+                />
+              </div>
+            ))}
+            <p className="text-xs font-semibold" aria-live="polite" style={{ color: payers.left === 0 && !payers.error ? "var(--money-owed)" : "var(--notice-text)" }}>
+              {payers.left === 0 && !payers.error
+                ? "Adds up."
+                : payers.left > 0
+                  ? `${formatCents(payers.left, { currency: state.currency })} left to assign`
+                  : payers.left < 0 ? `${formatCents(-payers.left, { currency: state.currency })} too much` : "Enter what each person paid"}
+            </p>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div>
