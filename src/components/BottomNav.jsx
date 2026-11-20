@@ -31,7 +31,7 @@ const BottomNav = memo(function BottomNav() {
   const { switchTab } = useTabNav();
   const [adding, setAdding] = useState(false);
 
-  const hiddenPaths = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard"];
+  const hiddenPaths = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard", "/split-bills/new"];
   if (location.pathname === "/" || hiddenPaths.some(p => location.pathname.startsWith(p))) return null;
 
   const activeTab = getTabForPath(location.pathname);

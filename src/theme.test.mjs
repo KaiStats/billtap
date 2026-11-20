@@ -21,7 +21,7 @@ const ROOT = join(import.meta.dirname, '..');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 
 test('consumer and diner pages are bright; everything an owner sees stays dark', () => {
-  for (const p of ['/home', '/groups', '/g/g_abcdefghijklmnop', '/claim', '/new-receipt', '/receipt-detail', '/session-host', '/dashboard', '/profile', '/reminders', '/r/mariposa', '/r/mariposa/rate', '/groups/']) {
+  for (const p of ['/home', '/groups', '/g/g_abcdefghijklmnop', '/claim', '/new-receipt', '/receipt-detail', '/session-host', '/dashboard', '/profile', '/reminders', '/r/mariposa', '/r/mariposa/rate', '/groups/', '/split-bills/new']) {
     assert.equal(themeForPath(p), 'bright', p);
   }
   for (const p of ['/', '/restaurants', '/restaurant-dashboard', '/new', '/new-restaurants', '/flyer', '/tent/x', '/split-bills', '/privacy', '/terms', '/blog', '/about', '/login', '/register', '/guest-recovery-audit', '/gx', '/rr']) {

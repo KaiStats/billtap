@@ -10,12 +10,18 @@ redistribution and embedding.
                      https://github.com/JetBrains/JetBrainsMono
   Instrument Serif — Copyright (c) Instrument
                      https://github.com/Instrument/instrument-serif
+  Outfit           — Copyright 2021 The Outfit Project Authors
+                     https://github.com/Outfitio/Outfit-Fonts
+  Work Sans        — Copyright 2019 The Work Sans Project Authors
+                     https://github.com/weiweihuanghuang/Work-Sans
 
 Full licence text: https://openfontlicense.org/open-font-license-official-text/
 
 Files are the latin-subset woff2 builds served by Google Fonts, retrieved
 from fonts.gstatic.com. Inter, Inter Tight and JetBrains Mono are variable
 fonts covering the weight ranges declared in src/index.css.
+Outfit and Work Sans are the latin variable-weight woff2 builds from the
+@fontsource-variable npm packages (v5.3.0), used by /split-bills/new.
 
 Under OFL 1.1 these files may be redistributed provided they are not sold
 on their own, and the Reserved Font Names are not used on modified versions.
