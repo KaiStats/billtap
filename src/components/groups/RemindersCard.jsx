@@ -14,6 +14,7 @@ import { formatCents } from "../../../shared/group-ledger.js";
 import { invoke } from "@/api/functions";
 import { turnstileHeaders } from "@/lib/turnstile";
 import { CARD_STYLE, inputBase } from "./ui";
+import { t, weekdayName } from "../../../shared/i18n.js";
 
 /**
  * @param {{
@@ -30,16 +31,16 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
 
   if (!policy || !state?.available) return null;
 
-  const day = WEEKDAYS[policy.weekday];
-  const threshold = policy.min_cents > 0 ? ` owe ${formatCents(policy.min_cents, { currency })} or more` : " owe anything";
+  const day = weekdayName(policy.weekday, WEEKDAYS[policy.weekday]);
+  const threshold = policy.min_cents > 0 ? " " + t("owe {amount} or more", { amount: formatCents(policy.min_cents, { currency }) }) : " " + t("owe anything");
 
   if (state.mine === "on") {
     return (
       <div className="rounded-2xl p-4 flex items-start gap-3" style={CARD_STYLE} role="status">
         <BellRing className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
-          <p className="font-semibold text-foreground">Weekly reminders are on</p>
-          <p className="text-muted-foreground">To {state.email}, on {day}s when you{threshold}. Every email has a link to stop them.</p>
+          <p className="font-semibold text-foreground">{t("Weekly reminders are on")}</p>
+          <p className="text-muted-foreground">{t("To {email}, on {day}s when you{threshold}. Every email has a link to stop them.", { email: state.email, day: day, threshold: threshold })}</p>
         </div>
       </div>
     );
@@ -50,9 +51,9 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
       <div className="rounded-2xl p-4 flex items-start gap-3" style={CARD_STYLE} role="status">
         <MailCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
-          <p className="font-semibold text-foreground">Check your inbox</p>
-          <p className="text-muted-foreground">We sent a confirmation link to {state.email}. Nothing else is sent until you tap it.</p>
-          <button type="button" className="mt-1 underline underline-offset-2 text-muted-foreground" onClick={() => onChange({ ...state, mine: "none" })}>Use a different address</button>
+          <p className="font-semibold text-foreground">{t("Check your inbox")}</p>
+          <p className="text-muted-foreground">{t("We sent a confirmation link to {email}. Nothing else is sent until you tap it.", { email: state.email })}</p>
+          <button type="button" className="mt-1 underline underline-offset-2 text-muted-foreground" onClick={() => onChange({ ...state, mine: "none" })}>{t("Use a different address")}</button>
         </div>
       </div>
     );
@@ -79,8 +80,8 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
       <div className="flex items-start gap-3">
         <Bell className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
-          <p className="font-semibold text-foreground">Get a reminder on {day}s</p>
-          <p className="text-muted-foreground">One email a week when you{threshold}, with what you owe and how to pay. Only you see your address.</p>
+          <p className="font-semibold text-foreground">{t("Get a reminder on {day}s", { day: day })}</p>
+          <p className="text-muted-foreground">{t("One email a week when you{threshold}, with what you owe and how to pay. Only you see your address.", { threshold: threshold })}</p>
         </div>
       </div>
       <div className="flex gap-2">
@@ -88,7 +89,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
           type="email"
           required
           autoComplete="email"
-          aria-label="Your email for weekly reminders"
+          aria-label={t("Your email for weekly reminders")}
           className={`${inputBase} h-10 flex-1 min-w-0`}
           placeholder="you@example.com"
           value={email}
@@ -96,10 +97,10 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
           onChange={(e) => setEmail(e.target.value)}
         />
         <button type="submit" disabled={busy} className="press h-10 px-4 shrink-0 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60">
-          {busy ? "Sending…" : "Remind me"}
+          {busy ? t("Sending…") : t("Remind me")}
         </button>
       </div>
-      {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+      {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
     </form>
   );
 }

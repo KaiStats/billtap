@@ -16,6 +16,7 @@
  * guessed. Pure.
  */
 import { CATEGORIES, countsTowardBalance } from './group-ledger.js';
+import { t } from './i18n.js';
 
 const KNOWN = new Set(CATEGORIES.map((c) => c.id));
 const LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
@@ -81,7 +82,7 @@ export function yourSpending({ loaded, splits = [], from, to }) {
     b.count += 1;
     b.cat['dining'] = (b.cat['dining'] || 0) + share;
     b.month[day.slice(0, 7)] = (b.month[day.slice(0, 7)] || 0) + share;
-    const g = b.group.get('splits') || { id: 'splits', name: 'Meals split at the table', cents: 0 };
+    const g = b.group.get('splits') || { id: 'splits', name: t("Meals split at the table"), cents: 0 };
     g.cents += share;
     b.group.set('splits', g);
   }

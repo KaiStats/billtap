@@ -1,4 +1,5 @@
 import { QRCodeSVG } from 'qrcode.react';
+import { t } from "../../shared/i18n.js";
 
 export default function DesktopWarningModal({ url, onDismiss }) {
   return (
@@ -11,10 +12,10 @@ export default function DesktopWarningModal({ url, onDismiss }) {
       <div className="glass-strong rounded-3xl shadow-float max-w-sm w-full p-8 text-center">
         <div className="text-5xl mb-4">📱</div>
         <h2 id="desktop-modal-title" className="font-display text-xl font-bold text-foreground mb-2">
-          BillTap works best on mobile
+          {t("BillTap works best on mobile")}
         </h2>
         <p className="text-muted-foreground mb-6 text-sm">
-          Scan this QR code with your phone to continue
+          {t("Scan this QR code with your phone to continue")}
         </p>
         <div className="flex justify-center mb-6">
           <div className="p-3 bg-white rounded-2xl shadow-glow inline-block">
@@ -24,7 +25,7 @@ export default function DesktopWarningModal({ url, onDismiss }) {
               bgColor="#ffffff"
               fgColor="#070b16"
               level="M"
-              aria-label="QR code to open BillTap on your phone"
+              aria-label={t("QR code to open BillTap on your phone")}
             />
           </div>
         </div>
@@ -33,7 +34,7 @@ export default function DesktopWarningModal({ url, onDismiss }) {
           onClick={onDismiss}
           className="mt-4 block w-full text-primary text-sm underline hover:opacity-80 bg-transparent border-0 cursor-pointer"
         >
-          Or continue on desktop anyway →
+          {t("Or continue on desktop anyway →")}
         </button>
       </div>
     </div>

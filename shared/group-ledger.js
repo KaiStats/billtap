@@ -35,23 +35,27 @@
  * and there is no second code path for settling up that could drift from the
  * first.
  */
+import { t } from './i18n.js';
 
 export const SPLIT_MODES = /** @type {const} */ (['equal', 'exact', 'percent', 'shares', 'itemized']);
 
 export const GROUP_KINDS = /** @type {const} */ (['home', 'trip', 'couple', 'other']);
 
 /** Categories, with the words that suggest each one. Order is display order. */
+// Each label is read through t() when it is used, not when this module
+// loads, so a category is named in the page's language whatever order the
+// app's chunks arrive in.
 export const CATEGORIES = /** @type {const} */ ([
-  { id: 'rent', label: 'Rent & mortgage', words: ['rent', 'mortgage', 'lease', 'landlord', 'deposit'] },
-  { id: 'utilities', label: 'Utilities', words: ['electric', 'power', 'gas bill', 'water', 'internet', 'wifi', 'wi-fi', 'trash', 'utility', 'utilities', 'phone bill', 'comcast', 'xfinity', 'verizon', 'at&t', 'spectrum'] },
-  { id: 'groceries', label: 'Groceries', words: ['grocer', 'costco', 'trader joe', 'whole foods', 'safeway', 'kroger', 'aldi', 'walmart', 'target', 'market', 'supermarket'] },
-  { id: 'dining', label: 'Dining out', words: ['dinner', 'lunch', 'breakfast', 'brunch', 'restaurant', 'pizza', 'sushi', 'tacos', 'cafe', 'coffee', 'bar', 'drinks', 'takeout', 'doordash', 'uber eats', 'grubhub'] },
-  { id: 'travel', label: 'Travel & lodging', words: ['airbnb', 'vrbo', 'hotel', 'flight', 'airline', 'motel', 'cabin', 'rental house', 'resort', 'booking'] },
-  { id: 'transport', label: 'Transport', words: ['uber', 'lyft', 'taxi', 'gas', 'fuel', 'parking', 'toll', 'car rental', 'train', 'bus', 'metro'] },
-  { id: 'subscriptions', label: 'Subscriptions', words: ['netflix', 'spotify', 'hulu', 'disney+', 'hbo', 'youtube premium', 'subscription', 'icloud', 'prime video', 'apple music', 'apple tv', 'peacock', 'paramount+', 'gym membership'] },
-  { id: 'entertainment', label: 'Fun & activities', words: ['movie', 'concert', 'tickets', 'game', 'museum', 'show', 'bowling', 'tour', 'excursion', 'lift ticket', 'ski pass', 'activity', 'activities', 'park entry'] },
-  { id: 'household', label: 'Household', words: ['cleaning', 'furniture', 'ikea', 'supplies', 'toilet paper', 'paper towels', 'repair', 'hardware', 'home depot'] },
-  { id: 'other', label: 'Other', words: [] },
+  { id: 'rent', get label() { return t("Rent & mortgage"); }, words: ['rent', 'mortgage', 'lease', 'landlord', 'deposit'] },
+  { id: 'utilities', get label() { return t("Utilities"); }, words: ['electric', 'power', 'gas bill', 'water', 'internet', 'wifi', 'wi-fi', 'trash', 'utility', 'utilities', 'phone bill', 'comcast', 'xfinity', 'verizon', 'at&t', 'spectrum'] },
+  { id: 'groceries', get label() { return t("Groceries"); }, words: ['grocer', 'costco', 'trader joe', 'whole foods', 'safeway', 'kroger', 'aldi', 'walmart', 'target', 'market', 'supermarket'] },
+  { id: 'dining', get label() { return t("Dining out"); }, words: ['dinner', 'lunch', 'breakfast', 'brunch', 'restaurant', 'pizza', 'sushi', 'tacos', 'cafe', 'coffee', 'bar', 'drinks', 'takeout', 'doordash', 'uber eats', 'grubhub'] },
+  { id: 'travel', get label() { return t("Travel & lodging"); }, words: ['airbnb', 'vrbo', 'hotel', 'flight', 'airline', 'motel', 'cabin', 'rental house', 'resort', 'booking'] },
+  { id: 'transport', get label() { return t("Transport"); }, words: ['uber', 'lyft', 'taxi', 'gas', 'fuel', 'parking', 'toll', 'car rental', 'train', 'bus', 'metro'] },
+  { id: 'subscriptions', get label() { return t("Subscriptions"); }, words: ['netflix', 'spotify', 'hulu', 'disney+', 'hbo', 'youtube premium', 'subscription', 'icloud', 'prime video', 'apple music', 'apple tv', 'peacock', 'paramount+', 'gym membership'] },
+  { id: 'entertainment', get label() { return t("Fun & activities"); }, words: ['movie', 'concert', 'tickets', 'game', 'museum', 'show', 'bowling', 'tour', 'excursion', 'lift ticket', 'ski pass', 'activity', 'activities', 'park entry'] },
+  { id: 'household', get label() { return t("Household"); }, words: ['cleaning', 'furniture', 'ikea', 'supplies', 'toilet paper', 'paper towels', 'repair', 'hardware', 'home depot'] },
+  { id: 'other', get label() { return t("Other"); }, words: [] },
 ]);
 
 const CATEGORY_IDS = new Set(CATEGORIES.map((c) => c.id));
@@ -192,13 +196,13 @@ export function payerInput({ several, paidBy, amounts = {}, totalCents, currency
   for (const [id, raw] of Object.entries(amounts)) {
     if (raw === '' || raw === null || raw === undefined) continue;
     const c = toCents(raw);
-    if (!Number.isInteger(c) || c < 0) return { left: 0, error: 'Enter each amount as a number.' };
+    if (!Number.isInteger(c) || c < 0) return { left: 0, error: t("Enter each amount as a number.") };
     if (c > 0) { paid[id] = c; sum += c; }
   }
   const left = (Number.isInteger(totalCents) ? totalCents : 0) - sum;
-  if (!Object.keys(paid).length) return { left, error: 'Enter what each person paid.' };
-  if (left > 0) return { left, error: `${formatCents(left, { currency })} still to assign.` };
-  if (left < 0) return { left, error: `That is ${formatCents(-left, { currency })} more than the expense.` };
+  if (!Object.keys(paid).length) return { left, error: t("Enter what each person paid.") };
+  if (left > 0) return { left, error: t("{amount} still to assign.", { amount: formatCents(left, { currency }) }) };
+  if (left < 0) return { left, error: t("That is {amount} more than the expense.", { amount: formatCents(-left, { currency }) }) };
   const ids = Object.keys(paid);
   return ids.length === 1 ? { input: { paid_by: ids[0] }, left: 0 } : { input: { paid_amounts: paid }, left: 0 };
 }
@@ -265,8 +269,8 @@ const isId = (v) => typeof v === 'string' && /^m_[A-Za-z0-9_-]{1,24}$/.test(v);
  * @returns {{ owed: Record<string, number> } | { error: string }}
  */
 export function computeShares(totalCents, spec, memberIds) {
-  if (!Number.isInteger(totalCents) || totalCents === 0) return { error: 'Enter an amount.' };
-  if (Math.abs(totalCents) > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
+  if (!Number.isInteger(totalCents) || totalCents === 0) return { error: t("Enter an amount.") };
+  if (Math.abs(totalCents) > MAX_AMOUNT_CENTS) return { error: t("That amount is too large.") };
   const known = new Set(memberIds);
   const mode = spec?.mode;
   const inGroup = (ids) => ids.every((id) => known.has(id));
@@ -275,32 +279,32 @@ export function computeShares(totalCents, spec, memberIds) {
 
   if (mode === 'equal') {
     const ids = Array.isArray(spec.members) ? [...new Set(spec.members)] : [];
-    if (!ids.length) return { error: 'Choose at least one person to split with.' };
-    if (!inGroup(ids)) return { error: 'Someone in that split is not in the group.' };
+    if (!ids.length) return { error: t("Choose at least one person to split with.") };
+    if (!inGroup(ids)) return { error: t("Someone in that split is not in the group.") };
     const o = ordered(ids);
     return { owed: allocate(totalCents, o, o.map(() => 1)) };
   }
 
   if (mode === 'exact') {
     const entries = Object.entries(spec.amounts || {}).filter(([, v]) => Number(v) !== 0);
-    if (!entries.length) return { error: 'Enter at least one amount.' };
-    if (!inGroup(entries.map(([id]) => id))) return { error: 'Someone in that split is not in the group.' };
-    if (entries.some(([, v]) => !Number.isInteger(v))) return { error: 'Amounts must be in cents.' };
+    if (!entries.length) return { error: t("Enter at least one amount.") };
+    if (!inGroup(entries.map(([id]) => id))) return { error: t("Someone in that split is not in the group.") };
+    if (entries.some(([, v]) => !Number.isInteger(v))) return { error: t("Amounts must be in cents.") };
     const sum = entries.reduce((s, [, v]) => s + v, 0);
     if (sum !== totalCents) {
       const diff = totalCents - sum;
-      return { error: `The amounts are ${formatCents(Math.abs(diff))} ${diff > 0 ? 'short of' : 'over'} the total.` };
+      return { error: diff > 0 ? t("The amounts are {amount} short of the total.", { amount: formatCents(Math.abs(diff)) }) : t("The amounts are {amount} over the total.", { amount: formatCents(Math.abs(diff)) }) };
     }
     return { owed: Object.fromEntries(entries) };
   }
 
   if (mode === 'percent') {
     const entries = /** @type {Array<[string, number]>} */ (Object.entries(spec.percents || {}).map(([id, v]) => [id, Number(v)])).filter(([, v]) => v !== 0);
-    if (!entries.length) return { error: 'Enter at least one percentage.' };
-    if (!inGroup(entries.map(([id]) => id))) return { error: 'Someone in that split is not in the group.' };
-    if (entries.some(([, v]) => !Number.isFinite(v) || v < 0)) return { error: 'Percentages cannot be negative.' };
+    if (!entries.length) return { error: t("Enter at least one percentage.") };
+    if (!inGroup(entries.map(([id]) => id))) return { error: t("Someone in that split is not in the group.") };
+    if (entries.some(([, v]) => !Number.isFinite(v) || v < 0)) return { error: t("Percentages cannot be negative.") };
     const sum = entries.reduce((s, [, v]) => s + v, 0);
-    if (Math.abs(sum - 100) > 0.001) return { error: `The percentages add up to ${Math.round(sum * 100) / 100}%, not 100%.` };
+    if (Math.abs(sum - 100) > 0.001) return { error: t("The percentages add up to {value}%, not 100%.", { value: Math.round(sum * 100) / 100 }) };
     const ids = ordered(entries.map(([id]) => id));
     const map = Object.fromEntries(entries);
     return { owed: allocate(totalCents, ids, ids.map((id) => map[id])) };
@@ -308,10 +312,10 @@ export function computeShares(totalCents, spec, memberIds) {
 
   if (mode === 'shares') {
     const entries = /** @type {Array<[string, number]>} */ (Object.entries(spec.shares || {}).map(([id, v]) => [id, Number(v)]));
-    if (!inGroup(entries.map(([id]) => id))) return { error: 'Someone in that split is not in the group.' };
-    if (entries.some(([, v]) => !Number.isFinite(v) || v < 0 || v > 1000)) return { error: 'Shares must be between 0 and 1000.' };
+    if (!inGroup(entries.map(([id]) => id))) return { error: t("Someone in that split is not in the group.") };
+    if (entries.some(([, v]) => !Number.isFinite(v) || v < 0 || v > 1000)) return { error: t("Shares must be between 0 and 1000.") };
     const positive = entries.filter(([, v]) => v > 0);
-    if (!positive.length) return { error: 'Give at least one person a share.' };
+    if (!positive.length) return { error: t("Give at least one person a share.") };
     const ids = ordered(positive.map(([id]) => id));
     const map = Object.fromEntries(positive);
     return { owed: allocate(totalCents, ids, ids.map((id) => map[id])) };
@@ -319,22 +323,22 @@ export function computeShares(totalCents, spec, memberIds) {
 
   if (mode === 'itemized') {
     const items = Array.isArray(spec.items) ? spec.items : [];
-    if (!items.length) return { error: 'Add at least one item.' };
-    if (items.length > MAX_ITEMS) return { error: `At most ${MAX_ITEMS} items.` };
+    if (!items.length) return { error: t("Add at least one item.") };
+    if (items.length > MAX_ITEMS) return { error: t("At most {MAX_ITEMS} items.", { MAX_ITEMS }) };
     const subtotal = {};
     let itemsSum = 0;
     for (const item of items) {
       const cents = item?.cents;
-      if (!Number.isInteger(cents)) return { error: 'Every item needs a price.' };
+      if (!Number.isInteger(cents)) return { error: t("Every item needs a price.") };
       const ids = Array.isArray(item.members) ? [...new Set(item.members)] : [];
-      if (!ids.length) return { error: `Choose who had "${String(item.name || 'an item').slice(0, 40)}".` };
-      if (!inGroup(ids)) return { error: 'Someone in that split is not in the group.' };
+      if (!ids.length) return { error: item.name ? t('Choose who had "{item}".', { item: String(item.name).slice(0, 40) }) : t('Choose who had each item.') };
+      if (!inGroup(ids)) return { error: t("Someone in that split is not in the group.") };
       const o = ordered(ids);
       const parts = allocate(cents, o, o.map(() => 1));
       for (const [id, c] of Object.entries(parts)) subtotal[id] = (subtotal[id] || 0) + c;
       itemsSum += cents;
     }
-    if (itemsSum === 0) return { error: 'The items add up to nothing.' };
+    if (itemsSum === 0) return { error: t("The items add up to nothing.") };
     // Tax, tip and fees (or a discount) follow what each person had.
     const extras = totalCents - itemsSum;
     const ids = memberIds.filter((id) => subtotal[id]);
@@ -345,7 +349,7 @@ export function computeShares(totalCents, spec, memberIds) {
     return { owed };
   }
 
-  return { error: 'Choose how to split it.' };
+  return { error: t("Choose how to split it.") };
 }
 
 /**
@@ -435,7 +439,7 @@ export function guessCategory(description) {
 }
 
 export function categoryLabel(id) {
-  return CATEGORIES.find((c) => c.id === id)?.label || 'Other';
+  return CATEGORIES.find((c) => c.id === id)?.label || t('Other');
 }
 
 /**
@@ -571,15 +575,15 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
   const foreign = type === 'expense' && isCurrency(input?.orig_currency) && input.orig_currency !== currency;
   if (foreign) {
     const rate = Number(input?.fx_rate);
-    if (!Number.isFinite(rate) || rate <= 0 || rate > MAX_FX_RATE) return { error: 'Enter the exchange rate.' };
+    if (!Number.isFinite(rate) || rate <= 0 || rate > MAX_FX_RATE) return { error: t("Enter the exchange rate.") };
     const origCents = Number.isInteger(input?.orig_amount_cents) ? input.orig_amount_cents : toCents(input?.orig_amount ?? input?.amount);
-    if (!Number.isInteger(origCents) || origCents <= 0) return { error: 'Enter an amount greater than zero.' };
+    if (!Number.isInteger(origCents) || origCents <= 0) return { error: t("Enter an amount greater than zero.") };
     const inOriginal = normalizeEntry({ ...input, orig_currency: null, amount_cents: origCents, amount: undefined }, memberIds, { currency: input.orig_currency });
     if ('error' in inOriginal) return inOriginal;
     const groupStep = minorStep(currency);
     const converted = Math.round(convertCents(origCents, rate) / groupStep) * groupStep;
-    if (converted <= 0) return { error: 'That converts to nothing. Check the rate.' };
-    if (converted > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
+    if (converted <= 0) return { error: t("That converts to nothing. Check the rate.") };
+    if (converted > MAX_AMOUNT_CENTS) return { error: t("That amount is too large.") };
     const scale = (map) => {
       const ids = memberIds.filter((id) => map[id]);
       const units = allocate(converted / groupStep, ids, ids.map((id) => Math.max(0, map[id])));
@@ -599,10 +603,10 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
   }
 
   const amount = Number.isInteger(input?.amount_cents) ? input.amount_cents : toCents(input?.amount);
-  if (!Number.isInteger(amount) || amount <= 0) return { error: 'Enter an amount greater than zero.' };
-  if (amount > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
+  if (!Number.isInteger(amount) || amount <= 0) return { error: t("Enter an amount greater than zero.") };
+  if (amount > MAX_AMOUNT_CENTS) return { error: t("That amount is too large.") };
   const step = minorStep(currency);
-  if (amount % step !== 0) return { error: `${currency} has no cents. Enter a whole amount.` };
+  if (amount % step !== 0) return { error: t("{currency} has no cents. Enter a whole amount.", { currency }) };
   const known = new Set(memberIds);
   const today = new Date().toISOString().slice(0, 10);
   const occurred_on = isDate(input?.occurred_on) ? input.occurred_on : today;
@@ -610,8 +614,8 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
   if (type === 'payment') {
     const from = input?.from;
     const to = input?.to;
-    if (!isId(from) || !isId(to) || !known.has(from) || !known.has(to)) return { error: 'Choose who paid whom.' };
-    if (from === to) return { error: 'Someone cannot pay themselves.' };
+    if (!isId(from) || !isId(to) || !known.has(from) || !known.has(to)) return { error: t("Choose who paid whom.") };
+    if (from === to) return { error: t("Someone cannot pay themselves.") };
     const method = ['venmo', 'cashapp', 'zelle', 'paypal', 'cash', 'other'].includes(input?.method) ? input.method : 'other';
     return {
       entry: {
@@ -630,25 +634,25 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
   }
 
   const description = clean(input?.description, MAX_DESCRIPTION);
-  if (!description) return { error: 'Add a description.' };
+  if (!description) return { error: t("Add a description.") };
 
   // Payers: one person (`paid_by`), or several (`paid_amounts`, cents per person).
   let paid;
   if (input?.paid_amounts && typeof input.paid_amounts === 'object') {
     const entries = Object.entries(input.paid_amounts).filter(([, v]) => Number(v) !== 0);
-    if (!entries.length) return { error: 'Choose who paid.' };
-    if (entries.some(([id, v]) => !known.has(id) || !Number.isInteger(v) || v < 0)) return { error: 'Choose who paid.' };
+    if (!entries.length) return { error: t("Choose who paid.") };
+    if (entries.some(([id, v]) => !known.has(id) || !Number.isInteger(v) || v < 0)) return { error: t("Choose who paid.") };
     const sum = entries.reduce((s, [, v]) => s + v, 0);
-    if (sum !== amount) return { error: `The payers add up to ${formatCents(sum, { currency })}, not ${formatCents(amount, { currency })}.` };
-    if (entries.some(([, v]) => v % step !== 0)) return { error: `${currency} has no cents. Enter whole amounts.` };
+    if (sum !== amount) return { error: t("The payers add up to {amount}, not {amount2}.", { amount: formatCents(sum, { currency }), amount2: formatCents(amount, { currency }) }) };
+    if (entries.some(([, v]) => v % step !== 0)) return { error: t("{currency} has no cents. Enter whole amounts.", { currency }) };
     paid = Object.fromEntries(entries);
   } else {
-    if (!isId(input?.paid_by) || !known.has(input.paid_by)) return { error: 'Choose who paid.' };
+    if (!isId(input?.paid_by) || !known.has(input.paid_by)) return { error: t("Choose who paid.") };
     paid = { [input.paid_by]: amount };
   }
 
   const split = sanitizeSplit(input?.split);
-  if (!split) return { error: 'Choose how to split it.' };
+  if (!split) return { error: t("Choose how to split it.") };
   const shares = computeShares(amount, split, memberIds);
   if ('error' in shares) return { error: shares.error };
 
@@ -729,6 +733,6 @@ export function cleanMemberName(name) {
  * No amounts of anybody else's, only the one person's.
  */
 export function reminderText({ groupName, fromName, toName, cents, link, currency = 'USD' }) {
-  return `Hi ${fromName}, quick BillTap reminder for "${groupName}": you owe ${toName} ${formatCents(cents, { currency })}.`
-    + (link ? ` Details and pay links: ${link}` : '');
+  return t("Hi {fromName}, quick BillTap reminder for \"{groupName}\": you owe {toName} {amount}.", { fromName, groupName, toName, amount: formatCents(cents, { currency }) })
+    + (link ? " " + t("Details and pay links: {link}", { link }) : '');
 }

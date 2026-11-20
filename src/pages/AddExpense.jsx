@@ -13,6 +13,7 @@ import { useMyGroups } from "@/lib/useMyGroups";
 import { KIND_ICON } from "@/components/groups/CreateGroupSheet";
 import { CARD_STYLE } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
+import { t } from "../../shared/i18n.js";
 
 export default function AddExpense() {
   const navigate = useNavigate();
@@ -25,22 +26,22 @@ export default function AddExpense() {
 
   return (
     <div className="max-w-2xl mx-auto px-5 pt-5 pb-32 space-y-5">
-      <Seo title="Add an expense · BillTap" description="Add a shared expense to one of your groups." path="/add" noindex />
+      <Seo title={t("Add an expense · BillTap")} description="Add a shared expense to one of your groups." path="/add" noindex />
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5"><ChevronLeft className="w-5 h-5" aria-hidden="true" /></button>
-        <h1 className="text-2xl font-black text-foreground tracking-tight">Add an expense</h1>
+        <button type="button" onClick={() => navigate(-1)} aria-label={t("Back")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5"><ChevronLeft className="w-5 h-5" aria-hidden="true" /></button>
+        <h1 className="text-2xl font-black text-foreground tracking-tight">{t("Add an expense")}</h1>
       </div>
 
       {groups.length === 0 ? (
         <div className="rounded-2xl p-6 space-y-4" style={CARD_STYLE}>
-          <p className="text-foreground font-semibold">Expenses live in a group.</p>
-          <p className="text-sm text-muted-foreground">Start one for your home, a trip or just the two of you. It takes a name and the names of the people in it. Nobody has to sign up.</p>
-          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">Start a group</button>
-          <button type="button" onClick={() => navigate("/new-receipt")} className="press w-full h-12 rounded-xl font-semibold text-foreground flex items-center justify-center gap-2" style={CARD_STYLE}><ScanLine className="w-4 h-4" aria-hidden="true" /> Split one bill instead</button>
+          <p className="text-foreground font-semibold">{t("Expenses live in a group.")}</p>
+          <p className="text-sm text-muted-foreground">{t("Start one for your home, a trip or just the two of you. It takes a name and the names of the people in it. Nobody has to sign up.")}</p>
+          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">{t("Start a group")}</button>
+          <button type="button" onClick={() => navigate("/new-receipt")} className="press w-full h-12 rounded-xl font-semibold text-foreground flex items-center justify-center gap-2" style={CARD_STYLE}><ScanLine className="w-4 h-4" aria-hidden="true" />{" "}{t("Split one bill instead")}</button>
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Which group is it for?</p>
+          <p className="text-sm text-muted-foreground">{t("Which group is it for?")}</p>
           <div className="space-y-2">
             {groups.map((g) => {
               const Icon = KIND_ICON[g.kind] || Users;
@@ -48,15 +49,15 @@ export default function AddExpense() {
                 <button key={g.id} type="button" onClick={() => navigate(`/g/${g.id}?add=1`)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
                   <div className={`kind-tile kind-${g.kind || "other"} w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0`}><Icon className="kind-icon w-5 h-5 text-primary" aria-hidden="true" /></div>
                   <span className="flex-1 min-w-0">
-                    <span className="block font-bold text-foreground truncate">{g.name || "Group"}</span>
-                    {!g.edit_key && !g.creator && <span className="block text-xs text-muted-foreground">View only on this phone: open it with the edit link to add</span>}
+                    <span className="block font-bold text-foreground truncate">{g.name || t("Group")}</span>
+                    {!g.edit_key && !g.creator && <span className="block text-xs text-muted-foreground">{t("View only on this phone: open it with the edit link to add")}</span>}
                   </span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                 </button>
               );
             })}
           </div>
-          <button type="button" onClick={() => navigate("/home?new=1")} className="press text-sm font-semibold text-primary flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" /> New group</button>
+          <button type="button" onClick={() => navigate("/home?new=1")} className="press text-sm font-semibold text-primary flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("New group")}</button>
         </>
       )}
     </div>

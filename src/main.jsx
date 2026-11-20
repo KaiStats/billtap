@@ -6,6 +6,7 @@ import ErrorBoundary from '@/components/ErrorBoundary'
 import '@/index.css'
 import { registerServiceWorker } from '@/lib/registerServiceWorker'
 import { ENVIRONMENT, DATABASE_REF } from '@/lib/environment'
+import { loadLanguage } from '@/lib/language'
 
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
@@ -213,12 +214,17 @@ function takeOverSnapshot() {
   setTimeout(reveal, 3000);
 }
 
-if (rootEl.firstElementChild) {
-  document.documentElement.dataset.boot = 'snapshot';
-  preloadRoute(window.location.pathname).catch(() => {}).then(takeOverSnapshot);
-} else {
-  // The bare shell (a guest's QR scan, the signed-in app): nothing on screen
-  // to protect, so React starts now and the route's chunk loads in parallel.
-  preloadRoute(window.location.pathname).catch(() => {});
-  mount(rootEl);
-}
+// Spanish phones load the dictionary first (src/lib/language.js), so the
+// first frame and every page chunk come up in Spanish; for everyone else this
+// resolves at once and nothing changes.
+loadLanguage().then(() => {
+  if (rootEl.firstElementChild) {
+    document.documentElement.dataset.boot = 'snapshot';
+    preloadRoute(window.location.pathname).catch(() => {}).then(takeOverSnapshot);
+  } else {
+    // The bare shell (a guest's QR scan, the signed-in app): nothing on screen
+    // to protect, so React starts now and the route's chunk loads in parallel.
+    preloadRoute(window.location.pathname).catch(() => {});
+    mount(rootEl);
+  }
+});

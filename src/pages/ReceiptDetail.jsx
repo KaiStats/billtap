@@ -13,6 +13,8 @@ import { useLiveSplit } from "@/hooks/useLiveSplit";
 import { sessionPath } from '@/lib/sessionLinks';
 
 import { settlementSummary, sessionStatusLabel } from '../../shared/settlement.js';
+import { t } from "../../shared/i18n.js";
+import { tx } from "@/lib/tx";
 
 /*
  * Running Tab 2.0: carry this bill into a group. Loaded only when opened, so a
@@ -28,15 +30,15 @@ const AddToGroupSheet = lazy(() => import("@/components/groups/AddToGroupSheet")
 const PAYMENT_STATE = {
   unpaid: {
     cls: "bg-danger-muted text-danger-muted-foreground",
-    label: "Not paid yet",
+    label: t("Not paid yet"),
   },
   pending_verification: {
     cls: "bg-warning-muted text-warning-muted-foreground",
-    label: "Says they sent it",
+    label: t("Says they sent it"),
   },
   paid: {
     cls: "bg-success-muted text-success-muted-foreground",
-    label: "You confirmed it",
+    label: t("You confirmed it"),
   },
 };
 
@@ -125,7 +127,7 @@ export default function ReceiptDetail() {
       onOptimisticState: () => session,
       onRollback: (snapshot) => {
         setSession(snapshot);
-        toast({ description: "Could not save that — check your connection and try again." });
+        toast({ description: t("Could not save that — check your connection and try again.") });
       },
       onSuccess: (updated) => { if (updated) setSession(updated); },
     }
@@ -133,15 +135,15 @@ export default function ReceiptDetail() {
 
   const handleShareBillTap = async () => {
     const shareData = {
-      title: "BillTap — Split bills the fair way",
-      text: "Just split a restaurant bill with BillTap — everyone paid exactly what they ordered. Try it free:",
+      title: t("BillTap — Split bills the fair way"),
+      text: t("Just split a restaurant bill with BillTap — everyone paid exactly what they ordered. Try it free:"),
       url: "https://billtap.app",
     };
     if (navigator.share) {
       await navigator.share(shareData);
     } else {
       await navigator.clipboard.writeText("https://billtap.app");
-      toast({ description: "Link copied — share billtap.app with your friends" });
+      toast({ description: t("Link copied — share billtap.app with your friends") });
     }
   };
 
@@ -163,7 +165,7 @@ export default function ReceiptDetail() {
       <ReceiptDetailSkeleton />
     </div>
   );
-  if (!session) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Session not found.</div>;
+  if (!session) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">{t("Session not found.")}</div>;
 
   const participants  = session.participants || [];
   const items         = session.items || [];
@@ -200,7 +202,7 @@ export default function ReceiptDetail() {
     <button
       onClick={() => navigate(sessionPath('/session-host', sessionId))}
       className="w-11 h-11 flex items-center justify-center rounded-xl text-brand active:bg-brand-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
-      aria-label="Show QR code"
+      aria-label={t("Show QR code")}
     >
       <QrCode className="w-5 h-5" aria-hidden="true" />
     </button>
@@ -208,7 +210,7 @@ export default function ReceiptDetail() {
 
   return (
     <div className="min-h-screen bg-background pb-8">
-      <AppHeader title={session.title || "Bill Details"} backTo="/dashboard" rightAction={rightAction} />
+      <AppHeader title={session.title || t("Bill Details")} backTo="/dashboard" rightAction={rightAction} />
 
       {/* Hero Summary */}
       <div
@@ -227,8 +229,8 @@ export default function ReceiptDetail() {
               <div className="flex items-center gap-3 px-4 py-3 rounded-2xl" style={{ background: 'hsl(var(--success) / 0.12)', border: '1px solid hsl(var(--success) / 0.3)' }}>
                 <PartyPopper className="w-5 h-5 text-emerald-400" aria-hidden="true" />
                 <div>
-                  <p className="font-bold text-emerald-400 text-sm">All Settled! 🎉</p>
-                  <p className="text-xs text-emerald-400/70">Everyone has paid their share</p>
+                  <p className="font-bold text-emerald-400 text-sm">{t("All Settled! 🎉")}</p>
+                  <p className="text-xs text-emerald-400/70">{t("Everyone has paid their share")}</p>
                 </div>
               </div>
               <Button
@@ -237,7 +239,7 @@ export default function ReceiptDetail() {
                 className="w-full border-brand text-brand hover:bg-brand-muted rounded-2xl h-11 font-semibold"
               >
                 <Share2 className="w-4 h-4 mr-2" aria-hidden="true" />
-                Share BillTap with friends
+                {t("Share BillTap with friends")}
               </Button>
             </div>
           )}
@@ -245,7 +247,7 @@ export default function ReceiptDetail() {
           <div className="flex items-start justify-between mb-4">
             <div className="space-y-1">
               <div className="flex items-center gap-3 text-foreground/60 text-sm flex-wrap">
-                <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" aria-hidden="true" /> {total} people</span>
+                <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("{total} people", { total: total })}</span>
                 <span className="flex items-center gap-1"><Receipt className="w-3.5 h-3.5" aria-hidden="true" />
                   <span className="mono text-foreground font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
                 </span>
@@ -255,11 +257,11 @@ export default function ReceiptDetail() {
                     this screen: a diner saying they sent money and the money
                     having arrived are two different facts, and only the second
                     one settles a bill. */}
-                <span className="text-emerald-400 font-semibold">{paid}/{total} confirmed</span>
+                <span className="text-emerald-400 font-semibold">{t("{paid}/{total} confirmed", { paid: paid, total: total })}</span>
                 {awaiting > 0 && (
-                  <span className="text-amber-300 font-semibold">{awaiting} waiting on you</span>
+                  <span className="text-amber-300 font-semibold">{t("{awaiting} waiting on you", { awaiting: awaiting })}</span>
                 )}
-                <span className="text-foreground/40">{claimedCount}/{items.length} items claimed</span>
+                <span className="text-foreground/40">{t("{claimedCount}/{length} items claimed", { claimedCount: claimedCount, length: items.length })}</span>
               </div>
             </div>
             <span className={`shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold ${session.status === "completed" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"}`}>
@@ -273,11 +275,11 @@ export default function ReceiptDetail() {
           <div>
             <div className="flex justify-between text-xs text-foreground/40 mb-1">
               <span>
-                <span className="mono text-foreground font-semibold tabular-nums">${collected.toFixed(2)}</span> of <span className="mono tabular-nums">${billTotal.toFixed(2)}</span> collected
+                {tx("{collected} of {total} collected", { collected: <span className="mono text-foreground font-semibold tabular-nums">${collected.toFixed(2)}</span>, total: <span className="mono tabular-nums">${billTotal.toFixed(2)}</span> })}
               </span>
               <span>{paidPct}%</span>
             </div>
-            <div role="progressbar" aria-valuenow={paid} aria-valuemin={0} aria-valuemax={total} aria-label={`${paid} of ${total} payments confirmed`} className="w-full bg-foreground/10 rounded-full h-2">
+            <div role="progressbar" aria-valuenow={paid} aria-valuemin={0} aria-valuemax={total} aria-label={t("{paid} of {total} payments confirmed", { paid, total })} className="w-full bg-foreground/10 rounded-full h-2">
               <div className="h-2 rounded-full transition-all" style={{ width: `${paidPct}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
             </div>
             {/* Where every dollar of the bill stands. The four add up to the
@@ -285,26 +287,28 @@ export default function ReceiptDetail() {
             {participants.length > 0 && (
               <dl className="grid grid-cols-2 gap-2 mt-3 text-xs" data-testid="money-breakdown">
                 <div className="rounded-xl px-3 py-2 bg-foreground/5">
-                  <dt className="text-foreground/50">Back to you</dt>
+                  <dt className="text-foreground/50">{t("Back to you")}</dt>
                   <dd className="mono text-emerald-400 font-semibold text-base tabular-nums">${money.collected.toFixed(2)}</dd>
                 </div>
                 <div className="rounded-xl px-3 py-2 bg-foreground/5">
-                  <dt className="text-foreground/50">Sent, check it arrived</dt>
+                  <dt className="text-foreground/50">{t("Sent, check it arrived")}</dt>
                   <dd className="mono text-amber-300 font-semibold text-base tabular-nums">${money.waiting.toFixed(2)}</dd>
                 </div>
                 <div className="rounded-xl px-3 py-2 bg-foreground/5">
-                  <dt className="text-foreground/50">Not paid yet</dt>
+                  <dt className="text-foreground/50">{t("Not paid yet")}</dt>
                   <dd className="mono text-foreground font-semibold text-base tabular-nums">${money.unpaid.toFixed(2)}</dd>
                 </div>
                 <div className="rounded-xl px-3 py-2 bg-foreground/5">
-                  <dt className="text-foreground/50">Nobody has claimed</dt>
+                  <dt className="text-foreground/50">{t("Nobody has claimed")}</dt>
                   <dd className={`mono font-semibold text-base tabular-nums ${money.unclaimed > 0.01 ? "text-red-300" : "text-foreground/60"}`}>${money.unclaimed.toFixed(2)}</dd>
                 </div>
               </dl>
             )}
             {isHost && money.unclaimed > 0.01 && (
               <p className="text-xs text-red-300 mt-2">
-                {money.unclaimedItems === 1 ? "1 item has" : `${money.unclaimedItems} items have`} not been claimed by anyone. Unless someone claims {money.unclaimedItems === 1 ? "it" : "them"}, that ${money.unclaimed.toFixed(2)} stays with you.
+                {money.unclaimedItems === 1
+                  ? t("1 item has not been claimed by anyone. Unless someone claims it, that {amount} stays with you.", { amount: `$${money.unclaimed.toFixed(2)}` })
+                  : t("{n} items have not been claimed by anyone. Unless someone claims them, that {amount} stays with you.", { n: money.unclaimedItems, amount: `$${money.unclaimed.toFixed(2)}` })}
               </p>
             )}
 
@@ -313,7 +317,7 @@ export default function ReceiptDetail() {
                 one case where the tally would otherwise lie to the host. */}
             {isHost && allPaid && shortfall > 0.01 && (
               <p className="text-xs text-amber-300 mt-2">
-                Everyone is confirmed, but ${shortfall.toFixed(2)} of the bill is still uncovered.
+                {t("Everyone is confirmed, but ${value} of the bill is still uncovered.", { value: shortfall.toFixed(2) })}
               </p>
             )}
 
@@ -329,11 +333,11 @@ export default function ReceiptDetail() {
               <Button
                 onClick={confirmAllReported}
                 disabled={confirmMutation.isPending}
-                aria-label={`Got all ${awaiting} payments totalling $${awaitingTotal.toFixed(2)} — confirm them`}
+                aria-label={t("Got all {awaiting} payments totalling ${amount} — confirm them", { awaiting, amount: awaitingTotal.toFixed(2) })}
                 className="w-full h-12 mt-3 text-sm font-bold bg-success hover:bg-success/90 text-white rounded-xl"
               >
                 <CheckCircle2 className="w-4 h-4 mr-2" aria-hidden="true" />
-                Got all {awaiting} — ${awaitingTotal.toFixed(2)}
+                {t("Got all {awaiting} — ${value}", { awaiting: awaiting, value: awaitingTotal.toFixed(2) })}
               </Button>
             )}
           </div>
@@ -345,7 +349,7 @@ export default function ReceiptDetail() {
         {/* Receipt image */}
         {session.image_url && (
           <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--card-edge)' }}>
-            <img src={session.image_url} alt={`Receipt for ${session.title}`} loading="lazy" decoding="async" className="w-full max-h-64 object-contain bg-muted" />
+            <img src={session.image_url} alt={t("Receipt for {title}", { title: session.title })} loading="lazy" decoding="async" className="w-full max-h-64 object-contain bg-muted" />
           </div>
         )}
 
@@ -353,7 +357,7 @@ export default function ReceiptDetail() {
         {items.length > 0 && (
           <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
             <div className="px-5 pt-4 pb-2">
-              <h2 className="text-lg font-semibold text-foreground">Items</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t("Items")}</h2>
             </div>
             <div className="px-5 pb-5 space-y-2">
               {items.map((item, i) => {
@@ -376,16 +380,16 @@ export default function ReceiptDetail() {
               })}
               {session.tax > 0 && (
                 <div className="flex justify-between text-sm text-muted-foreground pt-2 border-t border-border">
-                  <span>Tax</span><span className="mono tabular-nums">${session.tax.toFixed(2)}</span>
+                  <span>{t("Tax")}</span><span className="mono tabular-nums">${session.tax.toFixed(2)}</span>
                 </div>
               )}
               {session.tip > 0 && (
                 <div className="flex justify-between text-sm text-muted-foreground">
-                  <span>Tip</span><span className="mono tabular-nums">${session.tip.toFixed(2)}</span>
+                  <span>{t("Tip")}</span><span className="mono tabular-nums">${session.tip.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-base pt-2 border-t border-border">
-                <span>Total</span><span className="mono text-primary tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
+                <span>{t("Total")}</span><span className="mono text-primary tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
               </div>
             </div>
           </div>
@@ -394,11 +398,11 @@ export default function ReceiptDetail() {
         {/* Participants */}
         <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
           <div className="px-5 pt-4 pb-2">
-            <h2 className="text-lg font-semibold text-foreground">Who owes what</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t("Who owes what")}</h2>
           </div>
           <div className="px-5 pb-5 space-y-3">
             {participants.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-4">No one has joined yet. Share the QR code!</p>
+              <p className="text-muted-foreground text-sm text-center py-4">{t("No one has joined yet. Share the QR code!")}</p>
             ) : participants.map((p) => {
               const state = PAYMENT_STATE[p.payment_status] || PAYMENT_STATE.unpaid;
               const settled = p.payment_status === "paid";
@@ -424,7 +428,7 @@ export default function ReceiptDetail() {
                       </div>
                       {drift > 0 && (
                         <p className="text-xs text-warning-muted-foreground mt-1">
-                          Claimed ${drift.toFixed(2)} more after paying — still owes it.
+                          {t("Claimed ${value} more after paying — still owes it.", { value: drift.toFixed(2) })}
                         </p>
                       )}
                     </div>
@@ -449,16 +453,16 @@ export default function ReceiptDetail() {
                         onClick={() => undoPaid(p.participant_id)}
                         className="w-full h-11 text-sm rounded-xl"
                       >
-                        Undo — {p.name} has not paid
+                        {t("Undo — {name} has not paid", { name: p.name })}
                       </Button>
                     ) : (
                       <Button
                         onClick={() => confirmPaid(p.participant_id)}
-                        aria-label={`Got $${owes.toFixed(2)} from ${p.name} — confirm this payment`}
+                        aria-label={t("Got ${amount} from {name} — confirm this payment", { amount: owes.toFixed(2), name: p.name })}
                         className="w-full h-12 text-sm font-bold bg-success hover:bg-success/90 text-white rounded-xl"
                       >
                         <CheckCircle2 className="w-4 h-4 mr-2" aria-hidden="true" />
-                        Got ${owes.toFixed(2)} from {p.name}
+                        {t("Got ${value} from {name}", { value: owes.toFixed(2), name: p.name })}
                       </Button>
                     )
                   )}
@@ -471,11 +475,11 @@ export default function ReceiptDetail() {
         {isHost && participants.length > 0 && (
           <div className="rounded-2xl p-5 space-y-3" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
             <div>
-              <h2 className="text-base font-semibold text-foreground">Same people next week?</h2>
-              <p className="text-sm text-muted-foreground mt-1">Put this bill on a running tab with them and settle up once, instead of after every meal.</p>
+              <h2 className="text-base font-semibold text-foreground">{t("Same people next week?")}</h2>
+              <p className="text-sm text-muted-foreground mt-1">{t("Put this bill on a running tab with them and settle up once, instead of after every meal.")}</p>
             </div>
             <Button variant="outline" onClick={() => setAddToGroup(true)} className="w-full h-11 rounded-xl font-semibold">
-              Add this bill to a group
+              {t("Add this bill to a group")}
             </Button>
           </div>
         )}

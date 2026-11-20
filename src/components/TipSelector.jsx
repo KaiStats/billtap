@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { t } from "../../shared/i18n.js";
 
 const PRESETS = [
-  { label: "None", value: 0 },
+  { label: t("None"), value: 0 },
   { label: "15%", value: 0.15 },
   { label: "18%", value: 0.18 },
   { label: "20%", value: 0.20 },
@@ -39,14 +40,14 @@ export default function TipSelector({ subtotal, tip, onChange }) {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="sr-only">Tip amount</legend>
+      <legend className="sr-only">{t("Tip amount")}</legend>
       <div className="grid grid-cols-5 gap-1.5">
         {PRESETS.map(({ label, value }) => (
           <button
             key={value}
             type="button"
             onClick={() => handlePreset(value)}
-            aria-label={label === "None" ? "No tip" : `Tip ${label}`}
+            aria-label={label === "None" ? t("No tip") : t("Tip {label}", { label })}
             aria-pressed={selectedPreset === value}
             className={`min-h-[48px] rounded-xl border-2 font-bold text-sm transition-all ${
               selectedPreset === value
@@ -67,7 +68,7 @@ export default function TipSelector({ subtotal, tip, onChange }) {
           showCustom ? "text-brand font-semibold" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        Type a different amount
+        {t("Type a different amount")}
       </button>
 
       {showCustom && (
@@ -77,7 +78,7 @@ export default function TipSelector({ subtotal, tip, onChange }) {
           placeholder="0.00"
           value={customVal}
           onChange={e => handleCustomChange(e.target.value)}
-          aria-label="Custom tip amount in dollars"
+          aria-label={t("Custom tip amount in dollars")}
           className="rounded-xl text-center font-bold text-lg"
           autoFocus
         />

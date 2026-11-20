@@ -35,7 +35,7 @@ Labels used throughout:
 | 4.1 Push | ✅ off until VAPID keys are set | `worker/lib/webpush.js`, `group-push.js` |
 | 4.2 Offline entry | ✅ | `src/lib/outbox.js`, `client_id` (0038) |
 | 4.3 PayPal | ✅ format from PayPal's help pages | `shared/payment-apps.js` |
-| 4.4 Spanish | ⏳ not started: ~700 strings plus Spanish questions in Ask; its own PR | |
+| 4.4 Spanish | ✅ PR on branch `claude/spanish`: every consumer screen, Ask reads Spanish questions, dates by language, switch on Home, Profile and the guest screen; the dictionary loads only on Spanish phones | `shared/i18n.js`, `shared/i18n-es.js`, `src/i18n.test.mjs` |
 | 4.5 Currencies | ✅ 145, whole-unit currencies exact | `shared/group-ledger.js` |
 | 5 Diners keep a bill in a group | ✅ | `AddToGroupSheet` guest mode on `/claim` |
 

@@ -27,14 +27,15 @@ import { formatCents, toCents } from "../../../shared/group-ledger.js";
 import { methodName, paymentLinks } from "../../../shared/payment-apps.js";
 import { rememberHandoff } from "@/lib/groupStore";
 import { FieldLabel, Sheet, inputClass } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 const METHODS = [
   { id: "venmo", label: "Venmo" },
   { id: "cashapp", label: "Cash App" },
   { id: "zelle", label: "Zelle" },
   { id: "paypal", label: "PayPal" },
-  { id: "cash", label: "Cash" },
-  { id: "other", label: "Other" },
+  { id: "cash", label: t("Cash") },
+  { id: "other", label: t("Other") },
 ];
 
 /**
@@ -82,11 +83,11 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
 
   const record = async () => {
     setError("");
-    if (!Number.isInteger(cents) || cents <= 0) return setError("Enter an amount.");
-    if (from === to) return setError("Choose two different people.");
+    if (!Number.isInteger(cents) || cents <= 0) return setError(t("Enter an amount."));
+    if (from === to) return setError(t("Choose two different people."));
     setSaving(true);
     try {
-      await onSave({ type: "payment", from, to, amount_cents: cents, method, description: `${payer?.name} paid ${receiver?.name}` });
+      await onSave({ type: "payment", from, to, amount_cents: cents, method, description: t("{name} paid {name2}", { name: payer?.name, name2: receiver?.name }) });
       onClose();
     } catch (err) {
       setError(err?.message || "Could not record that. Try again.");
@@ -115,16 +116,16 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
     <Sheet
       open={open}
       onClose={onClose}
-      title="Settle up"
+      title={t("Settle up")}
       footer={
         <div className="space-y-2">
           <button type="button" onClick={record} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
-            {saving ? "Saving…" : canEdit ? `Record ${amountText} as received` : `I've sent ${amountText}`}
+            {saving ? t("Saving…") : canEdit ? t("Record {amountText} as received", { amountText }) : t("I've sent {amountText}", { amountText })}
           </button>
           <p className="text-[11px] text-center text-muted-foreground">
             {canEdit
-              ? "Counts straight away. Use it once the money has actually arrived."
-              : "Shows as on its way until whoever keeps the books confirms it arrived."}
+              ? t("Counts straight away. Use it once the money has actually arrived.")
+              : t("Shows as on its way until whoever keeps the books confirms it arrived.")}
           </p>
         </div>
       }
@@ -132,27 +133,27 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <FieldLabel htmlFor="settle-from">Who paid</FieldLabel>
+            <FieldLabel htmlFor="settle-from">{t("Who paid")}</FieldLabel>
             <select id="settle-from" className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)}>
               {people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </div>
           <div>
-            <FieldLabel htmlFor="settle-to">Paid to</FieldLabel>
+            <FieldLabel htmlFor="settle-to">{t("Paid to")}</FieldLabel>
             <select id="settle-to" className={inputClass} value={to} onChange={(e) => { setTo(e.target.value); const r = members.find((m) => m.id === e.target.value); if (r?.payment) setMethod(r.payment.method); }}>
               {people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </div>
         </div>
         <div>
-          <FieldLabel htmlFor="settle-amount">Amount ({currency})</FieldLabel>
+          <FieldLabel htmlFor="settle-amount">{t("Amount ({currency})", { currency: currency })}</FieldLabel>
           <input id="settle-amount" className={`${inputClass} mono tabular-nums text-lg`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           {partialLeft > 0 && (
-            <p className="text-xs text-amber-400 mt-1.5">Partial payment: {money(partialLeft)} still owed after this. That's fine, pay the rest later.</p>
+            <p className="text-xs text-amber-400 mt-1.5">{t("Partial payment: {amount} still owed after this. That's fine, pay the rest later.", { amount: money(partialLeft) })}</p>
           )}
         </div>
         <div>
-          <FieldLabel>How</FieldLabel>
+          <FieldLabel>{t("How")}</FieldLabel>
           <div className="flex flex-wrap gap-2">
             {METHODS.map((m) => (
               <button
@@ -177,23 +178,25 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
                 </p>
                 {links ? (
                   <a href={links.app} onClick={handOff} className="press flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-sm border border-primary/40 text-primary hover:bg-primary/10">
-                    Open {methodName(method)} with {money(cents)} filled in <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    {t("Open {name} with {amount} filled in", { name: methodName(method), amount: money(cents) })}{" "}<ExternalLink className="w-4 h-4" aria-hidden="true" />
                   </a>
                 ) : (
                   <button type="button" onClick={copyHandle} className="press w-full flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-sm border border-primary/40 text-primary hover:bg-primary/10">
-                    <Copy className="w-4 h-4" aria-hidden="true" /> {copied ? "Copied" : `Copy ${methodName(method)} details`}
+                    <Copy className="w-4 h-4" aria-hidden="true" /> {copied ? t("Copied") : t("Copy {name} details", { name: methodName(method) })}
                   </button>
                 )}
-                <p className="text-xs text-muted-foreground">Opening the app doesn&apos;t record anything. When you come back, BillTap asks whether it went through.</p>
+                <p className="text-xs text-muted-foreground">{t("Opening the app doesn't record anything. When you come back, BillTap asks whether it went through.")}</p>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                {receiver?.name || "They"} {receiver ? "hasn't" : "haven't"} added a {methodName(method)} handle yet. Add one under People and the next pay button opens the app with the amount filled in.
+                {receiver
+                  ? t("{person} hasn't added a {app} handle yet. Add one under People and the next pay button opens the app with the amount filled in.", { person: receiver.name, app: methodName(method) })
+                  : t("They haven't added a {app} handle yet. Add one under People and the next pay button opens the app with the amount filled in.", { app: methodName(method) })}
               </p>
             )}
           </div>
         )}
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

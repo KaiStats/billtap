@@ -2881,6 +2881,32 @@ test('the host is asked for the handle each app needs, and a wrong one is caught
   } finally { await context.close(); }
 });
 
+test('a diner whose phone is in Spanish joins in Spanish, and the join is still counted', async () => {
+  const even = {
+    ...OPEN_SESSION,
+    split_mode: 'even',
+    participants: [{ participant_id: 'p_host', name: 'Alice', amount_owed: 61.4, payment_status: 'unpaid' }],
+  };
+  const { context, page, funnelCalls } = await phone({ hostSession: even });
+  await context.addInitScript(() => { try { if (!localStorage.getItem('billtap-lang')) localStorage.setItem('billtap-lang', 'es'); } catch { /* ignore */ } });
+  try {
+    await page.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: '¿Cómo te llamas?' }).waitFor({ timeout: 15000 });
+    await page.getByPlaceholder('Basta con tu nombre').fill('Lucía');
+    await page.getByRole('button', { name: /Unirme a la división/ }).click();
+    const deadline = Date.now() + 10000;
+    while (!funnelCalls.some((c) => c.step === 'join_ok') && Date.now() < deadline) await page.waitForTimeout(50);
+    assert.deepEqual(funnelCalls.map((c) => c.step), ['guest_opened', 'join_asked', 'join_sent', 'join_ok']);
+    await page.getByText('Dividido en partes iguales entre los invitados').waitFor();
+    const text = await page.evaluate(() => document.body.innerText);
+    for (const english of ["What's your name", 'Join the Split', 'Split equally among guests', 'Your share', "I've Sent Payment"]) {
+      assert.ok(!text.includes(english), `English on the guest screen: ${english}`);
+    }
+    // The switch for a guest is one small link to the other language.
+    await page.getByRole('button', { name: 'English' }).waitFor();
+  } finally { await context.close(); }
+});
+
 test('an even split still asks, because there is nothing to tap', async () => {
   /**
    * The regression that moving the gate introduced, and the reason it is worth

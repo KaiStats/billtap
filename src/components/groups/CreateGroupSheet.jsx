@@ -10,12 +10,13 @@ import { Heart, Home as HomeIcon, Plane, Plus, Users, X } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { CURRENCIES } from "../../../shared/group-ledger.js";
 import { Chip, FieldLabel, Sheet, inputBase, inputClass } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 export const KINDS = [
-  { id: "home", label: "Home", icon: HomeIcon, hint: "Roommates: rent, utilities, groceries" },
-  { id: "trip", label: "Trip", icon: Plane, hint: "A trip: the rental, gas, dinners" },
-  { id: "couple", label: "Couple", icon: Heart, hint: "Two people, shared costs" },
-  { id: "other", label: "Other", icon: Users, hint: "Anything else" },
+  { id: "home", label: t("Home"), icon: HomeIcon, hint: t("Roommates: rent, utilities, groceries") },
+  { id: "trip", label: t("Trip"), icon: Plane, hint: t("A trip: the rental, gas, dinners") },
+  { id: "couple", label: t("Couple"), icon: Heart, hint: t("Two people, shared costs") },
+  { id: "other", label: t("Other"), icon: Users, hint: t("Anything else") },
 ];
 export const KIND_ICON = Object.fromEntries(KINDS.map((k) => [k.id, k.icon]));
 
@@ -46,8 +47,8 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
     setError("");
     const pending = draft.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
     const people = [myName.trim(), ...others, ...pending].filter(Boolean);
-    if (!name.trim()) return setError("Give the group a name.");
-    if (!myName.trim()) return setError("Add your own name, so the group knows which one is you.");
+    if (!name.trim()) return setError(t("Give the group a name."));
+    if (!myName.trim()) return setError(t("Add your own name, so the group knows which one is you."));
     setBusy(true);
     try {
       try { localStorage.setItem("billtap-group-my-name", myName.trim()); } catch { /* fine */ }
@@ -64,43 +65,43 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
     <Sheet
       open={open}
       onClose={onClose}
-      title="New group"
+      title={t("New group")}
       footer={
         <button type="button" onClick={create} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
-          {busy ? "Creating…" : "Create group"}
+          {busy ? t("Creating…") : t("Create group")}
         </button>
       }
     >
       <div className="space-y-5">
         <div>
-          <FieldLabel htmlFor="new-group-name">Name</FieldLabel>
-          <input id="new-group-name" className={inputClass} value={name} maxLength={60} placeholder="Apartment 4B, Tahoe 2026…" onChange={(e) => setName(e.target.value)} />
+          <FieldLabel htmlFor="new-group-name">{t("Name")}</FieldLabel>
+          <input id="new-group-name" className={inputClass} value={name} maxLength={60} placeholder={t("Apartment 4B, Tahoe 2026…")} onChange={(e) => setName(e.target.value)} />
         </div>
         <div>
-          <FieldLabel>Type</FieldLabel>
+          <FieldLabel>{t("Type")}</FieldLabel>
           <div className="flex flex-wrap gap-2">
             {KINDS.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</Chip>)}
           </div>
           <p className="text-xs text-muted-foreground mt-2">{KINDS.find((k) => k.id === kind)?.hint}</p>
         </div>
         <div>
-          <FieldLabel htmlFor="new-group-currency">Currency for balances</FieldLabel>
+          <FieldLabel htmlFor="new-group-currency">{t("Currency for balances")}</FieldLabel>
           <select id="new-group-currency" className={inputClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
             {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          {kind === "trip" && <p className="text-xs text-muted-foreground mt-2">Travelling abroad? Keep balances in your home currency and add each expense in whatever currency you paid. BillTap converts it.</p>}
+          {kind === "trip" && <p className="text-xs text-muted-foreground mt-2">{t("Travelling abroad? Keep balances in your home currency and add each expense in whatever currency you paid. BillTap converts it.")}</p>}
         </div>
         <div>
-          <FieldLabel htmlFor="new-group-me">Your name</FieldLabel>
-          <input id="new-group-me" className={inputClass} value={myName} maxLength={40} placeholder="You" onChange={(e) => setMyName(e.target.value)} />
+          <FieldLabel htmlFor="new-group-me">{t("Your name")}</FieldLabel>
+          <input id="new-group-me" className={inputClass} value={myName} maxLength={40} placeholder={t("You")} onChange={(e) => setMyName(e.target.value)} />
         </div>
         <div>
-          <FieldLabel htmlFor="new-group-others">Who else</FieldLabel>
+          <FieldLabel htmlFor="new-group-others">{t("Who else")}</FieldLabel>
           <div className="flex flex-wrap gap-2 mb-2">
             {others.map((o, i) => (
               <span key={`${o}-${i}`} className="inline-flex items-center gap-1 pl-3 pr-1 h-8 rounded-full bg-primary/10 text-sm text-foreground">
                 {o}
-                <button type="button" aria-label={`Remove ${o}`} onClick={() => setOthers(others.filter((_, j) => j !== i))} className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-foreground/10"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                <button type="button" aria-label={t("Remove {o}", { o })} onClick={() => setOthers(others.filter((_, j) => j !== i))} className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-foreground/10"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
               </span>
             ))}
           </div>
@@ -109,15 +110,15 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
               id="new-group-others"
               className={`${inputBase} flex-1 min-w-0`}
               value={draft}
-              placeholder="Names, separated by commas"
+              placeholder={t("Names, separated by commas")}
               onChange={(e) => { if (/[,\n]/.test(e.target.value)) addDraft(e.target.value); else setDraft(e.target.value); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addDraft(); } }}
             />
-            <button type="button" onClick={() => addDraft()} aria-label="Add" className="press w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center"><Plus className="w-5 h-5" aria-hidden="true" /></button>
+            <button type="button" onClick={() => addDraft()} aria-label={t("Add")} className="press w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center"><Plus className="w-5 h-5" aria-hidden="true" /></button>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">Just names. Nobody is emailed or asked to sign up — share the link with whoever wants to see it.</p>
+          <p className="text-xs text-muted-foreground mt-2">{t("Just names. Nobody is emailed or asked to sign up — share the link with whoever wants to see it.")}</p>
         </div>
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

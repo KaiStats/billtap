@@ -27,6 +27,7 @@
  *
  * Nothing here moves money or proves it moved. See confirmPayment.
  */
+import { t } from './i18n.js';
 
 export const PAYMENT_METHODS = /** @type {const} */ (['venmo', 'cashapp', 'zelle', 'paypal']);
 
@@ -46,11 +47,12 @@ export function methodName(method) {
 }
 
 /** What the host is asked for, per app: the label and an example. */
+// Getters: read in the page's language when shown, not when this loads.
 export const HANDLE_PROMPT = {
-  venmo: { label: 'Venmo username', placeholder: 'e.g. @yourname' },
-  cashapp: { label: 'Cash App $Cashtag', placeholder: 'e.g. $yourname' },
-  zelle: { label: 'Email or phone enrolled in Zelle', placeholder: 'e.g. (555) 123-4567' },
-  paypal: { label: 'PayPal.Me username', placeholder: 'e.g. paypal.me/yourname' },
+  venmo: { get label() { return t("Venmo username"); }, get placeholder() { return t("e.g. @yourname"); } },
+  cashapp: { get label() { return t("Cash App $Cashtag"); }, get placeholder() { return t("e.g. $yourname"); } },
+  zelle: { get label() { return t("Email or phone enrolled in Zelle"); }, placeholder: 'e.g. (555) 123-4567' },
+  paypal: { get label() { return t("PayPal.Me username"); }, get placeholder() { return t("e.g. paypal.me/yourname"); } },
 };
 
 /**
@@ -94,12 +96,12 @@ function usPhoneDigits(value) {
  */
 export function normalizeHandle(method, raw) {
   const value = String(raw ?? '').trim();
-  if (!value) return { error: 'A payment handle is required' };
+  if (!value) return { error: t("A payment handle is required") };
 
   if (method === 'venmo') {
     const name = value.replace(/^[@$]/, '');
     if (!VENMO_RE.test(name)) {
-      return { error: 'Venmo needs your username, like @yourname — letters, numbers, - and _ only.' };
+      return { error: t("Venmo needs your username, like @yourname — letters, numbers, - and _ only.") };
     }
     return { handle: `@${name}` };
   }
@@ -107,7 +109,7 @@ export function normalizeHandle(method, raw) {
   if (method === 'cashapp') {
     const tag = value.replace(/^[$@]/, '');
     if (!CASHTAG_RE.test(tag)) {
-      return { error: 'Cash App needs your $Cashtag, like $yourname — letters and numbers only.' };
+      return { error: t("Cash App needs your $Cashtag, like $yourname — letters and numbers only.") };
     }
     return { handle: `$${tag}` };
   }
@@ -115,16 +117,16 @@ export function normalizeHandle(method, raw) {
   if (method === 'zelle') {
     if (EMAIL_RE.test(value) && value.length <= 64) return { handle: value };
     if (usPhoneDigits(value)) return { handle: value };
-    return { error: 'Zelle needs the email or US phone number you enrolled with.' };
+    return { error: t("Zelle needs the email or US phone number you enrolled with.") };
   }
 
   if (method === 'paypal') {
     const name = value.replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, '').replace(/^[@$]/, '').replace(/\/+$/, '');
-    if (!PAYPAL_RE.test(name)) return { error: 'PayPal needs your PayPal.Me username, like paypal.me/yourname: letters, numbers, - and _ only.' };
+    if (!PAYPAL_RE.test(name)) return { error: t("PayPal needs your PayPal.Me username, like paypal.me/yourname: letters, numbers, - and _ only.") };
     return { handle: name };
   }
 
-  return { error: 'Pick Venmo, Cash App, Zelle or PayPal' };
+  return { error: t("Pick Venmo, Cash App, Zelle or PayPal") };
 }
 
 /**

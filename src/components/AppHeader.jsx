@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { useTabNav } from "@/lib/TabNavigationContext";
+import { t } from "../../shared/i18n.js";
 
 const ROOT_PATHS = ["/", "/home", "/Home", "/dashboard", "/Dashboard", "/new-receipt", "/NewReceipt", "/profile", "/Profile"];
 
@@ -32,7 +33,7 @@ function AppHeader({ title, rightAction, forceBack, backTo }) {
           <button
             onClick={handleBack}
             className="w-11 h-11 flex items-center justify-center rounded-xl text-muted-foreground active:bg-accent transition-colors"
-            aria-label="Go back"
+            aria-label={t("Go back")}
           >
             <ChevronLeft className="w-6 h-6" aria-hidden="true" />
           </button>

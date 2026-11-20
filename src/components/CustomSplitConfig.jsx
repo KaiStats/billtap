@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertCircle } from "lucide-react";
+import { t } from "../../shared/i18n.js";
 
 const SUB_MODES = [
-  { id: "percentage", label: "Percentage", icon: "%", description: "Assign % to each person" },
-  { id: "fixed", label: "Fixed Amount", icon: "$", description: "Set exact dollar amounts" },
-  { id: "shares", label: "Shares", icon: "⊘", description: "Divide by shares" },
+  { id: "percentage", label: t("Percentage"), icon: "%", description: t("Assign % to each person") },
+  { id: "fixed", label: t("Fixed Amount"), icon: "$", description: t("Set exact dollar amounts") },
+  { id: "shares", label: t("Shares"), icon: "⊘", description: t("Divide by shares") },
 ];
 
 export default function CustomSplitConfig({ participants, totalAmount, onChange }) {
@@ -33,7 +34,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
   // Validate and calculate final amounts
   useEffect(() => {
     if (participants.length === 0) {
-      setError("No participants yet. Guests need to join first.");
+      setError(t("No participants yet. Guests need to join first."));
       setIsValid(false);
       onChange({ subMode, isValid: false, finalAmounts: {} });
       return;
@@ -48,7 +49,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
       const diff = Math.abs(totalPercentage - 100);
       
       if (diff > 0.01) {
-        calculatedError = `Percentages must add up to 100% (currently ${totalPercentage.toFixed(1)}%)`;
+        calculatedError = t("Percentages must add up to 100% (currently {amount}%)", { amount: totalPercentage.toFixed(1) });
       } else {
         valid = true;
         // Calculate dollar amounts from percentages
@@ -62,7 +63,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
       const diff = Math.abs(totalFixed - totalAmount);
       
       if (diff > 0.01) {
-        calculatedError = `Amounts must total $${totalAmount.toFixed(2)} (currently $${totalFixed.toFixed(2)})`;
+        calculatedError = t("Amounts must total ${amount} (currently ${amount2})", { amount: totalAmount.toFixed(2), amount2: totalFixed.toFixed(2) });
       } else {
         valid = true;
         calculatedAmounts = { ...values };
@@ -71,7 +72,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
       const totalShares = Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0);
       
       if (totalShares === 0) {
-        calculatedError = "Total shares must be greater than 0";
+        calculatedError = t("Total shares must be greater than 0");
       } else {
         valid = true;
         // Calculate amounts based on shares
@@ -134,7 +135,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
             : "bg-danger-muted border border-destructive/30 text-danger-muted-foreground"
         }`}>
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-          <p className="font-medium">{error}</p>
+          <p className="font-medium">{t(error)}</p>
         </div>
       )}
 
@@ -147,7 +148,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
             style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
           >
             <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-semibold">{participant.name || "Unnamed"}</Label>
+              <Label className="text-sm font-semibold">{participant.name || t("Unnamed")}</Label>
               {subMode !== "shares" && (
                 <span className="text-lg font-black text-brand">
                   ${subMode === "percentage" 
@@ -168,7 +169,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
                     onChange={(e) => handleValueChange(participant.participant_id, e.target.value)}
                     placeholder="0"
                     className="flex-1 rounded-xl text-sm"
-                    aria-label={`${participant.name}'s percentage`}
+                    aria-label={t("{name}'s percentage", { name: participant.name })}
                   />
                   <span className="text-lg font-bold text-muted-foreground">%</span>
                 </>
@@ -184,7 +185,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
                     onChange={(e) => handleValueChange(participant.participant_id, e.target.value)}
                     placeholder="0.00"
                     className="flex-1 rounded-xl text-sm"
-                    aria-label={`${participant.name}'s amount`}
+                    aria-label={t("{name}'s amount", { name: participant.name })}
                   />
                 </>
               )}
@@ -198,9 +199,9 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
                     onChange={(e) => handleValueChange(participant.participant_id, parseInt(e.target.value) || 0)}
                     placeholder="1"
                     className="flex-1 rounded-xl text-sm"
-                    aria-label={`${participant.name}'s shares`}
+                    aria-label={t("{name}'s shares", { name: participant.name })}
                   />
-                  <span className="text-sm font-bold text-muted-foreground">share(s)</span>
+                  <span className="text-sm font-bold text-muted-foreground">{t("share(s)")}</span>
                   <span className="text-sm text-muted-foreground ml-2">
                     = ${(Math.round((totalAmount / Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0)) * ((parseInt(values[participant.participant_id]) || 1)) * 100) / 100).toFixed(2)}
                   </span>
@@ -222,10 +223,10 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
         }`}>
           <p className="text-sm font-medium">
             {Math.abs(remainingBalance) < 0.01
-              ? "✓ Perfect! Amounts total exactly"
+              ? t("✓ Perfect! Amounts total exactly")
               : remainingBalance > 0
-              ? `$${remainingBalance.toFixed(2)} remaining to assign`
-              : `$${Math.abs(remainingBalance).toFixed(2)} over total`
+              ? t("${amount} remaining to assign", { amount: remainingBalance.toFixed(2) })
+              : t("${amount} over total", { amount: Math.abs(remainingBalance).toFixed(2) })
             }
           </p>
         </div>
@@ -235,10 +236,10 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
       {subMode === "shares" && (
         <div className="rounded-xl p-3 bg-info-muted border border-info/30 text-info-muted-foreground text-center">
           <p className="text-sm font-medium">
-            Total: {Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0)} share(s)
+            {t("Total: {value} share(s)", { value: Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0) })}
             {totalAmount > 0 && Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0) > 0 && (
               <span className="ml-2">
-                • ${(totalAmount / Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0)).toFixed(2)} per share
+                {t("• ${amount} per share", { amount: (totalAmount / Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0)).toFixed(2) })}
               </span>
             )}
           </p>

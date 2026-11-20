@@ -36,28 +36,29 @@ import AskTab from "@/components/groups/AskTab";
 import RemindersCard from "@/components/groups/RemindersCard";
 import { Avatar, CARD_STYLE, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
+import { t } from "../../shared/i18n.js";
 
 /** One-tap starting points, so the usual bills take two fields instead of six. */
 const QUICK_ADDS = {
   home: [
-    { label: "Rent", preset: { description: "Rent", category: "rent", repeat: "month" } },
-    { label: "Utilities", preset: { description: "Utilities", category: "utilities", repeat: "month" } },
-    { label: "Internet", preset: { description: "Internet", category: "utilities", repeat: "month" } },
-    { label: "Groceries", preset: { description: "Groceries", category: "groceries" } },
-    { label: "Subscription", preset: { description: "Streaming", category: "subscriptions", repeat: "month" } },
+    { label: t("Rent"), preset: { description: t("Rent"), category: "rent", repeat: "month" } },
+    { label: t("Utilities"), preset: { description: t("Utilities"), category: "utilities", repeat: "month" } },
+    { label: t("Internet"), preset: { description: t("Internet"), category: "utilities", repeat: "month" } },
+    { label: t("Groceries"), preset: { description: t("Groceries"), category: "groceries" } },
+    { label: t("Subscription"), preset: { description: t("Streaming"), category: "subscriptions", repeat: "month" } },
   ],
   couple: [
-    { label: "Rent", preset: { description: "Rent", category: "rent", repeat: "month" } },
-    { label: "Groceries", preset: { description: "Groceries", category: "groceries" } },
-    { label: "Date night", preset: { description: "Dinner", category: "dining" } },
-    { label: "Subscription", preset: { description: "Streaming", category: "subscriptions", repeat: "month" } },
+    { label: t("Rent"), preset: { description: t("Rent"), category: "rent", repeat: "month" } },
+    { label: t("Groceries"), preset: { description: t("Groceries"), category: "groceries" } },
+    { label: t("Date night"), preset: { description: t("Dinner"), category: "dining" } },
+    { label: t("Subscription"), preset: { description: t("Streaming"), category: "subscriptions", repeat: "month" } },
   ],
   trip: [
-    { label: "Lodging", preset: { description: "Lodging", category: "travel" } },
-    { label: "Flights", preset: { description: "Flights", category: "travel" } },
-    { label: "Gas", preset: { description: "Gas", category: "transport" } },
-    { label: "Dinner", preset: { description: "Dinner", category: "dining" } },
-    { label: "Activity", preset: { description: "Activity", category: "entertainment" } },
+    { label: t("Lodging"), preset: { description: t("Lodging"), category: "travel" } },
+    { label: t("Flights"), preset: { description: t("Flights"), category: "travel" } },
+    { label: t("Gas"), preset: { description: t("Gas"), category: "transport" } },
+    { label: t("Dinner"), preset: { description: t("Dinner"), category: "dining" } },
+    { label: t("Activity"), preset: { description: t("Activity"), category: "entertainment" } },
   ],
 };
 
@@ -65,7 +66,7 @@ const QUICK_ADDS = {
 function toCsv(group, entries) {
   const people = group.members;
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Date", "Type", "Status", "Description", "Category", `Amount (${group.currency || "USD"})`, "Original amount", "Paid by", ...people.map((m) => `${m.name} share`)];
+  const head = [t("Date"), t("Type"), t("Status"), t("Description"), t("Category"), t("Amount ({currency})", { currency: group.currency || "USD" }), t("Original amount"), t("Paid by"), ...people.map((m) => t("{name} share", { name: m.name }))];
   const rows = [...entries].reverse().map((e) => [
     e.occurred_on,
     e.type,
@@ -163,8 +164,8 @@ export default function Group() {
       if (!pendingOutbox(id).length && !pendingOutbox().length) return;
       const r = await flush((name, body) => invoke(name, body));
       setQueued(pendingOutbox(id).length);
-      if (r.sent) { flash(`${r.sent} change${r.sent === 1 ? "" : "s"} made offline ${r.sent === 1 ? "was" : "were"} added`); load({ quiet: true }); }
-      if (r.failed.length) flash(`${r.failed.length} change${r.failed.length === 1 ? "" : "s"} made offline couldn't be added: ${r.failed[0].message}`);
+      if (r.sent) { flash(r.sent === 1 ? t("1 change made offline was added") : t("{n} changes made offline were added", { n: r.sent })); load({ quiet: true }); }
+      if (r.failed.length) flash(r.failed.length === 1 ? t("1 change made offline couldn't be added: {reason}", { reason: t(r.failed[0].message) }) : t("{n} changes made offline couldn't be added: {reason}", { n: r.failed.length, reason: t(r.failed[0].message) }));
     };
     send();
     window.addEventListener("online", send);
@@ -276,16 +277,16 @@ export default function Group() {
       ? await write("updateGroupEntry", { entry_id: editing.id, entry: input })
       : await write("addGroupEntry", { entry: input });
     if (data?.queued) {
-      flash(receipt ? "No connection. Saved on this phone and added when you're back online; attach the photo then." : "No connection. Saved on this phone; it's added when you're back online.");
+      flash(receipt ? t("No connection. Saved on this phone and added when you're back online; attach the photo then.") : t("No connection. Saved on this phone; it's added when you're back online."));
       return null;
     }
     const saved = data?.entry || null;
     if (receipt && saved?.id) {
       try {
         await invoke("attachGroupReceipt", { group_id: id, edit_key: getEditKey(id) || undefined, actor: meValid || undefined, entry_id: saved.id, image: await blobToBase64(receipt) });
-        flash(editing ? "Saved, with the receipt photo" : "Added, with the receipt photo");
+        flash(editing ? t("Saved, with the receipt photo") : t("Added, with the receipt photo"));
       } catch {
-        flash(editing ? "Saved. The photo couldn't be attached; try again from the expense." : "Added. The photo couldn't be attached; try again from the expense.");
+        flash(editing ? t("Saved. The photo couldn't be attached; try again from the expense.") : t("Added. The photo couldn't be attached; try again from the expense."));
       }
       return saved;
     }
@@ -299,8 +300,8 @@ export default function Group() {
     const data = await write("reportGroupPayment", { payment: { occurred_on: localDate(), ...input } });
     clearHandoff();
     setHandoff(null);
-    if (data?.queued) { flash("No connection. Saved on this phone; it's sent when you're back online."); return; }
-    flash(data?.entry?.status === "reported" ? "Sent for confirmation" : "Payment recorded");
+    if (data?.queued) { flash(t("No connection. Saved on this phone; it's sent when you're back online.")); return; }
+    flash(data?.entry?.status === "reported" ? t("Sent for confirmation") : t("Payment recorded"));
   };
 
   const deleteEntry = async (entry) => {
@@ -314,27 +315,27 @@ export default function Group() {
     const url = kind === "edit" ? editLink(id, getEditKey(id)) : viewLink(id);
     const result = await shareOrCopy({
       title: group.name,
-      text: kind === "edit" ? `Help keep the books for "${group.name}" on BillTap:` : `See what you owe in "${group.name}" on BillTap, no app or sign-up needed:`,
+      text: kind === "edit" ? t("Help keep the books for \"{name}\" on BillTap:", { name: group.name }) : t("See what you owe in \"{name}\" on BillTap, no app or sign-up needed:", { name: group.name }),
       url,
     });
-    if (result === "copied") flash("Link copied");
+    if (result === "copied") flash(t("Link copied"));
   };
 
   const remind = async (s) => {
     const text = reminderText({ groupName: group.name, fromName: nameOf(s.from), toName: nameOf(s.to), cents: s.cents, link: viewLink(id), currency });
-    const result = await shareOrCopy({ title: "Reminder", text });
-    if (result === "copied") flash("Reminder copied — paste it in a text");
+    const result = await shareOrCopy({ title: t("Reminder"), text });
+    if (result === "copied") flash(t("Reminder copied — paste it in a text"));
   };
 
   const toggleSave = async () => {
     if (saved === "saved") {
       await invoke("unsaveGroup", { group_id: id });
       setSaved(null);
-      flash("Removed from your account");
+      flash(t("Removed from your account"));
     } else if (saved !== "creator") {
       await invoke("saveGroup", { group_id: id, member_id: meValid || undefined });
       setSaved("saved");
-      flash("Saved to your account");
+      flash(t("Saved to your account"));
     }
   };
 
@@ -350,8 +351,8 @@ export default function Group() {
   if (loadError) {
     return (
       <div className="max-w-xl mx-auto px-5 pt-16 text-center space-y-4">
-        <h1 className="text-xl font-bold text-foreground">{loadError}</h1>
-        <button type="button" onClick={() => navigate("/home")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">Your groups</button>
+        <h1 className="text-xl font-bold text-foreground">{t(loadError)}</h1>
+        <button type="button" onClick={() => navigate("/home")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("Your groups")}</button>
       </div>
     );
   }
@@ -377,28 +378,28 @@ export default function Group() {
       <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
       {(offline || queued > 0) && (
         <p role="status" className="rounded-xl px-4 py-2 text-sm" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)", color: "var(--notice-text)" }}>
-          {offline ? "No connection. Showing what this phone last saw. " : ""}
-          {queued > 0 ? `${queued} change${queued === 1 ? "" : "s"} waiting to send.` : ""}
+          {offline ? t("No connection. Showing what this phone last saw. ") : ""}
+          {queued > 0 ? (queued === 1 ? t("1 change waiting to send.") : t("{n} changes waiting to send.", { n: queued })) : ""}
         </p>
       )}
 
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate("/home")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+        <button type="button" onClick={() => navigate("/home")} aria-label={t("All groups")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-xl font-black text-foreground tracking-tight truncate">{group.name}</h1>
           <p className="text-xs text-muted-foreground">
-            {active.length} {active.length === 1 ? "person" : "people"}{currency !== "USD" && ` · ${currency}`}
-            {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" /> View only</span>}
+            {active.length === 1 ? t("1 person") : t("{n} people", { n: active.length })}{currency !== "USD" && ` · ${currency}`}
+            {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" />{" "}{t("View only")}</span>}
           </p>
         </div>
-        <button type="button" onClick={() => setSheet("share")} aria-label="Invite people" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+        <button type="button" onClick={() => setSheet("share")} aria-label={t("Invite people")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
           <Share2 className="w-5 h-5" aria-hidden="true" />
         </button>
         {canEdit && (
-          <button type="button" onClick={() => setSheet("people")} aria-label="People and settings" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+          <button type="button" onClick={() => setSheet("people")} aria-label={t("People and settings")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
             <Settings className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
@@ -408,12 +409,12 @@ export default function Group() {
       {handoffValid && (
         <div className="rounded-2xl p-4 space-y-3" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.4)" }} role="status">
           <p className="font-semibold text-foreground">
-            Did your {methodName(handoff.method)} payment of {money(handoff.cents)} to {nameOf(handoff.to)} go through?
+            {t("Did your {name} payment of {amount} to {name2} go through?", { name: methodName(handoff.method), amount: money(handoff.cents), name2: nameOf(handoff.to) })}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} className="press h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">Yes, it did</button>
-            <button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">No</button>
-            <button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">Open again</button>
+            <button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} className="press h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">{t("Yes, it did")}</button>
+            <button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">{t("No")}</button>
+            <button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">{t("Open again")}</button>
           </div>
         </div>
       )}
@@ -421,8 +422,8 @@ export default function Group() {
       {/* Who are you? */}
       {!meValid ? (
         <div className="rounded-2xl p-4 space-y-3" style={CARD_STYLE}>
-          <p className="font-semibold text-foreground">Which one are you?</p>
-          <p className="text-xs text-muted-foreground -mt-2">So this phone can tell you what you owe. You can change it later.</p>
+          <p className="font-semibold text-foreground">{t("Which one are you?")}</p>
+          <p className="text-xs text-muted-foreground -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
           <div className="flex flex-wrap gap-2">
             {active.map((m) => (
               <button key={m.id} type="button" onClick={() => pickMe(m.id)} className="press flex items-center gap-2 pl-1 pr-3 h-10 rounded-full border border-border hover:border-primary/50">
@@ -442,35 +443,35 @@ export default function Group() {
                 pickMe(res.data.me);
                 setJoinName("");
                 await load();
-                flash(`Welcome, ${name}`);
+                flash(t("Welcome, {name}", { name }));
               } catch (err) {
-                flash(err?.message || "Couldn't add you. Try again.");
+                flash(err?.message || t("Couldn't add you. Try again."));
               }
             }}
           >
             <input
-              aria-label="Not on the list? Your name"
+              aria-label={t("Not on the list? Your name")}
               className={`${inputBase} h-10 flex-1 min-w-0`}
               value={joinName}
               maxLength={40}
-              placeholder="Not on the list? Your name"
+              placeholder={t("Not on the list? Your name")}
               onChange={(e) => setJoinName(e.target.value)}
             />
-            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-foreground/5">Add me</button>
+            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-foreground/5">{t("Add me")}</button>
           </form>
         </div>
       ) : (
         <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.12), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.25)" }}>
           <p className="text-sm text-muted-foreground">
-            {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>not you?</button>
+            {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>{t("not you?")}</button>
           </p>
           <p className="mt-1 text-2xl font-black tracking-tight">
-            {myBal === 0 && <span className="text-foreground">You&apos;re all settled up</span>}
-            {myBal > 0 && <span style={{ color: "var(--money-owed)" }}>You&apos;re owed <span className="mono">{money(myBal)}</span></span>}
-            {myBal < 0 && <span style={{ color: "var(--money-owe)" }}>You owe <span className="mono">{money(-myBal)}</span></span>}
+            {myBal === 0 && <span className="text-foreground">{t("You're all settled up")}</span>}
+            {myBal > 0 && <span style={{ color: "var(--money-owed)" }}>{t("You're owed")}{" "}<span className="mono">{money(myBal)}</span></span>}
+            {myBal < 0 && <span style={{ color: "var(--money-owe)" }}>{t("You owe")}{" "}<span className="mono">{money(-myBal)}</span></span>}
           </p>
           {myBal < 0 && !canEdit && (
-            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Pay now</button>
+            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Pay now")}</button>
           )}
         </div>
       )}
@@ -489,14 +490,14 @@ export default function Group() {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <button type="button" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }} className="press h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow flex items-center justify-center gap-2">
-              <Plus className="w-5 h-5" aria-hidden="true" /> Add expense
+              <Plus className="w-5 h-5" aria-hidden="true" />{" "}{t("Add expense")}
             </button>
             <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl border border-border font-bold text-foreground flex items-center justify-center gap-2 hover:bg-foreground/5">
-              <Wallet className="w-5 h-5" aria-hidden="true" /> Settle up
+              <Wallet className="w-5 h-5" aria-hidden="true" />{" "}{t("Settle up")}
             </button>
           </div>
           {quickAdds.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1" aria-label="Quick add">
+            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1" aria-label={t("Quick add")}>
               {quickAdds.map((q) => (
                 <button
                   key={q.label}
@@ -514,9 +515,9 @@ export default function Group() {
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-xl" style={{ background: "hsl(var(--foreground) / 0.04)" }} role="tablist">
-        {[["balances", "Balances"], ["activity", "Activity"], ["insights", "Insights"], ["ask", "Ask"]].map(([key, label]) => (
+        {[["balances", t("Balances")], ["activity", t("Activity")], ["insights", t("Insights")], ["ask", t("Ask")]].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press flex-1 h-9 rounded-lg text-sm font-semibold transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "hsl(var(--notice))" }} aria-label={`${pending.length} waiting`} />}
+            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "hsl(var(--notice))" }} aria-label={t("{length} waiting", { length: pending.length })} />}
           </button>
         ))}
       </div>
@@ -525,7 +526,7 @@ export default function Group() {
         <BalancesTab
           plan={plan} bal={bal} members={members} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
           pending={pending}
-          onDecide={async (p, decision) => { await write("confirmGroupPayment", { entry_id: p.id, decision }); flash(decision === "confirm" ? "Confirmed" : "Marked as not received"); }}
+          onDecide={async (p, decision) => { await write("confirmGroupPayment", { entry_id: p.id, decision }); flash(decision === "confirm" ? t("Confirmed") : t("Marked as not received")); }}
           onPay={(s) => { setSuggestion(s); setSheet("settle"); }}
           onRemind={remind}
           empty={!entries.length}
@@ -538,7 +539,7 @@ export default function Group() {
           entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
           onOpen={(e) => { setViewing(e); setSheet("entry"); }}
           onDelete={deleteEntry}
-          onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash("Stopped repeating"); }}
+          onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash(t("Stopped repeating")); }}
         />
       )}
 
@@ -553,8 +554,8 @@ export default function Group() {
         <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 text-sm bg-surface-raised border border-border" role="status">
           {undo ? (
             <>
-              <span>Deleted “{undo.description}”</span>
-              <button type="button" className="font-bold text-primary" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>Undo</button>
+              <span>{t("Deleted “{description}”", { description: undo.description })}</span>
+              <button type="button" className="font-bold text-primary" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>{t("Undo")}</button>
             </>
           ) : <span>{notice}</span>}
         </div>
@@ -605,10 +606,10 @@ export default function Group() {
           me={meValid}
           onPickMe={pickMe}
           remindersAvailable={Boolean(reminders?.available)}
-          onSave={async (patch) => { await write("updateGroup", patch); flash("Saved"); }}
+          onSave={async (patch) => { await write("updateGroup", patch); flash(t("Saved")); }}
           onForget={() => { forgetGroup(id); navigate("/home"); }}
           onDeleteGroup={async () => {
-            if (!window.confirm(`Delete "${group.name}" and every expense in it, for everyone? This cannot be undone.`)) return;
+            if (!window.confirm(t("Delete \"{name}\" and every expense in it, for everyone? This cannot be undone.", { name: group.name }))) return;
             await invoke("deleteGroup", { group_id: id, edit_key: getEditKey(id) || undefined });
             forgetGroup(id);
             navigate("/home");

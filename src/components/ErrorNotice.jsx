@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertTriangle, ArrowRight, RefreshCw, X } from "lucide-react";
 import { describeError } from "@/lib/errors";
+import { t } from "../../shared/i18n.js";
 
 /**
  * A failure, shown in the page instead of in a modal dialog.
@@ -65,7 +66,7 @@ export default function ErrorNotice({ error, onRetry, onDismiss, fallback = null
                 className="mt-3 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Try again
+                {t("Try again")}
               </button>
             )}
 
@@ -90,7 +91,7 @@ export default function ErrorNotice({ error, onRetry, onDismiss, fallback = null
             // Selectable, and labelled in a way somebody can read down a phone.
             // Without this the support conversation has no starting point.
             <p className="mt-3 text-xs text-red-700/80">
-              If you report this, quote{" "}
+              {t("If you report this, quote")}
               <code className="select-all rounded bg-red-100 px-1 py-0.5 font-mono">{requestId}</code>
             </p>
           )}
@@ -103,7 +104,7 @@ export default function ErrorNotice({ error, onRetry, onDismiss, fallback = null
             // The visible name is an icon, so the accessible name has to come
             // from here — and it has to say what the button does, not what it
             // looks like.
-            aria-label="Dismiss this error"
+            aria-label={t("Dismiss this error")}
             className="shrink-0 rounded-lg p-1 text-red-600 hover:bg-red-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />

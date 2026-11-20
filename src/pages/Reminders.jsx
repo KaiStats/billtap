@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { invoke } from "@/api/functions";
 import Seo from "@/components/Seo";
+import { t } from "../../shared/i18n.js";
 
 function readHash() {
   const m = /^#([cu])=([A-Za-z0-9_-]{30,64})$/.exec(window.location.hash || "");
@@ -36,13 +37,13 @@ export default function Reminders() {
     try {
       if (link.kind === "confirm") {
         const r = await invoke("confirmGroupReminders", { token: link.token });
-        setResult({ ok: true, text: `You're set. You'll get a weekly email when you owe money${r.data.group_name ? ` in “${r.data.group_name}”` : ""}.`, groupId: r.data.group_id });
+        setResult({ ok: true, text: (r.data.group_name ? t("You're set. You'll get a weekly email when you owe money in “{group}”.", { group: r.data.group_name }) : t("You're set. You'll get a weekly email when you owe money.")), groupId: r.data.group_id });
       } else {
         const r = await invoke("unsubscribeGroupReminders", { token: link.token });
-        setResult({ ok: true, text: "Done. You won't get any more reminder emails from this group.", groupId: r.data.group_id });
+        setResult({ ok: true, text: t("Done. You won't get any more reminder emails from this group."), groupId: r.data.group_id });
       }
     } catch (err) {
-      setResult({ ok: false, text: err?.message || "That didn't work. Try the link again." });
+      setResult({ ok: false, text: err?.message || t("That didn't work. Try the link again.") });
     } finally {
       setBusy(false);
     }
@@ -50,32 +51,32 @@ export default function Reminders() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-16 pb-24 text-center space-y-5">
-      <Seo title="Group reminders · BillTap" description="Confirm or stop weekly group reminder emails." path="/reminders" noindex />
+      <Seo title={t("Group reminders · BillTap")} description="Confirm or stop weekly group reminder emails." path="/reminders" noindex />
       {!link && (
         <>
-          <h1 className="text-xl font-bold text-foreground">This link is incomplete</h1>
-          <p className="text-muted-foreground">Open it again from the email, or copy the whole link into your browser.</p>
+          <h1 className="text-xl font-bold text-foreground">{t("This link is incomplete")}</h1>
+          <p className="text-muted-foreground">{t("Open it again from the email, or copy the whole link into your browser.")}</p>
         </>
       )}
       {link && !result && (
         <>
-          <h1 className="text-xl font-bold text-foreground">{link.kind === "confirm" ? "Turn on weekly reminders?" : "Stop weekly reminders?"}</h1>
+          <h1 className="text-xl font-bold text-foreground">{link.kind === "confirm" ? t("Turn on weekly reminders?") : t("Stop weekly reminders?")}</h1>
           <p className="text-muted-foreground">
             {link.kind === "confirm"
-              ? "You'll get one email a week when you owe money in this group. Every email has a link to stop them."
-              : "You won't get any more reminder emails from this group. The group itself is not changed."}
+              ? t("You'll get one email a week when you owe money in this group. Every email has a link to stop them.")
+              : t("You won't get any more reminder emails from this group. The group itself is not changed.")}
           </p>
           <button type="button" onClick={act} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold disabled:opacity-60">
-            {busy ? "One moment…" : link.kind === "confirm" ? "Confirm reminders" : "Stop reminders"}
+            {busy ? t("One moment…") : link.kind === "confirm" ? t("Confirm reminders") : t("Stop reminders")}
           </button>
         </>
       )}
       {result && (
         <>
-          <h1 className="text-xl font-bold text-foreground">{result.ok ? (link?.kind === "confirm" ? "Reminders on" : "Reminders stopped") : "Something went wrong"}</h1>
+          <h1 className="text-xl font-bold text-foreground">{result.ok ? (link?.kind === "confirm" ? t("Reminders on") : t("Reminders stopped")) : t("Something went wrong")}</h1>
           <p className="text-muted-foreground" role="status">{result.text}</p>
           {result.groupId && (
-            <Link to={`/g/${result.groupId}`} className="press inline-flex items-center justify-center px-5 h-11 rounded-xl border border-border font-semibold">Open the group</Link>
+            <Link to={`/g/${result.groupId}`} className="press inline-flex items-center justify-center px-5 h-11 rounded-xl border border-border font-semibold">{t("Open the group")}</Link>
           )}
         </>
       )}

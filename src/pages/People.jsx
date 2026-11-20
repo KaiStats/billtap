@@ -20,6 +20,7 @@ import Seo from "@/components/Seo";
 import { Avatar, CARD_STYLE, FieldLabel, Sheet, inputClass } from "@/components/groups/ui";
 import { formatCents } from "../../shared/group-ledger.js";
 import { memberRef, pairGroupFor, peopleFrom } from "../../shared/people.js";
+import { t } from "../../shared/i18n.js";
 
 const STORE = "billtap-people";
 
@@ -37,8 +38,8 @@ function writeOverrides(o) {
 
 /** "owes you $12.00 · you owe €5.00", or "settled up". */
 export function netText(net) {
-  const parts = Object.entries(net).map(([cur, c]) => (c > 0 ? `owes you ${formatCents(c, { currency: cur })}` : `you owe ${formatCents(-c, { currency: cur })}`));
-  return parts.length ? parts.join(" · ") : "settled up";
+  const parts = Object.entries(net).map(([cur, c]) => (c > 0 ? t("owes you {amount}", { amount: formatCents(c, { currency: cur }) }) : t("you owe {amount}", { amount: formatCents(-c, { currency: cur }) })));
+  return parts.length ? parts.join(" · ") : t("settled up");
 }
 
 export default function People() {
@@ -55,22 +56,22 @@ export default function People() {
 
   return (
     <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-5">
-      <Seo title="People · BillTap" description="Everyone you share expenses with, and where you stand." path="/people" noindex />
+      <Seo title={t("People · BillTap")} description="Everyone you share expenses with, and where you stand." path="/people" noindex />
       <header>
-        <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">People</h1>
-        <p className="text-muted-foreground text-sm mt-1">Everyone you share costs with, across all your groups.</p>
+        <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">{t("People")}</h1>
+        <p className="text-muted-foreground text-sm mt-1">{t("Everyone you share costs with, across all your groups.")}</p>
       </header>
 
       {overview.loading ? (
         <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />
       ) : people.length === 0 ? (
         <div className="rounded-2xl p-6 space-y-3" style={CARD_STYLE}>
-          <p className="font-semibold text-foreground">Nobody here yet</p>
-          <p className="text-sm text-muted-foreground">People show up once you are in a group with them{unknown ? " and have said which member you are" : ""}.</p>
-          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">Start a group</button>
+          <p className="font-semibold text-foreground">{t("Nobody here yet")}</p>
+          <p className="text-sm text-muted-foreground">{unknown ? t("People show up once you are in a group with them and have said which member you are.") : t("People show up once you are in a group with them.")}</p>
+          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">{t("Start a group")}</button>
         </div>
       ) : (
-        <ul className="space-y-2" aria-label="People">
+        <ul className="space-y-2" aria-label={t("People")}>
           {people.map((p) => {
             const owes = Object.values(p.net).some((c) => c < 0);
             const owed = Object.values(p.net).some((c) => c > 0);
@@ -90,7 +91,7 @@ export default function People() {
           })}
         </ul>
       )}
-      {unknown > 0 && people.length > 0 && <p className="text-xs text-muted-foreground">{unknown} group{unknown === 1 ? " isn't" : "s aren't"} counted yet: open {unknown === 1 ? "it" : "each"} and tap your name.</p>}
+      {unknown > 0 && people.length > 0 && <p className="text-xs text-muted-foreground">{unknown === 1 ? t("1 group isn't counted yet: open it and tap your name.") : t("{n} groups aren't counted yet: open each and tap your name.", { n: unknown })}</p>}
 
       <PersonSheet
         person={person}
@@ -155,7 +156,7 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
       title={person.name}
       footer={
         <button type="button" onClick={addOneToOne} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 disabled:opacity-60">
-          <Plus className="w-4 h-4" aria-hidden="true" /> {busy ? "Starting…" : `Add an expense with ${person.name}`}
+          <Plus className="w-4 h-4" aria-hidden="true" /> {busy ? t("Starting…") : t("Add an expense with {name}", { name: person.name })}
         </button>
       }
     >
@@ -163,29 +164,29 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
         <p className="text-lg font-semibold text-foreground">{netText(person.net)}</p>
 
         {person.lines.length > 0 && (
-          <section aria-label="By group" className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
+          <section aria-label={t("By group")} className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
             {person.lines.map((l) => (
               <button key={l.key} type="button" onClick={() => { onClose(); navigate(`/g/${l.group.id}`); }} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-semibold text-foreground">{l.dir === "owe" ? `You owe ${l.name}` : `${l.name} owes you`}</span>
+                  <span className="block text-sm font-semibold text-foreground">{l.dir === "owe" ? t("You owe {name}", { name: l.name }) : t("{name} owes you", { name: l.name })}</span>
                   <span className="block text-xs text-muted-foreground">{l.group.name}</span>
                 </span>
                 <span className="mono tabular-nums text-sm font-semibold" style={{ color: l.dir === "owe" ? "var(--money-owe)" : "var(--money-owed)" }}>{formatCents(l.cents, { currency: l.currency })}</span>
-                <span className="text-xs font-semibold text-primary">{l.dir === "owe" ? "Pay" : "Remind"}</span>
+                <span className="text-xs font-semibold text-primary">{l.dir === "owe" ? t("Pay") : t("Remind")}</span>
               </button>
             ))}
           </section>
         )}
-        <p className="text-xs text-muted-foreground">Each group settles up on its own, with whoever keeps its books, so balances are paid group by group.</p>
+        <p className="text-xs text-muted-foreground">{t("Each group settles up on its own, with whoever keeps its books, so balances are paid group by group.")}</p>
 
-        <section aria-label="Groups together" className="space-y-2">
-          <FieldLabel>In {person.members.length} group{person.members.length === 1 ? "" : "s"} with you</FieldLabel>
+        <section aria-label={t("Groups together")} className="space-y-2">
+          <FieldLabel>{person.members.length === 1 ? t("In 1 group with you") : t("In {n} groups with you", { n: person.members.length })}</FieldLabel>
           {person.members.map((m) => (
             <div key={memberRef(m.groupId, m.memberId)} className="flex items-center gap-3 rounded-xl px-3 py-2" style={CARD_STYLE}>
               <Users className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               <span className="flex-1 text-sm text-foreground truncate">{m.groupName}</span>
               {person.members.length > 1 && (
-                <button type="button" onClick={() => separate(memberRef(m.groupId, m.memberId))} className="press text-xs font-semibold text-primary">Not the same person</button>
+                <button type="button" onClick={() => separate(memberRef(m.groupId, m.memberId))} className="press text-xs font-semibold text-primary">{t("Not the same person")}</button>
               )}
             </div>
           ))}
@@ -193,15 +194,15 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
 
         {others.length > 0 && (
           <section className="space-y-2">
-            <FieldLabel htmlFor="person-merge">Same person as someone else?</FieldLabel>
+            <FieldLabel htmlFor="person-merge">{t("Same person as someone else?")}</FieldLabel>
             <select id="person-merge" className={inputClass} defaultValue="" onChange={(e) => e.target.value && mergeInto(e.target.value)}>
-              <option value="">Choose who…</option>
+              <option value="">{t("Choose who…")}</option>
               {others.map((o) => <option key={o.key} value={o.key}>{o.name} ({o.members.map((m) => m.groupName).join(", ")})</option>)}
             </select>
-            <p className="text-xs text-muted-foreground">Only changes how this phone groups people. Nobody else sees it.</p>
+            <p className="text-xs text-muted-foreground">{t("Only changes how this phone groups people. Nobody else sees it.")}</p>
           </section>
         )}
-        {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

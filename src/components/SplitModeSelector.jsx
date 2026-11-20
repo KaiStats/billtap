@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { t } from "../../shared/i18n.js";
 
 /**
  * Three ways to divide a bill, described the way a diner would say them.
@@ -14,27 +15,27 @@ const MODES = [
   {
     id: "itemized",
     icon: "🍽️",
-    label: "Everyone picks what they ate",
-    hint: "Tax and tip get split fairly, based on what each person had.",
+    label: t("Everyone picks what they ate"),
+    hint: t("Tax and tip get split fairly, based on what each person had."),
   },
   {
     id: "even",
     icon: "⚖️",
-    label: "Split it evenly",
-    hint: "Everyone pays the same amount.",
+    label: t("Split it evenly"),
+    hint: t("Everyone pays the same amount."),
   },
   {
     id: "custom",
     icon: "✏️",
-    label: "I'll decide who pays what",
-    hint: "Share the code first, then set each person's amount.",
+    label: t("I'll decide who pays what"),
+    hint: t("Share the code first, then set each person's amount."),
   },
 ];
 
 export default function SplitModeSelector({ value, onChange }) {
   return (
     <div className="space-y-2">
-      <h3 className="font-bold text-foreground">How should we split it?</h3>
+      <h3 className="font-bold text-foreground">{t("How should we split it?")}</h3>
       {MODES.map((mode) => {
         const selected = value === mode.id;
         return (

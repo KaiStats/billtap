@@ -20,6 +20,8 @@ import { logClientError } from "@/lib/clientLog";
 import { validateReceiptParse, parseConfidence, reconcileReceipt } from "../../shared/receipt-math";
 import { sessionPath } from '@/lib/sessionLinks';
 import { turnstileHeaders } from "@/lib/turnstile";
+import { t } from "../../shared/i18n.js";
+import { tx } from "@/lib/tx";
 
 const RESTAURANT_SUGGESTIONS = [
   "McDonald's", "Chipotle", "Chick-fil-A", "Cheesecake Factory",
@@ -215,11 +217,11 @@ export default function NewReceipt() {
     if (!file) return;
     setFailure(null);
     if (!ALLOWED_IMAGE_TYPES.includes(file.type) && !file.name.match(/\.(jpe?g|png|webp|heic|heif)$/i)) {
-      setFailure({ status: 400, data: { error: "That file is not an image we can read.", code: "bad_file_type" } });
+      setFailure({ status: 400, data: { error: t("That file is not an image we can read."), code: "bad_file_type" } });
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setFailure({ status: 400, data: { error: "That image is over 10MB. Try taking the photo again.", code: "file_too_large" } });
+      setFailure({ status: 400, data: { error: t("That image is over 10MB. Try taking the photo again."), code: "file_too_large" } });
       return;
     }
     setImageFile(file);
@@ -283,7 +285,7 @@ export default function NewReceipt() {
     // The server's own sentence and code, so the notice can say what went wrong
     // rather than "something went wrong".
     const detail = await res.json().catch(() => ({}));
-    const error = new Error(detail.error || `Couldn't read that receipt (${res.status})`);
+    const error = new Error(detail.error || t("Couldn't read that receipt ({status})", { status: res.status }));
     /** @type {any} */ (error).status = res.status;
     /** @type {any} */ (error).data = detail;
     throw error;
@@ -560,13 +562,13 @@ export default function NewReceipt() {
           <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '45vw', height: '45vw', maxWidth: 280, maxHeight: 280, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.45) 0%, transparent 70%)', filter: 'blur(45px)' }} />
         </div>
         <div className="relative z-10 max-w-2xl mx-auto">
-          <h1 className="text-2xl font-black text-foreground tracking-tight">New Split</h1>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">{t("New Split")}</h1>
           <p className="text-foreground/60 text-sm mt-1">
-            {step === 1 ? "Take a photo of the receipt" : "Check it looks right, then share the code"}
+            {step === 1 ? t("Take a photo of the receipt") : t("Check it looks right, then share the code")}
           </p>
           {/* Step indicator */}
           <div className="flex gap-4 mt-4">
-            {["Take a photo", "Check it"].map((s, i) => (
+            {[t("Take a photo"), t("Check it")].map((s, i) => (
               <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-foreground" : step > i + 1 ? "text-emerald-400" : "text-foreground/30"}`}>
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-emerald-600 text-white" : "bg-foreground/10 text-foreground/30"}`}>{i + 1}</div>
                 {s}
@@ -613,7 +615,7 @@ export default function NewReceipt() {
           error={failure}
           onRetry={step === 1 && imageFile ? handleParseReceipt : null}
           fallback={step === 1 && (failure?.status >= 500 || failure?.data?.code === "challenge_failed") ? {
-            label: "Split evenly instead",
+            label: t("Split evenly instead"),
             onSelect: () => {
               setFailure(null);
               scrollToQuickEven.current = true;
@@ -627,7 +629,7 @@ export default function NewReceipt() {
         {(uploading || parsing) && imageUrl && (
           <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(8px)' }}>
             <div className="relative w-full max-w-xs rounded-2xl overflow-hidden" style={{ maxHeight: 300 }}>
-              <img src={imageUrl} alt="Receipt being scanned" className="w-full object-cover rounded-2xl opacity-60" style={{ maxHeight: 300 }} />
+              <img src={imageUrl} alt={t("Receipt being scanned")} className="w-full object-cover rounded-2xl opacity-60" style={{ maxHeight: 300 }} />
               {/* Animated scan line */}
               <div
                 className="absolute left-0 right-0 h-0.5"
@@ -640,7 +642,7 @@ export default function NewReceipt() {
               <style>{`@keyframes scanline { 0%{top:0%} 50%{top:95%} 100%{top:0%} }`}</style>
             </div>
             <div className="mt-6 text-center space-y-2">
-              <p className="text-foreground font-bold text-lg">{uploading ? "Uploading receipt…" : "Reading your receipt…"}</p>
+              <p className="text-foreground font-bold text-lg">{uploading ? t("Uploading receipt…") : t("Reading your receipt…")}</p>
               <div className="flex items-center justify-center gap-1.5">
                 {[0, 1, 2].map(i => (
                   <div
@@ -667,8 +669,8 @@ export default function NewReceipt() {
               <Zap className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-foreground text-sm">Skip setup → Just split evenly</p>
-              <p className="text-xs text-foreground/40">Enter total, share QR — done in one tap</p>
+              <p className="font-bold text-foreground text-sm">{t("Skip setup → Just split evenly")}</p>
+              <p className="text-xs text-foreground/40">{t("Enter total, share QR — done in one tap")}</p>
             </div>
             <span className="text-foreground/30 text-lg">{showQuickEven ? "▲" : "▼"}</span>
           </button>
@@ -676,11 +678,11 @@ export default function NewReceipt() {
           {showQuickEven && (
             <div ref={quickEvenRef} className="rounded-2xl p-4 space-y-3" style={{ background: 'hsl(var(--primary) / 0.06)', border: '1px solid hsl(var(--primary) / 0.15)' }}>
               <div className="space-y-2">
-                <Label htmlFor="quick-name" className="text-xs text-foreground/50">Restaurant / occasion name</Label>
-                <Input id="quick-name" value={title} onChange={e => handleTitleChange(e.target.value)} placeholder="e.g. Dinner at Chipotle" className="rounded-xl" />
+                <Label htmlFor="quick-name" className="text-xs text-foreground/50">{t("Restaurant / occasion name")}</Label>
+                <Input id="quick-name" value={title} onChange={e => handleTitleChange(e.target.value)} placeholder={t("e.g. Dinner at Chipotle")} className="rounded-xl" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="quick-total" className="text-xs text-foreground/50">Total bill amount</Label>
+                <Label htmlFor="quick-total" className="text-xs text-foreground/50">{t("Total bill amount")}</Label>
                 <Input id="quick-total" type="number" inputMode="decimal" value={quickTotal} onChange={e => setQuickTotal(e.target.value)} placeholder="$0.00" className="rounded-xl text-lg font-bold" />
               </div>
               <button
@@ -688,7 +690,7 @@ export default function NewReceipt() {
                 disabled={saving || !quickTotal || parseFloat(quickTotal) <= 0}
                 className="press w-full h-12 bg-primary text-primary-foreground font-bold rounded-xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none"
               >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Zap className="w-4 h-4" /> Generate QR Code →</>}
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Zap className="w-4 h-4" />{" "}{t("Generate QR Code →")}</>}
               </button>
             </div>
           )}
@@ -700,7 +702,7 @@ export default function NewReceipt() {
             <div
               role="button"
               tabIndex={0}
-              aria-label="Upload receipt photo"
+              aria-label={t("Upload receipt photo")}
               onDrop={handleDrop}
               onDragOver={(e) => e.preventDefault()}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && document.getElementById("file-input").click()}
@@ -708,25 +710,25 @@ export default function NewReceipt() {
               onClick={() => document.getElementById("file-input").click()}
             >
               {imageUrl ? (
-                <img src={imageUrl} alt="Receipt" loading="lazy" decoding="async" className="max-h-64 mx-auto rounded-xl object-contain" />
+                <img src={imageUrl} alt={t("Receipt")} loading="lazy" decoding="async" className="max-h-64 mx-auto rounded-xl object-contain" />
               ) : (
                 <>
                   <Upload className="w-12 h-12 mx-auto text-brand/50 mb-3" aria-hidden="true" />
-                  <p className="text-foreground font-semibold">Drop receipt photo here or click to upload</p>
-                  <p className="text-muted-foreground text-sm mt-1">JPG, PNG, HEIC supported</p>
+                  <p className="text-foreground font-semibold">{t("Drop receipt photo here or click to upload")}</p>
+                  <p className="text-muted-foreground text-sm mt-1">{t("JPG, PNG, HEIC supported")}</p>
                 </>
               )}
             </div>
-            <input id="file-input" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} aria-label="Upload receipt image" />
+            <input id="file-input" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} aria-label={t("Upload receipt image")} />
             <button
               onClick={handleParseReceipt}
               disabled={!imageFile || uploading || parsing}
               className="press w-full h-14 bg-primary text-primary-foreground font-bold text-base rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
             >
-              {uploading ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Uploading…</> :
-               parsing   ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Analyzing receipt…</> :
-                           <><Wand2 className="w-5 h-5" aria-hidden="true" /> Parse Receipt with AI</>}
-              {(uploading || parsing) && <span className="sr-only" role="status" aria-live="polite">{uploading ? "Uploading receipt image" : "Analyzing receipt with AI."}</span>}
+              {uploading ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Uploading…")}</> :
+               parsing   ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Analyzing receipt…")}</> :
+                           <><Wand2 className="w-5 h-5" aria-hidden="true" />{" "}{t("Parse Receipt with AI")}</>}
+              {(uploading || parsing) && <span className="sr-only" role="status" aria-live="polite">{uploading ? t("Uploading receipt image") : t("Analyzing receipt with AI.")}</span>}
             </button>
           </div>
           </>
@@ -749,7 +751,7 @@ export default function NewReceipt() {
             */}
             {!restaurantSlug && title && !restaurantAsked && (
               <div className="bg-brand/10 border border-brand/30 rounded-2xl p-4 space-y-3">
-                <p className="text-sm font-semibold text-foreground">Is this {title}?</p>
+                <p className="text-sm font-semibold text-foreground">{t("Is this {title}?", { title: title })}</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => {
@@ -758,20 +760,20 @@ export default function NewReceipt() {
                     }}
                     className="flex-1 px-3 py-2 bg-brand text-brand-foreground font-semibold text-sm rounded-xl hover:bg-brand/90 transition"
                   >
-                    Yes
+                    {t("Yes")}
                   </button>
                   <button
                     onClick={() => { setPicking(true); setRestaurantQuery(title || ""); }}
                     className="flex-1 px-3 py-2 border border-brand text-foreground font-semibold text-sm rounded-xl hover:bg-brand/20 transition"
                   >
-                    Find it
+                    {t("Find it")}
                   </button>
                   <button
                     // Dismiss the question, keep the bill's name. "Do not ask
                     // me which restaurant this is" and "this bill has no name"
                     // are different answers, and only one of them was asked.
                     onClick={() => setRestaurantAsked(true)}
-                    aria-label="Not a restaurant"
+                    aria-label={t("Not a restaurant")}
                     className="px-3 py-2 text-muted-foreground hover:text-foreground transition"
                   >
                     ✕
@@ -788,7 +790,7 @@ export default function NewReceipt() {
                       autoFocus
                       value={restaurantQuery}
                       onChange={(e) => setRestaurantQuery(e.target.value)}
-                      placeholder="Type a restaurant name"
+                      placeholder={t("Type a restaurant name")}
                       className="w-full px-3 py-2 text-sm rounded-xl bg-background border border-brand/40 text-foreground focus:outline-hidden focus:border-brand"
                     />
                     <div className="max-h-44 overflow-y-auto space-y-1">
@@ -815,13 +817,13 @@ export default function NewReceipt() {
                         }}
                         className="flex-1 px-3 py-2 text-sm font-semibold rounded-xl bg-brand text-brand-foreground hover:bg-brand/90 transition"
                       >
-                        Use "{restaurantQuery.trim() || "\u2026"}"
+                        {t("Use \"{value}\"", { value: restaurantQuery.trim() || "\u2026" })}
                       </button>
                       <button
                         onClick={() => setPicking(false)}
                         className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition"
                       >
-                        Cancel
+                        {t("Cancel")}
                       </button>
                     </div>
                   </div>
@@ -835,15 +837,15 @@ export default function NewReceipt() {
               <div className="bg-danger-muted border border-destructive/30 rounded-2xl p-4 text-danger-muted-foreground text-sm flex items-start gap-2.5">
                 <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="font-bold">This receipt was hard to read</p>
-                  <p className="mt-1">Please check the prices below before you share the code.</p>
+                  <p className="font-bold">{t("This receipt was hard to read")}</p>
+                  <p className="mt-1">{t("Please check the prices below before you share the code.")}</p>
                 </div>
               </div>
             )}
             {parseValidation?.confidence === 'medium' && (
               <div className="bg-warning-muted border border-warning/30 rounded-2xl p-4 text-warning-muted-foreground text-sm flex items-start gap-2.5">
                 <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
-                <p className="font-bold">Give the prices a quick look before sharing.</p>
+                <p className="font-bold">{t("Give the prices a quick look before sharing.")}</p>
               </div>
             )}
 
@@ -855,7 +857,7 @@ export default function NewReceipt() {
               <div className="px-5 pt-5 pb-1">
                 {editing ? (
                   <div className="relative">
-                    <Label htmlFor="bill-title" className="text-sm text-muted-foreground">Where were you?</Label>
+                    <Label htmlFor="bill-title" className="text-sm text-muted-foreground">{t("Where were you?")}</Label>
                     <Input id="bill-title" value={title} onChange={e => handleTitleChange(e.target.value)} className="mt-1 rounded-xl" autoComplete="off" />
                     {titleSuggestions.length > 0 && (
                       <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl overflow-hidden" style={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--foreground) / 0.12)' }}>
@@ -874,9 +876,9 @@ export default function NewReceipt() {
                   </div>
                 ) : (
                   <>
-                    <h2 className="text-xl font-black text-foreground truncate">{title || "Receipt"}</h2>
+                    <h2 className="text-xl font-black text-foreground truncate">{title || t("Receipt")}</h2>
                     <p className="text-sm text-muted-foreground mt-0.5">
-                      {items.length === 1 ? "1 item" : `${items.length} items`}
+                      {items.length === 1 ? t("1 item") : t("{length} items", { length: items.length })}
                     </p>
                   </>
                 )}
@@ -887,7 +889,7 @@ export default function NewReceipt() {
                   <div className="space-y-2">
                     {items.map((item, i) => (
                       <div key={i} className="flex gap-2 items-center">
-                        <Input value={item.name} onChange={e => updateItem(i, "name", e.target.value)} placeholder="Item name" aria-label={`Item ${i + 1} name`} className="flex-1 min-w-0 rounded-xl text-sm" />
+                        <Input value={item.name} onChange={e => updateItem(i, "name", e.target.value)} placeholder={t("Item name")} aria-label={t("Item {value} name", { value: i + 1 })} className="flex-1 min-w-0 rounded-xl text-sm" />
                         {/* w-24 clipped the cents — "19.95" rendered as "19.9", which is
                             the one thing on this screen that must never be misread. The
                             box is narrower than it looks: the root font-size is fluid, so
@@ -895,17 +897,17 @@ export default function NewReceipt() {
                             of side padding via input[type="number"] — an attribute
                             selector, which outranks a px-* utility. Hence extra width
                             rather than less padding. */}
-                        <Input type="number" inputMode="decimal" value={item.price} onChange={e => updateItem(i, "price", parseFloat(e.target.value) || 0)} placeholder="Price" aria-label={`Item ${i + 1} price`} className="w-28 shrink-0 rounded-xl text-sm text-right tabular-nums" />
-                        <button onClick={() => removeItem(i)} aria-label={`Remove ${item.name || `item ${i + 1}`}`} className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors rounded-lg">
+                        <Input type="number" inputMode="decimal" value={item.price} onChange={e => updateItem(i, "price", parseFloat(e.target.value) || 0)} placeholder={t("Price")} aria-label={t("Item {value} price", { value: i + 1 })} className="w-28 shrink-0 rounded-xl text-sm text-right tabular-nums" />
+                        <button onClick={() => removeItem(i)} aria-label={(item.name ? t("Remove {name}", { name: item.name }) : t("Remove item {n}", { n: i + 1 }))} className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors rounded-lg">
                           <X className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     ))}
                     <Button variant="outline" onClick={addItem} className="w-full rounded-xl h-11">
-                      <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" /> Add an item
+                      <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />{" "}{t("Add an item")}
                     </Button>
                     <div className="pt-2">
-                      <Label htmlFor="tax-input" className="text-sm text-muted-foreground">Tax</Label>
+                      <Label htmlFor="tax-input" className="text-sm text-muted-foreground">{t("Tax")}</Label>
                       <Input id="tax-input" type="number" inputMode="decimal" value={tax} onChange={e => setTax(parseFloat(e.target.value) || 0)} className="mt-1 rounded-xl" />
                     </div>
                   </div>
@@ -922,7 +924,7 @@ export default function NewReceipt() {
                   </ul>
                 ) : (
                   <p className="text-sm text-muted-foreground py-2">
-                    No items yet — tap <span className="font-semibold text-foreground">Change something</span> below to add them.
+                    {tx("No items yet — tap {button} below to add them.", { button: <span className="font-semibold text-foreground">{t("Change something")}</span> })}
                   </p>
                 )}
               </div>
@@ -930,10 +932,10 @@ export default function NewReceipt() {
               {/* The money, always visible — this is the part people actually read */}
               <div className="px-5 py-4 border-t border-foreground/10" style={{ background: 'var(--card-fill)' }}>
                 {/* A "$0.00" line is noise. Only show what was actually charged. */}
-                {!editing && tax > 0 && <MoneyRow label="Tax" amount={tax} muted />}
-                {tip > 0 && <MoneyRow label="Tip" amount={tip} muted />}
+                {!editing && tax > 0 && <MoneyRow label={t("Tax")} amount={tax} muted />}
+                {tip > 0 && <MoneyRow label={t("Tip")} amount={tip} muted />}
                 <div className="flex items-baseline justify-between gap-4 pt-3 mt-2 border-t border-foreground/10">
-                  <span className="font-bold text-foreground">Total</span>
+                  <span className="font-bold text-foreground">{t("Total")}</span>
                   <span className="mono font-semibold text-3xl text-primary tabular-nums">${total.toFixed(2)}</span>
                 </div>
                 {/* Checked against the receipt on every edit. Never silently
@@ -941,15 +943,14 @@ export default function NewReceipt() {
                 {check.status === "match" && (
                   <p className="mt-2 text-xs text-success-muted-foreground flex items-center gap-1.5" data-testid="receipt-check">
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    Matches the ${check.printed.toFixed(2)} printed on the receipt
+                    {t("Matches the {amount} printed on the receipt", { amount: `$${check.printed.toFixed(2)}` })}
                   </p>
                 )}
                 {mismatch && (
                   <p className="mt-2 text-xs text-warning-muted-foreground flex items-start gap-1.5" role="status" data-testid="receipt-check">
                     <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
                     <span>
-                      The receipt says <span className="mono font-semibold tabular-nums">${check.printed.toFixed(2)}</span>, but these
-                      lines add up to <span className="mono font-semibold tabular-nums">${check.calculated.toFixed(2)}</span>
+                      {tx("The receipt says {printed}, but these lines add up to {calculated}", { printed: <span className="mono font-semibold tabular-nums">${check.printed.toFixed(2)}</span>, calculated: <span className="mono font-semibold tabular-nums">${check.calculated.toFixed(2)}</span> })}
                       {" "}({check.difference > 0 ? "+" : "−"}${Math.abs(check.difference).toFixed(2)}).
                     </span>
                   </p>
@@ -962,12 +963,12 @@ export default function NewReceipt() {
               className="w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 font-semibold text-sm transition-all active:scale-[0.99] bg-foreground/4 border border-foreground/10 text-foreground hover:bg-foreground/8"
             >
               {editing
-                ? <><Check className="w-4 h-4" aria-hidden="true" /> Looks good, I&apos;m done</>
-                : <><Pencil className="w-4 h-4" aria-hidden="true" /> Change something</>}
+                ? <><Check className="w-4 h-4" aria-hidden="true" />{" "}{t("Looks good, I'm done")}</>
+                : <><Pencil className="w-4 h-4" aria-hidden="true" />{" "}{t("Change something")}</>}
             </button>
 
             <div className="pt-1">
-              <h3 className="font-bold text-foreground mb-2">Add a tip?</h3>
+              <h3 className="font-bold text-foreground mb-2">{t("Add a tip?")}</h3>
               <TipSelector subtotal={subtotal} tip={tip} onChange={setTip} />
             </div>
 
@@ -978,8 +979,9 @@ export default function NewReceipt() {
             {needsAcceptance && (
               <div className="rounded-2xl p-4 space-y-3 bg-warning-muted border border-warning/30 text-warning-muted-foreground" data-testid="receipt-gap">
                 <p className="text-sm">
-                  <span className="font-bold">Check the prices before you share.</span>{" "}
-                  The bill is {check.difference > 0 ? "$" + check.difference.toFixed(2) + " more" : "$" + Math.abs(check.difference).toFixed(2) + " less"} than the receipt, so someone would be {check.difference > 0 ? "overcharged" : "left short"}.
+                  <span className="font-bold">{t("Check the prices before you share.")}</span>{" "}{check.difference > 0
+                    ? t("The bill is {amount} more than the receipt, so someone would be overcharged.", { amount: `$${check.difference.toFixed(2)}` })
+                    : t("The bill is {amount} less than the receipt, so someone would be left short.", { amount: `$${Math.abs(check.difference).toFixed(2)}` })}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <button
@@ -987,14 +989,14 @@ export default function NewReceipt() {
                     onClick={() => setEditing(true)}
                     className="flex-1 min-h-[44px] rounded-xl font-semibold text-sm bg-foreground/10 border border-foreground/15 text-foreground"
                   >
-                    Fix the prices
+                    {t("Fix the prices")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setAcceptedTotal(check.calculated)}
                     className="flex-1 min-h-[44px] rounded-xl font-semibold text-sm bg-transparent border border-warning/40"
                   >
-                    Use ${check.calculated.toFixed(2)} anyway
+                    {t("Use ${value} anyway", { value: check.calculated.toFixed(2) })}
                   </button>
                 </div>
               </div>
@@ -1006,11 +1008,11 @@ export default function NewReceipt() {
               className="press w-full h-14 bg-primary text-primary-foreground font-bold text-base rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
             >
               {saving
-                ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Making your code…</>
-                : <><QrCode className="w-5 h-5" aria-hidden="true" /> Show the QR code</>}
+                ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Making your code…")}</>
+                : <><QrCode className="w-5 h-5" aria-hidden="true" />{" "}{t("Show the QR code")}</>}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              Everyone at the table scans it — no app, no sign-up.
+              {t("Everyone at the table scans it — no app, no sign-up.")}
             </p>
           </div>
         )}
