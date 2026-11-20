@@ -9,66 +9,26 @@
  * Only groups where this phone knows which member you are can be counted.
  * The others are listed with a nudge to open them and say.
  */
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, Clock } from "lucide-react";
-import { balances, formatCents, pendingPayments, simplifyDebts } from "../../../shared/group-ledger.js";
-import { invoke } from "@/api/functions";
-import { getEditKey, getMe } from "@/lib/groupStore";
+import { formatCents } from "../../../shared/group-ledger.js";
+import { standingLines, totalsByCurrency } from "../../../shared/standing.js";
 import { CARD_STYLE } from "./ui";
 
-/** At most this many groups are read on open; a person with more opens them one by one. */
-const MAX_GROUPS = 20;
-
-export default function SettlementCenter({ groups }) {
+/**
+ * @param {{ standings: ReturnType<typeof import("../../../shared/standing.js").groupStanding>[], loading?: boolean }} props
+ * Standings come from src/lib/useGroupsOverview.js, so Home and this card read
+ * one set of numbers.
+ */
+export default function SettlementCenter({ standings, loading = false }) {
   const navigate = useNavigate();
-  const [rows, setRows] = useState(null);
+  if (loading) return <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />;
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const results = await Promise.all(groups.slice(0, MAX_GROUPS).map(async (g) => {
-        const me = getMe(g.id);
-        if (!me) return { group: g, unknownMe: true };
-        try {
-          const res = await invoke("getGroup", { group_id: g.id, edit_key: getEditKey(g.id) || undefined });
-          const { group, entries, can_edit } = res.data;
-          const ids = group.members.map((m) => m.id);
-          const plan = simplifyDebts(balances(ids, entries), ids);
-          const nameOf = (id) => group.members.find((m) => m.id === id)?.name || "Someone";
-          // Only someone who keeps the books can confirm, so only they are asked to.
-          const toConfirm = can_edit ? pendingPayments(entries).length : 0;
-          return {
-            group: { ...g, name: group.name },
-            currency: group.currency || "USD",
-            owe: plan.filter((p) => p.from === me).map((p) => ({ ...p, name: nameOf(p.to) })),
-            owed: plan.filter((p) => p.to === me).map((p) => ({ ...p, name: nameOf(p.from) })),
-            toConfirm,
-          };
-        } catch {
-          return null;
-        }
-      }));
-      if (!cancelled) setRows(results.filter(Boolean));
-    })();
-    return () => { cancelled = true; };
-  }, [groups]);
-
-  if (!rows) return <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />;
-
-  const known = rows.filter((r) => !r.unknownMe);
-  const totals = {};
-  for (const r of known) {
-    totals[r.currency] ??= { owe: 0, owed: 0 };
-    totals[r.currency].owe += r.owe.reduce((s, p) => s + p.cents, 0);
-    totals[r.currency].owed += r.owed.reduce((s, p) => s + p.cents, 0);
-  }
-  const lines = known.flatMap((r) => [
-    ...r.owe.map((p) => ({ key: `${r.group.id}-o-${p.to}`, dir: "owe", text: `You owe ${p.name}`, cents: p.cents, currency: r.currency, group: r.group })),
-    ...r.owed.map((p) => ({ key: `${r.group.id}-d-${p.from}`, dir: "owed", text: `${p.name} owes you`, cents: p.cents, currency: r.currency, group: r.group })),
-  ]).sort((a, b) => b.cents - a.cents);
+  const known = standings.filter((r) => !r.unknownMe);
+  const totals = totalsByCurrency(standings);
+  const lines = standingLines(standings).map((l) => ({ ...l, text: l.dir === "owe" ? `You owe ${l.name}` : `${l.name} owes you` }));
   const confirm = known.filter((r) => r.toConfirm > 0);
-  const unknown = rows.filter((r) => r.unknownMe);
+  const unknown = standings.filter((r) => r.unknownMe);
   const currencies = Object.keys(totals);
 
   return (
@@ -77,13 +37,13 @@ export default function SettlementCenter({ groups }) {
         <div className="rounded-2xl p-4" style={CARD_STYLE}>
           <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" /> You owe</p>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
-            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: "var(--money-owe)" }}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
+            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: totals[c]?.owe ? "var(--money-owe)" : "hsl(var(--muted-foreground))" }}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
           ))}
         </div>
         <div className="rounded-2xl p-4" style={CARD_STYLE}>
           <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" /> You&apos;re owed</p>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
-            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: "var(--money-owed)" }}>{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
+            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: totals[c]?.owed ? "var(--money-owed)" : "hsl(var(--muted-foreground))" }}>{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
           ))}
         </div>
       </div>

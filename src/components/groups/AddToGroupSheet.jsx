@@ -15,7 +15,14 @@ import { listGroups, rememberGroup, viewLink } from "@/lib/groupStore";
 import { billToEntries, sameName as same } from "@/lib/billToGroup";
 import { FieldLabel, Sheet, inputClass, shareOrCopy } from "./ui";
 
-export default function AddToGroupSheet({ open, onClose, session }) {
+/**
+ * @param {{ open: boolean, onClose: () => void, session: any, guestName?: string|null }} props
+ * `guestName` set means a diner is keeping the bill (from /claim): they name
+ * who paid the restaurant, and they are "me" in the group. Unset means the
+ * host, who paid it.
+ */
+export default function AddToGroupSheet({ open, onClose, session, guestName = null }) {
+  const guest = Boolean(guestName);
   const editable = useMemo(() => listGroups().filter((g) => g.edit_key), []);
   const [target, setTarget] = useState("new");
   const [name, setName] = useState("");
@@ -28,23 +35,26 @@ export default function AddToGroupSheet({ open, onClose, session }) {
     if (!open) return;
     setTarget(editable[0]?.id || "new");
     setName(session?.title ? `${session.title} crew` : "Dinner group");
-    try { setHostName(localStorage.getItem("billtap-group-my-name") || ""); } catch { setHostName(""); }
+    if (guest) setHostName("");
+    else { try { setHostName(localStorage.getItem("billtap-group-my-name") || ""); } catch { setHostName(""); } }
     setError("");
     setDone(null);
-  }, [open, editable, session]);
+  }, [open, editable, session, guest]);
 
   const diners = (session?.participants || []).map((p) => p.name).filter(Boolean);
 
   const add = async () => {
     setError("");
-    if (!hostName.trim()) return setError("Add your name, as the person who paid the restaurant.");
+    if (!hostName.trim()) return setError(guest ? "Add the name of whoever paid the restaurant." : "Add your name, as the person who paid the restaurant.");
     setBusy(true);
     try {
       let groupId = target;
       let editKey;
       let members;
       if (target === "new") {
-        const res = await invoke("createGroup", { name, kind: "other", members: [hostName.trim(), ...diners] });
+        // One name per person: whoever paid is often a diner too.
+        const people = [hostName.trim(), ...diners].filter((n, i, all) => all.findIndex((x) => same(x, n)) === i);
+        const res = await invoke("createGroup", { name, kind: "other", members: people });
         groupId = res.data.group.id;
         editKey = res.data.edit_key;
         members = res.data.group.members;
@@ -53,7 +63,7 @@ export default function AddToGroupSheet({ open, onClose, session }) {
         editKey = editable.find((g) => g.id === target)?.edit_key;
         const res = await invoke("getGroup", { group_id: groupId, edit_key: editKey });
         members = res.data.group.members;
-        const missing = [hostName.trim(), ...diners].filter((n) => !members.some((m) => !m.left && same(m.name, n)));
+        const missing = [hostName.trim(), ...diners].filter((n, i, all) => all.findIndex((x) => same(x, n)) === i).filter((n) => !members.some((m) => !m.left && same(m.name, n)));
         if (missing.length) {
           const up = await invoke("updateGroup", {
             group_id: groupId, edit_key: editKey,
@@ -66,8 +76,14 @@ export default function AddToGroupSheet({ open, onClose, session }) {
       const { expense, payments } = billToEntries(session, members.filter((m) => !m.left), payer.id);
       await invoke("addGroupEntry", { group_id: groupId, edit_key: editKey, entry: expense });
       for (const p of payments) await invoke("reportGroupPayment", { group_id: groupId, edit_key: editKey, payment: p });
-      try { localStorage.setItem("billtap-group-my-name", hostName.trim()); } catch { /* fine */ }
-      rememberGroup({ id: groupId, me: payer.id });
+      if (guest) {
+        const meMember = members.find((m) => !m.left && same(m.name, guestName));
+        try { localStorage.setItem("billtap-group-my-name", guestName.trim()); } catch { /* fine */ }
+        rememberGroup({ id: groupId, me: meMember?.id || null });
+      } else {
+        try { localStorage.setItem("billtap-group-my-name", hostName.trim()); } catch { /* fine */ }
+        rememberGroup({ id: groupId, me: payer.id });
+      }
       setDone(groupId);
     } catch (err) {
       setError(err?.message || "Couldn't add it. Try again.");
@@ -114,7 +130,7 @@ export default function AddToGroupSheet({ open, onClose, session }) {
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Same people every week? Put the bill on a running tab with them and settle up once, not after every dinner.</p>
+          <p className="text-sm text-muted-foreground">Same people every week? Put the bill on a running tab with them and settle up once, not after every dinner.{guest ? " Anyone who already paid at the table is marked as paid." : ""}</p>
           <div>
             <FieldLabel htmlFor="atg-target">Group</FieldLabel>
             <select id="atg-target" className={inputClass} value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -129,7 +145,7 @@ export default function AddToGroupSheet({ open, onClose, session }) {
             </div>
           )}
           <div>
-            <FieldLabel htmlFor="atg-host">Your name (you paid the restaurant)</FieldLabel>
+            <FieldLabel htmlFor="atg-host">{guest ? "Who paid the restaurant?" : "Your name (you paid the restaurant)"}</FieldLabel>
             <input id="atg-host" className={inputClass} value={hostName} maxLength={40} onChange={(e) => setHostName(e.target.value)} />
           </div>
           <p className="text-xs text-muted-foreground">Diners: {diners.join(", ") || "nobody has joined yet"}. Anyone not already in the group is added by name.</p>

@@ -1,19 +1,31 @@
-import { memo } from "react";
-import { useLocation } from "react-router";
-import { Home, LayoutDashboard, Plus, UserCircle, Users } from "lucide-react";
+import { memo, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { ChevronRight, Home, LayoutDashboard, Plus, ReceiptText, ScanLine, UserCircle, Users } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
+import { CARD_STYLE, Sheet } from "@/components/groups/ui";
 
+/**
+ * One app: Home holds groups and bills together, so there is no Groups tab.
+ * The middle button asks what you are adding instead of assuming a scan.
+ */
 const navItems = [
   { label: "Home", icon: Home, path: "/home" },
-  { label: "Groups", icon: Users, path: "/groups" },
-  { label: "New Split", icon: Plus, path: "/new-receipt", highlight: true },
   { label: "Bills", icon: LayoutDashboard, path: "/dashboard" },
+  { label: "Add", icon: Plus, path: "#add", highlight: true },
   { label: "Profile", icon: UserCircle, path: "/profile" },
+];
+
+const ADD_OPTIONS = [
+  { icon: ScanLine, label: "Scan a bill", hint: "Everyone at the table claims what they had", path: "/new-receipt" },
+  { icon: ReceiptText, label: "Add an expense", hint: "Rent, groceries, a trip: into one of your groups", path: "/add" },
+  { icon: Users, label: "New group", hint: "Roommates, a couple, a trip", path: "/home?new=1" },
 ];
 
 const BottomNav = memo(function BottomNav() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { switchTab } = useTabNav();
+  const [adding, setAdding] = useState(false);
 
   const hiddenPaths = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard"];
   if (location.pathname === "/" || hiddenPaths.some(p => location.pathname.startsWith(p))) return null;
@@ -31,7 +43,7 @@ const BottomNav = memo(function BottomNav() {
         const isActive = activeTab === tabKey;
         if (highlight) {
           return (
-            <button key={path} onClick={() => switchTab(path)} aria-label={label} aria-current={isActive ? "page" : undefined} className="press flex flex-col items-center justify-center flex-1 py-2 min-h-[44px]">
+            <button key={path} onClick={() => setAdding(true)} aria-label={label} aria-haspopup="dialog" className="press flex flex-col items-center justify-center flex-1 py-2 min-h-[44px]">
               <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-glow -mt-5">
                 <Icon className="w-6 h-6 text-primary-foreground" aria-hidden="true" />
               </div>
@@ -52,6 +64,20 @@ const BottomNav = memo(function BottomNav() {
           </button>
         );
       })}
+      <Sheet open={adding} onClose={() => setAdding(false)} title="What are you adding?">
+        <div className="space-y-2">
+          {ADD_OPTIONS.map(({ icon: Icon, label, hint, path }) => (
+            <button key={path} type="button" onClick={() => { setAdding(false); navigate(path); }} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
+              <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" aria-hidden="true" /></span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-bold text-foreground">{label}</span>
+                <span className="block text-xs text-muted-foreground">{hint}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </Sheet>
     </nav>
   );
 });

@@ -80,7 +80,7 @@ const Tent = lazy(() => import('@/pages/Tent'));
 const Changelog   = lazyPage(() => import('@/pages/Changelog'));
 const Profile     = lazy(() => import('@/pages/Profile'));
 const NewDemo     = lazy(() => import('@/pages/NewDemo'));
-const Groups      = lazy(() => import('@/pages/Groups'));
+const AddExpense  = lazy(() => import('@/pages/AddExpense'));
 const Group       = lazy(() => import('@/pages/Group'));
 const Reminders   = lazy(() => import('@/pages/Reminders'));
 
@@ -178,7 +178,9 @@ const AnimatedPage = ({ children, direction }) => (
  * Mirrors the ProtectedRoute block below; keep the two in step.
  */
 const AUTH_GATED_ROUTES = new Set([
-  '/home',
+  // Not /home: groups and splits are one app, and a guest with no account
+  // keeps groups and bills on their own phone. Home shows them; an account
+  // only adds the groups saved on other devices.
   // Not /new-receipt: a guest arriving from a table tent has no account, and
   // gating it would make them wait on an auth round-trip only to be bounced.
   // Not /dashboard: it shows a guest the splits recorded on their own phone.
@@ -342,7 +344,11 @@ const AuthenticatedApp = () => {
               readable by anyone with the link; changes need the edit key or
               the creator's sign-in, checked in worker/routes/fn/groups.js.
             */}
-            <Route path="/groups" element={<AnimatedPage direction={direction}><Groups /></AnimatedPage>} />
+            {/* Groups and splits are one app: the old groups list is Home now. Kept
+                so links and bookmarks to /groups still land somewhere useful. */}
+            <Route path="/groups" element={<Navigate to="/home" replace />} />
+            <Route path="/home" element={<AnimatedPage direction={direction}><Home /></AnimatedPage>} />
+            <Route path="/add" element={<AnimatedPage direction={direction}><AddExpense /></AnimatedPage>} />
             <Route path="/g/:id" element={<AnimatedPage direction={direction}><Group /></AnimatedPage>} />
             {/* Confirm or stop group reminder emails. Open: the token in the link is the authority. */}
             <Route path="/reminders" element={<Reminders />} />
@@ -419,7 +425,6 @@ const AuthenticatedApp = () => {
 
             {/* Protected host routes */}
             <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
-              <Route path="/home" element={<AnimatedPage direction={direction}><Home /></AnimatedPage>} />
               <Route path="/profile" element={<AnimatedPage direction={direction}><Profile /></AnimatedPage>} />
               <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
               {/*

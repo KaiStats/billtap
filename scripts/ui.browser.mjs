@@ -2748,6 +2748,19 @@ test('back from Venmo, "Yes, I sent it" tells the host to check', async () => {
   } finally { await context.close(); }
 });
 
+test('a diner who has paid can keep tracking with the table, naming who paid the restaurant', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /Yes, I sent \$44\.29/ }).click();
+    await page.getByRole('button', { name: /Keep tracking with this table/ }).click();
+    await page.getByLabel('Who paid the restaurant?').waitFor({ timeout: 8000 });
+    assert.equal(await page.getByLabel('Who paid the restaurant?').inputValue(), '', 'a diner is never assumed to be the payer');
+    await page.getByRole('button', { name: 'Add this bill' }).click();
+    await page.getByText('Add the name of whoever paid the restaurant.').waitFor();
+  } finally { await context.close(); }
+});
+
 test('back from Venmo, "No, I didn\'t pay" puts the Pay button back', async () => {
   const { context, page } = await phone({ hostSession: VENMO_SESSION });
   try {

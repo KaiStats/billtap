@@ -104,7 +104,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: jo
 test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, settling up, and a view-only link', async () => {
   const { context, page, errors } = await phone();
   try {
-    await page.goto(`${base}/groups`);
+    await page.goto(`${base}/home`);
     await page.getByRole('heading', { name: 'Keep shared money simple' }).waitFor();
     await shot(page, '01-groups-empty');
 
@@ -216,10 +216,22 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await shot(page, '13-ask');
 
     // The settlement center on the groups list counts this group.
-    await page.goto(`${base}/groups`);
+    await page.goto(`${base}/home`);
     await page.getByLabel('Settlement center').waitFor();
     await page.getByText('Tahoe family trip').first().waitFor();
     await shot(page, '14-settlement-center');
+
+    // One app: the old /groups address lands on Home, and the Add button
+    // reaches the same expense form as the group screen.
+    await page.goto(`${base}/groups`);
+    await page.waitForURL(/\/home$/);
+    await page.getByRole('heading', { name: 'Your groups' }).waitFor();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: /Add an expense/ }).click();
+    await page.waitForURL(/\/g\/g_/);
+    await page.getByLabel('What for').waitFor();
+    assert.equal(new URL(page.url()).search, '', 'the ?add=1 flag is dropped once used');
+    await shot(page, '14b-add-from-anywhere');
 
     assert.deepEqual(errors, []);
   } finally {

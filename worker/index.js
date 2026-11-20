@@ -155,8 +155,10 @@ const SPA_ROUTES = new Set([
   // reporting itself as missing. It carries noindex of its own; being a real
   // route and being crawlable are different questions.
   '/new',
-  // Groups (src/pages/Groups.jsx). /g/<id> is in DYNAMIC_ROUTES below.
+  // Groups. /groups now redirects to /home in the app (one consumer app);
+  // /g/<id> is in DYNAMIC_ROUTES below. /add picks a group for a new expense.
   '/groups',
+  '/add',
 ]);
 
 /**

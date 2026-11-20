@@ -131,6 +131,17 @@ export default function Group() {
 
   useEffect(() => { load(); }, [load]);
 
+  // /g/<id>?add=1 (from the Add button on Home) opens the expense form once the
+  // group has loaded and this phone may edit it, then drops the flag so Back
+  // does not reopen it.
+  const wantsAdd = useRef(new URLSearchParams(window.location.search).get("add") === "1");
+  useEffect(() => {
+    if (!wantsAdd.current || !group) return;
+    wantsAdd.current = false;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (canEdit) { setEditing(null); setPreset(null); setSheet("expense"); }
+  }, [group, canEdit]);
+
   // Fresh when you come back to it, and every half minute while it is open.
   // Coming back is also when a payment-app hand-off gets its question.
   useEffect(() => {
@@ -256,7 +267,7 @@ export default function Group() {
     return (
       <div className="max-w-xl mx-auto px-5 pt-16 text-center space-y-4">
         <h1 className="text-xl font-bold text-foreground">{loadError}</h1>
-        <button type="button" onClick={() => navigate("/groups")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">Your groups</button>
+        <button type="button" onClick={() => navigate("/home")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">Your groups</button>
       </div>
     );
   }
@@ -283,7 +294,7 @@ export default function Group() {
 
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate("/groups")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+        <button type="button" onClick={() => navigate("/home")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0">
@@ -490,12 +501,12 @@ export default function Group() {
           onPickMe={pickMe}
           remindersAvailable={Boolean(reminders?.available)}
           onSave={async (patch) => { await write("updateGroup", patch); flash("Saved"); }}
-          onForget={() => { forgetGroup(id); navigate("/groups"); }}
+          onForget={() => { forgetGroup(id); navigate("/home"); }}
           onDeleteGroup={async () => {
             if (!window.confirm(`Delete "${group.name}" and every expense in it, for everyone? This cannot be undone.`)) return;
             await invoke("deleteGroup", { group_id: id, edit_key: getEditKey(id) || undefined });
             forgetGroup(id);
-            navigate("/groups");
+            navigate("/home");
           }}
         />
       )}

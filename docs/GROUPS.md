@@ -48,7 +48,8 @@ is set (see "Going live").
 | Payment status, foreign amounts, default split, `group_saves` | `supabase/migrations/0035_groups_settlement_travel.sql` |
 | More API: `reportGroupPayment` (any link), `confirmGroupPayment`, `saveGroup`, `unsaveGroup`, `getFxRate` | `worker/routes/fn/groups.js` |
 | Ask, scan detail, bill to group | `shared/group-ask.js`, `shared/receipt-detail.js`, `src/lib/billToGroup.js` |
-| Screens `/groups` and `/g/<id>` | `src/pages/Groups.jsx`, `src/pages/Group.jsx`, `src/components/groups/` |
+| Screens: Home (`/home`, which `/groups` now redirects to), `/add`, `/g/<id>` | `src/pages/Home.jsx`, `src/pages/AddExpense.jsx`, `src/pages/Group.jsx`, `src/components/groups/` |
+| Where you stand across groups (Home, settlement center) | `shared/standing.js`, `src/lib/useGroupsOverview.js`, `src/lib/useMyGroups.js` |
 | What this phone knows (edit key, which member is "me") | `src/lib/groupStore.js` |
 
 **Access.** This uses the same model as a split's host key. Anyone with the

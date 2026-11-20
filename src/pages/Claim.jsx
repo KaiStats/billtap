@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck } from "lucide-react";
@@ -19,6 +19,10 @@ import { shareCardLines, drawShareCard, shareCardImage } from '@/lib/shareCard';
 import { logClientError } from "@/lib/clientLog";
 import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
 import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
+
+// The diner's way into a running tab with this table (one app: a meal split
+// can become part of a group). Lazy: most diners never open it.
+const AddToGroupSheet = lazy(() => import("@/components/groups/AddToGroupSheet"));
 
 // Haptic feedback helper
 const haptic = (pattern) => {
@@ -693,6 +697,7 @@ export default function Claim() {
   // re-opened Venmo prefilled with the same amount. Someone pays twice.
   // SessionHost already treats both as settled; this now matches it.
   const paymentSent = payStatus === "paid" || payStatus === "pending_verification";
+  const [keepTab, setKeepTab] = useState(false);
   const alreadyPaid = paymentSent;
   const awaitingHost = payStatus === "pending_verification";
 
@@ -1311,6 +1316,28 @@ export default function Claim() {
             not be interrupted, and that reasoning is right. This is a line and
             a link, not a takeover.
           */}
+          {/*
+            Paid, so this is the moment the same people might want one tab
+            instead of a new split every dinner. Any diner can start it, not
+            just the host: no account, and the bill comes along with who paid.
+          */}
+          {paymentSent && meParticipant?.name && (
+            <button
+              type="button"
+              onClick={() => setKeepTab(true)}
+              className="press w-full rounded-2xl p-4 text-left"
+              style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}
+            >
+              <span className="block text-sm font-bold text-foreground">Keep tracking with this table</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">Put this bill on a running tab with these people and settle up once, not after every dinner.</span>
+            </button>
+          )}
+          {keepTab && (
+            <Suspense fallback={null}>
+              <AddToGroupSheet open={keepTab} onClose={() => setKeepTab(false)} session={session} guestName={meParticipant?.name} />
+            </Suspense>
+          )}
+
           {paymentSent && fairness?.notable && (
             <div className="rounded-2xl p-4" style={{ background: "hsl(var(--primary) / 0.08)", border: "1px solid hsl(var(--primary) / 0.25)" }}>
               <div className="text-sm font-bold" style={{ color: "var(--money-owed)" }}>
