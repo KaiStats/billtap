@@ -12,9 +12,14 @@
  * the same split screens (/new-receipt, /claim) and back, and one meal should
  * not flip dark, bright, dark. Everything an OWNER sees or is sold with stays
  * "dark": /restaurants, the owner dashboard, demo setup (/new), printed-material
- * routes (/flyer, /tent), and the marketing and legal pages. That split is a
- * product decision (Nov 2026), not a style accident: don't widen it here
- * without deciding to restyle the restaurant side.
+ * routes (/flyer, /tent). That split is a product decision (Nov 2026), not a
+ * style accident: don't widen it here without deciding to restyle the
+ * restaurant side.
+ *
+ * 20 Nov 2026 (owner's decision): / became the consumer front door (BillTap
+ * Social and Home), and the public marketing, legal and sign-in pages moved to
+ * the white, black and gold look with it. /restaurants and everything else an
+ * owner is sold with stays dark and separate.
  */
 
 /** Exact consumer paths. */
@@ -31,12 +36,22 @@ const BRIGHT_EXACT = new Set([
   '/dashboard',
   '/profile',
   '/reminders',
-  // The redesigned consumer page in preview (src/pages/SplitBillsNew.jsx).
-  '/split-bills/new',
+  // The consumer front door and the public pages around it.
+  '/',
+  '/about',
+  '/blog',
+  '/changelog',
+  '/privacy',
+  '/terms',
+  '/security',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
 ]);
 
 /** Consumer path prefixes. */
-const BRIGHT_PREFIXES = ['/g/', '/r/'];
+const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/'];
 
 /** @returns {'bright' | 'dark'} */
 export function themeForPath(pathname) {

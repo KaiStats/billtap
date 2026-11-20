@@ -544,7 +544,7 @@ export default function Group() {
       )}
 
       {tab === "insights" && (
-        <InsightsTab group={group} entries={entries} members={members} pro={pro} groupPro={groupPro} money={money} onExport={exportCsv} onUpgrade={() => navigate("/split-bills#pricing")} />
+        <InsightsTab group={group} entries={entries} members={members} pro={pro} groupPro={groupPro} money={money} onExport={exportCsv} onUpgrade={() => navigate("/#pricing")} />
       )}
 
       {tab === "ask" && <AskTab group={group} entries={entries} me={meValid} />}
