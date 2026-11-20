@@ -20,8 +20,10 @@ select * from metrics.group_funnel        order by week desc;          -- is any
 ```
 
 `join_funnel` and `group_funnel` come from migrations `0040_funnel_counts.sql`
-and `0039_group_metrics.sql` (which needs `0038` first). Neither is applied to
-production yet.
+and `0039_group_metrics.sql` (which needs `0038` first). All three were applied
+to production on 2026-11-20 and checked: RLS on with no policies, no access for
+`anon` or `authenticated`, `count_funnel_step` executable by `service_role`
+only, and a rolled-back smoke test of every constraint.
 
 ## What each one answers
 

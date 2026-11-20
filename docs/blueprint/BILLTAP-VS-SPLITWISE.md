@@ -46,9 +46,13 @@ and a signed-in person's "which one are you" already travels with their
 account, so balances follow them to a new phone. A server link can still be
 added if two different people with one name become a real problem.
 
-**Migrations not applied to production:** 0038, 0039 (after 0038), 0040.
-The code must not be deployed before 0038: entries now write `client_id`,
-`receipt_path` and `split_id`.
+**Migrations:** 0038, 0039 and 0040 applied to production on 2026-11-20, in
+that order, and verified (RLS on, no policies, no client grants, bucket
+`group-receipts` private at 2 MB, `count_funnel_step` service-role only). A
+smoke test inside a rolled-back transaction confirmed: a repeated client id is
+refused, a comment needs a body, a receipt path outside the group's folder is
+refused, an unknown join step is refused, both views read, and deleting a
+group removes its history. The code may now be deployed.
 
 ---
 
