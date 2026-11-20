@@ -528,3 +528,33 @@ test('People: one Sam across two groups, separated on request, and a one-to-one 
     await context.close();
   }
 });
+
+test('Spending: your share, not what you fronted; the long view is Pro', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const g = await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Flat', kind: 'home', members: ['Kai', 'Sam', 'Ana'] } })).json();
+    const ids = g.group.members.map((m) => m.id);
+    const add = (description, amount, payer, category) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description, amount, paid_by: payer, category, split: { mode: 'equal', members: ids } } } });
+    await add('Internet', '90', ids[0], 'utilities'); // Kai fronted $90; Kai's share $30
+    await add('Groceries', '60', ids[1], 'groceries'); // Sam paid; Kai's share $20
+    await HANDLERS.reportGroupPayment({ env: ENV, request: new Request(`${base}/api/fn/reportGroupPayment`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, payment: { from: ids[0], to: ids[1], amount: '20' } } });
+    await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+    await page.getByRole('button', { name: 'Kai' }).click();
+    await page.getByText(/Kai · not you\?/).waitFor();
+
+    await page.goto(`${base}/spending`);
+    const total = page.getByRole('region', { name: 'Total' });
+    await total.getByText('$50.00').waitFor();
+    assert.match(await total.innerText(), /2 expenses/, 'a payment is not spending');
+    const cats = await page.getByRole('region', { name: 'By category' }).innerText();
+    assert.match(cats, /Utilities\s*\$30\.00/);
+    assert.match(cats, /Groceries\s*\$20\.00/);
+    await shot(page, '34-spending');
+
+    await page.getByRole('button', { name: /12 months/ }).click();
+    await page.getByText('The long view is part of Pro').waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

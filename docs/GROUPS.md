@@ -29,9 +29,13 @@ Splitwise, built around the complaints in that app's own reviews.
 - **Free:** unlimited groups, people (up to 50 per group), expenses, every
   split mode, receipt scanning, repeating expenses, debt simplification,
   settle-up links, reminders, this-month and last-month insights, several payers on one
-  expense, and spreadsheet (CSV) export of every group.
+  expense, spreadsheet (CSV) export of every group, search, receipt photos,
+  comments and history on every expense, People (balances per person across
+  groups), and your spending this month and last (`/spending`).
 - **Pro, $3.99/month or $29.99/year:** everything already in Pro for splits,
-  plus all-time group insights and a month-by-month trend. The gate is on the Insights tab only, and a trip's whole-trip cost is
+  plus all-time group insights and a month-by-month trend, and on `/spending`
+  12 months and all time, monthly budgets per category and a JSON download of
+  everything. The gate is on the Insights tab only, and a trip's whole-trip cost is
   free. **Group premium:** when the person who made a group has Pro, everyone in
   that group gets the Pro features there, with no subscription of their own.
 

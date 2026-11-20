@@ -377,6 +377,9 @@ export default function Landing() {
     "Split by amount, %, shares or item, plus repeating rent and bills",
     "Travel in any currency, a settlement center across all your groups, and answers to \"who owes me?\" from your own records",
     "Several people can pay one expense, and every group exports to a spreadsheet",
+    "Your spending this month and last, by category and group, across everything you split",
+    "Every expense keeps its receipt photo, its history and a conversation",
+    "People: where you stand with each person across all your groups",
   ];
 
   /**
@@ -409,6 +412,7 @@ export default function Landing() {
      */
     "Up to 50 people per split — five times the free limit",
     "Group insights: every month side by side and all-time totals",
+    "Your spending over 12 months and all time, monthly budgets by category, and a download of everything",
     "Covers everyone in the groups you create, so they never need their own subscription",
   ];
 

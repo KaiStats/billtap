@@ -23,6 +23,7 @@ const BRIGHT_EXACT = new Set([
   '/groups',
   '/add',
   '/people',
+  '/spending',
   '/claim',
   '/new-receipt',
   '/receipt-detail',

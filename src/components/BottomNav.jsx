@@ -1,18 +1,19 @@
 import { memo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronRight, Home, LayoutDashboard, Plus, ReceiptText, ScanLine, UserCircle, Users } from "lucide-react";
+import { ChevronRight, Home, PieChart, Plus, ReceiptText, ScanLine, UserCircle, Users } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
 import { CARD_STYLE, Sheet } from "@/components/groups/ui";
 
 /**
- * One app: Home holds groups and bills together, so there is no Groups tab.
+ * One app: Home holds groups and bills together, so there is no Groups tab
+ * (past meal splits are under "All bills" on Home).
  * The middle button asks what you are adding instead of assuming a scan.
  */
 const navItems = [
   { label: "Home", icon: Home, path: "/home" },
   { label: "People", icon: Users, path: "/people" },
   { label: "Add", icon: Plus, path: "#add", highlight: true },
-  { label: "Bills", icon: LayoutDashboard, path: "/dashboard" },
+  { label: "Spending", icon: PieChart, path: "/spending" },
   { label: "Profile", icon: UserCircle, path: "/profile" },
 ];
 
