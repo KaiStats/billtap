@@ -129,9 +129,6 @@ const SPA_ROUTES = new Set([
   '/changelog',
   '/claim',
   '/restaurants',
-  '/split-bills',
-  // The redesigned consumer page in preview. noindex of its own, like /new.
-  '/split-bills/new',
   '/privacy',
   '/terms',
   '/security',
@@ -243,7 +240,6 @@ const STATIC_HTML = new Set(['/offline.html', '/offline']);
 export const PRERENDERED = {
   '/': '/index-prerendered.html',
   '/restaurants': '/restaurants.html',
-  '/split-bills': '/split-bills.html',
   '/about': '/about.html',
   '/blog': '/blog.html',
   '/blog/podium-alternative': '/blog-podium-alternative.html',
@@ -374,6 +370,10 @@ const LEGACY_REDIRECTS = {
   '/SessionHost': '/session-host',
   '/ReceiptDetail': '/receipt-detail',
   '/Profile': '/profile',
+  // The consumer page moved to / on 20 Nov 2026 (Home + Social). Old links,
+  // QR codes and search results keep working; the browser keeps any #pricing.
+  '/split-bills': '/',
+  '/split-bills/new': '/',
 };
 
 export default {

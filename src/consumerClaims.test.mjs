@@ -1,5 +1,6 @@
 /**
- * The consumer page (/split-bills) claims only what is built.
+ * The consumer front door (/, src/pages/FrontPage.jsx) claims only what is built.
+ * It was /split-bills (Landing.jsx) until 20 Nov 2026; that address now redirects here.
  *
  * Each line of the lifecycle and each BillTap cell of the Splitwise comparison
  * is tied here to the code that makes it true, so removing a feature without
@@ -17,7 +18,7 @@ import { HANDLERS } from '../worker/routes/functions.js';
 import { BUDGETS } from '../worker/lib/budget.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const landing = read('./pages/Landing.jsx');
+const landing = read('./pages/FrontPage.jsx');
 const app = read('./App.jsx');
 
 test('the lifecycle and the comparison are on the page', () => {

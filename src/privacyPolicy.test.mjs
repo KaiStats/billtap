@@ -29,7 +29,7 @@ test('Do Not Sell or Share: one key in the module and the tag loader, offered on
   assert.ok(!/No opt-out is required/.test(policy),
     'the policy says no opt-out is needed while the Pixel shares page views with Meta');
   // Every public footer links to the choice.
-  for (const f of ['src/components/MarketingChrome.jsx', 'src/pages/restaurants/ClosingSection.jsx']) {
+  for (const f of ['src/components/MarketingChrome.jsx', 'src/pages/FrontPage.jsx', 'src/pages/restaurants/ClosingSection.jsx']) {
     assert.match(read(f), /to="\/privacy#privacy-choices"/, `${f} has no "Your Privacy Choices" link`);
   }
 });

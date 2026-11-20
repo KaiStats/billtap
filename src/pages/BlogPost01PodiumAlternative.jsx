@@ -4,7 +4,9 @@ import { Link } from "react-router";
 
 // Same accent the /restaurants page uses. Kept local rather than imported:
 // GOLD is a page-level const over there, not an exported module.
-const GOLD = "#f0b429";
+// Links only: a darker gold that reads on the light page (the 20 Nov 2026
+// white, black and gold look). Plain #f0b429 text fails contrast on white.
+const GOLD = "#7A5A00";
 
 /*
  * What this post may and may not say about Podium.
@@ -17,14 +19,14 @@ const GOLD = "#f0b429";
  * about BillTap, and tells the reader to check Podium's side with Podium.
  */
 
-const LEAD = { color: "rgba(245,245,244,.80)", fontSize: "1.125rem", lineHeight: 1.7, marginBottom: "1.5rem" };
-const P = { color: "rgba(245,245,244,.68)", lineHeight: 1.75, marginBottom: "1rem" };
-const H2 = { color: "#f5f5f4", fontSize: "1.6rem", fontWeight: 600, marginTop: "2.5rem", marginBottom: ".75rem" };
-const H3 = { color: "#f5f5f4", fontSize: "1.1rem", fontWeight: 600, marginTop: "1.75rem", marginBottom: ".5rem" };
+const LEAD = { color: "rgba(20,24,31,.86)", fontSize: "1.125rem", lineHeight: 1.7, marginBottom: "1.5rem" };
+const P = { color: "rgba(20,24,31,.76)", lineHeight: 1.75, marginBottom: "1rem" };
+const H2 = { color: "#14181f", fontSize: "1.6rem", fontWeight: 600, marginTop: "2.5rem", marginBottom: ".75rem" };
+const H3 = { color: "#14181f", fontSize: "1.1rem", fontWeight: 600, marginTop: "1.75rem", marginBottom: ".5rem" };
 
 export default function BlogPost01PodiumAlternative() {
   return (
-    <main className="min-h-screen" style={{ background: "#070b16" }}>
+    <main className="min-h-screen" style={{ background: "#F6F3EC" }}>
       <Seo
         path="/blog/podium-alternative"
         title="Podium Alternative for Restaurants | BillTap"
@@ -38,7 +40,7 @@ export default function BlogPost01PodiumAlternative() {
           ← All posts
         </Link>
 
-        <h1 className="font-display mt-6 mb-8" style={{ color: "#f5f5f4", fontSize: "2.5rem", lineHeight: 1.15 }}>
+        <h1 className="font-display mt-6 mb-8" style={{ color: "#14181f", fontSize: "2.5rem", lineHeight: 1.15 }}>
           Podium Alternative for Restaurants
         </h1>
 
@@ -100,8 +102,8 @@ export default function BlogPost01PodiumAlternative() {
         describe, so check their site for the current details before you compare.
       </p>
 
-        <div className="mt-14 pt-8" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
-          <p style={{ color: "rgba(245,245,244,.55)", fontSize: ".875rem" }}>
+        <div className="mt-14 pt-8" style={{ borderTop: "1px solid rgba(20,24,31,.12)" }}>
+          <p style={{ color: "rgba(20,24,31,.66)", fontSize: ".875rem" }}>
             BillTap is $149/month after a 30-day free trial. No contract, cancel anytime.{" "}
             <Link to="/restaurants" style={{ color: GOLD }} className="hover:underline">
               See how it works →

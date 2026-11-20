@@ -32,7 +32,7 @@ const Section = ({ title, children }) => (
 
 const Fact = ({ children }) => (
   <li className="flex gap-3">
-    <span aria-hidden="true" className="text-emerald-600 font-bold shrink-0">✓</span>
+    <span aria-hidden="true" className="text-[#7A5A00] font-bold shrink-0">✓</span>
     <span>{children}</span>
   </li>
 );
@@ -266,11 +266,11 @@ const Security = () => (
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
           <p className="font-semibold text-slate-900">
-            Email <a className="text-emerald-700 underline" href={`mailto:${SECURITY_EMAIL}`}>{SECURITY_EMAIL}</a>
+            Email <a className="text-[#7A5A00] underline" href={`mailto:${SECURITY_EMAIL}`}>{SECURITY_EMAIL}</a>
           </p>
           <p className="text-sm">
             Machine-readable contact details are published at{" "}
-            <a className="text-emerald-700 underline" href="/.well-known/security.txt">
+            <a className="text-[#7A5A00] underline" href="/.well-known/security.txt">
               /.well-known/security.txt
             </a>{" "}
             per RFC 9116.
@@ -341,9 +341,9 @@ const Security = () => (
       </Section>
 
       <footer className="pt-4 border-t border-slate-200 text-sm text-slate-500 space-x-4">
-        <Link className="inline-flex items-center text-emerald-700 underline" to="/privacy">Privacy Policy</Link>
-        <Link className="inline-flex items-center text-emerald-700 underline" to="/terms">Terms of Service</Link>
-        <Link className="inline-flex items-center text-emerald-700 underline" to="/">Home</Link>
+        <Link className="inline-flex items-center text-[#7A5A00] underline" to="/privacy">Privacy Policy</Link>
+        <Link className="inline-flex items-center text-[#7A5A00] underline" to="/terms">Terms of Service</Link>
+        <Link className="inline-flex items-center text-[#7A5A00] underline" to="/">Home</Link>
       </footer>
     </div>
   </div>

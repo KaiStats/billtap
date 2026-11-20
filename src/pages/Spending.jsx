@@ -119,7 +119,7 @@ export default function Spending() {
         <section className="rounded-2xl p-5 space-y-3" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.3)" }}>
           <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("The long view is part of Pro")}</p>
           <p className="text-sm text-muted-foreground">{t("Twelve months and all time, month by month, monthly budgets per category, and a download of everything. $3.99/month or $29.99/year. This month and last month stay free.")}</p>
-          <button type="button" onClick={() => navigate("/split-bills#pricing")} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>
+          <button type="button" onClick={() => navigate("/#pricing")} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>
         </section>
       ) : !data ? (
         <section className="rounded-2xl p-6" style={CARD_STYLE}>
@@ -193,7 +193,7 @@ export default function Spending() {
         </section>
       )}
 
-      <button type="button" onClick={pro ? downloadAll : () => navigate("/split-bills#pricing")} disabled={pro && !overview.loaded.length}
+      <button type="button" onClick={pro ? downloadAll : () => navigate("/#pricing")} disabled={pro && !overview.loaded.length}
         className="press w-full h-11 rounded-xl border border-border text-sm font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5 disabled:opacity-50">
         {pro ? <><Download className="w-4 h-4" aria-hidden="true" />{" "}{t("Download everything (backup)")}</> : <><Lock className="w-4 h-4" aria-hidden="true" />{" "}{t("Download everything with Pro")}</>}
       </button>

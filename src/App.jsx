@@ -50,9 +50,9 @@ const AuthLoadingSkeleton = lazy(() => import('@/components/AuthLoadingSkeleton'
 const PWAInstallPrompt = lazy(() => import('@/components/PWAInstallPrompt'));
 
 const Home        = lazy(() => import('@/pages/Home'));
-const Landing     = lazyPage(() => import('@/pages/Landing'));
-const SplitBillsNew = lazyPage(() => import('@/pages/SplitBillsNew'));
-const OwnerLanding = lazyPage(() => import('@/pages/OwnerLanding'));
+// The consumer front door (Home + Social). Replaced the owner landing at / and
+// the old /split-bills page on 20 Nov 2026; owners arrive at /restaurants.
+const FrontPage   = lazyPage(() => import('@/pages/FrontPage'));
 const Restaurants = lazyPage(() => import('@/pages/Restaurants'));
 const TableEntry  = lazyPage(() => import('@/pages/TableEntry'));
 const RestaurantDashboard = lazy(() => import('@/pages/RestaurantDashboard'));
@@ -95,8 +95,7 @@ const Reminders   = lazy(() => import('@/pages/Reminders'));
  * three a guest lands on from a QR code or a shared link.
  */
 const PRELOADABLE = {
-  '/': OwnerLanding,
-  '/split-bills': Landing,
+  '/': FrontPage,
   '/restaurants': Restaurants,
   '/privacy': Privacy,
   '/terms': Terms,
@@ -289,9 +288,11 @@ const AuthenticatedApp = () => {
       <Suspense fallback={<PageLoader />}>
           <Routes location={location} key={location.pathname}>
             {/* Public routes */}
-            <Route path="/" element={<AnimatedPage direction={direction}><OwnerLanding /></AnimatedPage>} />
-            <Route path="/split-bills" element={<AnimatedPage direction={direction}><Landing /></AnimatedPage>} />
-            <Route path="/split-bills/new" element={<SplitBillsNew />} />
+            <Route path="/" element={<AnimatedPage direction={direction}><FrontPage /></AnimatedPage>} />
+            {/* Old addresses for the consumer page. The Worker 301s them on a
+                full load; these cover a link followed inside the app. */}
+            <Route path="/split-bills" element={<Navigate to={{ pathname: "/", hash: window.location.hash }} replace />} />
+            <Route path="/split-bills/new" element={<Navigate to="/" replace />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/security" element={<Security />} />

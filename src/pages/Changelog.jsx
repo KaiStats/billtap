@@ -20,7 +20,7 @@ export default function Changelog() {
   ];
 
   return (
-    <div className="min-h-screen" style={{ background: "#070b16", color: "#f2f2f4" }}>
+    <div className="min-h-screen" style={{ background: "#F6F3EC", color: "#14181f" }}>
       <Seo
         path="/changelog"
         title="Changelog | BillTap"
@@ -32,15 +32,15 @@ export default function Changelog() {
       `}</style>
 
       {/* Nav */}
-      <nav className="border-b" style={{ borderColor: "#232d3f" }}>
+      <nav className="border-b" style={{ borderColor: "#E6DFCF" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#00c896" }}>
-              <QrCode className="w-5 h-5 text-white" />
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#f0b429" }}>
+              <QrCode className="w-5 h-5" style={{ color: "#14181f" }} />
             </div>
-            <span className="font-heading font-bold text-lg" style={{ color: "#00c896" }}>BillTap</span>
+            <span className="font-heading font-bold text-lg" style={{ color: "#14181f" }}>BillTap</span>
           </div>
-          <Link to="/" className="text-sm font-medium hover:text-primary transition-colors" style={{ color: "#8390ae" }}>
+          <Link to="/" className="text-sm font-medium hover:text-primary transition-colors" style={{ color: "#4A5060" }}>
             ← Back to Home
           </Link>
         </div>
@@ -49,32 +49,32 @@ export default function Changelog() {
       {/* Hero */}
       <section className="py-16 md:py-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="font-heading font-bold text-4xl md:text-5xl mb-6" style={{ color: "#f2f2f4" }}>Changelog</h1>
-          <p className="text-lg md:text-xl leading-relaxed" style={{ color: "#8390ae" }}>
+          <h1 className="font-heading font-bold text-4xl md:text-5xl mb-6" style={{ color: "#14181f" }}>Changelog</h1>
+          <p className="text-lg md:text-xl leading-relaxed" style={{ color: "#4A5060" }}>
             Every update, shipped in public. No hidden roadmap.
           </p>
         </div>
       </section>
 
       {/* Versions */}
-      <section className="py-16" style={{ background: "#0c1220" }}>
+      <section className="py-16" style={{ background: "#FFFFFF" }}>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="space-y-8">
             {versions.map((v, i) => (
-              <div key={i} className="p-6 rounded-2xl border" style={{ background: "#1e2533", borderColor: "#232d3f" }}>
+              <div key={i} className="p-6 rounded-2xl border" style={{ background: "#F6F3EC", borderColor: "#E6DFCF" }}>
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(0,200,150,0.1)" }}>
-                    <Zap className="w-5 h-5" style={{ color: "#00c896" }} />
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(240,180,41,0.18)" }}>
+                    <Zap className="w-5 h-5" style={{ color: "#7A5A00" }} />
                   </div>
                   <div>
-                    <h3 className="font-heading font-bold text-xl" style={{ color: "#f2f2f4" }}>v{v.version} — {v.title}</h3>
-                    <p className="text-xs" style={{ color: "#8390ae" }}>{v.date}</p>
+                    <h3 className="font-heading font-bold text-xl" style={{ color: "#14181f" }}>v{v.version} — {v.title}</h3>
+                    <p className="text-xs" style={{ color: "#4A5060" }}>{v.date}</p>
                   </div>
                 </div>
                 <ul className="space-y-2">
                   {v.changes.map((change, j) => (
-                    <li key={j} className="flex items-start gap-2 text-sm" style={{ color: "#8390ae" }}>
-                      <span className="text-green-400 mt-1">•</span>
+                    <li key={j} className="flex items-start gap-2 text-sm" style={{ color: "#4A5060" }}>
+                      <span className="mt-1" style={{ color: "#B07F00" }}>•</span>
                       {change}
                     </li>
                   ))}
@@ -88,11 +88,11 @@ export default function Changelog() {
       {/* CTA */}
       <section className="py-16">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="font-heading font-bold text-2xl md:text-3xl mb-6" style={{ color: "#f2f2f4" }}>Feature Request?</h2>
-          <p className="text-lg mb-8" style={{ color: "#8390ae" }}>
+          <h2 className="font-heading font-bold text-2xl md:text-3xl mb-6" style={{ color: "#14181f" }}>Feature Request?</h2>
+          <p className="text-lg mb-8" style={{ color: "#4A5060" }}>
             Every changelog entry starts with a user request. What should we build next?
           </p>
-          <a href="mailto:hello@billtap.app" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-all hover:opacity-90 border" style={{ borderColor: "#00c896", color: "#00c896" }}>
+          <a href="mailto:hello@billtap.app" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-all hover:opacity-90 border" style={{ borderColor: "#14181f", color: "#14181f" }}>
             Suggest a Feature →
           </a>
         </div>
