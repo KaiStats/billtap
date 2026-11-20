@@ -92,6 +92,12 @@ const LIMITED = new Set([
   '/api/fn/getFxRate',
   // Anyone with an invite link may add their own name, so it is counted.
   '/api/fn/joinGroup',
+  // Group reminders (worker/routes/fn/group-reminders.js). Subscribing sends an
+  // email, so it is also in COSTLY. Confirm and stop take an unguessable token
+  // and do one write, and are counted so a loop cannot guess at them.
+  '/api/fn/subscribeGroupReminders',
+  '/api/fn/confirmGroupReminders',
+  '/api/fn/unsubscribeGroupReminders',
   // Each call can read up to fifty splits to check the caller's part in them.
   '/api/fn/saveMySplits',
   '/api/fn/forgetMySplits',
@@ -320,6 +326,8 @@ const COSTLY = new Set([
   '/api/fn/createSession',
   // Writes a group row, and mints an edit key. Unauthenticated, like createSession.
   '/api/fn/createGroup',
+  // Sends an email to an address the caller typed, from any view link.
+  '/api/fn/subscribeGroupReminders',
   // Spends at the model provider.
   '/api/scan-receipt',
   // Signs an upload, which is what permits an object to be created.

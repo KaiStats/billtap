@@ -82,6 +82,7 @@ const Profile     = lazy(() => import('@/pages/Profile'));
 const NewDemo     = lazy(() => import('@/pages/NewDemo'));
 const Groups      = lazy(() => import('@/pages/Groups'));
 const Group       = lazy(() => import('@/pages/Group'));
+const Reminders   = lazy(() => import('@/pages/Reminders'));
 
 /**
  * Routes whose code src/main.jsx fetches before mounting, so a prerendered
@@ -343,6 +344,8 @@ const AuthenticatedApp = () => {
             */}
             <Route path="/groups" element={<AnimatedPage direction={direction}><Groups /></AnimatedPage>} />
             <Route path="/g/:id" element={<AnimatedPage direction={direction}><Group /></AnimatedPage>} />
+            {/* Confirm or stop group reminder emails. Open: the token in the link is the authority. */}
+            <Route path="/reminders" element={<Reminders />} />
             <Route path="/restaurants" element={<Restaurants />} />
             <Route path="/new-restaurants" element={<NewRestaurants />} />
             <Route path="/guest-recovery-audit" element={<GuestRecoveryAudit />} />

@@ -99,6 +99,11 @@ export const ENTITIES = [
   'Group',
   'GroupEntry',
   'GroupSave',
+  // Reminder opt-ins (migration 0037). Copied like every other table so a
+  // restore does not make every member opt in again. Holds email addresses,
+  // like the restaurant tables already do; a run without the encryption key
+  // raises backup_unencrypted (see below).
+  'GroupReminderSub',
   // Bill history people chose to keep (migration 0036). It outlives the
   // splits it points at, so there is nothing to rebuild it from.
   'SplitSave',

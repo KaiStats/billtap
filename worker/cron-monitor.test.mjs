@@ -79,7 +79,7 @@ test('the envelope is three newline-separated JSON lines', () => {
   for (const line of lines) JSON.parse(line);
 });
 
-test('all four scheduled jobs are monitored, each on a schedule that is really in wrangler.jsonc', async () => {
+test('every scheduled job is monitored, each on a schedule that is really in wrangler.jsonc', async () => {
   const index = readFileSync(join(ROOT, 'worker/index.js'), 'utf8');
   const wrangler = readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8');
   const mod = await import('./index.js');
@@ -88,6 +88,7 @@ test('all four scheduled jobs are monitored, each on a schedule that is really i
     ['retention', 'RETENTION_CRON'],
     ['reconcile-billing', 'RECONCILE_CRON'],
     ['monthly-report', 'MONTHLY_REPORT_CRON'],
+    ['group-reminders', 'GROUP_REMINDER_CRON'],
   ]) {
     assert.match(index, new RegExp(`withCheckIn\\(env, \\{ slug: '${slug}', schedule: ${constant} \\}`), `${slug} is not monitored`);
     assert.ok(wrangler.includes(`"${mod[constant]}"`), `${constant} (${mod[constant]}) is not in wrangler.jsonc`);

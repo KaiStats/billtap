@@ -5,13 +5,18 @@
  * invitation, and nobody has to sign up for anything to be counted; that is
  * the whole of the answer to "my retired in-laws will never install an app".
  *
+ * Weekly reminders are switched on here for the whole group, and that too
+ * emails nobody: each person opts in with their own address from their own
+ * link (RemindersCard). See docs/GROUP-REMINDERS.md.
+ *
  * Removing someone who is part of the history keeps them as "left" so every
  * old expense still adds up (the Worker decides that, not this screen).
  */
 import { useEffect, useState } from "react";
 import { Plus, Trash2, UserMinus } from "lucide-react";
 import { HANDLE_PROMPT, normalizeHandle } from "../../../shared/payment-apps.js";
-import { CURRENCIES } from "../../../shared/group-ledger.js";
+import { CURRENCIES, toCents } from "../../../shared/group-ledger.js";
+import { DEFAULT_POLICY, MAX_MIN_CENTS, WEEKDAYS, sanitizePolicy } from "../../../shared/group-reminders.js";
 import { Avatar, Chip, FieldLabel, Sheet, inputBase, inputClass } from "./ui";
 
 const KINDS = [
@@ -24,13 +29,13 @@ const KINDS = [
 /**
  * @param {{
  *   open: boolean, onClose: () => void,
- *   group: { name: string, kind: string, members: Array<any>, currency?: string, default_split?: any }, hasEntries?: boolean,
+ *   group: { name: string, kind: string, members: Array<any>, currency?: string, default_split?: any, reminder_policy?: any }, hasEntries?: boolean,
  *   onSave: (patch: object) => Promise<void>,
  *   onDeleteGroup: () => void, onForget: () => void,
- *   me: string|null, onPickMe: (id: string) => void,
+ *   me: string|null, onPickMe: (id: string) => void, remindersAvailable?: boolean,
  * }} props
  */
-export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGroup, onForget, me, onPickMe, hasEntries = false }) {
+export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGroup, onForget, me, onPickMe, hasEntries = false, remindersAvailable = false }) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState("other");
   const [currency, setCurrency] = useState("USD");
@@ -38,6 +43,9 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
   const [splitValues, setSplitValues] = useState({});
   const [people, setPeople] = useState([]);
   const [newName, setNewName] = useState("");
+  const [remindOn, setRemindOn] = useState(false);
+  const [remindDay, setRemindDay] = useState(/** @type {number} */ (DEFAULT_POLICY.weekday));
+  const [remindMin, setRemindMin] = useState("5");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,6 +63,10 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
       method: m.payment?.method || "",
       handle: m.payment?.handle || "",
     })));
+    const policy = sanitizePolicy(group.reminder_policy);
+    setRemindOn(Boolean(policy));
+    setRemindDay(policy ? policy.weekday : DEFAULT_POLICY.weekday);
+    setRemindMin(String(((policy ? policy.min_cents : DEFAULT_POLICY.min_cents) / 100)));
     setNewName("");
     setError("");
     // Only when it opens, so a background refresh cannot undo an edit.
@@ -90,7 +102,15 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
         if (Math.abs(sum - 100) > 0.001) { setError(`The default percentages add up to ${sum}%, not 100%.`); setSaving(false); return; }
       }
       const default_split = splitMode === "equal" ? null : splitMode === "percent" ? { mode: "percent", percents: values } : { mode: "shares", shares: values };
-      await onSave({ name, kind, members, default_split, ...(currency !== (group.currency || "USD") ? { currency } : {}) });
+      let reminderPatch = {};
+      if (remindersAvailable) {
+        const minCents = remindMin.trim() === "" ? 0 : toCents(remindMin);
+        if (remindOn && (!Number.isInteger(minCents) || minCents < 0 || minCents > MAX_MIN_CENTS)) {
+          setError("Set a reminder minimum between $0 and $1,000."); setSaving(false); return;
+        }
+        reminderPatch = { reminder_policy: remindOn ? { every: "week", weekday: Number(remindDay), min_cents: minCents } : null };
+      }
+      await onSave({ name, kind, members, default_split, ...reminderPatch, ...(currency !== (group.currency || "USD") ? { currency } : {}) });
       onClose();
     } catch (err) {
       setError(err?.message || "Could not save. Try again.");
@@ -159,6 +179,33 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
             </div>
           )}
         </div>
+
+        {remindersAvailable && (
+          <div>
+            <FieldLabel>Weekly email reminders</FieldLabel>
+            <div className="flex flex-wrap gap-2">
+              <Chip active={!remindOn} onClick={() => setRemindOn(false)}>Off</Chip>
+              <Chip active={remindOn} onClick={() => setRemindOn(true)}>On</Chip>
+            </div>
+            {remindOn && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel htmlFor="grp-remind-day">Day</FieldLabel>
+                  <select id="grp-remind-day" className={inputClass} value={remindDay} onChange={(e) => setRemindDay(Number(e.target.value))}>
+                    {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <FieldLabel htmlFor="grp-remind-min">Only if they owe at least</FieldLabel>
+                  <input id="grp-remind-min" className={`${inputClass} mono tabular-nums`} inputMode="decimal" value={remindMin} onChange={(e) => setRemindMin(e.target.value)} />
+                </div>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground mt-1.5">
+              This emails nobody by itself. Each person can ask for a weekly email from their own link, with an address they type in. Every email has a link to stop it.
+            </p>
+          </div>
+        )}
 
         <div className="space-y-3">
           <FieldLabel>People</FieldLabel>

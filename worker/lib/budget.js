@@ -33,6 +33,10 @@ export const BUDGETS = {
   // uses a handful a month (one P&L, one payroll, one insight); 100 a day is
   // room for dozens of restaurants onboarding at once.
   finance_ai: { envVar: 'DAILY_FINANCE_AI_BUDGET', fallback: 100 },
+  // Group reminder emails: confirmations plus the weekly sends, across every
+  // group. Each group member gets at most one a week, so 500 a day is a few
+  // thousand opted-in people before it binds.
+  group_reminders: { envVar: 'DAILY_GROUP_REMINDER_BUDGET', fallback: 500 },
 };
 
 /** The cap for a bucket: the Worker var when it is a whole number >= 0, else the default. */

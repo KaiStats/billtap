@@ -15,6 +15,7 @@ import {
   balances, categoryLabel, formatCents, pendingPayments, reminderText, simplifyDebts,
 } from "../../shared/group-ledger.js";
 import { methodName } from "../../shared/payment-apps.js";
+import { sanitizePolicy } from "../../shared/group-reminders.js";
 import { invoke } from "@/api/functions";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -29,6 +30,7 @@ import BalancesTab from "@/components/groups/BalancesTab";
 import ActivityTab from "@/components/groups/ActivityTab";
 import InsightsTab from "@/components/groups/InsightsTab";
 import AskTab from "@/components/groups/AskTab";
+import RemindersCard from "@/components/groups/RemindersCard";
 import { Avatar, CARD_STYLE, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 
@@ -97,6 +99,7 @@ export default function Group() {
   const [saved, setSaved] = useState(null); // 'creator' | 'saved' | null
   const [handoff, setHandoff] = useState(null);
   const [joinName, setJoinName] = useState("");
+  const [reminders, setReminders] = useState(null); // { available, mine, email } from getMyReminders
   const etag = useRef(null);
 
   // An edit link carries its key in the fragment. Keep it, then take it out of
@@ -151,6 +154,21 @@ export default function Group() {
       if (row?.me && !getMe(id)) { storeMe(id, row.me); setMeState(row.me); }
     }).catch(() => {});
   }, [isAuthenticated, id]);
+
+  // Whether this deployment can send reminders, and this member's own state.
+  // Asked again when the bookkeeper switches them on or off, or "me" changes.
+  const policy = sanitizePolicy(group?.reminder_policy);
+  const policyKey = policy ? `${policy.weekday}:${policy.min_cents}` : "off";
+  const meForReminders = group?.members?.some((m) => m.id === me && !m.left) ? me : null;
+  const loaded = Boolean(group);
+  useEffect(() => {
+    if (!loaded) return;
+    let live = true;
+    invoke("getMyReminders", { group_id: id, member_id: meForReminders || undefined })
+      .then((r) => { if (live) setReminders(r.data); })
+      .catch(() => { if (live) setReminders(null); });
+    return () => { live = false; };
+  }, [id, loaded, meForReminders, policyKey]);
 
   const members = useMemo(() => group?.members || [], [group]);
   const ids = useMemo(() => members.map((m) => m.id), [members]);
@@ -356,6 +374,13 @@ export default function Group() {
         </div>
       )}
 
+      {meValid && (
+        <RemindersCard
+          groupId={id} me={meValid} policy={policy} currency={currency}
+          state={reminders} onChange={setReminders}
+        />
+      )}
+
       {/* Actions */}
       {canEdit && (
         <div className="space-y-3">
@@ -463,6 +488,7 @@ export default function Group() {
           hasEntries={entries.length > 0}
           me={meValid}
           onPickMe={pickMe}
+          remindersAvailable={Boolean(reminders?.available)}
           onSave={async (patch) => { await write("updateGroup", patch); flash("Saved"); }}
           onForget={() => { forgetGroup(id); navigate("/groups"); }}
           onDeleteGroup={async () => {
