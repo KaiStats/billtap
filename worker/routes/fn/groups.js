@@ -35,6 +35,32 @@ import { entryDiff } from '../../../shared/group-events.js';
 import { deleteGroupReceipts, recordEvent } from './group-history.js';
 
 export const GROUP_ID_RE = /^g_[A-Za-z0-9_-]{16,32}$/;
+/** An id the phone makes up for an entry, so a resend after going offline is stored once. */
+const CLIENT_ID_RE = /^c_[A-Za-z0-9_-]{8,40}$/;
+const clientIdOf = (body) => (CLIENT_ID_RE.test(String(body?.client_id || '')) ? body.client_id : null);
+
+/**
+ * Inserts an entry; if two sends of the same client id race, the unique index
+ * refuses the second and the first one's row is returned instead.
+ * @returns {Promise<{ entry: any, duplicate: boolean }>}
+ */
+async function createOnce(svc, groupId, clientId, row) {
+  try {
+    return { entry: await svc.entity('GroupEntry').create(row), duplicate: false };
+  } catch (error) {
+    const prior = (error?.status === 409 || error?.body?.code === '23505') ? await alreadyStored(svc, groupId, clientId) : null;
+    if (prior) return { entry: prior, duplicate: true };
+    throw error;
+  }
+}
+
+/** The entry already stored for this client id, if any. */
+async function alreadyStored(svc, groupId, clientId) {
+  if (!clientId) return null;
+  const rows = await svc.entity('GroupEntry').filter({ group_id: groupId, client_id: clientId });
+  return rows[0] || null;
+}
+
 export const ENTRY_ID_RE = /^(e_[A-Za-z0-9_-]{8,24}|r_[A-Za-z0-9_-]{4,16}_\d{8})$/;
 const RULE_ID_RE = /^r_[A-Za-z0-9_-]{4,16}$/;
 
@@ -422,6 +448,11 @@ export const GROUP_HANDLERS = {
     const group = await loadGroup(svc, body.group_id);
     await requireEditor(env, request, group, body?.edit_key);
 
+    // Sent again after a phone came back online: answer with what is stored.
+    const clientId = clientIdOf(body);
+    const prior = await alreadyStored(svc, group.id, clientId);
+    if (prior) return json({ entry: prior, duplicate: true });
+
     const input = body?.entry || {};
     const result = normalizeEntry(input, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
@@ -448,10 +479,11 @@ export const GROUP_HANDLERS = {
       });
     }
 
-    const row = await svc.entity('GroupEntry').create({ ...result.entry, id, group_id: group.id, recurring_id });
-    await recordEvent(svc, { group, entryId: row.id, kind: 'created', actor: body?.actor });
+    const row = await createOnce(svc, group.id, clientId, { ...result.entry, id, group_id: group.id, recurring_id, ...(clientId ? { client_id: clientId } : {}) });
+    if (row.duplicate) return json({ entry: row.entry, duplicate: true });
+    await recordEvent(svc, { group, entryId: row.entry.id, kind: 'created', actor: body?.actor });
     await touch(svc, group.id);
-    return json({ entry: row });
+    return json({ entry: row.entry });
   },
 
   async updateGroupEntry({ env, request, body }) {
@@ -507,6 +539,9 @@ export const GROUP_HANDLERS = {
     requireGroupId(body?.group_id);
     const svc = serviceRole(env);
     const group = await loadGroup(svc, body.group_id);
+    const clientId = clientIdOf(body);
+    const prior = await alreadyStored(svc, group.id, clientId);
+    if (prior) return json({ entry: prior, duplicate: true });
     const input = { ...(body?.payment || {}), type: 'payment' };
     const result = normalizeEntry(input, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
@@ -519,15 +554,17 @@ export const GROUP_HANDLERS = {
     if (pending.length >= MAX_PENDING) {
       return json({ error: 'This group has a lot of payments waiting to be confirmed. Ask whoever keeps the books to confirm them first.' }, 429);
     }
-    const row = await svc.entity('GroupEntry').create({
+    const made = await createOnce(svc, group.id, clientId, {
       ...result.entry,
       id: mintEntryId(),
       group_id: group.id,
       status: editor ? 'confirmed' : 'reported',
+      ...(clientId ? { client_id: clientId } : {}),
     });
-    await recordEvent(svc, { group, entryId: row.id, kind: editor ? 'created' : 'payment_reported', actor: body?.actor });
+    if (made.duplicate) return json({ entry: made.entry, duplicate: true });
+    await recordEvent(svc, { group, entryId: made.entry.id, kind: editor ? 'created' : 'payment_reported', actor: body?.actor });
     await touch(svc, group.id);
-    return json({ entry: row });
+    return json({ entry: made.entry });
   },
 
   /**

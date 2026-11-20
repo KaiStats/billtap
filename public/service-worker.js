@@ -81,6 +81,10 @@ const PRECACHE_URLS = [
  */
 const RUNTIME_MAX_ENTRIES = 150;
 
+/** Screens that open from the saved shell when offline; see the navigate branch. */
+const APP_SHELL_PATH = /^\/(home|people|spending|add|g\/g_[A-Za-z0-9_-]+)\/?$/;
+const APP_SHELL_KEY = '/__app-shell';
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(PRECACHE).then((cache) => cache.addAll(PRECACHE_URLS)));
   self.skipWaiting();
@@ -201,6 +205,25 @@ self.addEventListener('fetch', (event) => {
     // Network-first: the HTML carries the references to the hashed bundles, so
     // a stale shell is how a browser ends up asking for a chunk that no longer
     // exists. Cached only as the offline fallback.
+    //
+    // The consumer app's own screens (Home, a group, People, Spending) keep
+    // the last shell they were served, so with no signal they still open and
+    // show the copy of each group the phone saved (src/pages/Group.jsx). Every
+    // other page falls back to /offline as before.
+    if (APP_SHELL_PATH.test(url.pathname)) {
+      event.respondWith(
+        fetch(request)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              event.waitUntil(caches.open(RUNTIME).then((c) => c.put(APP_SHELL_KEY, copy)).catch(() => {}));
+            }
+            return res;
+          })
+          .catch(async () => (await caches.match(APP_SHELL_KEY)) || offline())
+      );
+      return;
+    }
     event.respondWith(fetch(request).catch(() => offline()));
     return;
   }

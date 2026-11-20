@@ -39,7 +39,8 @@ class FakeCache {
     this.entries = new Map();
   }
   async put(request, response) { this.entries.set(abs(request), response); }
-  async match(request) { return this.entries.get(abs(request)); }
+  // A real Cache hands back a fresh Response on every match; so does this.
+  async match(request) { return this.entries.get(abs(request))?.clone(); }
   async keys() { return [...this.entries.keys()].map((url) => ({ url })); }
   async delete(request) { return this.entries.delete(abs(request)); }
   async addAll(urls) {
@@ -508,4 +509,25 @@ test('a clock that jumped backwards is not counted as a visit', () => {
   // next page load.
   const src = readFileSync(new URL('./components/PWAInstallPrompt.jsx', import.meta.url), 'utf8');
   assert.match(src, /lastVisit\s*>\s*now/, 'a future timestamp is unhandled');
+});
+
+test('the consumer app opens with no signal from the last shell it was served', async () => {
+  let online = true;
+  const env = await boot(async () => { if (!online) throw new Error('offline'); return new Response('app-shell-v1'); });
+  // Online once: the shell is kept as the fallback, but still fetched fresh.
+  assert.equal(await (await env.get('/g/g_abcdefghijklmnop', 'navigate')).text(), 'app-shell-v1');
+  online = false;
+  for (const path of ['/g/g_abcdefghijklmnop', '/home', '/people', '/spending', '/add']) {
+    assert.equal(await (await env.get(path, 'navigate')).text(), 'app-shell-v1', path);
+  }
+  // Every other page still gets the offline page, never a guessed shell.
+  assert.equal(await (await env.get('/restaurants', 'navigate')).text(), 'precached');
+  assert.equal(await (await env.get('/split/abc', 'navigate')).text(), 'precached');
+});
+
+test('with no shell kept yet, an offline app screen gets the offline page', async () => {
+  const env = makeEnvironment({ network: async () => { throw new Error('offline'); } });
+  await env.dispatch('install', {});
+  await env.dispatch('activate', {});
+  assert.equal(await (await env.get('/home', 'navigate')).text(), 'precached');
 });

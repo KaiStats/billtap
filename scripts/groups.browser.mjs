@@ -558,3 +558,43 @@ test('Spending: your share, not what you fronted; the long view is Pro', async (
     await context.close();
   }
 });
+
+test('no signal: the group still opens, an expense waits on the phone and is added once when back online', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const g = await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Mountain cabin', kind: 'trip', members: ['Kai', 'Sam'] } })).json();
+    await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+    await page.getByRole('button', { name: 'Kai' }).click();
+    await page.getByText(/Kai · not you\?/).waitFor();
+
+    // Signal drops: the add request never reaches anything.
+    const cut = (route) => route.abort('internetdisconnected');
+    await page.route('**/api/fn/addGroupEntry', cut);
+    await page.route('**/api/fn/getGroup', cut);
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Firewood');
+    await page.getByLabel('Amount', { exact: true }).fill('30');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText(/No connection\. Saved on this phone/).waitFor();
+    await page.getByText('1 change waiting to send.').waitFor();
+
+    // Reopened with no signal: the last copy this phone saw.
+    await page.reload();
+    await page.getByText(/No connection\. Showing what this phone last saw\./).waitFor();
+    await page.getByRole('heading', { name: 'Mountain cabin' }).waitFor();
+
+    // Back online: sent once, and it shows.
+    await page.unroute('**/api/fn/addGroupEntry', cut);
+    await page.unroute('**/api/fn/getGroup', cut);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.getByText(/1 change made offline was added/).waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Firewood').first().waitFor();
+    const stored = await (await HANDLERS.getGroup({ env: ENV, request: new Request(`${base}/api/fn/getGroup`, { method: 'POST' }), body: { group_id: g.group.id } })).json();
+    assert.equal(stored.entries.filter((e) => e.description === 'Firewood').length, 1, 'stored once');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

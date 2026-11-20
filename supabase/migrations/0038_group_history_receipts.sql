@@ -25,7 +25,13 @@
 -- entry 30 days after the entry is deleted (the undo window) and with the
 -- group (worker/routes/retention.js sweepGroupReceipts).
 --
--- Retention of both: as long as the group (18 months after last activity,
+-- ── group_entries.client_id ─────────────────────────────────────────────────
+--
+-- An id the phone makes up when an expense or payment is entered, so an entry
+-- saved with no signal and sent again when the phone is back online is stored
+-- once, however many times it is sent. Unique per group.
+--
+-- Retention of all of the above: as long as the group (18 months after last activity,
 -- worker/routes/retention.js sweepIdleGroups); rows cascade with the group.
 --
 -- Idempotent, like every migration here: safe to paste twice.
@@ -63,3 +69,9 @@ on conflict (id) do update
   set public = false,
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
+
+alter table group_entries
+  add column if not exists client_id text
+    check (client_id is null or client_id ~ '^c_[A-Za-z0-9_-]{8,40}$');
+create unique index if not exists group_entries_client_id_idx
+  on group_entries (group_id, client_id) where client_id is not null;

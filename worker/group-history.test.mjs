@@ -180,3 +180,26 @@ test('sniffImage goes by bytes, not by what the caller claims', () => {
   const webp = new TextEncoder().encode('RIFF\u0000\u0000\u0000\u0000WEBPVP8 ');
   assert.equal(sniffImage(webp).ext, 'webp');
 });
+
+test('an entry sent twice with the same client id is stored once (offline resend)', async () => {
+  const db = fakeDb();
+  try {
+    const { group, key, ana, ben } = await setup();
+    const body = { group_id: group.id, edit_key: key, client_id: 'c_phone123456', entry: { description: 'Gas', amount: '40', paid_by: ana, split: { mode: 'equal', members: [ana, ben] } } };
+    const first = await call('addGroupEntry', body);
+    const again = await call('addGroupEntry', body);
+    assert.equal(first.status, 200);
+    assert.equal(again.data.duplicate, true);
+    assert.equal(again.data.entry.id, first.data.entry.id);
+    assert.equal([...db.tables.group_entries.values()].filter((e) => e.description === 'Gas').length, 1);
+    assert.equal(events(db, first.data.entry.id).length, 1, 'one created event, not two');
+
+    const pay = { group_id: group.id, client_id: 'c_phone999999', payment: { from: ben, to: ana, amount: '20' } };
+    const p1 = await call('reportGroupPayment', pay);
+    const p2 = await call('reportGroupPayment', pay);
+    assert.equal(p2.data.entry.id, p1.data.entry.id);
+    // A malformed client id is ignored, never trusted as a key.
+    const loose = await call('addGroupEntry', { ...body, client_id: 'not valid!' });
+    assert.notEqual(loose.data.entry.id, first.data.entry.id);
+  } finally { db.restore(); }
+});

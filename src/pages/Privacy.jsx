@@ -184,6 +184,7 @@ const Privacy = () => (
             </table>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">Automated cleanup runs nightly. The 30-day clock starts when a session reaches <em>completed</em> status.</p>
+          <p className="mt-3 text-sm text-muted-foreground">On your own phone, BillTap also keeps the groups you have opened, the last copy of each one (so it can be read with no signal), expenses added with no signal until they are sent, and the people and budget choices you make on the People and Spending screens. These stay in your browser&apos;s storage, are never sent to us except to add those expenses, and are removed when you clear this site&apos;s data.</p>
         </Section>
 
         <Section title="4. Guests of a restaurant that uses BillTap">
