@@ -112,6 +112,9 @@ const LIMITED = new Set([
   // any link to the group, counted like a comment.
   '/api/fn/subscribeGroupPush',
   '/api/fn/unsubscribeGroupPush',
+  // Join counts (worker/routes/fn/funnel.js): public, from every guest at a
+  // table, so counted per diner like the split's own calls.
+  '/api/fn/countFunnelStep',
   // Each call can read up to fifty splits to check the caller's part in them.
   '/api/fn/saveMySplits',
   '/api/fn/forgetMySplits',
@@ -237,6 +240,8 @@ const PER_PARTICIPANT = new Set([
   '/api/fn/joinSession',
   '/api/fn/markMePaid',
   '/api/fn/getSplitStatus',
+  // Daily join counts: five or so per diner, stored as totals only.
+  '/api/fn/countFunnelStep',
 ]);
 
 /**

@@ -22,6 +22,7 @@ import { dataMisconfiguration } from '../lib/data.js';
 import { AppError, errorResponse, requestId } from '../lib/errors.js';
 import { financeHandlers } from './finance.js';
 import { DEMO_HANDLERS } from './fn/demos.js';
+import { FUNNEL_HANDLERS } from './fn/funnel.js';
 import { GROUP_HISTORY_HANDLERS } from './fn/group-history.js';
 import { GROUP_PUSH_HANDLERS } from './fn/group-push.js';
 import { GROUP_REMINDER_HANDLERS } from './fn/group-reminders.js';
@@ -42,6 +43,7 @@ const HANDLERS = {
   ...GROUP_HISTORY_HANDLERS,
   ...GROUP_PUSH_HANDLERS,
   ...HISTORY_HANDLERS,
+  ...FUNNEL_HANDLERS,
 };
 
 

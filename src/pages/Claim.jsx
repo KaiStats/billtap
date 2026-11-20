@@ -17,6 +17,7 @@ import { paymentNote } from '@/lib/paymentNote';
 import { fairnessFor } from '@/lib/fairness';
 import { shareCardLines, drawShareCard, shareCardImage } from '@/lib/shareCard';
 import { logClientError } from "@/lib/clientLog";
+import { countStep } from "@/lib/funnel";
 import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
 import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
 
@@ -118,6 +119,14 @@ export default function Claim() {
    * succeed until somebody else acts.
    */
   const [partyFull, setPartyFull] = useState(null);
+  /**
+   * Counts a step of a guest joining (shared/funnel.js). Not for the host
+   * looking at their own split: that is not a guest arriving.
+   */
+  const step = (name) => {
+    if (sessionId && isHostOf(sessionId)) return;
+    countStep(name, { sessionId, participantId: myId });
+  };
   const [itemSearch, setItemSearch] = useState("");
 
   useEffect(() => {
@@ -158,9 +167,11 @@ export default function Claim() {
       const found = res.data?.session;
       if (found) {
         setSession(found);
+        step("guest_opened");
         const existing = (found.participants || []).find(p => p.participant_id === myId);
         if (existing && existing.name) setMyName(existing.name);
       } else {
+        step("guest_not_found");
         setLoadError("This split couldn't be found. It may have expired.");
       }
     } catch (err) {
@@ -169,9 +180,11 @@ export default function Claim() {
       // wrong place. The entity read used to answer an empty list for this; the
       // function answers 404.
       if (err?.status === 404) {
+        step("guest_not_found");
         setLoadError("This split couldn't be found. It may have expired.");
         return;
       }
+      step("guest_load_failed");
       Sentry.captureException(err, { tags: { feature: 'claim_fetch' } });
       setLoadError("Couldn't load this split. Check your connection and try again.");
     } finally {
@@ -245,6 +258,14 @@ export default function Claim() {
     if ((session.split_mode || 'itemized') === 'itemized') return;
     setShowNameGate(true);
   }, [session, myName, showNameGate, nameGateDismissed]);
+
+  // Counted when the name question actually appears, from either path (on
+  // arrival for even splits, on the first tap for itemized ones).
+  useEffect(() => {
+    if (showNameGate) step("join_asked");
+    // step is redefined every render; showNameGate is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showNameGate]);
 
   /**
    * Finish the tap that asked the question.
@@ -320,6 +341,7 @@ export default function Claim() {
   });
 
   const ensureJoined = async (name) => {
+    step("join_sent");
     try {
       const res = await invoke("joinSession", {
         session_id: sessionId,
@@ -327,6 +349,8 @@ export default function Claim() {
         name: name || "Anonymous",
       });
       if (res.data?.session) setSession(res.data.session);
+      const inSplit = (res.data?.session?.participants || []).some((p) => p.participant_id === myId);
+      step(inSplit ? "join_ok" : "join_failed");
     } catch (err) {
       /**
        * Caught, because this used to throw into nothing.
@@ -340,9 +364,11 @@ export default function Claim() {
        */
       const code = /** @type {any} */ (err)?.data?.code;
       if (code === "party_limit" || code === "session_full") {
+        step("join_full");
         setPartyFull(/** @type {any} */ (err)?.data?.error || "This split is full.");
         return;
       }
+      step("join_failed");
       logClientError("join a split", err, { feature: "claim_join" });
       setLoadError(/** @type {any} */ (err)?.message || "Could not join this split.");
     }
@@ -521,7 +547,7 @@ export default function Claim() {
       });
       return res.data?.session;
     },
-    { onOptimisticState: () => session, onRollback: (s) => setSession(s), onSuccess: (u) => setSession(u) }
+    { onOptimisticState: () => session, onRollback: (s) => setSession(s), onSuccess: (u) => { setSession(u); step("paid_reported"); } }
   );
 
   // Pick up a handoff left before the tab was reloaded or discarded.
