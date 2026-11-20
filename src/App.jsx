@@ -51,6 +51,7 @@ const PWAInstallPrompt = lazy(() => import('@/components/PWAInstallPrompt'));
 
 const Home        = lazy(() => import('@/pages/Home'));
 const Landing     = lazyPage(() => import('@/pages/Landing'));
+const SplitBillsNew = lazyPage(() => import('@/pages/SplitBillsNew'));
 const OwnerLanding = lazyPage(() => import('@/pages/OwnerLanding'));
 const Restaurants = lazyPage(() => import('@/pages/Restaurants'));
 const TableEntry  = lazyPage(() => import('@/pages/TableEntry'));
@@ -290,6 +291,7 @@ const AuthenticatedApp = () => {
             {/* Public routes */}
             <Route path="/" element={<AnimatedPage direction={direction}><OwnerLanding /></AnimatedPage>} />
             <Route path="/split-bills" element={<AnimatedPage direction={direction}><Landing /></AnimatedPage>} />
+            <Route path="/split-bills/new" element={<SplitBillsNew />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/security" element={<Security />} />

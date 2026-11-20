@@ -31,6 +31,8 @@ const BRIGHT_EXACT = new Set([
   '/dashboard',
   '/profile',
   '/reminders',
+  // The redesigned consumer page in preview (src/pages/SplitBillsNew.jsx).
+  '/split-bills/new',
 ]);
 
 /** Consumer path prefixes. */
