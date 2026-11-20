@@ -127,6 +127,21 @@ test('serves the SPA shell for real routes', async () => {
   }
 });
 
+test('every page in src/App.jsx is served as a page, not a 404', async () => {
+  // The drift this file exists for, checked for real: each static <Route> in
+  // the app must come back 200 (or redirect), or it boots fine in a browser
+  // while reporting itself missing to crawlers and monitors.
+  const app = readFileSync(join(ROOT, 'src/App.jsx'), 'utf8');
+  const paths = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]).filter((p) => !p.includes(':') && p !== '*');
+  assert.ok(paths.length > 20, 'parsed too few routes from App.jsx; the regex has drifted');
+  const missing = [];
+  for (const path of paths) {
+    const { status } = await get(path);
+    if (status !== 200 && !(status >= 300 && status < 400)) missing.push(`${path} -> ${status}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
 test('trailing slashes resolve to the same route', async () => {
   assert.equal((await get('/restaurants/')).status, 200);
 });
