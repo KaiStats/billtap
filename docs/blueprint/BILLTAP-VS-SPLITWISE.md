@@ -16,6 +16,40 @@ Labels used throughout:
 - **Deduced**: follows from what was observed, but was not run or seen.
 - **Owner**: needs Kai (an account, a real phone, a decision).
 
+## Build status (2026-11-20, branch `claude/one-app`)
+
+| Item | State | Where |
+| --- | --- | --- |
+| 0.1 Join steps counted | ✅ built, tested | `shared/funnel.js`, `worker/routes/fn/funnel.js`, migration 0040, `metrics.join_funnel` |
+| 0.1 Real-phone join run | 👤 Owner | two phones, one even and one itemized split |
+| 0.2 Group funnel view | ✅ built | migration 0039, `metrics.group_funnel` |
+| 0.3 Positioning on `/split-bills` | ✅ built, claims tied to code | `src/pages/Landing.jsx`, `src/consumerClaims.test.mjs` |
+| 1.1 One consumer app | ✅ | `/groups` → `/home`; nav Home · People · Add · Spending · Profile; `shared/standing.js` |
+| 1.2 Several payers | ✅ | `payerInput`, `ExpenseSheet` |
+| 1.3 CSV free | ✅ | `InsightsTab` |
+| 1.4 Receipt photo kept | ✅ | `worker/routes/fn/group-history.js`, bucket `group-receipts` (0038) |
+| 1.5 Comments and history | ✅ | `group_entry_events` (0038), `EntrySheet` |
+| 1.6 Search | ✅ | `shared/search.js`, in a group and on Home |
+| 2.1–2.4 People | ✅ with a change, below | `shared/people.js`, `/people` |
+| 3.1 Spending | ✅ | `shared/spending.js`, `/spending` |
+| 4.1 Push | ✅ off until VAPID keys are set | `worker/lib/webpush.js`, `group-push.js` |
+| 4.2 Offline entry | ✅ | `src/lib/outbox.js`, `client_id` (0038) |
+| 4.3 PayPal | ✅ format from PayPal's help pages | `shared/payment-apps.js` |
+| 4.4 Spanish | ⏳ not started: ~700 strings plus Spanish questions in Ask; its own PR | |
+| 4.5 Currencies | ✅ 145, whole-unit currencies exact | `shared/group-ledger.js` |
+| 5 Diners keep a bill in a group | ✅ | `AddToGroupSheet` guest mode on `/claim` |
+
+**Changed from the plan:** People (2.1–2.2) matches people by name across
+groups, with separate and merge on the phone, instead of a server table
+linking members to accounts. Nothing new about anyone is stored or shared,
+and a signed-in person's "which one are you" already travels with their
+account, so balances follow them to a new phone. A server link can still be
+added if two different people with one name become a real problem.
+
+**Migrations not applied to production:** 0038, 0039 (after 0038), 0040.
+The code must not be deployed before 0038: entries now write `client_id`,
+`receipt_path` and `split_id`.
+
 ---
 
 ## Part 1. Positioning
