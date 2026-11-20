@@ -23,6 +23,7 @@ import { AppError, errorResponse, requestId } from '../lib/errors.js';
 import { financeHandlers } from './finance.js';
 import { DEMO_HANDLERS } from './fn/demos.js';
 import { GROUP_HISTORY_HANDLERS } from './fn/group-history.js';
+import { GROUP_PUSH_HANDLERS } from './fn/group-push.js';
 import { GROUP_REMINDER_HANDLERS } from './fn/group-reminders.js';
 import { GROUP_HANDLERS } from './fn/groups.js';
 import { HISTORY_HANDLERS } from './fn/history.js';
@@ -39,6 +40,7 @@ const HANDLERS = {
   ...GROUP_HANDLERS,
   ...GROUP_REMINDER_HANDLERS,
   ...GROUP_HISTORY_HANDLERS,
+  ...GROUP_PUSH_HANDLERS,
   ...HISTORY_HANDLERS,
 };
 
@@ -149,7 +151,10 @@ export async function onRequestPost({ request, env, ctx, name }) {
   const record = (entry) => recordAudit(env, ctx, { ...entry, request, requestId: id });
 
   try {
-    const response = await handler({ request, env, body, audit: record, requestId: id });
+    // Work a handler may finish after answering (push notifications), so the
+    // person saving an expense never waits on someone else's phone.
+    const waitUntil = typeof ctx?.waitUntil === 'function' ? (p) => ctx.waitUntil(p) : null;
+    const response = await handler({ request, env, body, audit: record, requestId: id, waitUntil });
     // On every response, not just failures. A support conversation usually
     // starts with something that succeeded and should not have.
     const headers = new Headers(response.headers);

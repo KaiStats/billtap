@@ -27,6 +27,7 @@ import { json } from '../../lib/email.js';
 import { AppError } from '../../lib/errors.js';
 import { b64url } from './shared.js';
 import { ENTRY_ID_RE, loadGroup, requireEditor, requireGroupId, requireSupabase, touch } from './groups.js';
+import { later, messageFor, notifyMembers } from './group-push.js';
 
 export const RECEIPT_BUCKET = 'group-receipts';
 /** Decoded bytes. The app compresses a receipt photo to well under this. */
@@ -124,7 +125,7 @@ export const GROUP_HISTORY_HANDLERS = {
   },
 
   /** A comment, from any link to the group. */
-  async commentOnGroupEntry({ env, body }) {
+  async commentOnGroupEntry({ env, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     const text = cleanComment(body?.body);
@@ -140,6 +141,8 @@ export const GROUP_HISTORY_HANDLERS = {
       id: mintEventId(), group_id: group.id, entry_id: entry.id, kind: 'comment', actor_member_id: actor, body: text, diff: null,
     });
     await touch(svc, group.id);
+    const people = [...Object.keys(entry.paid || {}), ...Object.keys(entry.owed || {})];
+    await later(waitUntil, notifyMembers(env, svc, { group, to: people, except: actor, ...messageFor('comment', { group, entry, actor, comment: text }) }));
     return json({ event: { id: row.id, kind: row.kind, actor_member_id: row.actor_member_id, body: row.body, diff: null, created_date: row.created_date } });
   },
 

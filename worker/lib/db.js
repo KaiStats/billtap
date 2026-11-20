@@ -74,6 +74,7 @@ const TABLES = {
   /** Who asked for weekly reminder emails, per group — migration 0037. */
   GroupReminderSub: 'group_reminder_subs',
   GroupEntryEvent: 'group_entry_events',
+  GroupPushSub: 'group_push_subs',
   /** Bill history a signed-in guest chose to keep — migration 0036. */
   SplitSave: 'split_saves',
 };

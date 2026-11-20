@@ -68,6 +68,8 @@ function makeEnvironment({ network }) {
 
   const listeners = new Map();
   const fetches = [];
+  const shown = [];
+  const opened = [];
   const self = {
     addEventListener(type, fn) {
       if (!listeners.has(type)) listeners.set(type, []);
@@ -75,7 +77,8 @@ function makeEnvironment({ network }) {
     },
     location: { origin: ORIGIN },
     skipWaiting() {},
-    clients: { claim: async () => {} },
+    clients: { claim: async () => {}, matchAll: async () => [], openWindow: async (url) => { opened.push(url); } },
+    registration: { showNotification: async (title, options) => { shown.push({ title, ...options }); } },
   };
 
   const fetchStub = async (request) => {
@@ -103,7 +106,7 @@ function makeEnvironment({ network }) {
   const get = (path, mode = 'no-cors') =>
     dispatch('fetch', { request: { url: ORIGIN + path, method: 'GET', mode } });
 
-  return { caches, fetches, dispatch, get };
+  return { caches, fetches, dispatch, get, shown, opened };
 }
 
 /** Installs and activates, so the precache and offline fallback are in place. */
@@ -530,4 +533,15 @@ test('with no shell kept yet, an offline app screen gets the offline page', asyn
   await env.dispatch('install', {});
   await env.dispatch('activate', {});
   assert.equal(await (await env.get('/home', 'navigate')).text(), 'precached');
+});
+
+test('a push shows the message and opens only a group inside the app', async () => {
+  const env = await boot();
+  const push = (msg) => env.dispatch('push', { data: { json: () => msg } });
+  await push({ title: 'Flat', body: 'Ana added Internet: $90.00', url: '/g/g_abcdefghijkl', tag: 'g_abcdefghijkl' });
+  assert.deepEqual(env.shown[0], { title: 'Flat', body: 'Ana added Internet: $90.00', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'g_abcdefghijkl', data: { url: '/g/g_abcdefghijkl' } });
+  await push({ title: 'x', body: 'y', url: 'https://evil.example/phish' });
+  assert.equal(env.shown[1].data.url, '/home', 'a link out of the app is never followed');
+  await env.dispatch('notificationclick', { notification: { close() {}, data: { url: '/g/g_abcdefghijkl' } } });
+  assert.deepEqual(env.opened, ['/g/g_abcdefghijkl']);
 });

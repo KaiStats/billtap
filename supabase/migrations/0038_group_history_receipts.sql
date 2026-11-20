@@ -75,3 +75,31 @@ alter table group_entries
     check (client_id is null or client_id ~ '^c_[A-Za-z0-9_-]{8,40}$');
 create unique index if not exists group_entries_client_id_idx
   on group_entries (group_id, client_id) where client_id is not null;
+
+-- ── group_push_subs ─────────────────────────────────────────────────────────
+--
+-- A phone that asked to be notified about a group, as the member it said it
+-- is. Opt-in from the group screen only; nothing is sent to a phone that did
+-- not subscribe. `endpoint` is a push service URL (Google, Mozilla, Apple,
+-- Microsoft only; checked by the Worker), and p256dh/auth are the phone's
+-- public encryption key and secret: messages are encrypted to them (RFC 8291),
+-- so the push service cannot read them.
+--
+-- Deleted with the group, when the phone turns notifications off, when the
+-- member is removed, or when the push service says the subscription is gone.
+
+create table if not exists group_push_subs (
+  -- "<group_id>:<sha256(endpoint) hex, first 32>": one row per phone per group.
+  id            text primary key,
+  group_id      text not null references groups(id) on delete cascade,
+  member_id     text not null check (char_length(member_id) <= 32),
+  endpoint      text not null check (char_length(endpoint) between 20 and 1000 and endpoint like 'https://%'),
+  p256dh        text not null check (char_length(p256dh) between 80 and 100),
+  auth          text not null check (char_length(auth) between 16 and 32),
+  created_date  timestamptz not null default now(),
+  updated_date  timestamptz not null default now()
+);
+
+alter table group_push_subs enable row level security;
+revoke all on table group_push_subs from public, anon, authenticated;
+create index if not exists group_push_subs_group_idx on group_push_subs (group_id, member_id);

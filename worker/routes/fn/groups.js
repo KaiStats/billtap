@@ -33,6 +33,7 @@ import { fetchWithTimeout } from '../../lib/http.js';
 import { b64url, clean, etagJson, safeEqual, sha256Hex } from './shared.js';
 import { entryDiff } from '../../../shared/group-events.js';
 import { deleteGroupReceipts, recordEvent } from './group-history.js';
+import { later, messageFor, notifyMembers } from './group-push.js';
 
 export const GROUP_ID_RE = /^g_[A-Za-z0-9_-]{16,32}$/;
 /** An id the phone makes up for an entry, so a resend after going offline is stored once. */
@@ -438,10 +439,18 @@ export const GROUP_HANDLERS = {
       return Object.keys(patch).length ? { ...patch, last_activity_at: new Date().toISOString() } : null;
     });
     if (invalid) return json({ error: invalid }, 400);
+    // Someone removed from the group stops getting its notifications at once.
+    const stillIn = new Set((updated?.members || []).filter((m) => !m.left).map((m) => m.id));
+    try {
+      const subs = await svc.entity('GroupPushSub').filter({ group_id: updated.id }, { select: 'id,member_id', limit: 500 });
+      for (const s of subs) if (!stillIn.has(s.member_id)) await svc.entity('GroupPushSub').remove(s.id);
+    } catch (error) {
+      console.error(JSON.stringify({ level: 'error', job: 'group-push', step: 'prune', group_id: updated?.id, message: error?.message }));
+    }
     return json({ group: publicGroup(updated) });
   },
 
-  async addGroupEntry({ env, request, body }) {
+  async addGroupEntry({ env, request, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     const svc = serviceRole(env);
@@ -483,6 +492,8 @@ export const GROUP_HANDLERS = {
     if (row.duplicate) return json({ entry: row.entry, duplicate: true });
     await recordEvent(svc, { group, entryId: row.entry.id, kind: 'created', actor: body?.actor });
     await touch(svc, group.id);
+    const msg = messageFor('expense', { group, entry: row.entry, actor: body?.actor });
+    await later(waitUntil, notifyMembers(env, svc, { group, to: Object.keys(row.entry.owed || {}), except: body?.actor, ...msg }));
     return json({ entry: row.entry });
   },
 
@@ -534,7 +545,7 @@ export const GROUP_HANDLERS = {
    * someone who keeps the books confirms it. A tap on "Open Venmo" is not
    * money arriving, and the ledger does not pretend it is.
    */
-  async reportGroupPayment({ env, request, body }) {
+  async reportGroupPayment({ env, request, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     const svc = serviceRole(env);
@@ -564,6 +575,11 @@ export const GROUP_HANDLERS = {
     if (made.duplicate) return json({ entry: made.entry, duplicate: true });
     await recordEvent(svc, { group, entryId: made.entry.id, kind: editor ? 'created' : 'payment_reported', actor: body?.actor });
     await touch(svc, group.id);
+    if (!editor) {
+      // Only a payment that is waiting needs the payee to look.
+      const msg = messageFor('payment_reported', { group, entry: made.entry, actor: body?.actor });
+      await later(waitUntil, notifyMembers(env, svc, { group, to: Object.keys(made.entry.owed || {}), except: body?.actor, ...msg }));
+    }
     return json({ entry: made.entry });
   },
 
@@ -604,7 +620,7 @@ export const GROUP_HANDLERS = {
   },
 
   /** Confirms a reported payment ("it arrived") or rejects it ("it didn't"). Edit key only. */
-  async confirmGroupPayment({ env, request, body }) {
+  async confirmGroupPayment({ env, request, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     if (!ENTRY_ID_RE.test(String(body?.entry_id || ''))) return json({ error: 'Invalid entry_id' }, 400);
@@ -616,8 +632,10 @@ export const GROUP_HANDLERS = {
     const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
     if (!rows[0] || rows[0].type !== 'payment') return json({ error: 'That payment was not found.' }, 404);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { status: decision, updated_date: new Date().toISOString() });
-    await recordEvent(svc, { group, entryId: row.id, kind: decision === 'confirmed' ? 'payment_confirmed' : 'payment_rejected', actor: body?.actor });
+    const kind = decision === 'confirmed' ? 'payment_confirmed' : 'payment_rejected';
+    await recordEvent(svc, { group, entryId: row.id, kind, actor: body?.actor });
     await touch(svc, group.id);
+    await later(waitUntil, notifyMembers(env, svc, { group, to: Object.keys(row.paid || {}), except: body?.actor, ...messageFor(kind, { group, entry: row }) }));
     return json({ entry: row });
   },
 

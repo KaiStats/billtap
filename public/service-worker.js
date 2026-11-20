@@ -234,3 +234,35 @@ self.addEventListener('fetch', (event) => {
     isImmutable(url) ? cacheFirst(request, event) : staleWhileRevalidate(request, event)
   );
 });
+
+// ── Push notifications (worker/routes/fn/group-push.js) ─────────────────────
+//
+// Only ever for a group this phone opted into. The message is encrypted to
+// this phone (RFC 8291) and arrives here already decrypted by the browser.
+// Opening it goes to the group; links are app-relative only, so a message can
+// never send the phone somewhere else.
+
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch { msg = {}; }
+  const url = typeof msg.url === 'string' && /^\/g\/g_[A-Za-z0-9_-]+$/.test(msg.url) ? msg.url : '/home';
+  event.waitUntil(self.registration.showNotification(String(msg.title || 'BillTap').slice(0, 80), {
+    body: String(msg.body || '').slice(0, 200),
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: typeof msg.tag === 'string' ? msg.tag.slice(0, 64) : undefined,
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || '/home';
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of open) {
+      if (new URL(c.url).pathname === url && 'focus' in c) return c.focus();
+    }
+    return self.clients.openWindow(url);
+  })());
+});

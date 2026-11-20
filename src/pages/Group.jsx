@@ -24,6 +24,7 @@ import {
 } from "@/lib/groupStore";
 import ExpenseSheet from "@/components/groups/ExpenseSheet";
 import EntrySheet, { blobToBase64 } from "@/components/groups/EntrySheet";
+import NotifyCard from "@/components/groups/NotifyCard";
 import { QUEUEABLE, enqueue, flush, isNetworkError, mintClientId, pending as pendingOutbox } from "@/lib/outbox";
 import SettleSheet from "@/components/groups/SettleSheet";
 import PeopleSheet from "@/components/groups/PeopleSheet";
@@ -473,6 +474,8 @@ export default function Group() {
           )}
         </div>
       )}
+
+      {meValid && <NotifyCard groupId={id} me={meValid} />}
 
       {meValid && (
         <RemindersCard

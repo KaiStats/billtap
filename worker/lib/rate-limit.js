@@ -108,6 +108,10 @@ const LIMITED = new Set([
   '/api/fn/removeGroupReceipt',
   '/api/fn/getGroupReceiptUrl',
   '/api/fn/getGroupEntryHistory',
+  // Push subscriptions (worker/routes/fn/group-push.js): one write each, from
+  // any link to the group, counted like a comment.
+  '/api/fn/subscribeGroupPush',
+  '/api/fn/unsubscribeGroupPush',
   // Each call can read up to fifty splits to check the caller's part in them.
   '/api/fn/saveMySplits',
   '/api/fn/forgetMySplits',

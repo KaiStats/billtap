@@ -105,6 +105,7 @@ export const ENTITIES = [
   // raises backup_unencrypted (see below).
   'GroupReminderSub',
   'GroupEntryEvent',
+  'GroupPushSub',
   // Bill history people chose to keep (migration 0036). It outlives the
   // splits it points at, so there is nothing to rebuild it from.
   'SplitSave',

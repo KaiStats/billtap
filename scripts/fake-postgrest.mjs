@@ -8,7 +8,7 @@
  * scripts/groups.browser.mjs, so the two cannot drift.
  */
 export function fakeDb({ user = null, budget = Infinity } = {}) {
-  const tables = { groups: new Map(), group_entries: new Map(), group_saves: new Map(), group_reminder_subs: new Map(), group_entry_events: new Map(), profiles: new Map(), split_saves: new Map(), sessions: new Map() };
+  const tables = { groups: new Map(), group_entries: new Map(), group_saves: new Map(), group_reminder_subs: new Map(), group_entry_events: new Map(), group_push_subs: new Map(), profiles: new Map(), split_saves: new Map(), sessions: new Map() };
   const original = globalThis.fetch;
   let budgetUsed = 0;
   const objects = new Map();
@@ -82,6 +82,7 @@ export function fakeDb({ user = null, budget = Infinity } = {}) {
           for (const [id, e] of tables.group_entries) if (e.group_id === r.id) tables.group_entries.delete(id);
           for (const [id, e] of tables.group_reminder_subs) if (e.group_id === r.id) tables.group_reminder_subs.delete(id);
           for (const [id, e] of tables.group_entry_events) if (e.group_id === r.id) tables.group_entry_events.delete(id);
+          for (const [id, e] of tables.group_push_subs) if (e.group_id === r.id) tables.group_push_subs.delete(id);
         }
       }
       return new Response(JSON.stringify(rows), { status: 200 });
