@@ -20,9 +20,10 @@ export const TAB_ROOTS = {
   "/Profile": "Profile",
   "/groups": "Home",
   "/add": "Home",
+  "/people": "People",
 };
 
-const VALID_TABS = new Set(["Home", "Dashboard", "NewReceipt", "Profile"]);
+const VALID_TABS = new Set(["Home", "People", "Dashboard", "NewReceipt", "Profile"]);
 // One slash-separated segment is allowed after the first (/g/<id>); never "//".
 const VALID_PATHS = /^\/[A-Za-z0-9_\-?=&%]+(\/[A-Za-z0-9_\-?=&%]+)?$/;
 
@@ -46,6 +47,7 @@ function isValidTabStacks(stacks) {
 
 const DEFAULT_STACKS = {
   Home: ["/home"],
+  People: ["/people"],
   Dashboard: ["/dashboard"],
   NewReceipt: ["/new-receipt"],
   Profile: ["/profile"],

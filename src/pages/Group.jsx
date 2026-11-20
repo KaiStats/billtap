@@ -165,6 +165,9 @@ export default function Group() {
       const row = (r?.data?.groups || []).find((g) => g.id === id);
       setSaved(row ? row.role : null);
       if (row?.me && !getMe(id)) { storeMe(id, row.me); setMeState(row.me); }
+      // A creator's "me" travels with the account too, so a second phone
+      // shows their balances without asking. A bookmark, never a grant.
+      else if (row?.role === "creator" && !row.me && getMe(id)) invoke("saveGroup", { group_id: id, member_id: getMe(id) }).catch(() => {});
     }).catch(() => {});
   }, [isAuthenticated, id]);
 
@@ -196,7 +199,7 @@ export default function Group() {
   const pickMe = (mid) => {
     storeMe(id, mid);
     setMeState(mid);
-    if (saved === "saved") invoke("saveGroup", { group_id: id, member_id: mid }).catch(() => {});
+    if (saved === "saved" || saved === "creator") invoke("saveGroup", { group_id: id, member_id: mid }).catch(() => {});
   };
 
   const write = async (name, body) => {

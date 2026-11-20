@@ -10,8 +10,9 @@ import { CARD_STYLE, Sheet } from "@/components/groups/ui";
  */
 const navItems = [
   { label: "Home", icon: Home, path: "/home" },
-  { label: "Bills", icon: LayoutDashboard, path: "/dashboard" },
+  { label: "People", icon: Users, path: "/people" },
   { label: "Add", icon: Plus, path: "#add", highlight: true },
+  { label: "Bills", icon: LayoutDashboard, path: "/dashboard" },
   { label: "Profile", icon: UserCircle, path: "/profile" },
 ];
 

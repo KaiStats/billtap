@@ -488,3 +488,43 @@ test('an expense remembers: the scanned photo, every change, and the conversatio
     await context.close();
   }
 });
+
+test('People: one Sam across two groups, separated on request, and a one-to-one expense', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const mk = async (name, members) => (await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name, kind: 'other', members } })).json());
+    const flat = await mk('Flat', ['Kai', 'Sam', 'Ana']);
+    const work = await mk('Work lunches', ['Kai', 'sam']);
+    const add = (g, desc, amount, payerIdx) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description: desc, amount, paid_by: g.group.members[payerIdx].id, split: { mode: 'equal', members: g.group.members.map((m) => m.id) } } } });
+    await add(flat, 'Internet', '90', 0); // Sam owes Kai 30
+    await add(work, 'Sushi', '50', 1); // Kai owes Sam 25
+    for (const g of [flat, work]) {
+      await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+      await page.getByRole('button', { name: 'Kai' }).click();
+      await page.getByText(/Kai · not you\?/).waitFor();
+    }
+
+    await page.goto(`${base}/people`);
+    const sam = page.getByRole('list', { name: 'People' }).getByRole('button', { name: /Sam/ });
+    await sam.waitFor();
+    // Same currency, so the two groups net: 30 owed to Kai − 25 Kai owes = +5.
+    assert.match(await sam.innerText(), /owes you \$5\.00/);
+    await shot(page, '33-people');
+
+    await sam.click();
+    await page.getByText('In 2 groups with you').waitFor();
+    await page.getByRole('button', { name: 'Not the same person' }).first().click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('list', { name: 'People' }).getByRole('button', { name: /sam/i }).nth(1).waitFor();
+
+    // One-to-one with Ana: no two-person group yet, so one is made and its form opens.
+    await page.getByRole('list', { name: 'People' }).getByRole('button', { name: /Ana/ }).click();
+    await page.getByRole('button', { name: 'Add an expense with Ana' }).click();
+    await page.waitForURL(/\/g\/g_/);
+    await page.getByLabel('What for').waitFor();
+    await page.getByText('Kai & Ana').first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

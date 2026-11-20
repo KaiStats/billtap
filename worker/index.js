@@ -159,6 +159,8 @@ const SPA_ROUTES = new Set([
   // /g/<id> is in DYNAMIC_ROUTES below. /add picks a group for a new expense.
   '/groups',
   '/add',
+  // Everyone you share groups with (src/pages/People.jsx).
+  '/people',
 ]);
 
 /**
