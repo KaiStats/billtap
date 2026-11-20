@@ -11,7 +11,7 @@ export const sameName = (a, b) => String(a || "").trim().toLowerCase() === Strin
  * The expense and payments to add, for a group whose members are `members`.
  * Pure, so it can be tested without a browser.
  *
- * @param {{ title?: string, total_amount?: number, participants?: Array<{ name: string, amount_owed?: number, paid_amount?: number|null, payment_status?: string }> }} session
+ * @param {{ id?: string, title?: string, total_amount?: number, participants?: Array<{ name: string, amount_owed?: number, paid_amount?: number|null, payment_status?: string }> }} session
  * @param {Array<{ id: string, name: string }>} members after any missing diners were added
  * @param {string} payerId the host's member id
  */
@@ -40,6 +40,8 @@ export function billToEntries(session, members, payerId) {
       paid_by: payerId,
       category: "dining",
       split: { mode: "exact", amounts },
+      // Links the expense to the split, so Spending counts the meal once.
+      ...(session.id ? { split_id: session.id } : {}),
     },
     payments,
   };

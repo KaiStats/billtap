@@ -64,3 +64,24 @@ test('overBudget lists only categories over their budget, largest overrun first'
   assert.deepEqual(overBudget(month, { dining: 20000, groceries: 19000, travel: 10000 }).map((c) => [c.id, c.over]), [['dining', 10000], ['groceries', 1000]]);
   assert.deepEqual(overBudget(undefined, { dining: 1 }), []);
 });
+
+test('a meal kept in a group counts once, even if the expense was re-dated', () => {
+  const kept = normalizeEntry({ description: 'Dinner at Lotus', amount: '120', paid_by: 'm_b', category: 'dining', occurred_on: '2026-12-02', split: { mode: 'equal', members: ['m_me', 'm_b', 'm_c'] }, split_id: 'sess_lotus_1' }, ids);
+  assert.equal(kept.entry.split_id, 'sess_lotus_1', 'the ledger keeps the link');
+  const splits = [
+    { session_id: 'sess_lotus_1', role: 'guest', my_share: 40, split_date: '2026-11-28' }, // the same meal
+    { session_id: 'sess_other_2', role: 'guest', my_share: 15, split_date: '2026-11-20' }, // a different one
+  ];
+  const loaded = [{ group: flat, entries: [{ ...kept.entry, status: 'confirmed' }], me: 'm_me' }];
+  const nov = yourSpending({ loaded, splits, ...monthRange('2026-11-15') });
+  assert.equal(nov.currencies.USD.total, 1500, 'November: only the other meal; Lotus is the group expense, dated December');
+  const all = yourSpending({ loaded, splits });
+  assert.equal(all.currencies.USD.total, 4000 + 1500, 'all time: Lotus once ($40) plus the other meal');
+});
+
+test('a split id that is not one is never stored on an entry', () => {
+  for (const bad of ['', 'x', 'has space', 'a/b', 42, null]) {
+    const r = normalizeEntry({ description: 'x', amount: '10', paid_by: 'm_me', split: { mode: 'equal', members: ids }, split_id: bad }, ids);
+    assert.ok(!('split_id' in r.entry), `split_id ${JSON.stringify(bad)}`);
+  }
+});

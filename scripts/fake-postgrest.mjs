@@ -64,6 +64,10 @@ export function fakeDb({ user = null, budget = Infinity } = {}) {
     if (method === 'POST') {
       const row = JSON.parse(init.body);
       if (table.has(row.id)) return new Response(JSON.stringify({ code: '23505', message: 'duplicate key' }), { status: 409 });
+      // group_entries_client_id_idx (migration 0038): one entry per client id per group.
+      if (name === 'group_entries' && row.client_id && [...table.values()].some((r) => r.group_id === row.group_id && r.client_id === row.client_id)) {
+        return new Response(JSON.stringify({ code: '23505', message: 'duplicate key value violates unique constraint "group_entries_client_id_idx"' }), { status: 409 });
+      }
       const stored = { version: 0, deleted_at: null, created_date: new Date().toISOString(), ...row };
       table.set(row.id, stored);
       return new Response(JSON.stringify([stored]), { status: 201 });

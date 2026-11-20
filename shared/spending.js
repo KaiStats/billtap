@@ -43,16 +43,21 @@ export function yourSpending({ loaded, splits = [], from, to }) {
   const inRange = (day) => (!from || day >= from) && (!to || day <= to);
   let unknownSplits = 0;
   let skippedGroups = 0;
+  // Splits already counted through a group expense kept from them.
+  const countedSplits = new Set();
 
   for (const { group, entries, me } of loaded) {
     if (!me) { skippedGroups += 1; continue; }
     const cur = group.currency || 'USD';
     for (const e of entries || []) {
       if (e?.type !== 'expense' || !countsTowardBalance(e)) continue;
-      const day = String(e.occurred_on || '').slice(0, 10);
-      if (!inRange(day)) continue;
       const share = Number(e.owed?.[me]) || 0;
       if (share <= 0) continue;
+      // Before the date check: the meal is this expense whichever month it is
+      // dated in, so the split must not count on its own in any month.
+      if (e.split_id) countedSplits.add(e.split_id);
+      const day = String(e.occurred_on || '').slice(0, 10);
+      if (!inRange(day)) continue;
       const b = bucket(cur);
       b.total += share;
       b.count += 1;
@@ -66,6 +71,7 @@ export function yourSpending({ loaded, splits = [], from, to }) {
   }
 
   for (const s of splits) {
+    if (countedSplits.has(s.session_id)) continue;
     const day = String(s.split_date || '').slice(0, 10);
     if (!day || !inRange(day)) continue;
     const share = Math.round((Number(s.my_share) || 0) * 100);

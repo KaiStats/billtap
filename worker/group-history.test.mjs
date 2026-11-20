@@ -174,6 +174,40 @@ test('deleting a group deletes its photos; the nightly sweep clears the rest', a
   } finally { db.restore(); }
 });
 
+test('a repeating expense sent twice at once keeps one entry and one rule', async () => {
+  const db = fakeDb();
+  try {
+    const { group, key, ana, ben } = await setup();
+    const body = { group_id: group.id, edit_key: key, client_id: 'c_twotabs1234', entry: { description: 'Rent', amount: '1200', paid_by: ana, split: { mode: 'equal', members: [ana, ben] }, repeat: 'month' } };
+    // Force the dangerous interleaving: neither copy's "already stored?" check
+    // is answered until both have asked, so both go on to add a rule.
+    const inner = globalThis.fetch;
+    let waiting = 0;
+    let release;
+    const bothAsked = new Promise((r) => { release = r; });
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('client_id=eq.c_twotabs1234') && (init?.method || 'GET') === 'GET' && waiting < 2) {
+        waiting += 1;
+        if (waiting === 2) release();
+        await bothAsked;
+      }
+      return inner(url, init);
+    };
+    let a; let b;
+    try {
+      [a, b] = await Promise.all([call('addGroupEntry', body), call('addGroupEntry', body)]);
+    } finally { globalThis.fetch = inner; }
+    assert.equal(waiting, 2, 'both copies checked before either stored');
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    assert.equal(a.data.entry.id, b.data.entry.id, 'both answers name the one stored entry');
+    assert.equal([...db.tables.group_entries.values()].filter((e) => e.description === 'Rent').length, 1);
+    const stored = db.tables.groups.get(group.id);
+    assert.equal(stored.recurring.length, 1, 'the losing copy removed the rule it added');
+    assert.equal(stored.recurring[0].id, a.data.entry.recurring_id);
+  } finally { db.restore(); }
+});
+
 test('sniffImage goes by bytes, not by what the caller claims', () => {
   assert.deepEqual(sniffImage(JPEG), { ext: 'jpg', type: 'image/jpeg' });
   assert.equal(sniffImage(new TextEncoder().encode('<html>')), null);

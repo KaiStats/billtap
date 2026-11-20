@@ -62,7 +62,6 @@ export const MAX_MEMBERS = 50;
 export const MAX_ITEMS = 100;
 export const MAX_DESCRIPTION = 120;
 
-/** Dollars (number or string, "$1,234.50" included) to whole cents, or NaN. */
 /**
  * Today's date where the person is, as YYYY-MM-DD.
  *
@@ -75,6 +74,7 @@ export function localDate(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** Dollars (number or string, "$1,234.50" included) to whole cents, or NaN. */
 export function toCents(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 100) : NaN;
   const cleaned = String(value ?? '').replace(/[$,\s]/g, '');
@@ -82,11 +82,6 @@ export function toCents(value) {
   return Math.round(Number(cleaned) * 100);
 }
 
-/**
- * Currencies a group or an expense can be in. A short, common list rather than
- * all of ISO 4217: a picker of 180 codes is a worse picker, and adding one here
- * is a one-line change.
- */
 /**
  * Every currency a group or an expense can be kept in: the most travelled
  * first, then the rest of ISO 4217's circulating currencies, alphabetically.
@@ -112,6 +107,8 @@ export const CURRENCIES = /** @type {const} */ ([
   'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SYP', 'SZL', 'TJS', 'TMT', 'TOP', 'TTD', 'TWD', 'TZS', 'UAH', 'UGX', 'UYU',
   'UZS', 'VES', 'VUV', 'WST', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF', 'YER', 'ZMW', 'ZWG',
 ]);
+/** A restaurant split's id (the `sessions` row), as worker/routes/fn/history.js accepts it. */
+export const isSplitId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(id);
 export const isCurrency = (c) => typeof c === 'string' && /** @type {readonly string[]} */ (CURRENCIES).includes(c);
 
 /**
@@ -179,19 +176,6 @@ export function convertCents(cents, rate) {
 }
 
 /**
- * Divides `total` cents across `ids` in proportion to `weights`, so the parts
- * sum to exactly `total`.
- *
- * Largest remainder: everyone gets the floor of their exact share, and the
- * cents left over go one each to the largest fractional remainders. Ties go to
- * whoever is listed first, so the same split always rounds the same way.
- *
- * @param {number} total integer cents, may be negative (a refund)
- * @param {string[]} ids
- * @param {number[]} weights non-negative, same length as ids, at least one > 0
- * @returns {Record<string, number>}
- */
-/**
  * The expense form's "Paid by" as entry input: one person (`paid_by`), or
  * several (`paid_amounts`) once their amounts add up to the expense exactly.
  * Amounts are what each person typed, in the currency the expense is entered
@@ -219,6 +203,19 @@ export function payerInput({ several, paidBy, amounts = {}, totalCents, currency
   return ids.length === 1 ? { input: { paid_by: ids[0] }, left: 0 } : { input: { paid_amounts: paid }, left: 0 };
 }
 
+/**
+ * Divides `total` cents across `ids` in proportion to `weights`, so the parts
+ * sum to exactly `total`.
+ *
+ * Largest remainder: everyone gets the floor of their exact share, and the
+ * cents left over go one each to the largest fractional remainders. Ties go to
+ * whoever is listed first, so the same split always rounds the same way.
+ *
+ * @param {number} total integer cents, may be negative (a refund)
+ * @param {string[]} ids
+ * @param {number[]} weights non-negative, same length as ids, at least one > 0
+ * @returns {Record<string, number>}
+ */
 export function allocate(total, ids, weights) {
   const sign = total < 0 ? -1 : 1;
   const amount = Math.abs(total);
@@ -671,6 +668,10 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
       orig_currency: null,
       orig_amount_cents: null,
       fx_rate: null,
+      // The restaurant split this expense was kept from, so the meal is counted
+      // once in Spending, not as a split and again as a group expense. Sent
+      // only when present: an edit that omits it leaves it as it was.
+      ...(isSplitId(input?.split_id) ? { split_id: input.split_id } : {}),
     },
   };
 }

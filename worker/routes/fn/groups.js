@@ -49,8 +49,15 @@ async function createOnce(svc, groupId, clientId, row) {
   try {
     return { entry: await svc.entity('GroupEntry').create(row), duplicate: false };
   } catch (error) {
-    const prior = (error?.status === 409 || error?.body?.code === '23505') ? await alreadyStored(svc, groupId, clientId) : null;
+    if (!(error?.status === 409 || error?.body?.code === '23505')) throw error;
+    // The same client id, sent twice at once: the other request stored it.
+    const prior = await alreadyStored(svc, groupId, clientId);
     if (prior) return { entry: prior, duplicate: true };
+    // The same entry id: a repeating expense's first occurrence, made by
+    // materializeRecurring because someone opened the group in the moment
+    // between its rule being added and this insert. It is this expense.
+    const same = (await svc.entity('GroupEntry').filter({ id: row.id, group_id: groupId }))[0];
+    if (same && row.recurring_id && same.recurring_id === row.recurring_id) return { entry: same, duplicate: false };
     throw error;
   }
 }
@@ -489,7 +496,13 @@ export const GROUP_HANDLERS = {
     }
 
     const row = await createOnce(svc, group.id, clientId, { ...result.entry, id, group_id: group.id, recurring_id, ...(clientId ? { client_id: clientId } : {}) });
-    if (row.duplicate) return json({ entry: row.entry, duplicate: true });
+    if (row.duplicate) {
+      // Two copies of one repeating expense raced: only one entry was stored,
+      // so the rule this copy added must go too, or every later occurrence
+      // would be added twice.
+      if (recurring_id) await patchGroup(svc, group.id, (latest) => ({ recurring: (latest.recurring || []).filter((r) => r.id !== recurring_id) }));
+      return json({ entry: row.entry, duplicate: true });
+    }
     await recordEvent(svc, { group, entryId: row.entry.id, kind: 'created', actor: body?.actor });
     await touch(svc, group.id);
     const msg = messageFor('expense', { group, entry: row.entry, actor: body?.actor });

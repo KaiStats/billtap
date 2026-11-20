@@ -115,7 +115,7 @@ test('a reported payment tells the payee; a confirmation tells the payer', async
 test('messages say what happened, in the group currency', () => {
   const group = { id: 'g_1', name: 'Lisbon', currency: 'EUR', members: [{ id: 'm_a', name: 'Ana' }, { id: 'm_b', name: 'Ben' }] };
   assert.deepEqual(messageFor('expense', { group, entry: { description: 'Dinner', amount_cents: 6000 }, actor: 'm_a' }), { title: 'Lisbon', body: 'Ana added Dinner: €60.00', url: '/g/g_1' });
-  assert.equal(messageFor('payment_reported', { group, entry: { amount_cents: 2000, paid: { m_b: 2000 }, owed: { m_a: 2000 } } }).body, 'Ben says they paid you €20.00. Tap to confirm it arrived.');
+  assert.equal(messageFor('payment_reported', { group, entry: { amount_cents: 2000, paid: { m_b: 2000 }, owed: { m_a: 2000 } } }).body, 'Ben says they paid you €20.00. Check that it arrived.');
   assert.equal(messageFor('payment_rejected', { group, entry: { amount_cents: 2000, paid: { m_b: 2000 }, owed: { m_a: 2000 } } }).body, 'Your €20.00 payment to Ana: marked it as not received.');
   assert.equal(messageFor('comment', { group, entry: { description: 'Dinner' }, actor: 'm_b', comment: 'x'.repeat(300) }).body.length, 'Ben: '.length + 120);
 });

@@ -76,6 +76,17 @@ alter table group_entries
 create unique index if not exists group_entries_client_id_idx
   on group_entries (group_id, client_id) where client_id is not null;
 
+-- ── group_entries.split_id ──────────────────────────────────────────────────
+--
+-- The restaurant split an expense was kept from ("Add the bill to a group",
+-- "Keep tracking with this table"), so a person's spending counts that meal
+-- once rather than as a split and again as a group expense. Not a foreign key:
+-- splits are deleted after 30 days and the expense must outlive them.
+
+alter table group_entries
+  add column if not exists split_id text
+    check (split_id is null or split_id ~ '^[A-Za-z0-9_-]{6,64}$');
+
 -- ── group_push_subs ─────────────────────────────────────────────────────────
 --
 -- A phone that asked to be notified about a group, as the member it said it

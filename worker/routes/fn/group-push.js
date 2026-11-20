@@ -3,7 +3,10 @@
  *
  * What is sent, and to whom (never to the person who did it):
  *   an expense is added     → each member with a share of it
- *   a payment is reported   → the member it was paid to ("tap to confirm")
+ *   a payment is reported   → the member it was paid to. Only whoever keeps
+ *                             the books can confirm it, and the payee may
+ *                             have only the view link, so the message asks
+ *                             them to check, not to tap and confirm.
  *   a payment is confirmed  → the member who paid
  *   or marked not received
  *   a comment is written    → each member in that expense
@@ -79,7 +82,7 @@ export function messageFor(kind, { group, entry, actor = null, comment = null })
   }
   if (kind === 'payment_reported') {
     const from = Object.keys(entry.paid || {})[0];
-    return { title: group.name, body: `${nameIn(group, from)} says they paid you ${money(group, entry.amount_cents)}. Tap to confirm it arrived.`, url };
+    return { title: group.name, body: `${nameIn(group, from)} says they paid you ${money(group, entry.amount_cents)}. Check that it arrived.`, url };
   }
   if (kind === 'payment_confirmed' || kind === 'payment_rejected') {
     const to = Object.keys(entry.owed || {})[0];
