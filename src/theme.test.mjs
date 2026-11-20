@@ -1,0 +1,77 @@
+/**
+ * The bright/dark split (shared/theme.js, .bright in src/index.css).
+ *
+ * What these hold: consumer pages are bright and every owner-facing page stays
+ * dark; the Worker's first-paint rewrite matches the shell it is rewriting, so
+ * it cannot silently stop working; every token the dark theme defines is also
+ * defined by the bright one (a missing one falls back to :root's grey shadcn
+ * defaults and looks broken only on the light pages); and a QR code always
+ * sits on white, because on the bright theme "foreground" is ink and a QR with
+ * a dark border does not scan.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { THEME_COLOR, themeForPath } from '../shared/theme.js';
+import { withPageTheme } from '../worker/index.js';
+
+const ROOT = join(import.meta.dirname, '..');
+const read = (f) => readFileSync(join(ROOT, f), 'utf8');
+
+test('consumer and diner pages are bright; everything an owner sees stays dark', () => {
+  for (const p of ['/home', '/groups', '/g/g_abcdefghijklmnop', '/claim', '/new-receipt', '/receipt-detail', '/session-host', '/dashboard', '/profile', '/reminders', '/r/mariposa', '/r/mariposa/rate', '/groups/']) {
+    assert.equal(themeForPath(p), 'bright', p);
+  }
+  for (const p of ['/', '/restaurants', '/restaurant-dashboard', '/new', '/new-restaurants', '/flyer', '/tent/x', '/split-bills', '/privacy', '/terms', '/blog', '/about', '/login', '/register', '/guest-recovery-audit', '/gx', '/rr']) {
+    assert.equal(themeForPath(p), 'dark', p);
+  }
+});
+
+test('the first-paint rewrite matches the shell exactly, swaps class and colour, and drops the ETag', async () => {
+  const html = read('index.html');
+  assert.ok(html.includes('<html lang="en" class="dark">'), 'index.html changed shape; update withPageTheme');
+  assert.ok(html.includes(`<meta name="theme-color" content="${THEME_COLOR.dark}" />`), 'theme-color changed; update THEME_COLOR');
+
+  const res = new Response(html, { status: 200, headers: { 'content-type': 'text/html', etag: '"abc"' } });
+  const out = await withPageTheme(res, '/groups');
+  const body = await out.text();
+  assert.ok(body.includes('<html lang="en" class="bright">'));
+  assert.ok(body.includes(`<meta name="theme-color" content="${THEME_COLOR.bright}" />`));
+  assert.equal(out.headers.get('etag'), null, 'one asset, two bodies: no ETag');
+
+  const dark = new Response(html, { status: 200, headers: { etag: '"abc"' } });
+  const same = await withPageTheme(dark, '/restaurants');
+  assert.equal(same, dark, 'a dark page is passed through untouched');
+});
+
+/** Custom properties declared directly inside a selector's block in index.css. */
+function tokens(css, selector) {
+  const start = css.indexOf(`  ${selector} {`);
+  assert.ok(start >= 0, `${selector} block not found`);
+  let depth = 0; let i = css.indexOf('{', start);
+  const from = i;
+  for (; i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    if (css[i] === '}' && --depth === 0) break;
+  }
+  return new Set([...css.slice(from, i).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+}
+
+test('every token the dark theme sets, the bright theme sets too', () => {
+  const css = read('src/index.css');
+  const dark = tokens(css, '.dark');
+  const bright = tokens(css, '.bright');
+  const missing = [...dark].filter((t) => !bright.has(t));
+  assert.deepEqual(missing, [], 'these fall back to :root grey on the bright pages');
+});
+
+test('a QR code always sits on solid white', () => {
+  for (const f of ['src/pages/SessionHost.jsx', 'src/components/groups/ShareSheet.jsx']) {
+    const src = read(f);
+    for (const m of src.matchAll(/<div className="([^"]*)"[^>]*>\s*<QRCode/g)) {
+      assert.match(m[1], /\bbg-white\b/, `${f}: a QR container must be bg-white, found "${m[1]}"`);
+    }
+  }
+});

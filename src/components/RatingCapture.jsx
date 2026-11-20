@@ -338,7 +338,8 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
   const wrap = "fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4";
   const sheet =
     "w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-2xl";
-  const sheetStyle = { background: "#111827", border: "1px solid rgba(255,255,255,.08)" };
+  // --rating-sheet is set only by the bright theme; dark keeps the navy it always had.
+  const sheetStyle = { background: "var(--rating-sheet, #111827)", border: "1px solid var(--card-edge)" };
 
   return (
     <div className={wrap} style={{ background: "rgba(4,8,16,.72)", backdropFilter: "blur(6px)" }}>
@@ -355,7 +356,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
           get for it is a screen that ignored them. Better to show the work.
         */}
         {phase === "rate" && initialStars ? (
-          <div className="py-10 flex items-center justify-center gap-2 text-sm" style={{ color: "rgba(255,255,255,.55)" }}>
+          <div className="py-10 flex items-center justify-center gap-2 text-sm" style={{ color: "hsl(var(--foreground) / .55)" }}>
             <Loader2 className="w-4 h-4 animate-spin" />
             Thanks — one moment
           </div>
@@ -363,10 +364,10 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
 
         {phase === "rate" && !initialStars && (
           <>
-            <h2 className="text-xl font-black text-white text-center">
+            <h2 className="text-xl font-black text-foreground text-center">
               How was {restaurant.name}?
             </h2>
-            <p className="mt-2 text-sm text-center" style={{ color: "rgba(255,255,255,.55)" }}>
+            <p className="mt-2 text-sm text-center" style={{ color: "hsl(var(--foreground) / .55)" }}>
               Takes one tap.
             </p>
             <div className="mt-7 flex justify-center gap-2" onMouseLeave={() => setHover(0)}>
@@ -382,7 +383,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                   <Star
                     className="w-9 h-9"
                     style={{
-                      color: (hover || stars) >= n ? "#f0b429" : "rgba(255,255,255,.22)",
+                      color: (hover || stars) >= n ? "#f0b429" : "hsl(var(--foreground) / .22)",
                       fill: (hover || stars) >= n ? "#f0b429" : "transparent",
                     }}
                   />
@@ -392,7 +393,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <button
               onClick={onDismiss}
               className="mt-7 w-full text-sm py-2"
-              style={{ color: "rgba(255,255,255,.4)" }}
+              style={{ color: "hsl(var(--foreground) / .4)" }}
             >
               Skip
             </button>
@@ -409,10 +410,10 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
         */}
         {phase === "feedback" && (
           <>
-            <h2 className="text-xl font-black text-white text-center">
+            <h2 className="text-xl font-black text-foreground text-center">
               What went wrong?
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "rgba(255,255,255,.6)" }}>
+            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .6)" }}>
               This reaches the manager right now, while you're still here — so
               they have a chance to put it right tonight.
             </p>
@@ -426,8 +427,8 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                   onClick={() => setIssue(issue === i.id ? "" : i.id)}
                   className="px-3 py-1.5 rounded-full text-xs font-semibold"
                   style={issue === i.id
-                    ? { background: "#00c896", color: "#04231a" }
-                    : { background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.8)", border: "1px solid rgba(255,255,255,.14)" }}>
+                    ? { background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }
+                    : { background: "hsl(var(--foreground) / .06)", color: "hsl(var(--foreground) / .8)", border: "1px solid hsl(var(--foreground) / .14)" }}>
                   {i.label}
                 </button>
               ))}
@@ -435,21 +436,21 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <textarea
               rows={4} value={comment} onChange={(e) => setComment(e.target.value)}
               placeholder="What happened?"
-              className="mt-5 w-full rounded-xl px-4 py-3 text-white text-sm resize-none"
-              style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)" }}
+              className="mt-5 w-full rounded-xl px-4 py-3 text-foreground text-sm resize-none"
+              style={{ background: "hsl(var(--foreground) / .05)", border: "1px solid hsl(var(--foreground) / .12)" }}
             />
             <input
               type="email" inputMode="email" autoComplete="email"
               placeholder="Email, if you'd like a reply"
               value={email} onChange={(e) => setEmail(e.target.value)}
-              className="mt-3 w-full rounded-xl px-4 py-3 text-white text-sm"
-              style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)" }}
+              className="mt-3 w-full rounded-xl px-4 py-3 text-foreground text-sm"
+              style={{ background: "hsl(var(--foreground) / .05)", border: "1px solid hsl(var(--foreground) / .12)" }}
             />
 
             <button
               onClick={sendPrivate} disabled={busy}
               className="mt-4 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60"
-              style={{ background: "#00c896", color: "#04231a" }}
+              style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               Send to the manager
@@ -463,7 +464,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <button
               onClick={() => setPhase("review")} disabled={busy}
               className="mt-3 w-full text-sm py-2 disabled:opacity-40"
-              style={{ color: "rgba(255,255,255,.4)" }}
+              style={{ color: "hsl(var(--foreground) / .4)" }}
             >
               Skip
             </button>
@@ -484,16 +485,16 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                   key={n}
                   className="w-6 h-6"
                   style={{
-                    color: n <= stars ? "#f0b429" : "rgba(255,255,255,.18)",
+                    color: n <= stars ? "#f0b429" : "hsl(var(--foreground) / .18)",
                     fill: n <= stars ? "#f0b429" : "transparent",
                   }}
                 />
               ))}
             </div>
-            <h2 className="text-xl font-black text-white text-center">
+            <h2 className="text-xl font-black text-foreground text-center">
               {flagged ? "Thanks for telling us." : "That means a lot."}
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "rgba(255,255,255,.6)" }}>
+            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .6)" }}>
               {flagged
                 ? "If you want to post about tonight publicly, here's our Google listing — it's the same link every guest gets, and what you write there is yours."
                 : "Would you put that on Google? It takes about fifteen seconds and it's the single biggest thing you can do for a place like ours."}
@@ -505,12 +506,12 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                 placeholder={`Offers from ${restaurant.name || "us"} (optional)`}
                 aria-describedby="offers-note"
                 value={offersEmail} onChange={(e) => setOffersEmail(e.target.value)}
-                className="mt-6 w-full rounded-xl px-4 py-3 text-white text-sm"
-                style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)" }}
+                className="mt-6 w-full rounded-xl px-4 py-3 text-foreground text-sm"
+                style={{ background: "hsl(var(--foreground) / .05)", border: "1px solid hsl(var(--foreground) / .12)" }}
               />
             )}
             {!sentFeedback && (
-              <p id="offers-note" className="mt-1.5 text-[11px] text-center" style={{ color: "rgba(255,255,255,.4)" }}>
+              <p id="offers-note" className="mt-1.5 text-[11px] text-center" style={{ color: "hsl(var(--foreground) / .4)" }}>
                 Only if you want them. Not needed to leave a review, and never needed to pay.
               </p>
             )}
@@ -527,7 +528,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             {/* Saving the offers email does not depend on reviewing: a guest
                 who typed it and skipped Google still gets what they asked for. */}
             <button onClick={() => { if (!sentFeedback) void saveContact({ marketing: true }); onDismiss?.(); }}
-              className="mt-3 w-full text-sm py-2" style={{ color: "rgba(255,255,255,.4)" }}>
+              className="mt-3 w-full text-sm py-2" style={{ color: "hsl(var(--foreground) / .4)" }}>
               {flagged ? "No thanks" : "Maybe later"}
             </button>
           </>
@@ -537,18 +538,18 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
           <div className="py-6 text-center">
             <div
               className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-5"
-              style={{ background: "rgba(0,200,150,.12)", border: "1px solid rgba(0,200,150,.3)" }}
+              style={{ background: "hsl(var(--primary) / .12)", border: "1px solid hsl(var(--primary) / .3)" }}
             >
-              <Check className="w-7 h-7" style={{ color: "#00c896" }} />
+              <Check className="w-7 h-7" style={{ color: "var(--money-owed)" }} />
             </div>
-            <h2 className="text-xl font-black text-white">Thank you.</h2>
-            <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,.55)" }}>
+            <h2 className="text-xl font-black text-foreground">Thank you.</h2>
+            <p className="mt-2 text-sm" style={{ color: "hsl(var(--foreground) / .55)" }}>
               Enjoy the rest of your night.
             </p>
             <button
               onClick={onDismiss}
               className="mt-6 w-full py-3.5 rounded-2xl font-bold"
-              style={{ background: "rgba(255,255,255,.07)", color: "#fff" }}
+              style={{ background: "hsl(var(--foreground) / .07)", color: "hsl(var(--foreground))" }}
             >
               Done
             </button>

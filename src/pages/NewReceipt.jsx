@@ -554,23 +554,23 @@ export default function NewReceipt() {
       {/* Hero Header */}
       <div
         className="relative overflow-hidden px-5 pt-10 pb-8"
-        style={{ background: 'linear-gradient(165deg, #070b16 0%, #0d1728 55%, #070b16 100%)' }}
+        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 55%, hsl(var(--background)) 100%)' }}
       >
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '45vw', height: '45vw', maxWidth: 280, maxHeight: 280, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,200,150,0.45) 0%, transparent 70%)', filter: 'blur(45px)' }} />
+          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '45vw', height: '45vw', maxWidth: 280, maxHeight: 280, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.45) 0%, transparent 70%)', filter: 'blur(45px)' }} />
         </div>
         <div className="relative z-10 max-w-2xl mx-auto">
-          <h1 className="text-2xl font-black text-white tracking-tight">New Split</h1>
-          <p className="text-white/60 text-sm mt-1">
+          <h1 className="text-2xl font-black text-foreground tracking-tight">New Split</h1>
+          <p className="text-foreground/60 text-sm mt-1">
             {step === 1 ? "Take a photo of the receipt" : "Check it looks right, then share the code"}
           </p>
           {/* Step indicator */}
           <div className="flex gap-4 mt-4">
             {["Take a photo", "Check it"].map((s, i) => (
-              <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-white" : step > i + 1 ? "text-emerald-400" : "text-white/30"}`}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-emerald-500 text-white" : "bg-white/10 text-white/30"}`}>{i + 1}</div>
+              <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-foreground" : step > i + 1 ? "text-emerald-400" : "text-foreground/30"}`}>
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-emerald-600 text-white" : "bg-foreground/10 text-foreground/30"}`}>{i + 1}</div>
                 {s}
-                {i < 1 && <span className="text-white/20 ml-1">›</span>}
+                {i < 1 && <span className="text-foreground/20 ml-1">›</span>}
               </div>
             ))}
           </div>
@@ -625,14 +625,14 @@ export default function NewReceipt() {
 
         {/* Scanning animation overlay */}
         {(uploading || parsing) && imageUrl && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style={{ background: 'rgba(10,8,30,0.92)', backdropFilter: 'blur(8px)' }}>
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(8px)' }}>
             <div className="relative w-full max-w-xs rounded-2xl overflow-hidden" style={{ maxHeight: 300 }}>
               <img src={imageUrl} alt="Receipt being scanned" className="w-full object-cover rounded-2xl opacity-60" style={{ maxHeight: 300 }} />
               {/* Animated scan line */}
               <div
                 className="absolute left-0 right-0 h-0.5"
                 style={{
-                  background: 'linear-gradient(90deg, transparent, #00c896, transparent)',
+                  background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)',
                   animation: 'scanline 1.8s ease-in-out infinite',
                   top: '0%',
                 }}
@@ -640,7 +640,7 @@ export default function NewReceipt() {
               <style>{`@keyframes scanline { 0%{top:0%} 50%{top:95%} 100%{top:0%} }`}</style>
             </div>
             <div className="mt-6 text-center space-y-2">
-              <p className="text-white font-bold text-lg">{uploading ? "Uploading receipt…" : "Reading your receipt…"}</p>
+              <p className="text-foreground font-bold text-lg">{uploading ? "Uploading receipt…" : "Reading your receipt…"}</p>
               <div className="flex items-center justify-center gap-1.5">
                 {[0, 1, 2].map(i => (
                   <div
@@ -661,26 +661,26 @@ export default function NewReceipt() {
           <button
             onClick={() => setShowQuickEven(v => !v)}
             className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.99]"
-            style={{ background: 'rgba(0,200,150,0.08)', border: '1px solid rgba(0,200,150,0.2)' }}
+            style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}
           >
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-primary shadow-glow">
               <Zap className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-white text-sm">Skip setup → Just split evenly</p>
-              <p className="text-xs text-white/40">Enter total, share QR — done in one tap</p>
+              <p className="font-bold text-foreground text-sm">Skip setup → Just split evenly</p>
+              <p className="text-xs text-foreground/40">Enter total, share QR — done in one tap</p>
             </div>
-            <span className="text-white/30 text-lg">{showQuickEven ? "▲" : "▼"}</span>
+            <span className="text-foreground/30 text-lg">{showQuickEven ? "▲" : "▼"}</span>
           </button>
 
           {showQuickEven && (
-            <div ref={quickEvenRef} className="rounded-2xl p-4 space-y-3" style={{ background: 'rgba(0,200,150,0.06)', border: '1px solid rgba(0,200,150,0.15)' }}>
+            <div ref={quickEvenRef} className="rounded-2xl p-4 space-y-3" style={{ background: 'hsl(var(--primary) / 0.06)', border: '1px solid hsl(var(--primary) / 0.15)' }}>
               <div className="space-y-2">
-                <Label htmlFor="quick-name" className="text-xs text-white/50">Restaurant / occasion name</Label>
+                <Label htmlFor="quick-name" className="text-xs text-foreground/50">Restaurant / occasion name</Label>
                 <Input id="quick-name" value={title} onChange={e => handleTitleChange(e.target.value)} placeholder="e.g. Dinner at Chipotle" className="rounded-xl" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="quick-total" className="text-xs text-white/50">Total bill amount</Label>
+                <Label htmlFor="quick-total" className="text-xs text-foreground/50">Total bill amount</Label>
                 <Input id="quick-total" type="number" inputMode="decimal" value={quickTotal} onChange={e => setQuickTotal(e.target.value)} placeholder="$0.00" className="rounded-xl text-lg font-bold" />
               </div>
               <button
@@ -695,7 +695,7 @@ export default function NewReceipt() {
 
           <div
             className="rounded-2xl p-6 space-y-4"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+            style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
           >
             <div
               role="button"
@@ -850,7 +850,7 @@ export default function NewReceipt() {
             {/* The receipt, shown as a receipt */}
             <div
               className="rounded-2xl overflow-hidden"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+              style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
             >
               <div className="px-5 pt-5 pb-1">
                 {editing ? (
@@ -858,13 +858,13 @@ export default function NewReceipt() {
                     <Label htmlFor="bill-title" className="text-sm text-muted-foreground">Where were you?</Label>
                     <Input id="bill-title" value={title} onChange={e => handleTitleChange(e.target.value)} className="mt-1 rounded-xl" autoComplete="off" />
                     {titleSuggestions.length > 0 && (
-                      <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl overflow-hidden" style={{ background: '#131b2b', border: '1px solid rgba(255,255,255,0.12)' }}>
+                      <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl overflow-hidden" style={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--foreground) / 0.12)' }}>
                         {titleSuggestions.map(s => (
                           <button
                             key={s}
                             type="button"
                             onClick={() => { setTitle(s); setTitleSuggestions([]); }}
-                            className="w-full text-left px-4 py-3 text-sm text-white hover:bg-white/10 transition-colors"
+                            className="w-full text-left px-4 py-3 text-sm text-foreground hover:bg-foreground/10 transition-colors"
                           >
                             {s}
                           </button>
@@ -910,7 +910,7 @@ export default function NewReceipt() {
                     </div>
                   </div>
                 ) : items.length > 0 ? (
-                  <ul className="divide-y divide-white/6">
+                  <ul className="divide-y divide-foreground/6">
                     {items.map((item, i) => (
                       <li key={i}>
                         <MoneyRow
@@ -928,11 +928,11 @@ export default function NewReceipt() {
               </div>
 
               {/* The money, always visible — this is the part people actually read */}
-              <div className="px-5 py-4 border-t border-white/10" style={{ background: 'rgba(255,255,255,0.02)' }}>
+              <div className="px-5 py-4 border-t border-foreground/10" style={{ background: 'var(--card-fill)' }}>
                 {/* A "$0.00" line is noise. Only show what was actually charged. */}
                 {!editing && tax > 0 && <MoneyRow label="Tax" amount={tax} muted />}
                 {tip > 0 && <MoneyRow label="Tip" amount={tip} muted />}
-                <div className="flex items-baseline justify-between gap-4 pt-3 mt-2 border-t border-white/10">
+                <div className="flex items-baseline justify-between gap-4 pt-3 mt-2 border-t border-foreground/10">
                   <span className="font-bold text-foreground">Total</span>
                   <span className="mono font-semibold text-3xl text-primary tabular-nums">${total.toFixed(2)}</span>
                 </div>
@@ -959,7 +959,7 @@ export default function NewReceipt() {
 
             <button
               onClick={() => setEditing(v => !v)}
-              className="w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 font-semibold text-sm transition-all active:scale-[0.99] bg-white/4 border border-white/10 text-foreground hover:bg-white/8"
+              className="w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 font-semibold text-sm transition-all active:scale-[0.99] bg-foreground/4 border border-foreground/10 text-foreground hover:bg-foreground/8"
             >
               {editing
                 ? <><Check className="w-4 h-4" aria-hidden="true" /> Looks good, I&apos;m done</>
@@ -985,7 +985,7 @@ export default function NewReceipt() {
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="flex-1 min-h-[44px] rounded-xl font-semibold text-sm bg-white/10 border border-white/15 text-foreground"
+                    className="flex-1 min-h-[44px] rounded-xl font-semibold text-sm bg-foreground/10 border border-foreground/15 text-foreground"
                   >
                     Fix the prices
                   </button>

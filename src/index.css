@@ -223,13 +223,13 @@
   background:
     radial-gradient(
       70% 55% at 50% -8%,
-      hsl(165 100% 39% / 0.16),
+      hsl(var(--aurora-a, 165 100% 39%) / 0.16),
       transparent 68%
     ),
-    radial-gradient(48% 42% at 88% 8%, hsl(190 95% 50% / 0.1), transparent 64%),
+    radial-gradient(48% 42% at 88% 8%, hsl(var(--aurora-b, 190 95% 50%) / 0.1), transparent 64%),
     radial-gradient(
       45% 45% at 8% 18%,
-      hsl(217 91% 60% / 0.07),
+      hsl(var(--aurora-c, 217 91% 60%) / 0.07),
       transparent 64%
     ),
     hsl(var(--background));
@@ -697,6 +697,22 @@
     --surface: 223 38% 8%;             /* #0c1220 flush surface */
     --surface-raised: 222 33% 11%;     /* #131b2b raised surface */
 
+    /* Money and notices, by meaning rather than by hue, so a screen says
+       "owed" and each theme decides what owed looks like. These are the
+       colours the dark screens already used, unchanged. */
+    --money-owed: #00c896;
+    --money-owe: #f0b429;
+    --notice: 42 87% 55%;              /* tint for "waiting" banners */
+    --notice-text: #f0b429;
+    --error-text: #e5484d;
+    --card-fill: hsl(var(--foreground) / 0.03);
+    --card-edge: hsl(var(--foreground) / 0.07);
+    --card-shadow: none;
+    --panel-fill: hsl(var(--foreground) / 0.07);
+    --panel-edge: hsl(var(--foreground) / 0.15);
+    --avatar-1: #00c896; --avatar-2: #f0b429; --avatar-3: #5b8def; --avatar-4: #e5484d;
+    --avatar-5: #a78bfa; --avatar-6: #f97316; --avatar-7: #14b8a6; --avatar-8: #ec4899;
+
     /* Elevation — every shadow carries an offset AND a soft blur, plus a
        teal glow reserved for the primary action so depth reads as light,
        not a flat halo. */
@@ -714,6 +730,128 @@
 }
 
 
+
+@layer base {
+  /*
+   * ─────────────────────────────────────────────────────────────────────
+   * BillTap — "Golden hour" warm paper + gold system (consumer app)
+   * ─────────────────────────────────────────────────────────────────────
+   * The consumer app (split a bill, Groups, Bills, Profile) is light and
+   * colourful; the restaurant side (/restaurants, the owner dashboard, the
+   * guest flow at a restaurant, marketing pages) stays on .dark above. Which
+   * one a page gets is decided in one place: shared/theme.js, read by the
+   * Worker for the first paint and by RouteTheme on navigation.
+   *
+   * Gold #F0B429 is BillTap's brand colour (flyers, table tents, socials) and
+   * carries every primary action, with ink text on it (8.3:1). Money has its
+   * own colours: owed is leaf green #178449, owe is coral #C93B30, both AA as
+   * text on paper and white. Five category colours give groups and people
+   * their own identity. Measured contrasts are in docs/THEME.md.
+   */
+  .bright {
+    color-scheme: light;
+    --link-color: #8a5a00;
+    --link-hover: #6e4800;
+    --background: 39 100% 97%;         /* #fff9ee warm paper */
+    --foreground: 220 23% 15%;         /* #1e2430 ink */
+    --card: 0 0% 100%;
+    --card-foreground: 220 23% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 23% 15%;
+    --primary: 42 87% 55%;             /* #f0b429 BillTap gold — the action colour */
+    --primary-foreground: 220 23% 15%; /* ink on gold, 8.3:1 */
+    --secondary: 42 59% 91%;           /* #f6eedc */
+    --secondary-foreground: 220 23% 15%;
+    --muted: 41 58% 93%;               /* #f7f0e1 */
+    --muted-foreground: 219 12% 41%;   /* #5b6475, 5.7:1 on paper */
+    --accent: 42 59% 91%;
+    --accent-foreground: 220 23% 15%;
+    --destructive: 4 61% 49%;          /* #c93b30 coral, white text 5.1:1 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 41 44% 86%;              /* #ebe1cc */
+    --input: 41 35% 79%;               /* #ddd1b8 */
+    --ring: 41 84% 43%;                /* #c98e12 darker gold focus ring */
+    --chart-1: 42 87% 55%;             /* gold */
+    --chart-2: 218 100% 65%;           /* sky */
+    --chart-3: 253 88% 69%;            /* violet */
+    --chart-4: 29 100% 63%;            /* tangerine */
+    --chart-5: 334 100% 75%;           /* pink */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 221 18% 28%;
+    --sidebar-primary: 42 87% 55%;
+    --sidebar-primary-foreground: 220 23% 15%;
+    --sidebar-accent: 42 59% 91%;
+    --sidebar-accent-foreground: 220 23% 15%;
+    --sidebar-border: 41 44% 86%;
+    --sidebar-ring: 41 84% 43%;
+
+    --text-primary: #1e2430;
+    --text-secondary: #3a4253;
+    --text-tertiary: #5b6475;
+    --text-placeholder: #6b7385;       /* 4.8:1 on white */
+    --text-disabled: #a3a9b5;
+
+    /* Brand is gold. Success is the "you are owed" green; danger the "you
+       owe" coral. Muted versions are tints for chips and banners. */
+    --brand: 42 87% 55%;
+    --brand-foreground: 220 23% 15%;
+    --brand-muted: 43 90% 90%;
+    --brand-muted-foreground: 39 100% 27%;
+    --success: 148 70% 30%;            /* #178449 */
+    --success-muted: 148 50% 92%;
+    --success-muted-foreground: 148 70% 24%;
+    --warning: 29 100% 63%;            /* tangerine */
+    --warning-muted: 30 100% 93%;
+    --warning-muted-foreground: 25 80% 32%;
+    --info: 218 100% 65%;              /* sky */
+    --info-muted: 218 100% 95%;
+    --info-muted-foreground: 218 70% 38%;
+    --danger-muted: 4 80% 95%;
+    --danger-muted-foreground: 4 61% 40%;
+    --surface: 39 70% 95%;
+    --surface-raised: 0 0% 100%;
+
+    /* Money and notices (see .dark for why these are by meaning). Owed and
+       owe are the AA text versions of leaf green and coral. */
+    --money-owed: #178449;
+    --money-owe: #c93b30;
+    --notice: 42 87% 55%;
+    --notice-text: #8a5a00;
+    --error-text: #c93b30;
+    --avatar-1: #f0b429; --avatar-2: #4c8dff; --avatar-3: #8b6cf6; --avatar-4: #ff7eb6;
+    --avatar-5: #ff9f43; --avatar-6: #5fae3a; --avatar-7: #22a6b3; --avatar-8: #e8574a;
+    --rating-sheet: #ffffff;
+    --card-fill: #ffffff;
+    --card-edge: hsl(41 44% 89%);
+    --panel-fill: #ffffff;
+    --panel-edge: hsl(41 44% 86%);
+    --card-shadow: 0 1px 2px hsl(35 40% 40% / 0.06), 0 8px 20px -14px hsl(35 45% 30% / 0.25);
+    --avatar-fill: 100%;
+    --avatar-ink: 100%;
+    --avatar-edge: 0%;
+
+    /* Category colours: groups, people's avatars, charts. */
+    --cat-gold: 42 87% 55%;
+    --cat-sky: 218 100% 65%;
+    --cat-violet: 253 88% 69%;
+    --cat-pink: 334 100% 75%;
+    --cat-tangerine: 29 100% 63%;
+    --cat-lime: 99 53% 55%;
+
+    /* Soft, warm elevation; a gold glow on the primary action. */
+    --shadow-sm: 0 1px 2px hsl(35 40% 40% / 0.08);
+    --shadow-md: 0 10px 28px -14px hsl(35 45% 30% / 0.22), 0 2px 6px -2px hsl(35 40% 40% / 0.08);
+    --shadow-lg: 0 28px 60px -20px hsl(35 45% 25% / 0.28), 0 8px 20px -10px hsl(35 40% 35% / 0.12);
+    --glow-teal: 0 10px 28px -8px hsl(42 87% 50% / 0.45), 0 2px 8px -2px hsl(42 87% 45% / 0.3);
+    --aurora-a: 42 87% 55%;
+    --aurora-b: 334 100% 75%;
+    --aurora-c: 218 100% 65%;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
 
 @layer base {
   * {
@@ -1161,3 +1299,32 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
     animation-duration: 0.2s !important;
   }
 }
+
+/*
+ * Bright-theme corrections for colour utilities written for a navy ground.
+ *
+ * The consumer screens were built dark, and some of their accents are the
+ * 300/400 shades that read on navy and vanish on paper (emerald-400 on #fff9ee
+ * is 1.9:1). Rather than fork every class, the bright theme maps them to its
+ * own AA colours here; dark pages never see these rules. Unlayered, so they
+ * win over the utilities without !important.
+ *
+ * text-primary is in the list on purpose: gold is the action colour as a
+ * FILL (buttons, tabs, the centre nav button) with ink on it, but gold TEXT on
+ * paper is 1.9:1. As text it becomes the deep gold that passes.
+ */
+.bright :is(.text-primary, .text-amber-300, .text-amber-400, .text-yellow-400) { color: var(--notice-text); }
+.bright :is(.text-emerald-300, .text-emerald-400, .text-green-400) { color: var(--money-owed); }
+.bright .text-emerald-400\/70 { color: color-mix(in srgb, var(--money-owed) 75%, transparent); }
+.bright :is(.text-red-300, .text-red-400, .text-rose-400) { color: var(--error-text); }
+.bright :is(.text-blue-300, .text-blue-400, .text-sky-400) { color: #245fc4; }
+
+/* Group-kind tiles: one colour per kind of group on paper (home sky, trip
+   tangerine, couple pink, other violet), white icon. Dark keeps its gold tint. */
+.bright .kind-tile { color: #fff; }
+.bright .kind-tile .kind-icon { color: #fff; }
+.bright .kind-home { background: #4c8dff; }
+.bright .kind-trip { background: #ff9f43; }
+.bright .kind-couple { background: #ff7eb6; }
+.bright .kind-other { background: #8b6cf6; }
+

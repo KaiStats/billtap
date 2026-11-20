@@ -14,6 +14,7 @@
  * on its own, which broke every import here and registered Cloudflare handlers
  * as Base44 Deno functions. Keep Cloudflare code under worker/.
  */
+import { THEME_COLOR, themeForPath } from '../shared/theme.js';
 import { onRequestPost as restaurantLead } from './routes/restaurant-lead.js';
 import { onRequestPost as waitlist } from './routes/waitlist.js';
 import { onRequestPost as ratingAlert } from './routes/rating-alert.js';
@@ -316,6 +317,31 @@ const HTML_SECURITY_HEADERS = {
 };
 
 /** Returns a copy of `response` with the HTML security headers applied. */
+/**
+ * The consumer app's pages are painted bright (shared/theme.js). index.html
+ * ships with class="dark" so every other page paints right before React
+ * mounts; for a bright page that would be a navy flash on every cold load, and
+ * a cold load from a shared group link or a split QR is how most people arrive.
+ * So the class and the browser-chrome colour are swapped here, on the way out.
+ *
+ * A plain text replace: the shell is a few kilobytes, and the match is on the
+ * exact markup, so a page whose shell changes shape fails safe (stays dark,
+ * which RouteTheme then corrects) rather than half-rewritten. The ETag goes,
+ * because one asset now has two bodies; a 304 against the wrong one would
+ * bring the flash back.
+ */
+export async function withPageTheme(response, route) {
+  if (themeForPath(route) !== 'bright' || response.status !== 200) return response;
+  const html = await response.text();
+  const body = html
+    .replace('<html lang="en" class="dark">', '<html lang="en" class="bright">')
+    .replace(`<meta name="theme-color" content="${THEME_COLOR.dark}" />`, `<meta name="theme-color" content="${THEME_COLOR.bright}" />`);
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  return new Response(body, { status: response.status, statusText: response.statusText, headers });
+}
+
 function withSecurityHeaders(response, status = response.status) {
   const headers = new Headers(response.headers);
   for (const [key, value] of Object.entries(HTML_SECURITY_HEADERS)) {
@@ -721,5 +747,5 @@ async function serve(request, env, ctx, outerId) {
     // Same body, honest status.
     if (!known && response.status === 200) return withSecurityHeaders(response, 404);
 
-    return withSecurityHeaders(response);
+    return withSecurityHeaders(await withPageTheme(response, route));
 }

@@ -204,7 +204,7 @@ export default function TableEntry({ rateFirst = false }) {
 
   if (state === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#0a0e1a" }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "hsl(var(--background))" }}>
         <Loader2 className="w-6 h-6 animate-spin" style={{ color: GOLD }} />
       </div>
     );
@@ -212,14 +212,14 @@ export default function TableEntry({ rateFirst = false }) {
 
   if (state === "error") {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 text-center" style={{ background: "#0a0e1a", color: "#fff" }}>
+      <div className="min-h-screen flex items-center justify-center px-6 text-center" style={{ background: "hsl(var(--background))", color: "hsl(var(--foreground))" }}>
         <div>
           <h1 className="text-2xl font-black">Couldn't load this table</h1>
-          <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,.55)" }}>
+          <p className="mt-3 text-sm" style={{ color: "hsl(var(--foreground) / .55)" }}>
             Check your connection and try again — or ask your server to bring the check the usual way.
           </p>
           <button onClick={() => window.location.reload()} className="mt-7 px-6 py-3 rounded-2xl font-bold"
-            style={{ background: GOLD, color: "#0a0e1a" }}>
+            style={{ background: GOLD, color: "#1a1200" }}>
             Try again
           </button>
         </div>
@@ -229,7 +229,7 @@ export default function TableEntry({ rateFirst = false }) {
 
   if (state === "missing") {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 text-center" style={{ background: "#0a0e1a", color: "#fff" }}>
+      <div className="min-h-screen flex items-center justify-center px-6 text-center" style={{ background: "hsl(var(--background))", color: "hsl(var(--foreground))" }}>
         <div>
           <h1 className="text-2xl font-black">This code isn't active</h1>
           {/*
@@ -237,13 +237,13 @@ export default function TableEntry({ rateFirst = false }) {
             different staff. "Ask your server" is a dead end in a place that
             has none, said to somebody standing at a counter holding a coffee.
           */}
-          <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,.55)" }}>
+          <p className="mt-3 text-sm" style={{ color: "hsl(var(--foreground) / .55)" }}>
             {rateFirst
               ? "Mention it at the counter — they'll want to know."
               : "Ask your server to split the check the usual way."}
           </p>
           <button onClick={() => navigate("/")} className="mt-7 px-6 py-3 rounded-2xl font-bold"
-            style={{ background: "rgba(255,255,255,.08)", color: "#fff" }}>
+            style={{ background: "hsl(var(--foreground) / .08)", color: "hsl(var(--foreground))" }}>
             About BillTap
           </button>
         </div>
@@ -272,7 +272,7 @@ export default function TableEntry({ rateFirst = false }) {
   const ratingFirst = rateFirst || restaurant.service_style === "counter";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6" style={{ background: "#0a0e1a", color: "#fff" }}>
+    <div className="min-h-screen flex items-center justify-center px-6" style={{ background: "hsl(var(--background))", color: "hsl(var(--foreground))" }}>
       {/*
         A demo page is never indexed.
 
@@ -367,7 +367,7 @@ export default function TableEntry({ rateFirst = false }) {
           <span className="font-black text-2xl" style={{ color: "#1a1200" }}>B</span>
         </div>
 
-        <p className="text-xs uppercase tracking-[0.2em]" style={{ color: GOLD }}>You&apos;re at</p>
+        <p className="text-xs uppercase tracking-[0.2em]" style={{ color: "var(--notice-text)" }}>You&apos;re at</p>
         <h1 className="mt-2 text-3xl font-black">{restaurant.name}</h1>
 
         {ratingFirst ? (
@@ -396,20 +396,20 @@ export default function TableEntry({ rateFirst = false }) {
             {ratedStars ? (
               <div className="mt-8" role="status">
                 <p className="text-lg font-black">Thanks — {restaurant.name} got it.</p>
-                <p className="mt-2 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,.55)" }}>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / .55)" }}>
                   Your {ratedStars}-star rating is in.
                 </p>
                 <button
                   onClick={() => setRatedStars(0)}
                   className="mt-4 text-sm py-2 underline underline-offset-4"
-                  style={{ color: "rgba(255,255,255,.45)" }}
+                  style={{ color: "hsl(var(--foreground) / .45)" }}
                 >
                   Rate another visit
                 </button>
               </div>
             ) : (
             <>
-            <p className="mt-4 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,.6)" }}>
+            <p className="mt-4 text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / .6)" }}>
               How was it? One tap — no app, no account.
             </p>
 
@@ -425,7 +425,7 @@ export default function TableEntry({ rateFirst = false }) {
                   <Star
                     className="w-10 h-10"
                     style={{
-                      color: pickedStars >= n ? GOLD : "rgba(255,255,255,.22)",
+                      color: pickedStars >= n ? GOLD : "hsl(var(--foreground) / .22)",
                       fill: pickedStars >= n ? GOLD : "transparent",
                     }}
                   />
@@ -434,7 +434,7 @@ export default function TableEntry({ rateFirst = false }) {
             </div>
 
             {ratingBusy ? (
-              <div className="mt-5 flex items-center justify-center gap-2 text-sm" style={{ color: "rgba(255,255,255,.5)" }}>
+              <div className="mt-5 flex items-center justify-center gap-2 text-sm" style={{ color: "hsl(var(--foreground) / .5)" }}>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 One moment
               </div>
@@ -453,7 +453,7 @@ export default function TableEntry({ rateFirst = false }) {
             <button
               onClick={() => navigate("/new-receipt")}
               className="mt-8 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2"
-              style={{ background: "rgba(255,255,255,.07)", color: "#fff" }}
+              style={{ background: "hsl(var(--foreground) / .07)", color: "hsl(var(--foreground))" }}
             >
               <Camera className="w-4 h-4" />
               Split a receipt with friends
@@ -466,7 +466,7 @@ export default function TableEntry({ rateFirst = false }) {
             can do are named now, in the order they are most often wanted.
           */
           <>
-            <p className="mt-4 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,.6)" }}>
+            <p className="mt-4 text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / .6)" }}>
               Split the check, or just tell them how it went. No app, no account.
             </p>
 
@@ -482,7 +482,7 @@ export default function TableEntry({ rateFirst = false }) {
             <button
               onClick={() => navigate("/claim")}
               className="mt-3 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2"
-              style={{ background: "rgba(255,255,255,.07)", color: "#fff" }}
+              style={{ background: "hsl(var(--foreground) / .07)", color: "hsl(var(--foreground))" }}
             >
               <Users className="w-4 h-4" />
               Join a split already started
@@ -495,9 +495,9 @@ export default function TableEntry({ rateFirst = false }) {
               most tables never reached either.
             */}
             {ratedStars ? (
-              <p className="mt-4 text-sm" role="status" style={{ color: "rgba(255,255,255,.55)" }}>
+              <p className="mt-4 text-sm" role="status" style={{ color: "hsl(var(--foreground) / .55)" }}>
                 Thanks — your {ratedStars}-star rating is in.{" "}
-                <button onClick={() => setRatedStars(0)} className="underline underline-offset-4" style={{ color: "rgba(255,255,255,.45)" }}>
+                <button onClick={() => setRatedStars(0)} className="underline underline-offset-4" style={{ color: "hsl(var(--foreground) / .45)" }}>
                   Rate another visit
                 </button>
               </p>
@@ -506,7 +506,7 @@ export default function TableEntry({ rateFirst = false }) {
                 onClick={() => startRating()}
                 disabled={ratingBusy}
                 className="mt-3 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
-                style={{ background: "transparent", color: GOLD, border: `1px solid ${GOLD}` }}
+                style={{ background: "transparent", color: "var(--notice-text)", border: `1px solid ${GOLD}` }}
               >
                 {ratingBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Star className="w-4 h-4" />}
                 Rate your visit
@@ -537,11 +537,11 @@ export default function TableEntry({ rateFirst = false }) {
         ) : null}
 
         {!ratingFirst && (
-          <p className="mt-6 text-xs" style={{ color: "rgba(255,255,255,.5)" }}>
+          <p className="mt-6 text-xs" style={{ color: "hsl(var(--foreground) / .5)" }}>
             Totally optional. Rather pay the usual way? Your server can still bring the check.
           </p>
         )}
-        <p className="mt-7 text-xs" style={{ color: "rgba(255,255,255,.35)" }}>
+        <p className="mt-7 text-xs" style={{ color: "hsl(var(--foreground) / .35)" }}>
           Powered by BillTap
         </p>
       </div>

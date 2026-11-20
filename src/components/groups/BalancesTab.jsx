@@ -6,6 +6,7 @@
  * received, so it does not touch a balance; it sits here, visible to everyone,
  * until the person keeping the books confirms it arrived or says it did not.
  */
+import Illustration from "@/components/Illustration";
 import { Bell, CheckCircle2, Clock, Sparkles, XCircle } from "lucide-react";
 import { Avatar, CARD_STYLE } from "./ui";
 
@@ -31,9 +32,9 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
             const from = Object.keys(p.paid || {})[0];
             const to = Object.keys(p.owed || {})[0];
             return (
-              <div key={p.id} className="rounded-2xl p-4 space-y-3" style={{ background: "rgba(240,180,41,0.06)", border: "1px solid rgba(240,180,41,0.3)" }}>
+              <div key={p.id} className="rounded-2xl p-4 space-y-3" style={{ background: "hsl(var(--notice) / 0.08)", border: "1px solid hsl(var(--notice) / 0.35)" }}>
                 <div className="flex items-center gap-3">
-                  <Clock className="w-5 h-5 shrink-0" style={{ color: "#f0b429" }} aria-hidden="true" />
+                  <Clock className="w-5 h-5 shrink-0" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
                   <p className="flex-1 text-sm">
                     <span className="font-semibold text-foreground">{from === me ? "You" : nameOf(from)}</span>
                     <span className="text-muted-foreground"> {from === me ? "say you" : "says they"} sent </span>
@@ -47,7 +48,7 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
                     <button type="button" onClick={() => onDecide(p, "confirm")} className="press h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> It arrived
                     </button>
-                    <button type="button" onClick={() => onDecide(p, "reject")} className="press h-10 rounded-lg border border-border text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-white/5">
+                    <button type="button" onClick={() => onDecide(p, "reject")} className="press h-10 rounded-lg border border-border text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-foreground/5">
                       <XCircle className="w-4 h-4" aria-hidden="true" /> Not received
                     </button>
                   </div>
@@ -62,7 +63,13 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">To settle everyone up</h2>
-        {plan.length === 0 && <p className="text-sm text-muted-foreground rounded-xl p-4" style={CARD_STYLE}>Everyone is square. 🎉</p>}
+        {plan.length === 0 && (
+          <div className="rounded-2xl p-5 text-center" style={CARD_STYLE}>
+            <Illustration name="settled-high-five" className="w-36 mx-auto mb-2" />
+            <p className="font-semibold text-foreground">Everyone is square.</p>
+            <p className="text-sm text-muted-foreground">Nobody owes anybody in this group right now.</p>
+          </div>
+        )}
         {plan.map((s) => {
           const mine = s.from === me;
           const owedToMe = s.to === me;
@@ -73,10 +80,10 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
                 <span className="font-semibold text-foreground">{mine ? "You" : nameOf(s.from)}</span>
                 <span className="text-muted-foreground"> {mine ? "owe" : "owes"} </span>
                 <span className="font-semibold text-foreground">{owedToMe ? "you" : nameOf(s.to)}</span>
-                <div className="mono tabular-nums text-lg font-semibold" style={{ color: mine ? "#f0b429" : owedToMe ? "#00c896" : undefined }}>{money(s.cents)}</div>
+                <div className="mono tabular-nums text-lg font-semibold" style={{ color: mine ? "var(--money-owe)" : owedToMe ? "var(--money-owed)" : undefined }}>{money(s.cents)}</div>
               </div>
               {owedToMe ? (
-                <button type="button" onClick={() => onRemind(s)} className="press h-9 px-3 rounded-lg border border-border text-sm font-semibold flex items-center gap-1.5 hover:bg-white/5"><Bell className="w-4 h-4" aria-hidden="true" /> Remind</button>
+                <button type="button" onClick={() => onRemind(s)} className="press h-9 px-3 rounded-lg border border-border text-sm font-semibold flex items-center gap-1.5 hover:bg-foreground/5"><Bell className="w-4 h-4" aria-hidden="true" /> Remind</button>
               ) : null}
               {(mine || canEdit) && (
                 <button type="button" onClick={() => onPay(s)} className="press h-9 px-3 rounded-lg bg-primary/15 text-primary text-sm font-semibold">{mine ? "Pay" : "Record"}</button>
@@ -89,12 +96,12 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Everyone</h2>
-        <div className="rounded-2xl divide-y divide-white/5" style={CARD_STYLE}>
+        <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
           {members.filter((m) => !m.left || bal[m.id]).map((m) => (
             <div key={m.id} className="flex items-center gap-3 px-4 py-3">
               <Avatar id={m.id} name={m.name} />
               <span className="flex-1 min-w-0 truncate text-foreground">{m.name}{m.id === me && <span className="text-muted-foreground"> (you)</span>}{m.left && <span className="text-muted-foreground"> · left</span>}</span>
-              <span className="mono tabular-nums text-sm" style={{ color: bal[m.id] > 0 ? "#00c896" : bal[m.id] < 0 ? "#f0b429" : undefined }}>
+              <span className="mono tabular-nums text-sm" style={{ color: bal[m.id] > 0 ? "var(--money-owed)" : bal[m.id] < 0 ? "var(--money-owe)" : undefined }}>
                 {bal[m.id] > 0 ? `gets back ${money(bal[m.id])}` : bal[m.id] < 0 ? `owes ${money(-bal[m.id])}` : "settled"}
               </span>
             </div>

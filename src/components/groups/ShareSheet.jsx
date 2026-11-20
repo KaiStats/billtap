@@ -31,7 +31,7 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
           <p className="font-semibold text-foreground flex items-center gap-2"><Eye className="w-4 h-4 text-primary" aria-hidden="true" /> View link</p>
           <p className="text-sm text-muted-foreground">Balances and pay links for anyone. They can say they&apos;ve paid, but can&apos;t change anything else.</p>
           <div className="grid grid-cols-2 gap-2">
-            <a href={`sms:?&body=${smsBody}`} className="press h-11 rounded-xl border border-border font-semibold flex items-center justify-center gap-2 hover:bg-white/5"><MessageSquare className="w-4 h-4" aria-hidden="true" /> Text it</a>
+            <a href={`sms:?&body=${smsBody}`} className="press h-11 rounded-xl border border-border font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5"><MessageSquare className="w-4 h-4" aria-hidden="true" /> Text it</a>
             <button type="button" onClick={() => onShare("view")} className="press h-11 rounded-xl bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> Share link</button>
           </div>
         </div>
@@ -40,7 +40,7 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
           <div className="rounded-xl p-4 space-y-2" style={CARD_STYLE}>
             <p className="font-semibold text-foreground flex items-center gap-2"><Settings className="w-4 h-4 text-primary" aria-hidden="true" /> Edit link</p>
             <p className="text-sm text-muted-foreground">For people who should add expenses and confirm payments too, like a roommate or partner. Share it only with them.</p>
-            <button type="button" onClick={() => onShare("edit")} className="press w-full h-11 rounded-xl border border-border font-semibold flex items-center justify-center gap-2 hover:bg-white/5"><Link2 className="w-4 h-4" aria-hidden="true" /> Share edit link</button>
+            <button type="button" onClick={() => onShare("edit")} className="press w-full h-11 rounded-xl border border-border font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5"><Link2 className="w-4 h-4" aria-hidden="true" /> Share edit link</button>
           </div>
         )}
 
@@ -51,11 +51,11 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
           </p>
           <p className="text-sm text-muted-foreground">Optional. Groups are kept on this phone already; an account keeps them if you change phones.</p>
           {isAuthenticated ? (
-            <button type="button" onClick={onSave} className="press w-full h-11 rounded-xl border border-border font-semibold hover:bg-white/5">
+            <button type="button" onClick={onSave} className="press w-full h-11 rounded-xl border border-border font-semibold hover:bg-foreground/5">
               {saved ? "Saved to your account · remove" : "Save to my account"}
             </button>
           ) : (
-            <button type="button" onClick={onSignIn} className="press w-full h-11 rounded-xl border border-border font-semibold hover:bg-white/5">Sign in to save it (email or Google, free)</button>
+            <button type="button" onClick={onSignIn} className="press w-full h-11 rounded-xl border border-border font-semibold hover:bg-foreground/5">Sign in to save it (email or Google, free)</button>
           )}
         </div>
       </div>

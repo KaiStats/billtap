@@ -54,7 +54,7 @@ export default function SettlementCenter({ groups }) {
     return () => { cancelled = true; };
   }, [groups]);
 
-  if (!rows) return <div className="h-24 rounded-2xl bg-white/5 animate-pulse" aria-busy="true" />;
+  if (!rows) return <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />;
 
   const known = rows.filter((r) => !r.unknownMe);
   const totals = {};
@@ -77,34 +77,34 @@ export default function SettlementCenter({ groups }) {
         <div className="rounded-2xl p-4" style={CARD_STYLE}>
           <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" /> You owe</p>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
-            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: "#f0b429" }}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
+            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: "var(--money-owe)" }}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
           ))}
         </div>
         <div className="rounded-2xl p-4" style={CARD_STYLE}>
           <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" /> You&apos;re owed</p>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
-            <p key={c} className="mono text-xl font-semibold tabular-nums text-primary">{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
+            <p key={c} className="mono text-xl font-semibold tabular-nums" style={{ color: "var(--money-owed)" }}>{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
           ))}
         </div>
       </div>
 
       {confirm.map((r) => (
-        <button key={`c-${r.group.id}`} type="button" onClick={() => navigate(`/g/${r.group.id}`)} className="press w-full text-left rounded-2xl p-3 flex items-center gap-3" style={{ background: "rgba(240,180,41,0.08)", border: "1px solid rgba(240,180,41,0.3)" }}>
-          <Clock className="w-4 h-4 shrink-0" style={{ color: "#f0b429" }} aria-hidden="true" />
+        <button key={`c-${r.group.id}`} type="button" onClick={() => navigate(`/g/${r.group.id}`)} className="press w-full text-left rounded-2xl p-3 flex items-center gap-3" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)" }}>
+          <Clock className="w-4 h-4 shrink-0" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
           <span className="flex-1 text-sm"><span className="font-semibold">{r.toConfirm} payment{r.toConfirm === 1 ? "" : "s"}</span> to confirm in {r.group.name}</span>
           <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
         </button>
       ))}
 
       {lines.length > 0 && (
-        <div className="rounded-2xl divide-y divide-white/5" style={CARD_STYLE}>
+        <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
           {lines.slice(0, 12).map((l) => (
-            <button key={l.key} type="button" onClick={() => navigate(`/g/${l.group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-white/5">
+            <button key={l.key} type="button" onClick={() => navigate(`/g/${l.group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground truncate">{l.text}</p>
                 <p className="text-xs text-muted-foreground truncate">{l.group.name}</p>
               </div>
-              <span className="mono tabular-nums text-sm font-semibold" style={{ color: l.dir === "owe" ? "#f0b429" : "#00c896" }}>{formatCents(l.cents, { currency: l.currency })}</span>
+              <span className="mono tabular-nums text-sm font-semibold" style={{ color: l.dir === "owe" ? "var(--money-owe)" : "var(--money-owed)" }}>{formatCents(l.cents, { currency: l.currency })}</span>
               <span className="text-xs font-semibold text-primary">{l.dir === "owe" ? "Pay" : "Remind"}</span>
             </button>
           ))}

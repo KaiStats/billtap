@@ -9,6 +9,7 @@
  * for a signed-in person, the groups they created or saved on any device.
  * Above it, the settlement center: what you owe and are owed, everywhere.
  */
+import Illustration from "@/components/Illustration";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, Heart, Home as HomeIcon, Plane, Plus, Repeat, ScanLine, Shuffle, Users, Wallet, X } from "lucide-react";
@@ -79,6 +80,7 @@ export default function Groups() {
 
       {groups.length === 0 ? (
         <div className="rounded-2xl p-6 space-y-5" style={CARD_STYLE}>
+          <Illustration name="home-expenses" className="w-52 mx-auto" />
           <div>
             <h2 className="text-xl font-bold text-foreground">Keep shared money simple</h2>
             <p className="text-sm text-muted-foreground mt-1">One running tab for the people you share costs with. Everything below is free.</p>
@@ -102,10 +104,10 @@ export default function Groups() {
                 key={g.id}
                 type="button"
                 onClick={() => navigate(`/g/${g.id}`)}
-                className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-white/5"
+                className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5"
                 style={CARD_STYLE}
               >
-                <div className="w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" aria-hidden="true" /></div>
+                <div className={`kind-tile kind-${g.kind || "other"} w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0`}><Icon className="kind-icon w-5 h-5 text-primary" aria-hidden="true" /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-foreground truncate">{g.name || "Group"}</p>
                   <p className="text-xs text-muted-foreground">
@@ -214,7 +216,7 @@ function CreateGroupSheet({ open, onClose, onCreated }) {
             {others.map((o, i) => (
               <span key={`${o}-${i}`} className="inline-flex items-center gap-1 pl-3 pr-1 h-8 rounded-full bg-primary/10 text-sm text-foreground">
                 {o}
-                <button type="button" aria-label={`Remove ${o}`} onClick={() => setOthers(others.filter((_, j) => j !== i))} className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/10"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                <button type="button" aria-label={`Remove ${o}`} onClick={() => setOthers(others.filter((_, j) => j !== i))} className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-foreground/10"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
               </span>
             ))}
           </div>
@@ -231,7 +233,7 @@ function CreateGroupSheet({ open, onClose, onCreated }) {
           </div>
           <p className="text-xs text-muted-foreground mt-2">Just names. Nobody is emailed or asked to sign up — share the link with whoever wants to see it.</p>
         </div>
-        {error && <p className="text-sm font-medium" style={{ color: "#e5484d" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
       </div>
     </Sheet>
   );

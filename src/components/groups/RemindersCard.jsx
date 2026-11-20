@@ -99,7 +99,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
           {busy ? "Sending…" : "Remind me"}
         </button>
       </div>
-      {error && <p className="text-sm" style={{ color: "#ef5350" }} role="alert">{error}</p>}
+      {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
     </form>
   );
 }
