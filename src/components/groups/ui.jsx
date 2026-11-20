@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { t } from "../../../shared/i18n.js";
 
 /** A card's surface. Theme-owned (src/index.css): a faint lift on navy, a white card with a soft shadow on paper. */
 export const CARD_STYLE = { background: "var(--card-fill)", border: "1px solid var(--card-edge)", boxShadow: "var(--card-shadow)" };
@@ -50,7 +51,7 @@ export function Sheet({ open, onClose, title, children, footer }) {
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="press w-9 h-9 flex items-center justify-center rounded-full bg-muted hover:bg-accent"
           >
             <X className="w-4 h-4" aria-hidden="true" />

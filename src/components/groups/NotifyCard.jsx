@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Bell, BellOff, Loader2 } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { CARD_STYLE } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 /** The browser's base64url public key as the bytes pushManager wants. */
 export function keyBytes(b64url) {
@@ -49,7 +50,7 @@ export default function NotifyCard({ groupId, me }) {
   if (!canPush()) {
     return (
       <p className="text-xs text-muted-foreground rounded-xl px-4 py-3" style={CARD_STYLE}>
-        {isIos() ? "To get notifications on iPhone, add BillTap to your Home Screen (Share, then Add to Home Screen) and open it from there." : "This browser can't show notifications."}
+        {isIos() ? t("To get notifications on iPhone, add BillTap to your Home Screen (Share, then Add to Home Screen) and open it from there.") : t("This browser can't show notifications.")}
       </p>
     );
   }
@@ -82,15 +83,15 @@ export default function NotifyCard({ groupId, me }) {
   };
 
   return (
-    <section className="rounded-2xl p-4 flex items-center gap-3" style={CARD_STYLE} aria-label="Notifications">
+    <section className="rounded-2xl p-4 flex items-center gap-3" style={CARD_STYLE} aria-label={t("Notifications")}>
       {state.on ? <Bell className="w-5 h-5 text-primary shrink-0" aria-hidden="true" /> : <BellOff className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground">{state.on ? "Notifications on for this phone" : "Notify me on this phone"}</p>
-        <p className="text-xs text-muted-foreground">New expenses you&apos;re in, payments to confirm, and comments.</p>
+        <p className="text-sm font-semibold text-foreground">{state.on ? t("Notifications on for this phone") : t("Notify me on this phone")}</p>
+        <p className="text-xs text-muted-foreground">{t("New expenses you're in, payments to confirm, and comments.")}</p>
         {state.error && <p className="text-xs mt-1" style={{ color: "var(--error-text)" }} role="alert">{state.error}</p>}
       </div>
       <button type="button" disabled={state.busy} onClick={state.on ? turnOff : turnOn} className="press h-9 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-foreground/5 disabled:opacity-60">
-        {state.busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : state.on ? "Turn off" : "Turn on"}
+        {state.busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : state.on ? t("Turn off") : t("Turn on")}
       </button>
     </section>
   );

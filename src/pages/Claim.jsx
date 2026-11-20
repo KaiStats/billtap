@@ -20,6 +20,8 @@ import { logClientError } from "@/lib/clientLog";
 import { countStep } from "@/lib/funnel";
 import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
 import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
+import { t } from "../../shared/i18n.js";
+import { tx } from "@/lib/tx";
 
 // The diner's way into a running tab with this table (one app: a meal split
 // can become part of a group). Lazy: most diners never open it.
@@ -477,7 +479,7 @@ export default function Claim() {
         p => currentlyClaimed.includes(p.participant_id) && p.payment_status === "paid",
       );
       if (settledClaimer) {
-        announceTaken(`${settledClaimer.name || "Someone"} already paid for that one.`);
+        announceTaken(settledClaimer.name ? t("{name} already paid for that one.", { name: settledClaimer.name }) : t("Someone already paid for that one."));
         return;
       }
     }
@@ -710,7 +712,7 @@ export default function Claim() {
     const blob = await drawShareCard(lines);
     const result = await shareCardImage({
       blob,
-      text: `Split dinner with BillTap — I paid $${fairness.actual.toFixed(2)} instead of $${fairness.even.toFixed(2)}.`,
+      text: t("Split dinner with BillTap — I paid ${amount} instead of ${amount2}.", { amount: fairness.actual.toFixed(2), amount2: fairness.even.toFixed(2) }),
     });
     if (result === "copied") announceTaken("Copied — paste it anywhere.");
   };
@@ -730,13 +732,13 @@ export default function Claim() {
   if (tokenError) return (
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
       <div>
-        <p className="text-lg font-semibold">QR code expired or invalid</p>
+        <p className="text-lg font-semibold">{t("QR code expired or invalid")}</p>
         <p className="text-sm mt-1">{tokenError}</p>
         <button
           onClick={() => window.location.reload()}
           className="mt-6 px-6 py-3 rounded-2xl font-bold bg-brand text-foreground"
         >
-          Try again
+          {t("Try again")}
         </button>
       </div>
     </div>
@@ -745,7 +747,7 @@ export default function Claim() {
   if (partyFull) return (
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
       <div>
-        <p className="text-lg font-semibold text-foreground">This split is full</p>
+        <p className="text-lg font-semibold text-foreground">{t("This split is full")}</p>
         <p className="text-sm mt-2 max-w-xs">{partyFull}</p>
         {/* No retry. Nothing this guest can do makes room -- the person who
             started the split has to upgrade or start a second one -- and a
@@ -757,13 +759,13 @@ export default function Claim() {
   if (loadError) return (
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
       <div>
-        <p className="text-lg font-semibold">Couldn't load this split</p>
+        <p className="text-lg font-semibold">{t("Couldn't load this split")}</p>
         <p className="text-sm mt-1">{loadError}</p>
         <button
           onClick={() => { setLoadError(null); setLoading(true); fetchSession(); }}
           className="mt-6 px-6 py-3 rounded-2xl font-bold bg-brand text-foreground"
         >
-          Try again
+          {t("Try again")}
         </button>
       </div>
     </div>
@@ -771,28 +773,28 @@ export default function Claim() {
 
   if (!sessionId && !qrToken) return (
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
-      <div><p className="text-lg font-semibold">No session found</p><p className="text-sm mt-1">Please scan the QR code again.</p></div>
+      <div><p className="text-lg font-semibold">{t("No session found")}</p><p className="text-sm mt-1">{t("Please scan the QR code again.")}</p></div>
     </div>
   );
 
   if (!tokenVerified) return (
     <div className="min-h-screen flex items-center justify-center" role="status" aria-live="polite">
-      <Loader2 className="w-8 h-8 animate-spin text-brand" aria-label="Verifying QR code" />
-      <span className="sr-only">Verifying QR code</span>
+      <Loader2 className="w-8 h-8 animate-spin text-brand" aria-label={t("Verifying QR code")} />
+      <span className="sr-only">{t("Verifying QR code")}</span>
     </div>
   );
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center" role="status" aria-live="polite" aria-busy="true">
-      <Loader2 className="w-8 h-8 animate-spin text-brand" aria-label="Loading session" />
-      <span className="sr-only">Loading your split session</span>
+      <Loader2 className="w-8 h-8 animate-spin text-brand" aria-label={t("Loading session")} />
+      <span className="sr-only">{t("Loading your split session")}</span>
     </div>
   );
 
-  if (!session) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Session not found.</div>;
+  if (!session) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">{t("Session not found.")}</div>;
   if (isExpired) return (
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
-      <div><p className="text-lg font-semibold">This session has expired</p><p className="text-sm mt-1">Sessions are active for 30 days.</p></div>
+      <div><p className="text-lg font-semibold">{t("This session has expired")}</p><p className="text-sm mt-1">{t("Sessions are active for 30 days.")}</p></div>
     </div>
   );
 
@@ -814,29 +816,29 @@ export default function Claim() {
             <div>
               <h1 className="font-black text-foreground text-base">{session.title}</h1>
               <p className="text-xs text-foreground/50">
-                {splitMode === "itemized" ? "Tap what you ordered 👆" : splitMode === "even" ? "Split equally among guests" : "Custom split"}
+                {splitMode === "itemized" ? t("Tap what you ordered 👆") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
               </p>
             </div>
             {splitMode === "itemized" && (
               <div className="text-right">
-                <div className="text-xs text-foreground/40">{claimedCount}/{items.length} claimed</div>
-                <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label="Items claimed" className="w-24 bg-foreground/10 rounded-full h-1.5 mt-1">
+                <div className="text-xs text-foreground/40">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
+                <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label={t("Items claimed")} className="w-24 bg-foreground/10 rounded-full h-1.5 mt-1">
                   <div className="h-1.5 rounded-full transition-all" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
                 </div>
               </div>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="participant-name" className="text-xs text-foreground/40 shrink-0">Your name:</label>
+            <label htmlFor="participant-name" className="text-xs text-foreground/40 shrink-0">{t("Your name:")}</label>
             <input
               id="participant-name"
               value={nameInput}
               onChange={e => setNameInput(e.target.value)}
               onBlur={handleNameBlur}
               onKeyDown={e => e.key === "Enter" && /** @type {HTMLElement} */ (e.target).blur()}
-              placeholder="optional"
+              placeholder={t("optional")}
               autoComplete="nickname"
-              aria-label="Your name (optional)"
+              aria-label={t("Your name (optional)")}
               className="flex-1 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
               style={{ minHeight: "44px", fontSize: "16px" }}
             />
@@ -866,8 +868,8 @@ export default function Claim() {
                 <input
                   value={itemSearch}
                   onChange={e => setItemSearch(e.target.value)}
-                  placeholder="Search items…"
-                  aria-label="Search items"
+                  placeholder={t("Search items…")}
+                  aria-label={t("Search items")}
                   className="w-full h-10 pl-9 pr-3 rounded-xl border border-foreground/10 bg-foreground/5 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
                   style={{ fontSize: "16px" }}
                 />
@@ -876,12 +878,12 @@ export default function Claim() {
             {unclaimedCount > 0 && (
               <button
                 onClick={claimAll}
-                aria-label="Claim all unclaimed items"
+                aria-label={t("Claim all unclaimed items")}
                 className="flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-bold text-foreground whitespace-nowrap shrink-0 transition-all active:scale-95"
                 style={{ background: 'hsl(var(--primary) / 0.2)', border: '1px solid hsl(var(--primary) / 0.35)' }}
               >
                 <CheckCheck className="w-4 h-4" aria-hidden="true" />
-                Claim All
+                {t("Claim All")}
               </button>
             )}
           </div>
@@ -919,9 +921,9 @@ export default function Claim() {
                 onClick={() => !lockedBySettled && toggleClaim(item.id)}
                 aria-label={
                   isMine
-                    ? `Remove yourself from ${item.name}`
+                    ? t("Remove yourself from {name}", { name: item.name })
                     : lockedBySettled
-                    ? `${item.name} is already paid for`
+                    ? t("{name} is already paid for", { name: item.name })
                     : sharedByOthers
                     ? `Share ${item.name}, ${(claimed.length + 1)} ways, $${costIfJoined.toFixed(2)} each`
                     : `Claim ${item.name}`
@@ -932,7 +934,7 @@ export default function Claim() {
                   isMine
                     ? "border-2 border-primary shadow-glow"
                     : lockedBySettled
-                    ? "opacity-50 cursor-not-allowed border-2 border-transparent"
+                    ? t("opacity-50 cursor-not-allowed border-2 border-transparent")
                     : "border-2 border-transparent hover:border-primary/30 hover:-translate-y-0.5"
                 }`}
                 style={
@@ -969,12 +971,12 @@ export default function Claim() {
                   </div>
                   <div className="text-right shrink-0 ml-2 flex flex-col items-end gap-1">
                     <div className={`mono font-bold text-sm tabular-nums ${lockedBySettled ? "text-foreground/30" : "text-foreground"}`}>${itemTotal.toFixed(2)}</div>
-                    {isMine && claimed.length > 1 && <div className="mono text-xs text-primary font-semibold tabular-nums">You: ${myCost.toFixed(2)}</div>}
+                    {isMine && claimed.length > 1 && <div className="mono text-xs text-primary font-semibold tabular-nums">{t("You: ${value}", { value: myCost.toFixed(2) })}</div>}
                     {/* The offer, before the tap: what this costs if you join. */}
                     {sharedByOthers && !lockedBySettled && (
-                      <div className="mono text-xs text-primary font-semibold tabular-nums">Share: ${costIfJoined.toFixed(2)}</div>
+                      <div className="mono text-xs text-primary font-semibold tabular-nums">{t("Share: ${value}", { value: costIfJoined.toFixed(2) })}</div>
                     )}
-                    {lockedBySettled && <div className="text-xs text-foreground/30 font-semibold">Paid</div>}
+                    {lockedBySettled && <div className="text-xs text-foreground/30 font-semibold">{t("Paid")}</div>}
                     {item.quantity > 1 && (
                       <button
                         onClick={(e) => {
@@ -982,9 +984,9 @@ export default function Claim() {
                           expandItem(item.id);
                         }}
                         className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors py-1"
-                        aria-label={`Expand ${item.name} into ${item.quantity} individual items`}
+                        aria-label={t("Expand {name} into {quantity} individual items", { name: item.name, quantity: item.quantity })}
                       >
-                        Expand ↓
+                        {t("Expand ↓")}
                       </button>
                     )}
                   </div>
@@ -999,9 +1001,9 @@ export default function Claim() {
               <button
                 onClick={() => {/* TODO: open add-item modal or navigate to edit */}}
                 className="w-full py-3 rounded-2xl border-2 border-dashed border-foreground/20 text-foreground/50 hover:border-brand hover:text-brand transition-all font-semibold text-sm"
-                aria-label="Add a new item to the bill"
+                aria-label={t("Add a new item to the bill")}
               >
-                + Add Item
+                {t("+ Add Item")}
               </button>
             </div>
           )}
@@ -1009,27 +1011,27 @@ export default function Claim() {
           {/* Guest-only notice */}
           {qrToken && (
             <div className="mt-4 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs space-y-1">
-              <p className="font-semibold">🔒 Guest Mode</p>
-              <p>You're claiming items from this bill. Only the host can add or edit items.</p>
+              <p className="font-semibold">{t("🔒 Guest Mode")}</p>
+              <p>{t("You're claiming items from this bill. Only the host can add or edit items.")}</p>
             </div>
           )}
 
           {/* Participants */}
           {(participants || []).length > 1 && (
             <div className="pt-2">
-              <p className="text-xs text-muted-foreground font-medium mb-2">In this split:</p>
+              <p className="text-xs text-muted-foreground font-medium mb-2">{t("In this split:")}</p>
               <div className="flex gap-2 flex-wrap">
                 {participants.map(p => (
                   <div key={p.participant_id} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${p.participant_id === myId ? "bg-brand/20 text-brand-muted-foreground border border-brand/30" : "bg-foreground/5 text-foreground/50 border border-foreground/10"}`}>
                     <div className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] bg-current opacity-60">{(p.name || "?")[0].toUpperCase()}</div>
-                    {p.participant_id === myId ? "You" : p.name}
+                    {p.participant_id === myId ? t("You") : p.name}
                     {/* Two different facts, so two different marks. One tick
                         used to mean either, which left the table unable to tell
                         who the host had actually confirmed from who had merely
                         tapped the button — and the hourglass is exactly the
                         state that still needs checking. */}
-                    {p.payment_status === "paid" && <span title="Confirmed by the host"> ✓</span>}
-                    {p.payment_status === "pending_verification" && <span title="Sent — waiting for the host to confirm"> ⏳</span>}
+                    {p.payment_status === "paid" && <span title={t("Confirmed by the host")}> ✓</span>}
+                    {p.payment_status === "pending_verification" && <span title={t("Sent — waiting for the host to confirm")}> ⏳</span>}
                   </div>
                 ))}
               </div>
@@ -1044,16 +1046,16 @@ export default function Claim() {
           <div className="rounded-2xl p-6 text-center" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
             <div className="text-5xl mb-4">{splitMode === "even" ? "⚖️" : "📊"}</div>
             <h2 className="text-xl font-bold text-foreground mb-2">
-              {splitMode === "even" ? "Even Split" : "Custom Split"}
+              {splitMode === "even" ? t("Even Split") : t("Custom Split")}
             </h2>
             <p className="text-muted-foreground text-sm">
               {splitMode === "even" 
-                ? `The total bill of $${(session.total_amount || 0).toFixed(2)} is split equally among ${participants.length} participant${participants.length !== 1 ? "s" : ""}.`
-                : "Your share has been set by the host."
+                ? (participants.length === 1 ? t("The total bill of {amount} is split equally among 1 participant.", { amount: `$${(session.total_amount || 0).toFixed(2)}` }) : t("The total bill of {amount} is split equally among {n} participants.", { amount: `$${(session.total_amount || 0).toFixed(2)}`, n: participants.length }))
+                : t("Your share has been set by the host.")
               }
             </p>
             <div className="mt-6 p-4 rounded-xl" style={{ background: 'hsl(var(--primary) / 0.1)', border: '1px solid hsl(var(--primary) / 0.3)' }}>
-              <p className="text-xs text-foreground/50 mb-1">Your share</p>
+              <p className="text-xs text-foreground/50 mb-1">{t("Your share")}</p>
               <p className="mono text-4xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</p>
             </div>
           </div>
@@ -1066,19 +1068,19 @@ export default function Claim() {
           <div className="w-full max-w-sm space-y-6 text-center">
             <div className="flex justify-center">
               <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl text-primary-foreground bg-primary shadow-glow">
-                BT
+                {t("BT")}
               </div>
             </div>
             <div className="space-y-2">
-              <h1 className="text-2xl font-black text-foreground">What's your name?</h1>
-              <p className="text-sm text-foreground/50">The host wants to know who's paying for what 👀</p>
+              <h1 className="text-2xl font-black text-foreground">{t("What's your name?")}</h1>
+              <p className="text-sm text-foreground/50">{t("The host wants to know who's paying for what 👀")}</p>
             </div>
             <input
               autoFocus
               value={nameGateInput}
               onChange={e => setNameGateInput(e.target.value)}
               onKeyDown={e => e.key === "Enter" && nameGateInput.trim().length >= 2 && handleNameGateSubmit()}
-              placeholder="First name is fine"
+              placeholder={t("First name is fine")}
               autoComplete="given-name"
               className="w-full h-14 rounded-2xl border border-foreground/10 bg-foreground/5 px-4 text-center text-lg text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
               style={{ fontSize: "16px" }}
@@ -1088,13 +1090,13 @@ export default function Claim() {
               disabled={nameGateInput.trim().length < 2}
               className="press w-full h-14 rounded-2xl font-bold bg-primary text-primary-foreground text-lg shadow-glow transition hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
             >
-              Join the Split →
+              {t("Join the Split →")}
             </button>
             <button
               onClick={() => { setShowNameGate(false); setNameGateDismissed(true); setPendingClaim(null); }}
               className="w-full text-sm text-foreground/40 underline underline-offset-4 hover:text-foreground/70"
             >
-              Just looking at the bill
+              {t("Just looking at the bill")}
             </button>
           </div>
         </div>
@@ -1112,11 +1114,11 @@ export default function Claim() {
             onClick={e => e.stopPropagation()}
           >
             <CardHeader className="pb-3">
-              <CardTitle id="pay-sheet-title" className="text-lg">Send via {methodName(session.host_payment_info.method)}</CardTitle>
+              <CardTitle id="pay-sheet-title" className="text-lg">{t("Send via {name}", { name: methodName(session.host_payment_info.method) })}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="text-center">
-                <p className="text-sm text-muted-foreground mb-1">Send to:</p>
+                <p className="text-sm text-muted-foreground mb-1">{t("Send to:")}</p>
                 <div className="flex items-center justify-center gap-1">
                   <p className="text-lg font-bold text-foreground break-all">{session.host_payment_info.handle}</p>
                   <Button
@@ -1140,36 +1142,36 @@ export default function Claim() {
               */}
               <div className="rounded-xl p-3" style={{ background: 'hsl(var(--foreground) / 0.04)', border: '1px solid var(--card-edge)' }}>
                 <p className="text-xs text-muted-foreground mb-1">
-                  Put this in the {session.host_payment_info.method === 'cashapp' ? '“For” line' : 'memo'} so your host knows it&apos;s you:
+                  {session.host_payment_info.method === 'cashapp' ? t("Put this in the “For” line so your host knows it's you:") : t("Put this in the memo so your host knows it's you:")}
                 </p>
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-foreground truncate flex-1">{myPaymentNote()}</p>
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label="Copy the payment memo"
+                    aria-label={t("Copy the payment memo")}
                     onClick={() => copy('memo', myPaymentNote())}
                   >
                     {copied === 'memo' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </Button>
                 </div>
               </div>
-              <p aria-live="polite" className="sr-only">{copied ? 'Copied' : ''}</p>
+              <p aria-live="polite" className="sr-only">{copied ? t("Copied") : ''}</p>
 
               {session.host_payment_info.method === 'cashapp' ? (
                 <Button
                   onClick={() => { copy('memo', myPaymentNote()); setPaySheetOpen(false); openPaymentApp(); }}
                   className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12"
                 >
-                  Copy memo &amp; open Cash App
+                  {t("Copy memo & open Cash App")}
                 </Button>
               ) : (
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground text-center">
-                    Open your bank&apos;s app and send it with Zelle, then come back here.
+                    {t("Open your bank's app and send it with Zelle, then come back here.")}
                   </p>
                   <Button onClick={() => { setPaySheetOpen(false); markMePaid(); }} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">
-                    I&apos;ve Sent Payment
+                    {t("I've Sent Payment")}
                   </Button>
                 </div>
               )}
@@ -1183,28 +1185,28 @@ export default function Claim() {
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
           <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center gap-2"><Smartphone className="w-5 h-5" /> Payment</CardTitle>
+              <CardTitle className="text-lg flex items-center gap-2"><Smartphone className="w-5 h-5" />{" "}{t("Payment")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="text-center">
-                <p className="text-sm text-muted-foreground">You owe</p>
+                <p className="text-sm text-muted-foreground">{t("You owe")}</p>
                 <p className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</p>
               </div>
               {session.host_payment_info ? (
                 <>
                   <p className="text-xs text-muted-foreground text-center">
-                    Send to <strong className="text-foreground">{session.host_payment_info.handle}</strong> via {methodName(session.host_payment_info.method)}
+                    {tx("Send to {handle} via {app}", { handle: <strong className="text-foreground">{session.host_payment_info.handle}</strong>, app: methodName(session.host_payment_info.method) })}
                   </p>
-                  <Button onClick={markMePaid} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">✓ I've Sent Payment</Button>
+                  <Button onClick={markMePaid} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">{t("✓ I've Sent Payment")}</Button>
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-muted-foreground text-center">Ask the host how they want to be paid</p>
+                  <p className="text-xs text-muted-foreground text-center">{t("Ask the host how they want to be paid")}</p>
                   <div className="flex gap-2">
                     <Button variant="outline" onClick={() => navigator.clipboard.writeText(`I owe $${myShare.toFixed(2)} for ${session.title}`)} className="flex-1">
-                      <Copy className="w-4 h-4 mr-2" /> Copy Total
+                      <Copy className="w-4 h-4 mr-2" />{" "}{t("Copy Total")}
                     </Button>
-                    <Button onClick={markMePaid} className="flex-1 bg-brand hover:bg-brand/90">Mark as Sent</Button>
+                    <Button onClick={markMePaid} className="flex-1 bg-brand hover:bg-brand/90">{t("Mark as Sent")}</Button>
                   </div>
                 </>
               )}
@@ -1216,7 +1218,7 @@ export default function Claim() {
       {/* Sticky Bottom Bar */}
       <div
         role="region"
-        aria-label="Your bill summary"
+        aria-label={t("Your bill summary")}
         className="fixed bottom-0 left-0 right-0 shadow-2xl p-4"
         style={{ background: 'hsl(var(--card) / 0.96)', backdropFilter: 'blur(20px)', borderTop: '1px solid hsl(var(--foreground) / 0.1)', paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       >
@@ -1225,13 +1227,13 @@ export default function Claim() {
             myMyClaimed.length > 0 ? (
               <div className="flex justify-between items-center">
                 <div>
-                  <div className="font-bold text-foreground text-sm">You owe</div>
+                  <div className="font-bold text-foreground text-sm">{t("You owe")}</div>
                   {/* Never make a guest guess how the total was built. */}
                   <div className="text-xs text-foreground/60 mono tabular-nums">
-                    Items ${breakdown.items.toFixed(2)} · Tax ${breakdown.tax.toFixed(2)} · Tip ${breakdown.tip.toFixed(2)}
+                    {t("Items ${value} · Tax ${value2} · Tip ${value3}", { value: breakdown.items.toFixed(2), value2: breakdown.tax.toFixed(2), value3: breakdown.tip.toFixed(2) })}
                   </div>
                   <div className="text-[11px] text-foreground/40">
-                    Tax and tip from the receipt, shared by what you ordered ({Math.round(breakdown.pct * 100)}%)
+                    {t("Tax and tip from the receipt, shared by what you ordered ({value}%)", { value: Math.round(breakdown.pct * 100) })}
                   </div>
                   {/*
                     The comparison, right beside the number it is about.
@@ -1242,23 +1244,23 @@ export default function Claim() {
                   */}
                   {fairness?.notable && (
                     <div className="text-xs font-semibold mt-1" style={{ color: "var(--money-owed)" }}>
-                      ${fairness.saved.toFixed(2)} less than splitting evenly
+                      {t("${value} less than splitting evenly", { value: fairness.saved.toFixed(2) })}
                     </div>
                   )}
                 </div>
                 <div className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</div>
               </div>
             ) : (
-              <p className="text-center text-foreground/40 text-sm">Tap items above to claim them</p>
+              <p className="text-center text-foreground/40 text-sm">{t("Tap items above to claim them")}</p>
             )
           ) : (
             <div className="flex justify-between items-center">
               <div>
-                <div className="font-bold text-foreground text-sm">You owe</div>
+                <div className="font-bold text-foreground text-sm">{t("You owe")}</div>
                 <div className="text-xs text-foreground/50">
                   {splitMode === "even"
-                    ? `$${(session.total_amount || 0).toFixed(2)} ÷ ${participants.length}, tax & tip included`
-                    : "Custom amount set by your host"}
+                    ? t("{amount} ÷ {n}, tax & tip included", { amount: `$${(session.total_amount || 0).toFixed(2)}`, n: participants.length })
+                    : t("Custom amount set by your host")}
                 </div>
               </div>
               <div className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</div>
@@ -1272,11 +1274,11 @@ export default function Claim() {
             */
             <div className="space-y-2" data-testid="payment-followup">
               <p className="text-sm text-foreground font-semibold text-center">
-                Did your {methodName(handoff.method)} payment go through?
+                {t("Did your {name} payment go through?", { name: methodName(handoff.method) })}
               </p>
               {Math.abs(handoff.amount - myShare) > 0.009 && (
                 <p className="text-xs text-amber-300 text-center">
-                  Your share is now ${myShare.toFixed(2)}. You opened {methodName(handoff.method)} for ${handoff.amount.toFixed(2)}.
+                  {t("Your share is now ${value}. You opened {name} for ${amount}.", { value: myShare.toFixed(2), name: methodName(handoff.method), amount: handoff.amount.toFixed(2) })}
                 </p>
               )}
               <div className="flex gap-2">
@@ -1284,20 +1286,20 @@ export default function Claim() {
                   onClick={() => { clearHandoff(sessionId, myId); setHandoff(null); }}
                   className="flex-1 h-14 rounded-2xl font-semibold text-sm bg-foreground/10 border border-foreground/15 text-foreground"
                 >
-                  No, I didn&apos;t pay
+                  {t("No, I didn't pay")}
                 </button>
                 <button
                   onClick={markMePaid}
                   className="press flex-[1.4] h-14 rounded-2xl font-bold bg-primary text-primary-foreground shadow-glow"
                 >
-                  ✓ Yes, I sent <span className="mono tabular-nums">${handoff.amount.toFixed(2)}</span>
+                  {t("✓ Yes, I sent")}{" "}<span className="mono tabular-nums">${handoff.amount.toFixed(2)}</span>
                 </button>
               </div>
               <button
                 onClick={handlePaymentClick}
                 className="w-full text-xs text-foreground/50 underline underline-offset-2 py-1"
               >
-                Open {methodName(handoff.method)} again
+                {t("Open {name} again", { name: methodName(handoff.method) })}
               </button>
             </div>
           ) : session.host_payment_info && (splitMode === "itemized" ? myMyClaimed.length > 0 : true) && !alreadyPaid ? (
@@ -1307,7 +1309,7 @@ export default function Claim() {
               aria-label={`Pay $${myShare.toFixed(2)} via ${methodName(session.host_payment_info.method)}`}
               className="press w-full h-14 bg-primary text-primary-foreground font-bold rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none"
             >
-              Pay <span className="mono tabular-nums">${myShare.toFixed(2)}</span> <ExternalLink className="w-4 h-4" />
+              {t("Pay")}{" "}<span className="mono tabular-nums">${myShare.toFixed(2)}</span> <ExternalLink className="w-4 h-4" />
             </button>
           ) : (
             <button
@@ -1317,13 +1319,13 @@ export default function Claim() {
               // the button stayed tappable after payment and fired markMePaid
               // again.
               disabled={paymentSent || (splitMode === "itemized" && myMyClaimed.length === 0)}
-              aria-label={awaitingHost ? "Payment sent, waiting for the host to confirm" : paymentSent ? "Payment confirmed by the host" : `Pay $${myShare.toFixed(2)}`}
+              aria-label={awaitingHost ? t("Payment sent, waiting for the host to confirm") : paymentSent ? t("Payment confirmed by the host") : `Pay $${myShare.toFixed(2)}`}
               className={`press w-full h-14 font-bold rounded-2xl flex items-center justify-center gap-2 transition disabled:opacity-100 ${paymentSent ? "bg-success text-white shadow-none" : "bg-primary text-primary-foreground shadow-glow hover:brightness-110"}`}
             >
               {/* "Marked as Paid" was the same words for both states. A diner
                   who had merely tapped the button and one whose host had
                   actually confirmed the transfer read the identical screen. */}
-              {awaitingHost ? "✓ Sent — waiting for host" : paymentSent ? "✓ Confirmed by host" : `Pay $${myShare.toFixed(2)}`}
+              {awaitingHost ? t("✓ Sent — waiting for host") : paymentSent ? t("✓ Confirmed by host") : `Pay $${myShare.toFixed(2)}`}
             </button>
           )}
 
@@ -1354,8 +1356,8 @@ export default function Claim() {
               className="press w-full rounded-2xl p-4 text-left"
               style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}
             >
-              <span className="block text-sm font-bold text-foreground">Keep tracking with this table</span>
-              <span className="block text-xs text-muted-foreground mt-0.5">Put this bill on a running tab with these people and settle up once, not after every dinner.</span>
+              <span className="block text-sm font-bold text-foreground">{t("Keep tracking with this table")}</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">{t("Put this bill on a running tab with these people and settle up once, not after every dinner.")}</span>
             </button>
           )}
           {keepTab && (
@@ -1367,22 +1369,22 @@ export default function Claim() {
           {paymentSent && fairness?.notable && (
             <div className="rounded-2xl p-4" style={{ background: "hsl(var(--primary) / 0.08)", border: "1px solid hsl(var(--primary) / 0.25)" }}>
               <div className="text-sm font-bold" style={{ color: "var(--money-owed)" }}>
-                You paid ${fairness.actual.toFixed(2)} instead of ${fairness.even.toFixed(2)}
+                {t("You paid ${value} instead of ${value2}", { value: fairness.actual.toFixed(2), value2: fairness.even.toFixed(2) })}
               </div>
               <div className="text-xs mt-0.5 text-foreground/50">
-                An even split would have cost you ${fairness.saved.toFixed(2)} more.
+                {t("An even split would have cost you ${value} more.", { value: fairness.saved.toFixed(2) })}
               </div>
               <button
                 onClick={shareMySaving}
                 className="mt-3 w-full h-11 rounded-xl font-bold text-sm bg-primary text-primary-foreground active:scale-[0.99] transition"
               >
-                Share this
+                {t("Share this")}
               </button>
               <button
                 onClick={() => navigate("/new-receipt")}
                 className="mt-2 w-full h-10 rounded-xl font-semibold text-xs text-foreground/50"
               >
-                Next time, you start it →
+                {t("Next time, you start it →")}
               </button>
             </div>
           )}
@@ -1397,7 +1399,7 @@ export default function Claim() {
               onClick={() => navigate(sessionPath('/receipt-detail', sessionId))}
               className="w-full h-12 rounded-2xl font-semibold text-sm bg-foreground/6 border border-foreground/12 text-foreground active:scale-[0.99] transition-all"
             >
-              Who&apos;s paid? →
+              {t("Who's paid? →")}
             </button>
           )}
         </div>

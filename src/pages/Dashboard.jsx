@@ -12,11 +12,12 @@ import { getHostKey } from "@/lib/hostKey";
 import DashboardSkeleton from "@/components/DashboardSkeleton";
 import { sessionPath } from '@/lib/sessionLinks';
 import { isSyncOn, setSyncOn, syncHistory } from '@/lib/historySync';
+import { t } from "../../shared/i18n.js";
 
 const statusConfig = {
-  waiting:   { label: "Waiting",     cls: "bg-amber-500/15 text-amber-400 border border-amber-500/20" },
-  claiming:  { label: "In Progress", cls: "bg-blue-500/15 text-blue-400 border border-blue-500/20" },
-  completed: { label: "Done",        cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/20" },
+  waiting:   { label: t("Waiting"),     cls: "bg-amber-500/15 text-amber-400 border border-amber-500/20" },
+  claiming:  { label: t("In Progress"), cls: "bg-blue-500/15 text-blue-400 border border-blue-500/20" },
+  completed: { label: t("Done"),        cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/20" },
 };
 
 const SessionCard = memo(/** @param {{ session?: any, onClick?: any, [key: string]: any }} props */
@@ -42,14 +43,14 @@ function SessionCard({ session, onClick }) {
           <div className="font-bold text-foreground text-base">{session.title}</div>
           <div className="text-sm text-muted-foreground flex items-center gap-2 mt-0.5">
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
-            {total} people ·{' '}
+            {t("{n} people ·", { n: total })}
             <span className="mono text-primary font-semibold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
           </div>
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <div className="text-right">
-          <div className="text-xs text-muted-foreground mb-1">{paid}/{total} paid</div>
+          <div className="text-xs text-muted-foreground mb-1">{t("{paid}/{total} paid", { paid: paid, total: total })}</div>
           <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${cls}`}>{label}</span>
         </div>
         <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" aria-hidden="true" />
@@ -206,7 +207,7 @@ export default function Dashboard() {
   }, [sessions, myId]);
 
   const statCards = [
-    { label: "Bills Split", value: sessions.length, icon: Receipt, color: "from-sky-400 to-cyan-500" },
+    { label: t("Bills Split"), value: sessions.length, icon: Receipt, color: "from-sky-400 to-cyan-500" },
     { label: isAuthenticated ? "Outstanding" : "You owe", value: `$${totalOwed.toFixed(2)}`, icon: Clock, color: "from-amber-400 to-orange-400" },
     { label: isAuthenticated ? "Collected" : "You paid", value: `$${totalCollected.toFixed(2)}`, icon: CheckCircle2, color: "from-emerald-400 to-teal-500" },
   ];
@@ -221,17 +222,17 @@ export default function Dashboard() {
             {/* Page header */}
             <div className="flex items-center justify-between pt-1">
               <div>
-                <h1 className="text-2xl font-black text-foreground tracking-tight">Your Bills</h1>
+                <h1 className="text-2xl font-black text-foreground tracking-tight">{t("Your Bills")}</h1>
                 <p className="text-muted-foreground text-sm mt-0.5">
                   {"Splits from this phone"}
                 </p>
               </div>
               <button
                 onClick={() => navigate("/new-receipt")}
-                aria-label="Create new bill split"
+                aria-label={t("Create new bill split")}
                 className="press flex items-center gap-2 px-4 h-11 bg-primary text-primary-foreground font-semibold rounded-xl text-sm shadow-glow transition hover:brightness-110"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" /> New Split
+                <Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("New Split")}
               </button>
             </div>
 
@@ -258,15 +259,15 @@ export default function Dashboard() {
               <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
                 <CloudUpload className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-foreground text-sm">Keep your bill history if you change phones</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Optional. It&apos;s kept on this phone already. Saving it to an account keeps your own share of each bill, never anyone else&apos;s.</p>
+                  <p className="font-semibold text-foreground text-sm">{t("Keep your bill history if you change phones")}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t("Optional. It's kept on this phone already. Saving it to an account keeps your own share of each bill, never anyone else's.")}</p>
                   {isAuthenticated ? (
                     <button type="button" onClick={turnSyncOn} disabled={syncBusy} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60">
-                      {syncBusy ? "Saving…" : "Keep my history"}
+                      {syncBusy ? t("Saving…") : t("Keep my history")}
                     </button>
                   ) : (
                     <button type="button" onClick={() => navigate("/login?redirect=" + encodeURIComponent("/dashboard"))} className="press mt-3 h-10 px-4 rounded-xl border border-border text-sm font-semibold">
-                      Sign in to keep it (email or Google, free)
+                      {t("Sign in to keep it (email or Google, free)")}
                     </button>
                   )}
                 </div>
@@ -280,21 +281,21 @@ export default function Dashboard() {
                 style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
               >
                 <Illustration name="friends-table" className="w-56 mx-auto mb-4" />
-                <h2 className="text-xl font-bold text-foreground mb-2">No bills yet</h2>
+                <h2 className="text-xl font-bold text-foreground mb-2">{t("No bills yet")}</h2>
                 <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto">
-                  Snap a receipt and split it with your table in 30 seconds.
+                  {t("Snap a receipt and split it with your table in 30 seconds.")}
                 </p>
                 <Button
                   onClick={() => navigate("/new-receipt")}
                   size="lg"
                   className="shadow-glow"
                 >
-                  Split your first bill
+                  {t("Split your first bill")}
                 </Button>
               </div>
             ) : (
               <div className="space-y-2">
-                <h2 className="text-lg font-semibold text-foreground">All Splits</h2>
+                <h2 className="text-lg font-semibold text-foreground">{t("All Splits")}</h2>
                 {sessions.map((session) => (
                   <SessionCard
                     key={session.id}
@@ -314,27 +315,27 @@ export default function Dashboard() {
               const older = saved.filter((x) => !onPhone.has(x.session_id));
               return (
                 <div className="space-y-2">
-                  {older.length > 0 && <h2 className="text-lg font-semibold text-foreground">Saved in your account</h2>}
+                  {older.length > 0 && <h2 className="text-lg font-semibold text-foreground">{t("Saved in your account")}</h2>}
                   {older.map((x) => (
                     <div key={x.session_id} className="rounded-2xl p-4 flex items-center gap-4" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
                       <div className="w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0"><Receipt className="w-5 h-5 text-primary" aria-hidden="true" /></div>
                       <div className="flex-1 min-w-0">
-                        <div className="font-bold text-foreground truncate">{x.title || "Split"}</div>
+                        <div className="font-bold text-foreground truncate">{x.title || t("Split")}</div>
                         <div className="text-xs text-muted-foreground">
                           {x.split_date ? new Date(x.split_date).toLocaleDateString() : ""}
                           {x.people ? ` · ${x.people} people` : ""}
-                          {x.role === "host" ? " · you hosted" : ""}
+                          {x.role === "host" ? t(" · you hosted") : ""}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="mono text-sm font-semibold tabular-nums text-foreground">${Number(x.total || 0).toFixed(2)}</div>
-                        {x.my_share != null && <div className="text-xs text-muted-foreground">your share ${Number(x.my_share).toFixed(2)}</div>}
+                        {x.my_share != null && <div className="text-xs text-muted-foreground">{t("your share {amount}", { amount: `$${Number(x.my_share).toFixed(2)}` })}</div>}
                       </div>
                     </div>
                   ))}
                   <p className="text-xs text-muted-foreground">
-                    Your bill history is saved to your account.{" "}
-                    <button type="button" onClick={turnSyncOff} disabled={syncBusy} className="underline">Stop and remove it</button>
+                    {t("Your bill history is saved to your account.")}
+                    <button type="button" onClick={turnSyncOff} disabled={syncBusy} className="underline">{t("Stop and remove it")}</button>
                   </p>
                 </div>
               );

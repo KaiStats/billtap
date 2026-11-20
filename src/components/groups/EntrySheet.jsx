@@ -16,6 +16,7 @@ import { getEditKey } from "@/lib/groupStore";
 import { categoryLabel } from "../../../shared/group-ledger.js";
 import { describeEvent, MAX_COMMENT } from "../../../shared/group-events.js";
 import { Avatar, FieldLabel, Sheet, inputBase } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 /** A Blob as base64, without the data: prefix. */
 export function blobToBase64(blob) {
@@ -122,39 +123,39 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
     <Sheet
       open={open}
       onClose={onClose}
-      title={isPayment ? "Payment" : entry.description}
+      title={isPayment ? t("Payment") : entry.description}
       footer={canEdit && !isPayment ? (
-        <button type="button" onClick={onEdit} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2"><Pencil className="w-4 h-4" aria-hidden="true" /> Edit</button>
+        <button type="button" onClick={onEdit} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2"><Pencil className="w-4 h-4" aria-hidden="true" />{" "}{t("Edit")}</button>
       ) : null}
     >
       <div className="space-y-5">
         <div>
           <p className="mono text-3xl font-semibold tabular-nums text-foreground">{money(entry.amount_cents)}</p>
-          {foreign && <p className="text-sm text-muted-foreground">Paid as {(entry.orig_amount_cents / 100).toFixed(2)} {entry.orig_currency} at {entry.fx_rate}</p>}
+          {foreign && <p className="text-sm text-muted-foreground">{t("Paid as {amount} {orig_currency} at {fx_rate}", { amount: (entry.orig_amount_cents / 100).toFixed(2), orig_currency: entry.orig_currency, fx_rate: entry.fx_rate })}</p>}
           <p className="text-sm text-muted-foreground mt-1">
             {entry.occurred_on}{!isPayment && entry.category ? ` · ${categoryLabel(entry.category)}` : ""}
-            {isPayment && entry.status === "reported" ? " · on its way, not yet confirmed" : ""}
-            {isPayment && entry.status === "rejected" ? " · marked as not received" : ""}
+            {isPayment && entry.status === "reported" ? t(" · on its way, not yet confirmed") : ""}
+            {isPayment && entry.status === "rejected" ? t(" · marked as not received") : ""}
           </p>
           {entry.note && <p className="text-sm text-foreground mt-2">{entry.note}</p>}
         </div>
 
-        <section aria-label="Who paid and who owes" className="rounded-xl divide-y divide-foreground/5" style={{ background: "var(--panel-fill)", border: "1px solid var(--panel-edge)" }}>
+        <section aria-label={t("Who paid and who owes")} className="rounded-xl divide-y divide-foreground/5" style={{ background: "var(--panel-fill)", border: "1px solid var(--panel-edge)" }}>
           {isPayment ? (
-            <p className="px-4 py-3 text-sm text-foreground">{payers.map(([id]) => nameOf(id)).join(" & ")} paid {shares.map(([id]) => nameOf(id)).join(" & ")}</p>
+            <p className="px-4 py-3 text-sm text-foreground">{t("{name} paid {name2}", { name: payers.map(([id]) => nameOf(id)).join(" & "), name2: shares.map(([id]) => nameOf(id)).join(" & ") })}</p>
           ) : (
             <>
               {payers.map(([id, c]) => (
                 <div key={`p-${id}`} className="flex items-center gap-3 px-4 py-2.5">
                   <Avatar id={id} name={nameOf(id)} size={28} />
-                  <span className="flex-1 text-sm text-foreground">{nameOf(id)}{id === me ? " (you)" : ""} paid</span>
+                  <span className="flex-1 text-sm text-foreground">{id === me ? t("{name} (you) paid", { name: nameOf(id) }) : t("{name} paid", { name: nameOf(id) })}</span>
                   <span className="mono tabular-nums text-sm font-semibold" style={{ color: "var(--money-owed)" }}>{money(c)}</span>
                 </div>
               ))}
               {shares.map(([id, c]) => (
                 <div key={`o-${id}`} className="flex items-center gap-3 px-4 py-2.5">
                   <Avatar id={id} name={nameOf(id)} size={28} />
-                  <span className="flex-1 text-sm text-muted-foreground">{nameOf(id)}{id === me ? " (you)" : ""}&apos;s share</span>
+                  <span className="flex-1 text-sm text-muted-foreground">{id === me ? t("Your share ({name})", { name: nameOf(id) }) : t("{name}'s share", { name: nameOf(id) })}</span>
                   <span className="mono tabular-nums text-sm text-foreground">{money(c)}</span>
                 </div>
               ))}
@@ -163,24 +164,24 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
         </section>
 
         {!isPayment && (
-          <section aria-label="Receipt photo" className="space-y-2">
-            <FieldLabel>Receipt</FieldLabel>
+          <section aria-label={t("Receipt photo")} className="space-y-2">
+            <FieldLabel>{t("Receipt")}</FieldLabel>
             {photo.url ? (
               <a href={photo.url} target="_blank" rel="noopener noreferrer" className="block rounded-xl overflow-hidden border border-border bg-white">
-                <img src={photo.url} alt={`Receipt for ${entry.description}`} className="w-full max-h-80 object-contain" />
+                <img src={photo.url} alt={t("Receipt for {description}", { description: entry.description })} className="w-full max-h-80 object-contain" />
               </a>
             ) : history !== null && (
-              <p className="text-sm text-muted-foreground flex items-center gap-2"><ImageOff className="w-4 h-4" aria-hidden="true" /> No photo attached</p>
+              <p className="text-sm text-muted-foreground flex items-center gap-2"><ImageOff className="w-4 h-4" aria-hidden="true" />{" "}{t("No photo attached")}</p>
             )}
             {canEdit && (
               <div className="flex gap-2">
-                <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label="Receipt photo file" onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ""; }} />
+                <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label={t("Receipt photo file")} onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ""; }} />
                 <button type="button" disabled={photo.busy} onClick={() => fileRef.current?.click()} className="press h-10 px-3 rounded-lg border border-border text-sm font-semibold flex items-center gap-2 hover:bg-foreground/5 disabled:opacity-60">
                   {photo.busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
-                  {photo.url ? "Replace photo" : "Attach photo"}
+                  {photo.url ? t("Replace photo") : t("Attach photo")}
                 </button>
                 {photo.url && (
-                  <button type="button" disabled={photo.busy} onClick={removePhoto} className="press h-10 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-foreground/5 disabled:opacity-60">Remove</button>
+                  <button type="button" disabled={photo.busy} onClick={removePhoto} className="press h-10 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-foreground/5 disabled:opacity-60">{t("Remove")}</button>
                 )}
               </div>
             )}
@@ -188,12 +189,12 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
           </section>
         )}
 
-        <section aria-label="History and comments" className="space-y-3">
-          <FieldLabel>History and comments</FieldLabel>
+        <section aria-label={t("History and comments")} className="space-y-3">
+          <FieldLabel>{t("History and comments")}</FieldLabel>
           {history === null ? (
             <div className="h-12 rounded-xl bg-foreground/5 animate-pulse" aria-busy="true" />
           ) : history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing recorded yet. Changes made from now on are listed here.</p>
+            <p className="text-sm text-muted-foreground">{t("Nothing recorded yet. Changes made from now on are listed here.")}</p>
           ) : (
             <ol className="space-y-3">
               {history.map((ev) => {
@@ -203,14 +204,14 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
                   <li key={ev.id} className="flex gap-3">
                     {isComment ? <Avatar id={ev.actor_member_id || "x"} name={actorName || "?"} size={28} /> : <span className="w-7 flex justify-center pt-1.5"><span className="w-2 h-2 rounded-full bg-foreground/25" aria-hidden="true" /></span>}
                     <div className="flex-1 min-w-0">
-                      {isComment && <p className="text-xs font-semibold text-foreground">{actorName || "Someone"}</p>}
+                      {isComment && <p className="text-xs font-semibold text-foreground">{actorName || t("Someone")}</p>}
                       <p className={`text-sm whitespace-pre-wrap break-words ${isComment ? "text-foreground" : "text-muted-foreground"}`}>
                         {describeEvent(ev, { nameOf, currency: group?.currency || "USD", actorName })}
                       </p>
                       <p className="text-[11px] text-muted-foreground">{when(ev.created_date)}</p>
                     </div>
                     {isComment && canEdit && (
-                      <button type="button" onClick={() => removeComment(ev)} aria-label="Delete comment" className="press w-8 h-8 rounded-lg flex items-center justify-center hover:bg-foreground/5"><Trash2 className="w-4 h-4 text-muted-foreground" aria-hidden="true" /></button>
+                      <button type="button" onClick={() => removeComment(ev)} aria-label={t("Delete comment")} className="press w-8 h-8 rounded-lg flex items-center justify-center hover:bg-foreground/5"><Trash2 className="w-4 h-4 text-muted-foreground" aria-hidden="true" /></button>
                     )}
                   </li>
                 );
@@ -221,20 +222,20 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
           {me ? (
             <div className="flex gap-2 items-end">
               <textarea
-                aria-label="Write a comment"
+                aria-label={t("Write a comment")}
                 rows={2}
                 maxLength={MAX_COMMENT}
-                placeholder={`Comment as ${nameOf(me)}`}
+                placeholder={t("Comment as {name}", { name: nameOf(me) })}
                 className={`${inputBase} flex-1 min-w-0 py-2 resize-none`}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
               />
-              <button type="button" onClick={send} disabled={sending || !comment.trim()} aria-label="Post comment" className="press w-11 h-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50">
+              <button type="button" onClick={send} disabled={sending || !comment.trim()} aria-label={t("Post comment")} className="press w-11 h-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50">
                 {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">Tap your name at the top of the group to comment.</p>
+            <p className="text-xs text-muted-foreground">{t("Tap your name at the top of the group to comment.")}</p>
           )}
           {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
         </section>

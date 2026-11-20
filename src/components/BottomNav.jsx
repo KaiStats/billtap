@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { ChevronRight, Home, PieChart, Plus, ReceiptText, ScanLine, UserCircle, Users } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
 import { CARD_STYLE, Sheet } from "@/components/groups/ui";
+import { t } from "../../shared/i18n.js";
 
 /**
  * One app: Home holds groups and bills together, so there is no Groups tab
@@ -10,17 +11,17 @@ import { CARD_STYLE, Sheet } from "@/components/groups/ui";
  * The middle button asks what you are adding instead of assuming a scan.
  */
 const navItems = [
-  { label: "Home", icon: Home, path: "/home" },
-  { label: "People", icon: Users, path: "/people" },
-  { label: "Add", icon: Plus, path: "#add", highlight: true },
-  { label: "Spending", icon: PieChart, path: "/spending" },
-  { label: "Profile", icon: UserCircle, path: "/profile" },
+  { label: t("Home"), icon: Home, path: "/home" },
+  { label: t("People"), icon: Users, path: "/people" },
+  { label: t("Add"), icon: Plus, path: "#add", highlight: true },
+  { label: t("Spending"), icon: PieChart, path: "/spending" },
+  { label: t("Profile"), icon: UserCircle, path: "/profile" },
 ];
 
 const ADD_OPTIONS = [
-  { icon: ScanLine, label: "Scan a bill", hint: "Everyone at the table claims what they had", path: "/new-receipt" },
-  { icon: ReceiptText, label: "Add an expense", hint: "Rent, groceries, a trip: into one of your groups", path: "/add" },
-  { icon: Users, label: "New group", hint: "Roommates, a couple, a trip", path: "/home?new=1" },
+  { icon: ScanLine, label: t("Scan a bill"), hint: t("Everyone at the table claims what they had"), path: "/new-receipt" },
+  { icon: ReceiptText, label: t("Add an expense"), hint: t("Rent, groceries, a trip: into one of your groups"), path: "/add" },
+  { icon: Users, label: t("New group"), hint: t("Roommates, a couple, a trip"), path: "/home?new=1" },
 ];
 
 const BottomNav = memo(function BottomNav() {
@@ -36,7 +37,7 @@ const BottomNav = memo(function BottomNav() {
 
   return (
     <nav
-      aria-label="Main navigation"
+      aria-label={t("Main navigation")}
       className="glass fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-x-0 border-b-0"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -66,7 +67,7 @@ const BottomNav = memo(function BottomNav() {
           </button>
         );
       })}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="What are you adding?">
+      <Sheet open={adding} onClose={() => setAdding(false)} title={t("What are you adding?")}>
         <div className="space-y-2">
           {ADD_OPTIONS.map(({ icon: Icon, label, hint, path }) => (
             <button key={path} type="button" onClick={() => { setAdding(false); navigate(path); }} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>

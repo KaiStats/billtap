@@ -14,6 +14,7 @@ import { invoke } from "@/api/functions";
 import { listGroups, rememberGroup, viewLink } from "@/lib/groupStore";
 import { billToEntries, sameName as same } from "@/lib/billToGroup";
 import { FieldLabel, Sheet, inputClass, shareOrCopy } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 /**
  * @param {{ open: boolean, onClose: () => void, session: any, guestName?: string|null }} props
@@ -96,59 +97,59 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
     <Sheet
       open={open}
       onClose={onClose}
-      title="Add to a group"
+      title={t("Add to a group")}
       footer={done ? (
-        <a href={`/g/${done}`} className="press flex items-center justify-center w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold">Open the group</a>
+        <a href={`/g/${done}`} className="press flex items-center justify-center w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold">{t("Open the group")}</a>
       ) : (
         <button type="button" onClick={add} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
-          {busy ? "Adding…" : "Add this bill"}
+          {busy ? t("Adding…") : t("Add this bill")}
         </button>
       )}
     >
       {done ? (
         <div className="space-y-4">
-          <p className="text-sm text-foreground">Added. The bill is now part of that group&apos;s running balance, and anyone who already paid you at the table is marked as paid.</p>
+          <p className="text-sm text-foreground">{t("Added. The bill is now part of that group's running balance, and anyone who already paid you at the table is marked as paid.")}</p>
           <div className="rounded-xl p-4 space-y-3" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-            <p className="font-semibold text-foreground text-sm">Invite the table</p>
-            <p className="text-xs text-muted-foreground">They see what they owe and can pay from the link. No app and no account, and anyone not on the list can add their own name.</p>
+            <p className="font-semibold text-foreground text-sm">{t("Invite the table")}</p>
+            <p className="text-xs text-muted-foreground">{t("They see what they owe and can pay from the link. No app and no account, and anyone not on the list can add their own name.")}</p>
             <div className="grid grid-cols-2 gap-2">
               <a
                 href={`sms:?&body=${encodeURIComponent(`Our bills are on a running tab now, no app needed: ${viewLink(done)}`)}`}
                 className="press h-11 rounded-xl border border-border font-semibold text-sm flex items-center justify-center"
               >
-                Text it
+                {t("Text it")}
               </a>
               <button
                 type="button"
-                onClick={() => shareOrCopy({ title: "Our running tab", text: "Our bills are on a running tab now, no app needed:", url: viewLink(done) })}
+                onClick={() => shareOrCopy({ title: t("Our running tab"), text: t("Our bills are on a running tab now, no app needed:"), url: viewLink(done) })}
                 className="press h-11 rounded-xl border border-border font-semibold text-sm"
               >
-                Share link
+                {t("Share link")}
               </button>
             </div>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Same people every week? Put the bill on a running tab with them and settle up once, not after every dinner.{guest ? " Anyone who already paid at the table is marked as paid." : ""}</p>
+          <p className="text-sm text-muted-foreground">{t("Same people every week? Put the bill on a running tab with them and settle up once, not after every dinner.")}{guest ? " " + t("Anyone who already paid at the table is marked as paid.") : ""}</p>
           <div>
-            <FieldLabel htmlFor="atg-target">Group</FieldLabel>
+            <FieldLabel htmlFor="atg-target">{t("Group")}</FieldLabel>
             <select id="atg-target" className={inputClass} value={target} onChange={(e) => setTarget(e.target.value)}>
-              {editable.map((g) => <option key={g.id} value={g.id}>{g.name || "Group"}</option>)}
-              <option value="new">Start a new group</option>
+              {editable.map((g) => <option key={g.id} value={g.id}>{g.name || t("Group")}</option>)}
+              <option value="new">{t("Start a new group")}</option>
             </select>
           </div>
           {target === "new" && (
             <div>
-              <FieldLabel htmlFor="atg-name">New group name</FieldLabel>
+              <FieldLabel htmlFor="atg-name">{t("New group name")}</FieldLabel>
               <input id="atg-name" className={inputClass} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
             </div>
           )}
           <div>
-            <FieldLabel htmlFor="atg-host">{guest ? "Who paid the restaurant?" : "Your name (you paid the restaurant)"}</FieldLabel>
+            <FieldLabel htmlFor="atg-host">{guest ? t("Who paid the restaurant?") : t("Your name (you paid the restaurant)")}</FieldLabel>
             <input id="atg-host" className={inputClass} value={hostName} maxLength={40} onChange={(e) => setHostName(e.target.value)} />
           </div>
-          <p className="text-xs text-muted-foreground">Diners: {diners.join(", ") || "nobody has joined yet"}. Anyone not already in the group is added by name.</p>
+          <p className="text-xs text-muted-foreground">{diners.length ? t("Diners: {names}. Anyone not already in the group is added by name.", { names: diners.join(", ") }) : t("Nobody has joined this bill yet.")}</p>
           {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
         </div>
       )}

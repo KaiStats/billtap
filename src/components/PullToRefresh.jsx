@@ -1,5 +1,6 @@
 import { memo, useState, useRef, useCallback } from "react";
 import { Loader2 } from "lucide-react";
+import { t } from "../../shared/i18n.js";
 
 const PULL_THRESHOLD = 70;
 
@@ -50,7 +51,7 @@ function PullToRefresh({ onRefresh, children }) {
       <div
         role="status"
         aria-live="polite"
-        aria-label={refreshing ? "Refreshing" : undefined}
+        aria-label={refreshing ? t("Refreshing") : undefined}
         className="flex items-center justify-center transition-all duration-200 overflow-hidden"
         style={{ height: refreshing ? 48 : pullDistance > 0 ? pullDistance : 0 }}
       >
@@ -59,7 +60,7 @@ function PullToRefresh({ onRefresh, children }) {
           style={{ transform: !refreshing ? `rotate(${(pullDistance / PULL_THRESHOLD) * 360}deg)` : undefined }}
           aria-hidden="true"
         />
-        {refreshing && <span className="sr-only">Refreshing content</span>}
+        {refreshing && <span className="sr-only">{t("Refreshing content")}</span>}
       </div>
       {children}
     </div>

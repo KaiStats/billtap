@@ -18,12 +18,13 @@ import { HANDLE_PROMPT, normalizeHandle } from "../../../shared/payment-apps.js"
 import { CURRENCIES, toCents } from "../../../shared/group-ledger.js";
 import { DEFAULT_POLICY, MAX_MIN_CENTS, WEEKDAYS, sanitizePolicy } from "../../../shared/group-reminders.js";
 import { Avatar, Chip, FieldLabel, Sheet, inputBase, inputClass } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 const KINDS = [
-  { id: "home", label: "Home" },
-  { id: "trip", label: "Trip" },
-  { id: "couple", label: "Couple" },
-  { id: "other", label: "Other" },
+  { id: "home", label: t("Home") },
+  { id: "trip", label: t("Trip") },
+  { id: "couple", label: t("Couple") },
+  { id: "other", label: t("Other") },
 ];
 
 /**
@@ -99,7 +100,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
       const values = Object.fromEntries(Object.entries(splitValues).map(([k, v]) => [k, Number(v) || 0]));
       if (splitMode === "percent") {
         const sum = Object.values(values).reduce((a, b) => a + b, 0);
-        if (Math.abs(sum - 100) > 0.001) { setError(`The default percentages add up to ${sum}%, not 100%.`); setSaving(false); return; }
+        if (Math.abs(sum - 100) > 0.001) { setError(t("The default percentages add up to {sum}%, not 100%.", { sum })); setSaving(false); return; }
       }
       const default_split = splitMode === "equal" ? null : splitMode === "percent" ? { mode: "percent", percents: values } : { mode: "shares", shares: values };
       let reminderPatch = {};
@@ -125,16 +126,16 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
     <Sheet
       open={open}
       onClose={onClose}
-      title="People & settings"
+      title={t("People & settings")}
       footer={
         <button type="button" onClick={save} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
-          {saving ? "Saving…" : "Save"}
+          {saving ? t("Saving…") : t("Save")}
         </button>
       }
     >
       <div className="space-y-5">
         <div>
-          <FieldLabel htmlFor="grp-name">Group name</FieldLabel>
+          <FieldLabel htmlFor="grp-name">{t("Group name")}</FieldLabel>
           <input id="grp-name" className={inputClass} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -142,19 +143,19 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
         </div>
 
         <div>
-          <FieldLabel htmlFor="grp-currency">Group currency</FieldLabel>
+          <FieldLabel htmlFor="grp-currency">{t("Group currency")}</FieldLabel>
           <select id="grp-currency" className={inputClass} value={currency} disabled={hasEntries} onChange={(e) => setCurrency(e.target.value)}>
             {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <p className="text-xs text-muted-foreground mt-1.5">
             {hasEntries
-              ? "Balances are kept in this currency. Add expenses in any other currency and they're converted."
-              : "Balances are kept in this currency. Expenses in other currencies are converted when you add them."}
+              ? t("Balances are kept in this currency. Add expenses in any other currency and they're converted.")
+              : t("Balances are kept in this currency. Expenses in other currencies are converted when you add them.")}
           </p>
         </div>
 
         <div>
-          <FieldLabel>Usual split for new expenses</FieldLabel>
+          <FieldLabel>{t("Usual split for new expenses")}</FieldLabel>
           <div className="flex flex-wrap gap-2">
             {[["equal", "Equally"], ["percent", "By %"], ["shares", "By shares"]].map(([id, label]) => (
               <Chip key={id} active={splitMode === id} onClick={() => setSplitMode(id)}>{label}</Chip>
@@ -175,55 +176,55 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
                   />
                 </div>
               ))}
-              <p className="text-xs text-muted-foreground">Rent split 60/40 by income, or a couple who share 70/30. Every new expense starts this way and can still be changed.</p>
+              <p className="text-xs text-muted-foreground">{t("Rent split 60/40 by income, or a couple who share 70/30. Every new expense starts this way and can still be changed.")}</p>
             </div>
           )}
         </div>
 
         {remindersAvailable && (
           <div>
-            <FieldLabel>Weekly email reminders</FieldLabel>
+            <FieldLabel>{t("Weekly email reminders")}</FieldLabel>
             <div className="flex flex-wrap gap-2">
-              <Chip active={!remindOn} onClick={() => setRemindOn(false)}>Off</Chip>
-              <Chip active={remindOn} onClick={() => setRemindOn(true)}>On</Chip>
+              <Chip active={!remindOn} onClick={() => setRemindOn(false)}>{t("Off")}</Chip>
+              <Chip active={remindOn} onClick={() => setRemindOn(true)}>{t("On")}</Chip>
             </div>
             {remindOn && (
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
-                  <FieldLabel htmlFor="grp-remind-day">Day</FieldLabel>
+                  <FieldLabel htmlFor="grp-remind-day">{t("Day")}</FieldLabel>
                   <select id="grp-remind-day" className={inputClass} value={remindDay} onChange={(e) => setRemindDay(Number(e.target.value))}>
                     {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
                   </select>
                 </div>
                 <div>
-                  <FieldLabel htmlFor="grp-remind-min">Only if they owe at least</FieldLabel>
+                  <FieldLabel htmlFor="grp-remind-min">{t("Only if they owe at least")}</FieldLabel>
                   <input id="grp-remind-min" className={`${inputClass} mono tabular-nums`} inputMode="decimal" value={remindMin} onChange={(e) => setRemindMin(e.target.value)} />
                 </div>
               </div>
             )}
             <p className="text-xs text-muted-foreground mt-1.5">
-              This emails nobody by itself. Each person can ask for a weekly email from their own link, with an address they type in. Every email has a link to stop it.
+              {t("This emails nobody by itself. Each person can ask for a weekly email from their own link, with an address they type in. Every email has a link to stop it.")}
             </p>
           </div>
         )}
 
         <div className="space-y-3">
-          <FieldLabel>People</FieldLabel>
+          <FieldLabel>{t("People")}</FieldLabel>
           {people.map((p, idx) => (
             <div key={p.id || p.key} className="rounded-xl p-3 space-y-2" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
               <div className="flex items-center gap-2">
                 <Avatar id={p.id || String(p.key)} name={p.name} size={30} />
                 <input
-                  aria-label="Name"
+                  aria-label={t("Name")}
                   className={`${inputBase} h-10 flex-1 min-w-0`}
                   value={p.name}
                   maxLength={40}
                   onChange={(e) => setPeople(people.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
                 />
                 {p.id && p.id !== me && (
-                  <button type="button" onClick={() => onPickMe(p.id)} className="text-xs font-semibold text-primary px-2 whitespace-nowrap">This is me</button>
+                  <button type="button" onClick={() => onPickMe(p.id)} className="text-xs font-semibold text-primary px-2 whitespace-nowrap">{t("This is me")}</button>
                 )}
-                {p.id === me && <span className="text-xs font-semibold text-muted-foreground px-2">You</span>}
+                {p.id === me && <span className="text-xs font-semibold text-muted-foreground px-2">{t("You")}</span>}
                 <button
                   type="button"
                   aria-label={`Remove ${p.name}`}
@@ -235,12 +236,12 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
               </div>
               <div className="flex gap-2">
                 <select
-                  aria-label={`${p.name}'s payment app`}
+                  aria-label={t("{name}'s payment app", { name: p.name })}
                   className={`${inputBase} h-10 w-32 shrink-0`}
                   value={p.method}
                   onChange={(e) => setPeople(people.map((x, i) => (i === idx ? { ...x, method: e.target.value } : x)))}
                 >
-                  <option value="">No pay app</option>
+                  <option value="">{t("No pay app")}</option>
                   <option value="venmo">Venmo</option>
                   <option value="cashapp">Cash App</option>
                   <option value="zelle">Zelle</option>
@@ -260,29 +261,29 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
           ))}
           <div className="flex gap-2">
             <input
-              aria-label="Add a person"
+              aria-label={t("Add a person")}
               className={`${inputBase} flex-1 min-w-0`}
               value={newName}
               maxLength={40}
-              placeholder="Add a person — just a name"
+              placeholder={t("Add a person — just a name")}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
             />
-            <button type="button" onClick={add} aria-label="Add person" className="press w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center"><Plus className="w-5 h-5" aria-hidden="true" /></button>
+            <button type="button" onClick={add} aria-label={t("Add person")} className="press w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center"><Plus className="w-5 h-5" aria-hidden="true" /></button>
           </div>
-          <p className="text-xs text-muted-foreground">Nobody here is emailed or asked to sign up. Share the view link with anyone who wants to see what they owe.</p>
+          <p className="text-xs text-muted-foreground">{t("Nobody here is emailed or asked to sign up. Share the view link with anyone who wants to see what they owe.")}</p>
           {left.length > 0 && (
-            <p className="text-xs text-muted-foreground">Left the group but still in past expenses: {left.map((m) => m.name).join(", ")}.</p>
+            <p className="text-xs text-muted-foreground">{t("Left the group but still in past expenses: {name}.", { name: left.map((m) => m.name).join(", ") })}</p>
           )}
         </div>
         {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
 
         <div className="pt-2 border-t border-border space-y-2">
           <button type="button" onClick={onForget} className="press w-full h-11 rounded-xl border border-border text-sm font-semibold text-muted-foreground hover:text-foreground">
-            Remove from this phone only
+            {t("Remove from this phone only")}
           </button>
           <button type="button" onClick={onDeleteGroup} className="press w-full h-11 rounded-xl border border-red-500/30 text-sm font-semibold text-red-400 hover:bg-red-500/10 flex items-center justify-center gap-2">
-            <Trash2 className="w-4 h-4" aria-hidden="true" /> Delete the group for everyone
+            <Trash2 className="w-4 h-4" aria-hidden="true" />{" "}{t("Delete the group for everyone")}
           </button>
         </div>
       </div>

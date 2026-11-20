@@ -8,6 +8,7 @@ import { MessageCircleQuestion, Send } from "lucide-react";
 import { SUGGESTIONS, ask } from "../../../shared/group-ask.js";
 import { localDate } from "../../../shared/group-ledger.js";
 import { CARD_STYLE, inputBase } from "./ui";
+import { t } from "../../../shared/i18n.js";
 
 export default function AskTab({ group, entries, me }) {
   const [question, setQuestion] = useState("");
@@ -25,21 +26,21 @@ export default function AskTab({ group, entries, me }) {
     <div className="space-y-4">
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex gap-2">
         <input
-          aria-label="Ask about this group's money"
+          aria-label={t("Ask about this group's money")}
           className={`${inputBase} flex-1 min-w-0`}
           value={question}
           maxLength={200}
-          placeholder="How much did we spend eating out?"
+          placeholder={t("How much did we spend eating out?")}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <button type="submit" aria-label="Ask" className="press w-11 h-11 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center"><Send className="w-4 h-4" aria-hidden="true" /></button>
+        <button type="submit" aria-label={t("Ask")} className="press w-11 h-11 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center"><Send className="w-4 h-4" aria-hidden="true" /></button>
       </form>
 
       {!answers.length && (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground flex items-start gap-2">
             <MessageCircleQuestion className="w-4 h-4 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-            Answers come straight from this group&apos;s records, worked out exactly. Nothing is estimated, and nothing leaves your phone.
+            {t("Answers come straight from this group's records, worked out exactly. Nothing is estimated, and nothing leaves your phone.")}
           </p>
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map((s) => (

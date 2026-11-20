@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import CustomSplitConfig from "@/components/CustomSplitConfig";
 import { sessionPath, claimUrl as sessionClaimUrl } from '@/lib/sessionLinks';
 import { PAYMENT_METHODS, HANDLE_PROMPT, methodName, normalizeHandle } from '../../shared/payment-apps.js';
+import { t } from "../../shared/i18n.js";
+import { tx } from "@/lib/tx";
 
 function SessionHostComponent() {
   const navigate = useNavigate();
@@ -167,19 +169,19 @@ function SessionHostComponent() {
   };
 
   const shareViaText = () => {
-    const msg = encodeURIComponent(`Join me to split the bill on BillTap!\n${claimUrl}`);
+    const msg = encodeURIComponent(t("Join me to split the bill on BillTap!\n{claimUrl}", { claimUrl }));
     window.location.href = `sms:?body=${msg}`;
   };
 
   const shareViaEmail = () => {
     const subject = encodeURIComponent("Split our bill with BillTap");
-    const body = encodeURIComponent(`Hey! Join me to claim your items:\n${claimUrl}`);
+    const body = encodeURIComponent(t("Hey! Join me to claim your items:\n{claimUrl}", { claimUrl }));
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 
   const shareNative = async () => {
     if (navigator.share) {
-      await navigator.share({ title: "Split bill with BillTap", text: "Join me to claim your items!", url: claimUrl });
+      await navigator.share({ title: t("Split bill with BillTap"), text: t("Join me to claim your items!"), url: claimUrl });
     } else {
       copyLink();
     }
@@ -220,8 +222,8 @@ function SessionHostComponent() {
     await shareCardImage({
       blob,
       text: fairness
-        ? `Split dinner with BillTap — $${fairness.moved.toFixed(2)} went back to the people who actually ordered it.`
-        : `Split dinner with BillTap — ${rows.length} people, everyone paid their own way.`,
+        ? t("Split dinner with BillTap — ${amount} went back to the people who actually ordered it.", { amount: fairness.moved.toFixed(2) })
+        : t("Split dinner with BillTap — {length} people, everyone paid their own way.", { length: rows.length }),
     });
   };
 
@@ -285,7 +287,7 @@ function SessionHostComponent() {
 
   if (!sessionId) return (
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
-      <div><p className="text-lg font-semibold">No session found</p><p className="text-sm mt-1">Please create a new split first.</p></div>
+      <div><p className="text-lg font-semibold">{t("No session found")}</p><p className="text-sm mt-1">{t("Please create a new split first.")}</p></div>
     </div>
   );
 
@@ -294,7 +296,7 @@ function SessionHostComponent() {
 
       <div className="text-center flex flex-col items-center gap-3">
         <div className="w-8 h-8 border-4 border-brand/20 border-t-brand rounded-full animate-spin" aria-hidden="true" />
-        <span aria-hidden="true">Loading session…</span>
+        <span aria-hidden="true">{t("Loading session…")}</span>
       </div>
     </div>
   );
@@ -316,7 +318,7 @@ function SessionHostComponent() {
         {/* Header */}
         <div className="text-center">
           <div className="text-4xl mb-2">🎉</div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">Your bill is ready!</h1>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">{t("Your bill is ready!")}</h1>
           <p className="text-foreground/60 mt-1 text-sm">{session.title} ·{' '}
             <span className="mono text-foreground font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
           </p>
@@ -333,7 +335,7 @@ function SessionHostComponent() {
               <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <DollarSign className="w-5 h-5" /> How should guests pay you?
+                    <DollarSign className="w-5 h-5" />{" "}{t("How should guests pay you?")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -354,8 +356,8 @@ function SessionHostComponent() {
                     </p>
                   )}
                   <div className="flex gap-2">
-                    <Button onClick={savePaymentInfo} className="flex-1 bg-brand hover:bg-brand/90">Continue</Button>
-                    <Button variant="outline" onClick={() => setShowPaymentSetup(false)}>Skip</Button>
+                    <Button onClick={savePaymentInfo} className="flex-1 bg-brand hover:bg-brand/90">{t("Continue")}</Button>
+                    <Button variant="outline" onClick={() => setShowPaymentSetup(false)}>{t("Skip")}</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -368,14 +370,14 @@ function SessionHostComponent() {
               <Card className="w-full max-w-lg rounded-2xl my-8" onClick={e => e.stopPropagation()}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <Settings className="w-5 h-5" /> Configure Custom Split
+                    <Settings className="w-5 h-5" />{" "}{t("Configure Custom Split")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4 max-h-[70vh] overflow-y-auto">
                   {participants.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
-                      <p className="font-semibold mb-2">No guests yet</p>
-                      <p className="text-sm">Share the QR code first, then configure custom splits after guests join.</p>
+                      <p className="font-semibold mb-2">{t("No guests yet")}</p>
+                      <p className="text-sm">{t("Share the QR code first, then configure custom splits after guests join.")}</p>
                     </div>
                   ) : (
                     <>
@@ -390,9 +392,9 @@ function SessionHostComponent() {
                           disabled={!customSplitData?.isValid}
                           className="flex-1 bg-brand hover:bg-brand/90"
                         >
-                          Save Split
+                          {t("Save Split")}
                         </Button>
-                        <Button variant="outline" onClick={() => setShowSplitConfig(false)}>Cancel</Button>
+                        <Button variant="outline" onClick={() => setShowSplitConfig(false)}>{t("Cancel")}</Button>
                       </div>
                     </>
                   )}
@@ -436,22 +438,22 @@ function SessionHostComponent() {
               <DollarSign className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold text-sm text-foreground">
-                  Guests can&apos;t pay you yet
+                  {t("Guests can't pay you yet")}
                 </span>
                 <span className="block text-xs mt-1 text-foreground/60">
-                  Add your Venmo, Cash App, Zelle or PayPal so everyone knows where to send it.
+                  {t("Add your Venmo, Cash App, Zelle or PayPal so everyone knows where to send it.")}
                 </span>
               </span>
-              <span className="text-xs font-semibold shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }}>Add →</span>
+              <span className="text-xs font-semibold shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }}>{t("Add →")}</span>
             </button>
           )}
 
           {/* QR Code */}
           <div className="flex flex-col items-center gap-3">
-            <div className="bg-white p-4 rounded-2xl shadow-xl" role="img" aria-label={`QR code to join: ${session.title}`}>
+            <div className="bg-white p-4 rounded-2xl shadow-xl" role="img" aria-label={t("QR code to join: {title}", { title: session.title })}>
               <QRCodeSVG value={claimUrl} size={200} fgColor="#0a1120" level="H" includeMargin={false} />
             </div>
-            <p className="text-foreground/60 font-medium text-sm text-center">Have everyone scan this 📱</p>
+            <p className="text-foreground/60 font-medium text-sm text-center">{t("Have everyone scan this 📱")}</p>
           </div>
 
           {/* Link */}
@@ -462,8 +464,8 @@ function SessionHostComponent() {
             <span className="text-xs text-foreground/50 font-mono flex-1 truncate">{claimUrl}</span>
             <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-7 px-3 border-foreground/20 text-foreground hover:bg-foreground/10">
               {copied
-                ? <><Check className="w-3 h-3 text-emerald-400 mr-1" aria-hidden="true" /><span className="text-xs text-emerald-400">Copied!</span></>
-                : <><Copy className="w-3 h-3 mr-1" aria-hidden="true" /><span className="text-xs">Copy</span></>}
+                ? <><Check className="w-3 h-3 text-emerald-400 mr-1" aria-hidden="true" /><span className="text-xs text-emerald-400">{t("Copied!")}</span></>
+                : <><Copy className="w-3 h-3 mr-1" aria-hidden="true" /><span className="text-xs">{t("Copy")}</span></>}
             </Button>
           </div>
 
@@ -474,11 +476,11 @@ function SessionHostComponent() {
           >
             <div className="flex items-center gap-2 text-foreground/80 font-semibold text-sm">
               <Users className="w-4 h-4" aria-hidden="true" />
-              {participants.length === 0 ? "Waiting for guests…" : `${participants.length} joined`}
+              {participants.length === 0 ? t("Waiting for guests…") : `${participants.length} joined`}
             </div>
             <div className="flex gap-1">
               {participants.slice(0, 6).map((p, i) => (
-                <div key={i} aria-label={p.name || "Guest"} className="w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold shadow-xs ring-2 ring-background">
+                <div key={i} aria-label={p.name || t("Guest")} className="w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold shadow-xs ring-2 ring-background">
                   {(p.name || "?")[0].toUpperCase()}
                 </div>
               ))}
@@ -508,17 +510,17 @@ function SessionHostComponent() {
               <Users className="w-5 h-5 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm text-foreground">
-                  That&apos;s {party.limit} people — the table is full
+                  {t("That's {limit} people — the table is full", { limit: party.limit })}
                 </p>
                 <p className="text-xs mt-1 text-foreground/55">
-                  Anyone else who scans will be turned away. Pro lifts the limit for $3.99/month.
+                  {t("Anyone else who scans will be turned away. Pro lifts the limit for $3.99/month.")}
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate("/split-bills#pricing")}
                   className="mt-3 px-4 py-2 rounded-xl font-semibold text-xs bg-primary text-primary-foreground"
                 >
-                  See Pro
+                  {t("See Pro")}
                 </button>
               </div>
             </div>
@@ -532,7 +534,7 @@ function SessionHostComponent() {
               className="w-full h-12 rounded-xl border-foreground/20 text-foreground hover:bg-foreground/10"
             >
               <Settings className="w-4 h-4 mr-2" />
-              {session.split_mode === "custom" ? "Edit Custom Split" : "Configure Custom Split"}
+              {session.split_mode === "custom" ? t("Edit Custom Split") : t("Configure Custom Split")}
             </Button>
           )}
 
@@ -542,10 +544,10 @@ function SessionHostComponent() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-info-muted-foreground font-semibold text-sm">
                   <Settings className="w-4 h-4" />
-                  Custom Split Active
+                  {t("Custom Split Active")}
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setShowSplitConfig(true)} className="text-xs h-8">
-                  Edit
+                  {t("Edit")}
                 </Button>
               </div>
             </div>
@@ -565,7 +567,7 @@ function SessionHostComponent() {
                     {allDone
                       ? "🎉 Everyone paid!"
                       : awaitingCount > 0
-                        ? `${paidCount} of ${participants.length} confirmed · ${awaitingCount} to check`
+                        ? t("{paidCount} of {length} confirmed · {awaitingCount} to check", { paidCount, length: participants.length, awaitingCount })
                         : `${paidCount} of ${participants.length} confirmed`}
                   </span>
                   <span className={allDone ? "text-emerald-400" : "text-foreground/40"}>{pct}%</span>
@@ -577,13 +579,13 @@ function SessionHostComponent() {
                   return (
                     <div className="text-xs text-foreground/50 flex flex-wrap gap-x-3 gap-y-0.5" data-testid="host-money">
                       <span>
-                        <span className="mono text-foreground font-semibold tabular-nums">${money.collected.toFixed(2)}</span> of <span className="mono tabular-nums">${money.total.toFixed(2)}</span> back
+                        {tx("{collected} of {total} back", { collected: <span className="mono text-foreground font-semibold tabular-nums">${money.collected.toFixed(2)}</span>, total: <span className="mono tabular-nums">${money.total.toFixed(2)}</span> })}
                       </span>
                       {money.waiting > 0 && (
-                        <span className="text-amber-300">${money.waiting.toFixed(2)} sent, check it</span>
+                        <span className="text-amber-300">{t("${amount} sent, check it", { amount: money.waiting.toFixed(2) })}</span>
                       )}
                       {money.unclaimed > 0.01 && (
-                        <span className="text-red-300">${money.unclaimed.toFixed(2)} unclaimed</span>
+                        <span className="text-red-300">{t("${amount} unclaimed", { amount: money.unclaimed.toFixed(2) })}</span>
                       )}
                     </div>
                   );
@@ -593,7 +595,7 @@ function SessionHostComponent() {
                   aria-valuenow={paidCount}
                   aria-valuemin={0}
                   aria-valuemax={participants.length}
-                  aria-label={`${paidCount} of ${participants.length} payments confirmed`}
+                  aria-label={t("{paidCount} of {length} payments confirmed", { paidCount, length: participants.length })}
                   className="w-full bg-foreground/10 rounded-full h-2.5 overflow-hidden"
                 >
                   <div
@@ -614,9 +616,9 @@ function SessionHostComponent() {
           {session.status === "claiming" && totalItems > 0 && (
             <div className="space-y-1">
               <div className="flex justify-between text-xs text-foreground/50">
-                <span>Items claimed</span><span>{claimedItems}/{totalItems}</span>
+                <span>{t("Items claimed")}</span><span>{claimedItems}/{totalItems}</span>
               </div>
-              <div role="progressbar" aria-valuenow={claimedItems} aria-valuemin={0} aria-valuemax={totalItems} aria-label="Items claimed" className="w-full bg-foreground/10 rounded-full h-2">
+              <div role="progressbar" aria-valuenow={claimedItems} aria-valuemin={0} aria-valuemax={totalItems} aria-label={t("Items claimed")} className="w-full bg-foreground/10 rounded-full h-2">
                 <div className="h-2 rounded-full transition-all" style={{ width: `${(claimedItems / totalItems) * 100}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
               </div>
             </div>
@@ -628,13 +630,13 @@ function SessionHostComponent() {
               className="rounded-2xl p-4 text-center space-y-3"
               style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.15), hsl(var(--success) / 0.1))', border: '1px solid hsl(var(--primary) / 0.3)' }}
             >
-              <p className="text-emerald-300 font-black text-lg">🎉 Everyone's paid! Enjoy your meal!</p>
+              <p className="text-emerald-300 font-black text-lg">{t("🎉 Everyone's paid! Enjoy your meal!")}</p>
               <button
                 onClick={() => setShowSummaryCard(true)}
                 className="px-4 py-2 rounded-xl text-sm font-bold text-foreground transition-all active:scale-95"
                 style={{ background: 'hsl(var(--primary) / 0.25)', border: '1px solid hsl(var(--primary) / 0.4)' }}
               >
-                Share Split Summary ↗
+                {t("Share Split Summary ↗")}
               </button>
             </div>
           )}
@@ -645,11 +647,11 @@ function SessionHostComponent() {
             // Starts with the words on the button, so a voice-control user
             // saying what they can see actually hits it (WCAG 2.5.3).
             aria-label={session.status === "claiming"
-              ? "View Progress — see who has claimed and paid"
-              : "Claim My Items from the bill"}
+              ? t("View Progress — see who has claimed and paid")
+              : t("Claim My Items from the bill")}
             className="press w-full h-14 bg-primary text-primary-foreground font-bold rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110"
           >
-            {session.status === "claiming" ? "View Progress" : "Claim My Items"}
+            {session.status === "claiming" ? t("View Progress") : t("Claim My Items")}
             <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </button>
 
@@ -672,14 +674,14 @@ function SessionHostComponent() {
                 >
                   <div className="text-4xl">🎉</div>
                   <div className="space-y-1">
-                    <p className="text-foreground font-black text-lg">BillTap split at</p>
+                    <p className="text-foreground font-black text-lg">{t("BillTap split at")}</p>
                     <p className="text-brand font-black text-2xl">{session.title}</p>
                   </div>
                   <div className="grid grid-cols-3 gap-3 py-2">
                     {[
-                      { label: "People", value: participants.length },
-                      { label: "Total", value: `$${(session.total_amount || 0).toFixed(2)}` },
-                      { label: minutesTaken ? `${minutesTaken}min ⚡` : "Done", value: "Paid ✓" },
+                      { label: t("People"), value: participants.length },
+                      { label: t("Total"), value: `$${(session.total_amount || 0).toFixed(2)}` },
+                      { label: minutesTaken ? `${minutesTaken}min ⚡` : t("Done"), value: "Paid ✓" },
                     ].map(({ label, value }) => (
                       <div key={label} className="rounded-xl p-3" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
                         <div className="mono text-foreground font-semibold text-lg tabular-nums">{value}</div>
@@ -702,7 +704,7 @@ function SessionHostComponent() {
                         ${fairness.moved.toFixed(2)}
                       </div>
                       <div className="text-foreground/50 text-xs mt-0.5">
-                        went back to the {fairness.spared} {fairness.spared === 1 ? "person" : "people"} who ordered less
+                        {fairness.spared === 1 ? t("went back to the 1 person who ordered less") : t("went back to the {n} people who ordered less", { n: fairness.spared })}
                       </div>
                     </div>
                   )}
@@ -712,10 +714,10 @@ function SessionHostComponent() {
                       onClick={shareSummaryCard}
                       className="press flex-1 h-12 rounded-xl font-bold bg-primary text-primary-foreground text-sm shadow-glow transition hover:brightness-110"
                     >
-                      Share Summary
+                      {t("Share Summary")}
                     </button>
                     <button onClick={() => setShowSummaryCard(false)} className="h-12 px-4 rounded-xl font-bold text-foreground/50 text-sm" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
-                      Close
+                      {t("Close")}
                     </button>
                   </div>
                 </div>
@@ -725,12 +727,12 @@ function SessionHostComponent() {
 
           {/* Share Options */}
           <div>
-            <p className="text-center text-xs text-foreground/40 mb-3">Or share via</p>
+            <p className="text-center text-xs text-foreground/40 mb-3">{t("Or share via")}</p>
             <div className="flex gap-2 justify-center">
               {[
-                { label: "Text",  icon: MessageSquare, onClick: shareViaText },
-                { label: "Email", icon: Mail,          onClick: shareViaEmail },
-                { label: "More",  icon: Share2,        onClick: shareNative },
+                { label: t("Text"),  icon: MessageSquare, onClick: shareViaText },
+                { label: t("Email"), icon: Mail,          onClick: shareViaEmail },
+                { label: t("More"),  icon: Share2,        onClick: shareNative },
               ].map(({ label, icon: Icon, onClick }) => (
                 <button key={label} onClick={onClick} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-foreground/70 hover:text-foreground transition-colors" style={{ background: 'hsl(var(--foreground) / 0.06)', border: '1px solid hsl(var(--foreground) / 0.1)' }}>
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {label}

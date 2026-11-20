@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight, CreditCard } from "lucide-react";
 import ErrorNotice from "@/components/ErrorNotice";
+import { t } from "../../shared/i18n.js";
+import { tx } from "@/lib/tx";
 
 export default function Profile() {
   const { user, logout } = useAuth();
@@ -154,7 +156,9 @@ export default function Profile() {
         if (data.code === 'owns_restaurant') {
           const names = (data.restaurants || []).map((r) => r.name).filter(Boolean).join(', ');
           throw new Error(
-            `Your account still owns ${names || 'a restaurant'}. Cancel or transfer it first — deleting it here would take its QR codes down mid-service.`,
+            names
+              ? t("Your account still owns {names}. Cancel or transfer it first — deleting it here would take its QR codes down mid-service.", { names })
+              : t("Your account still owns a restaurant. Cancel or transfer it first — deleting it here would take its QR codes down mid-service."),
           );
         }
         throw new Error(data.error || 'Could not delete your account. Please try again.');
@@ -169,11 +173,11 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background pb-28">
       <AppHeader
-        title="Profile"
+        title={t("Profile")}
         rightAction={
           <button
             onClick={handleLogoutClick}
-            aria-label="Sign out"
+            aria-label={t("Sign out")}
             className="p-2 rounded-xl text-foreground/40 hover:text-destructive hover:bg-danger-muted transition-colors"
           >
             <LogOut className="w-5 h-5" aria-hidden="true" />
@@ -194,7 +198,7 @@ export default function Profile() {
             <User className="w-8 h-8 text-primary-foreground" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{user?.full_name || "You"}</h1>
+            <h1 className="text-2xl font-black text-foreground tracking-tight">{user?.full_name || t("You")}</h1>
             <p className="text-foreground/50 text-sm mt-0.5">{user?.email}</p>
           </div>
         </div>
@@ -212,9 +216,9 @@ export default function Profile() {
           >
             <Store className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">
-              <span className="block truncate">{myRestaurant.name || "Your restaurant"}</span>
+              <span className="block truncate">{myRestaurant.name || t("Your restaurant")}</span>
               <span className="block text-xs font-normal" style={{ color: 'var(--notice-text)', opacity: 0.75 }}>
-                Owner dashboard — settings, ratings, guest list
+                {t("Owner dashboard — settings, ratings, guest list")}
               </span>
             </span>
             <ChevronRight className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -231,16 +235,16 @@ export default function Profile() {
             >
               <CreditCard className="w-5 h-5 shrink-0 text-primary" aria-hidden="true" />
               <span className="flex-1 min-w-0">
-                <span className="block">{billing === "opening" ? "Opening billing…" : "Manage Pro billing or cancel"}</span>
-                <span className="block text-xs font-normal text-muted-foreground">Change card, see invoices, or cancel. Handled by Stripe.</span>
+                <span className="block">{billing === "opening" ? t("Opening billing…") : t("Manage Pro billing or cancel")}</span>
+                <span className="block text-xs font-normal text-muted-foreground">{t("Change card, see invoices, or cancel. Handled by Stripe.")}</span>
               </span>
               <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
             {(billing === "none" || billing === "failed") && (
               <p role="alert" className="mt-2 px-1 text-sm text-muted-foreground">
                 {billing === "none"
-                  ? "There is no card subscription on this account to manage. Questions? "
-                  : "Couldn't open billing just now. Try again, or email "}
+                  ? t("There is no card subscription on this account to manage. Questions? ")
+                  : t("Couldn't open billing just now. Try again, or email ")}
                 <a href="mailto:hello@billtap.app" className="text-primary underline underline-offset-4">hello@billtap.app</a>
               </p>
             )}
@@ -256,7 +260,7 @@ export default function Profile() {
           onMouseLeave={e => e.currentTarget.style.border = '1px solid hsl(var(--destructive) / 0.2)'}
         >
           <LogOut className="w-5 h-5" aria-hidden="true" />
-          Sign Out
+          {t("Sign Out")}
         </button>
 
         {/* Danger Zone */}
@@ -266,7 +270,7 @@ export default function Profile() {
         >
           <div className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-            <span className="font-bold text-lg">Danger Zone</span>
+            <span className="font-bold text-lg">{t("Danger Zone")}</span>
           </div>
 
           {!showDeleteConfirm ? (
@@ -275,27 +279,27 @@ export default function Profile() {
               className="w-full flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl bg-danger-muted text-danger-muted-foreground hover:bg-destructive/20 active:bg-destructive/30 transition-colors font-medium"
             >
               <Trash2 className="w-5 h-5" aria-hidden="true" />
-              Delete Account
+              {t("Delete Account")}
             </button>
           ) : (
             <div className="space-y-4">
               <div className="bg-danger-muted rounded-xl p-4 border border-destructive/20">
-                <div className="font-semibold text-danger-muted-foreground text-sm mb-2">This will permanently delete:</div>
+                <div className="font-semibold text-danger-muted-foreground text-sm mb-2">{t("This will permanently delete:")}</div>
                 <ul className="text-xs text-danger-muted-foreground space-y-1 list-disc list-inside">
-                  <li>Your account and profile</li>
-                  <li>All bill split history</li>
-                  <li>Payment records</li>
+                  <li>{t("Your account and profile")}</li>
+                  <li>{t("All bill split history")}</li>
+                  <li>{t("Payment records")}</li>
                 </ul>
               </div>
               <p className="text-sm text-muted-foreground">
-                Type <strong className="text-foreground">DELETE</strong> to permanently delete your account.
+                {tx("Type {word} to permanently delete your account.", { word: <strong className="text-foreground">DELETE</strong> })}
               </p>
               <Input
                 type="text"
                 value={confirmText}
                 onChange={e => setConfirmText(e.target.value)}
-                placeholder="Type DELETE to confirm"
-                aria-label="Type DELETE to confirm account deletion"
+                placeholder={t("Type DELETE to confirm")}
+                aria-label={t("Type DELETE to confirm account deletion")}
                 className="rounded-xl border-destructive/40 focus-visible:border-destructive focus-visible:ring-destructive/50"
                 autoFocus
               />
@@ -311,17 +315,17 @@ export default function Profile() {
                   variant="outline"
                   onClick={() => { setShowDeleteConfirm(false); setConfirmText(""); }}
                   className="flex-1 h-11 rounded-xl"
-                  aria-label="Cancel account deletion"
+                  aria-label={t("Cancel account deletion")}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button
                   onClick={handleDeleteAccount}
                   disabled={confirmText !== "DELETE" || deleting}
                   className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold disabled:opacity-40"
-                  aria-label="Confirm account deletion"
+                  aria-label={t("Confirm account deletion")}
                 >
-                  {deleting ? "Deleting…" : "Delete Account"}
+                  {deleting ? t("Deleting…") : t("Delete Account")}
                 </Button>
               </div>
             </div>
@@ -338,16 +342,18 @@ export default function Profile() {
                 <AlertTriangle className="w-5 h-5 text-warning" aria-hidden="true" />
               </div>
               <div>
-                <div className="font-bold text-foreground">Active split in progress</div>
+                <div className="font-bold text-foreground">{t("Active split in progress")}</div>
                 <div className="text-sm text-muted-foreground">
-                  You&apos;re hosting {activeSessions.length} bill split{activeSessions.length > 1 ? 's' : ''} that {activeSessions.length > 1 ? 'are' : 'is'} still being paid. Signing out won&apos;t end {activeSessions.length > 1 ? 'them' : 'it'} — the split stays open and this phone can still confirm payments.
+                  {activeSessions.length > 1
+                    ? t("You're hosting {n} bill splits that are still being paid. Signing out won't end them — the splits stay open and this phone can still confirm payments.", { n: activeSessions.length })
+                    : t("You're hosting a bill split that is still being paid. Signing out won't end it — the split stays open and this phone can still confirm payments.")}
                 </div>
               </div>
             </div>
             <div className="flex gap-3 pt-1">
-              <Button variant="outline" onClick={() => setActiveSessionWarning(false)} className="flex-1 h-11 rounded-xl">Stay</Button>
+              <Button variant="outline" onClick={() => setActiveSessionWarning(false)} className="flex-1 h-11 rounded-xl">{t("Stay")}</Button>
               <Button onClick={handleForceLogout} className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold">
-                End & Sign Out
+                {t("End & Sign Out")}
               </Button>
             </div>
           </div>
@@ -363,14 +369,14 @@ export default function Profile() {
                 <LogOut className="w-5 h-5 text-destructive" aria-hidden="true" />
               </div>
               <div>
-                <div className="font-bold text-foreground">Sign out of BillTap?</div>
-                <div className="text-sm text-muted-foreground">You can sign back in anytime.</div>
+                <div className="font-bold text-foreground">{t("Sign out of BillTap?")}</div>
+                <div className="text-sm text-muted-foreground">{t("You can sign back in anytime.")}</div>
               </div>
             </div>
             <div className="flex gap-3 pt-1">
-              <Button variant="outline" onClick={() => setShowLogoutConfirm(false)} className="flex-1 h-11 rounded-xl">Cancel</Button>
+              <Button variant="outline" onClick={() => setShowLogoutConfirm(false)} className="flex-1 h-11 rounded-xl">{t("Cancel")}</Button>
               <Button onClick={handleLogout} className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold">
-                Sign Out
+                {t("Sign Out")}
               </Button>
             </div>
           </div>
