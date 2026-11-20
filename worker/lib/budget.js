@@ -28,6 +28,9 @@ import { raiseAlarm } from './alarm.js';
 export const BUDGETS = {
   scan: { envVar: 'DAILY_SCAN_BUDGET', fallback: 500 },
   scan_backup: { envVar: 'DAILY_SCAN_BACKUP_BUDGET', fallback: 200 },
+  // Push messages to phones (worker/routes/fn/group-push.js). Free to send,
+  // but bounded so a loop cannot flood anyone's phone or the push services.
+  push: { envVar: 'DAILY_PUSH_BUDGET', fallback: 5000 },
   sms: { envVar: 'DAILY_SMS_BUDGET', fallback: 100 },
   // Document reads and combined insights, across every restaurant. An owner
   // uses a handful a month (one P&L, one payroll, one insight); 100 a day is

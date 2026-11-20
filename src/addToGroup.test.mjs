@@ -30,3 +30,10 @@ test('exact shares, the unclaimed rest on the host, and table payments recorded'
   // Ana paid at the table and owes nothing more; Ben still owes his share.
   assert.deepEqual(balances(ids, [e, p]), { m_host: 4550, m_ana: 0, m_ben: -4550 });
 });
+
+test('the expense remembers which split it came from, so Spending counts the meal once', () => {
+  const linked = billToEntries({ ...session, id: 'sess_abc123' }, members, 'm_host');
+  assert.equal(linked.expense.split_id, 'sess_abc123');
+  const unlinked = billToEntries({ ...session, id: undefined }, members, 'm_host');
+  assert.ok(!('split_id' in unlinked.expense));
+});

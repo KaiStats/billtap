@@ -10,7 +10,7 @@ import Illustration from "@/components/Illustration";
 import { Bell, CheckCircle2, Clock, Sparkles, XCircle } from "lucide-react";
 import { Avatar, CARD_STYLE } from "./ui";
 
-const METHOD = { venmo: "Venmo", cashapp: "Cash App", zelle: "Zelle", cash: "cash", other: "" };
+const METHOD = { venmo: "Venmo", cashapp: "Cash App", zelle: "Zelle", paypal: "PayPal", cash: "cash", other: "" };
 
 export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, onPay, onRemind, empty, onAdd, pending, onDecide, money }) {
   if (empty) {

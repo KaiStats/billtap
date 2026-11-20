@@ -15,7 +15,15 @@ select * from metrics.host_retention      order by cohort_week desc;   -- repeat
 select * from metrics.restaurant_funnel   order by signup_month desc;  -- restaurants
 select * from metrics.pro_funnel          order by month desc;         -- diner Pro
 select * from metrics.restaurant_activity;                             -- who is using it
+select * from metrics.join_funnel         order by day desc;           -- can guests get in (0040)
+select * from metrics.group_funnel        order by week desc;          -- is anyone using groups (0039)
 ```
+
+`join_funnel` and `group_funnel` come from migrations `0040_funnel_counts.sql`
+and `0039_group_metrics.sql` (which needs `0038` first). All three were applied
+to production on 2026-11-20 and checked: RLS on with no policies, no access for
+`anon` or `authenticated`, `count_funnel_step` executable by `service_role`
+only, and a rolled-back smoke test of every constraint.
 
 ## What each one answers
 
@@ -26,6 +34,8 @@ select * from metrics.restaurant_activity;                             -- who is
 | `restaurant_funnel` | Of restaurants signing up each month, how many started a subscription and are still on one? | `signed_up`, `subscription_started`, `active_or_trialing_now`, `past_due_now` |
 | `pro_funnel` | Of diner accounts each month, how many are on Pro? | `accounts`, `pro_now`, `pro_subscription_started` |
 | `restaurant_activity` | How many restaurants had a rating or a split in the last 30 days? | `restaurants`, `rated_last_30d`, `split_last_30d` |
+| `join_funnel` | Each day, how many guests opened a split, were asked their name, joined, were refused, and said they paid? Counted on the server step by step (`shared/funnel.js`), totals only. | `guest_opened`, `join_asked`, `join_sent`, `join_ok`, `join_full`, `join_failed`, `paid_reported`, `join_rate` |
+| `group_funnel` | Of the groups made each week, how many were really used (2+ entries), settled (a confirmed payment), came back the next week, were saved to an account, and used history, receipt photos or notifications? | `groups_created`, `with_two_entries`, `with_payment`, `came_back`, `saved_to_account`, `with_history`, `with_receipt_photo`, `with_push` |
 
 ## Read these with the caveats
 
@@ -61,3 +71,20 @@ Two things worth acting on:
    `scripts/ui.browser.mjs` "an even split still asks", is one candidate). The
    data cannot tell which. Check the real-phone run in plan step 3.1 first, and
    watch `join_rate` over the next few weeks now that Week 3 is live.
+
+## Reading `join_funnel`
+
+Built because no split was joined from the week of 14 September onward and
+nothing could say why. The steps run in order, so the first column that drops
+to zero is where guests get stuck:
+
+| Pattern | Meaning |
+|---|---|
+| `guest_opened` = 0 while splits are made | Links and QR codes are not being shared, or do not open the split |
+| `guest_opened` > 0, `join_asked` = 0 | Guests see the bill but are never asked their name (the even-split regression of September looked like this) |
+| `join_sent` > 0, `join_ok` = 0 | The join call is failing; `join_full` and `join_failed` say which way |
+| `join_ok` > 0, `paid_reported` = 0 | Guests get in but do not pay through the app |
+
+A step is counted at most once per page load, and never for the host looking
+at their own split.
+

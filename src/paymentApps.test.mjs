@@ -8,9 +8,9 @@ import {
   PAYMENT_METHODS, HANDLE_PROMPT, MEMO_TYPED_BY_HAND, methodName, normalizeHandle, paymentLinks,
 } from '../shared/payment-apps.js';
 
-test('all three apps are offered, named and prompted for', () => {
-  assert.deepEqual([...PAYMENT_METHODS], ['venmo', 'cashapp', 'zelle']);
-  assert.deepEqual(PAYMENT_METHODS.map(methodName), ['Venmo', 'Cash App', 'Zelle']);
+test('all four apps are offered, named and prompted for', () => {
+  assert.deepEqual([...PAYMENT_METHODS], ['venmo', 'cashapp', 'zelle', 'paypal']);
+  assert.deepEqual(PAYMENT_METHODS.map(methodName), ['Venmo', 'Cash App', 'Zelle', 'PayPal']);
   for (const m of PAYMENT_METHODS) {
     assert.ok(HANDLE_PROMPT[m]?.label && HANDLE_PROMPT[m]?.placeholder, m);
     assert.equal(typeof MEMO_TYPED_BY_HAND[m], 'boolean', m);
@@ -82,4 +82,20 @@ test('a stored handle is encoded into the link, never trusted as URL syntax', ()
   const links = paymentLinks({ method: 'venmo', handle: 'kai&amount=500' }, 1, '');
   assert.ok(!links.app.includes('&amount=500'));
   assert.ok(!paymentLinks({ method: 'cashapp', handle: 'kai/../x' }, 1, '').app.includes('/../'));
+});
+
+test('PayPal: a PayPal.Me username, a link with amount and currency, only where PayPal.Me takes it', async () => {
+  const { normalizeHandle: norm, paymentLinks: links, methodName: name, PAYMENT_METHODS: all } = await import('../shared/payment-apps.js');
+  assert.ok(all.includes('paypal'));
+  assert.equal(name('paypal'), 'PayPal');
+  assert.deepEqual(norm('paypal', 'https://www.paypal.me/Kai_C/'), { handle: 'Kai_C' });
+  assert.deepEqual(norm('paypal', 'paypal.me/kai'), { handle: 'kai' });
+  assert.deepEqual(norm('paypal', '@kai'), { handle: 'kai' });
+  assert.match(norm('paypal', 'kai&amount=500').error, /PayPal\.Me username/);
+  assert.match(norm('paypal', 'a/b').error, /PayPal\.Me username/);
+  assert.deepEqual(links({ method: 'paypal', handle: 'kai' }, 25, 'Dinner'), { app: 'https://paypal.me/kai/25.00USD', web: 'https://paypal.me/kai/25.00USD' });
+  assert.equal(links({ method: 'paypal', handle: 'kai' }, 12.5, '', 'EUR').web, 'https://paypal.me/kai/12.50EUR');
+  assert.equal(links({ method: 'paypal', handle: 'kai' }, 10, '', 'JPY'), null, 'not a currency the link is built for');
+  // Venmo and Cash App are unchanged by the new argument.
+  assert.match(links({ method: 'venmo', handle: '@kai' }, 10, 'x', 'EUR').app, /^venmo:\/\/paycharge/);
 });

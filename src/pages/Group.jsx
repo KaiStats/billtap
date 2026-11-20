@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Eye, Plus, Settings, Share2, Wallet } from "lucide-react";
 import {
-  balances, categoryLabel, formatCents, pendingPayments, reminderText, simplifyDebts,
+  balances, categoryLabel, formatCents, localDate, pendingPayments, reminderText, simplifyDebts,
 } from "../../shared/group-ledger.js";
 import { methodName } from "../../shared/payment-apps.js";
 import { sanitizePolicy } from "../../shared/group-reminders.js";
@@ -23,6 +23,9 @@ import {
   setMe as storeMe, viewLink,
 } from "@/lib/groupStore";
 import ExpenseSheet from "@/components/groups/ExpenseSheet";
+import EntrySheet, { blobToBase64 } from "@/components/groups/EntrySheet";
+import NotifyCard from "@/components/groups/NotifyCard";
+import { QUEUEABLE, enqueue, flush, isNetworkError, mintClientId, pending as pendingOutbox } from "@/lib/outbox";
 import SettleSheet from "@/components/groups/SettleSheet";
 import PeopleSheet from "@/components/groups/PeopleSheet";
 import ShareSheet from "@/components/groups/ShareSheet";
@@ -77,6 +80,15 @@ function toCsv(group, entries) {
   return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
 }
 
+/** The last copy of a group this phone saw, for reading and adding with no signal. */
+const SNAP = (id) => `billtap-group-snap-${id}`;
+function saveSnapshot(id, data) {
+  try { localStorage.setItem(SNAP(id), JSON.stringify({ ...data, entries: (data.entries || []).slice(-1000), at: Date.now() })); } catch { /* full: no offline copy */ }
+}
+function readSnapshot(id) {
+  try { const v = JSON.parse(localStorage.getItem(SNAP(id)) || "null"); return v?.group ? v : null; } catch { return null; }
+}
+
 export default function Group() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -87,10 +99,14 @@ export default function Group() {
   const [canEdit, setCanEdit] = useState(false);
   const [groupPro, setGroupPro] = useState(false);
   const [loadError, setLoadError] = useState("");
+  // Shown from the last copy this phone saw, because there is no connection.
+  const [offline, setOffline] = useState(false);
+  const [queued, setQueued] = useState(() => pendingOutbox(id).length);
   const [me, setMeState] = useState(() => getMe(id));
   const [tab, setTab] = useState("balances");
-  const [sheet, setSheet] = useState(null); // 'expense' | 'settle' | 'people' | 'share'
+  const [sheet, setSheet] = useState(null); // 'expense' | 'entry' | 'settle' | 'people' | 'share'
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [preset, setPreset] = useState(null);
   const [suggestion, setSuggestion] = useState(null);
   const [undo, setUndo] = useState(null);
@@ -123,13 +139,52 @@ export default function Group() {
       setCanEdit(Boolean(can_edit));
       setGroupPro(Boolean(gp));
       setLoadError("");
+      setOffline(false);
+      saveSnapshot(id, { group: g, entries: list || [], can_edit });
       rememberGroup({ id, name: g.name, kind: g.kind, members: g.members.filter((m) => !m.left).length });
     } catch (error) {
+      // No signal: show the last copy this phone saw, so an expense can still
+      // be added (it waits in the outbox) and balances can still be read.
+      const snap = isNetworkError(error) ? readSnapshot(id) : null;
+      if (snap) {
+        setGroup(snap.group);
+        setEntries(snap.entries);
+        setCanEdit(Boolean(snap.can_edit));
+        setOffline(true);
+        return;
+      }
       if (!quiet) setLoadError(error?.status === 404 ? "This group doesn't exist, or it was deleted." : (error?.message || "Couldn't load this group."));
     }
   }, [id]);
 
+  // Send what was added offline, now and whenever the phone reconnects.
+  useEffect(() => {
+    const send = async () => {
+      if (!pendingOutbox(id).length && !pendingOutbox().length) return;
+      const r = await flush((name, body) => invoke(name, body));
+      setQueued(pendingOutbox(id).length);
+      if (r.sent) { flash(`${r.sent} change${r.sent === 1 ? "" : "s"} made offline ${r.sent === 1 ? "was" : "were"} added`); load({ quiet: true }); }
+      if (r.failed.length) flash(`${r.failed.length} change${r.failed.length === 1 ? "" : "s"} made offline couldn't be added: ${r.failed[0].message}`);
+    };
+    send();
+    window.addEventListener("online", send);
+    return () => window.removeEventListener("online", send);
+    // flash and load are stable enough for this; the listener is per group.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   useEffect(() => { load(); }, [load]);
+
+  // /g/<id>?add=1 (from the Add button on Home) opens the expense form once the
+  // group has loaded and this phone may edit it, then drops the flag so Back
+  // does not reopen it.
+  const wantsAdd = useRef(new URLSearchParams(window.location.search).get("add") === "1");
+  useEffect(() => {
+    if (!wantsAdd.current || !group) return;
+    wantsAdd.current = false;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (canEdit) { setEditing(null); setPreset(null); setSheet("expense"); }
+  }, [group, canEdit]);
 
   // Fresh when you come back to it, and every half minute while it is open.
   // Coming back is also when a payment-app hand-off gets its question.
@@ -152,6 +207,9 @@ export default function Group() {
       const row = (r?.data?.groups || []).find((g) => g.id === id);
       setSaved(row ? row.role : null);
       if (row?.me && !getMe(id)) { storeMe(id, row.me); setMeState(row.me); }
+      // A creator's "me" travels with the account too, so a second phone
+      // shows their balances without asking. A bookmark, never a grant.
+      else if (row?.role === "creator" && !row.me && getMe(id)) invoke("saveGroup", { group_id: id, member_id: getMe(id) }).catch(() => {});
     }).catch(() => {});
   }, [isAuthenticated, id]);
 
@@ -183,28 +241,65 @@ export default function Group() {
   const pickMe = (mid) => {
     storeMe(id, mid);
     setMeState(mid);
-    if (saved === "saved") invoke("saveGroup", { group_id: id, member_id: mid }).catch(() => {});
+    if (saved === "saved" || saved === "creator") invoke("saveGroup", { group_id: id, member_id: mid }).catch(() => {});
   };
 
   const write = async (name, body) => {
-    const res = await invoke(name, { group_id: id, edit_key: getEditKey(id) || undefined, ...body });
-    await load();
-    return res.data;
+    // `actor` labels the change in the expense's history with the member this
+    // phone says it is. It grants nothing; the Worker keeps it only if it is a
+    // member of the group.
+    const full = { group_id: id, edit_key: getEditKey(id) || undefined, actor: meValid || undefined, ...body };
+    // New expenses and payments carry an id made here, so a send that has to
+    // wait for a connection, or is sent twice, is stored once.
+    if (QUEUEABLE.has(name)) full.client_id = mintClientId();
+    try {
+      const res = await invoke(name, full);
+      await load();
+      return res.data;
+    } catch (error) {
+      if (!QUEUEABLE.has(name) || !isNetworkError(error)) throw error;
+      enqueue({ name, body: full });
+      setQueued(pendingOutbox(id).length);
+      return { queued: true };
+    }
   };
 
   const flash = (text) => { setNotice(text); setTimeout(() => setNotice(""), 3500); };
 
-  const saveExpense = async (input) => {
-    if (editing) await write("updateGroupEntry", { entry_id: editing.id, entry: input });
-    else await write("addGroupEntry", { entry: input });
+  /**
+   * Saves the expense, then attaches the receipt photo the form scanned, if it
+   * should be kept. The expense is saved either way: a photo that fails to
+   * upload is reported, never a reason to lose the expense.
+   */
+  const saveExpense = async (input, { receipt = null } = {}) => {
+    const data = editing
+      ? await write("updateGroupEntry", { entry_id: editing.id, entry: input })
+      : await write("addGroupEntry", { entry: input });
+    if (data?.queued) {
+      flash(receipt ? "No connection. Saved on this phone and added when you're back online; attach the photo then." : "No connection. Saved on this phone; it's added when you're back online.");
+      return null;
+    }
+    const saved = data?.entry || null;
+    if (receipt && saved?.id) {
+      try {
+        await invoke("attachGroupReceipt", { group_id: id, edit_key: getEditKey(id) || undefined, actor: meValid || undefined, entry_id: saved.id, image: await blobToBase64(receipt) });
+        flash(editing ? "Saved, with the receipt photo" : "Added, with the receipt photo");
+      } catch {
+        flash(editing ? "Saved. The photo couldn't be attached; try again from the expense." : "Added. The photo couldn't be attached; try again from the expense.");
+      }
+      return saved;
+    }
     flash(editing ? "Saved" : "Added");
+    return saved;
   };
 
   /** Editors' payments count at once; everyone else's wait to be confirmed. The Worker decides. */
   const savePayment = async (input) => {
-    const data = await write("reportGroupPayment", { payment: input });
+    // Dated where the payer is, not by the server's UTC clock.
+    const data = await write("reportGroupPayment", { payment: { occurred_on: localDate(), ...input } });
     clearHandoff();
     setHandoff(null);
+    if (data?.queued) { flash("No connection. Saved on this phone; it's sent when you're back online."); return; }
     flash(data?.entry?.status === "reported" ? "Sent for confirmation" : "Payment recorded");
   };
 
@@ -256,7 +351,7 @@ export default function Group() {
     return (
       <div className="max-w-xl mx-auto px-5 pt-16 text-center space-y-4">
         <h1 className="text-xl font-bold text-foreground">{loadError}</h1>
-        <button type="button" onClick={() => navigate("/groups")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">Your groups</button>
+        <button type="button" onClick={() => navigate("/home")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">Your groups</button>
       </div>
     );
   }
@@ -280,10 +375,16 @@ export default function Group() {
   return (
     <div className="max-w-2xl mx-auto px-5 pb-32 pt-4 space-y-5">
       <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
+      {(offline || queued > 0) && (
+        <p role="status" className="rounded-xl px-4 py-2 text-sm" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)", color: "var(--notice-text)" }}>
+          {offline ? "No connection. Showing what this phone last saw. " : ""}
+          {queued > 0 ? `${queued} change${queued === 1 ? "" : "s"} waiting to send.` : ""}
+        </p>
+      )}
 
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate("/groups")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+        <button type="button" onClick={() => navigate("/home")} aria-label="All groups" className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0">
@@ -374,6 +475,8 @@ export default function Group() {
         </div>
       )}
 
+      {meValid && <NotifyCard groupId={id} me={meValid} />}
+
       {meValid && (
         <RemindersCard
           groupId={id} me={meValid} policy={policy} currency={currency}
@@ -433,7 +536,7 @@ export default function Group() {
       {tab === "activity" && (
         <ActivityTab
           entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
-          onOpen={(e) => { if (canEdit && e.type === "expense") { setEditing(e); setSheet("expense"); } }}
+          onOpen={(e) => { setViewing(e); setSheet("entry"); }}
           onDelete={deleteEntry}
           onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash("Stopped repeating"); }}
         />
@@ -457,6 +560,19 @@ export default function Group() {
         </div>
       )}
 
+      <EntrySheet
+        open={sheet === "entry"}
+        onClose={() => { setSheet(null); setViewing(null); }}
+        groupId={id}
+        group={group}
+        entry={viewing}
+        me={meValid}
+        canEdit={canEdit}
+        nameOf={nameOf}
+        money={money}
+        onEdit={() => { setEditing(viewing); setViewing(null); setSheet("expense"); }}
+        onChanged={() => load({ quiet: true })}
+      />
       <ExpenseSheet
         open={sheet === "expense"}
         onClose={() => { setSheet(null); setEditing(null); setPreset(null); }}
@@ -490,12 +606,12 @@ export default function Group() {
           onPickMe={pickMe}
           remindersAvailable={Boolean(reminders?.available)}
           onSave={async (patch) => { await write("updateGroup", patch); flash("Saved"); }}
-          onForget={() => { forgetGroup(id); navigate("/groups"); }}
+          onForget={() => { forgetGroup(id); navigate("/home"); }}
           onDeleteGroup={async () => {
             if (!window.confirm(`Delete "${group.name}" and every expense in it, for everyone? This cannot be undone.`)) return;
             await invoke("deleteGroup", { group_id: id, edit_key: getEditKey(id) || undefined });
             forgetGroup(id);
-            navigate("/groups");
+            navigate("/home");
           }}
         />
       )}

@@ -150,7 +150,7 @@ export function reminderEmail({ env, group, memberName, owed, unsubToken }) {
     const payee = memberOf(s.to);
     // Venmo and Cash App links take dollars; for any other currency the
     // handle is shown on the group page instead.
-    const links = currency === 'USD' && payee?.payment ? paymentLinks(payee.payment, s.cents / 100, `${group.name} (BillTap)`) : null;
+    const links = payee?.payment && (currency === 'USD' || payee.payment.method === 'paypal') ? paymentLinks(payee.payment, s.cents / 100, `${group.name} (BillTap)`, currency) : null;
     // Zelle has no link at all; the handle is what the payer needs to copy.
     const zelle = currency === 'USD' && payee?.payment?.method === 'zelle' ? payee.payment.handle : null;
     return { name: nameOf(s.to), cents: s.cents, link: links?.web || null, zelle, method: payee?.payment ? methodName(payee.payment.method) : null };

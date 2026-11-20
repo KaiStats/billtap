@@ -81,6 +81,10 @@ const PRECACHE_URLS = [
  */
 const RUNTIME_MAX_ENTRIES = 150;
 
+/** Screens that open from the saved shell when offline; see the navigate branch. */
+const APP_SHELL_PATH = /^\/(home|people|spending|add|g\/g_[A-Za-z0-9_-]+)\/?$/;
+const APP_SHELL_KEY = '/__app-shell';
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(PRECACHE).then((cache) => cache.addAll(PRECACHE_URLS)));
   self.skipWaiting();
@@ -201,6 +205,25 @@ self.addEventListener('fetch', (event) => {
     // Network-first: the HTML carries the references to the hashed bundles, so
     // a stale shell is how a browser ends up asking for a chunk that no longer
     // exists. Cached only as the offline fallback.
+    //
+    // The consumer app's own screens (Home, a group, People, Spending) keep
+    // the last shell they were served, so with no signal they still open and
+    // show the copy of each group the phone saved (src/pages/Group.jsx). Every
+    // other page falls back to /offline as before.
+    if (APP_SHELL_PATH.test(url.pathname)) {
+      event.respondWith(
+        fetch(request)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              event.waitUntil(caches.open(RUNTIME).then((c) => c.put(APP_SHELL_KEY, copy)).catch(() => {}));
+            }
+            return res;
+          })
+          .catch(async () => (await caches.match(APP_SHELL_KEY)) || offline())
+      );
+      return;
+    }
     event.respondWith(fetch(request).catch(() => offline()));
     return;
   }
@@ -210,4 +233,36 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     isImmutable(url) ? cacheFirst(request, event) : staleWhileRevalidate(request, event)
   );
+});
+
+// ── Push notifications (worker/routes/fn/group-push.js) ─────────────────────
+//
+// Only ever for a group this phone opted into. The message is encrypted to
+// this phone (RFC 8291) and arrives here already decrypted by the browser.
+// Opening it goes to the group; links are app-relative only, so a message can
+// never send the phone somewhere else.
+
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch { msg = {}; }
+  const url = typeof msg.url === 'string' && /^\/g\/g_[A-Za-z0-9_-]+$/.test(msg.url) ? msg.url : '/home';
+  event.waitUntil(self.registration.showNotification(String(msg.title || 'BillTap').slice(0, 80), {
+    body: String(msg.body || '').slice(0, 200),
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: typeof msg.tag === 'string' ? msg.tag.slice(0, 64) : undefined,
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || '/home';
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of open) {
+      if (new URL(c.url).pathname === url && 'focus' in c) return c.focus();
+    }
+    return self.clients.openWindow(url);
+  })());
 });

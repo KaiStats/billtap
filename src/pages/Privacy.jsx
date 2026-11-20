@@ -21,6 +21,9 @@ const RETENTION_ROWS = [
   ["Confirmed financial figures", "While the restaurant's account is open", "Deleted with the restaurant's account"],
   ["Groups (roommates, couples, trips): member names, expenses and payments", "While the group is in use", "Deleted at once when someone with the edit link deletes the group, or automatically after 18 months with no activity"],
   ["Group reminder email addresses", "Until the member stops the reminders, is removed from the group, or the group is deleted", "Deleted at once by the \"Stop these reminders\" link in every email; an address never confirmed is deleted after 7 days"],
+  ["Group expense receipt photos", "While the expense exists", "Deleted 30 days after the expense is deleted, at once when the photo is removed, and with the group"],
+  ["Group expense history and comments", "While the group is in use", "Deleted with the group; whoever keeps the books can delete any comment"],
+  ["Group notification subscriptions", "Until the phone turns notifications off, the member is removed, or the group is deleted", "Deleted at once; also deleted when the notification service says the subscription no longer exists"],
   ["Bill history you chose to save to your account (your own share of each bill, its title, total and date)", "Until you turn it off or delete your account", "Removed at once when you tap \"Stop and remove it\", or with your account"],
   ["Subscription and billing records", "As long as tax and accounting law requires", "Kept by us and by Stripe"],
 ];
@@ -32,7 +35,9 @@ const COLLECTION_ROWS = [
   ["Usage Data", "Pages visited, session interactions, device type", "Yes — via analytics (anonymized)"],
   ["Groups", "A group's name, the names its members are given, and the expenses and payments entered in it", "Yes — from whoever creates or edits the group. Members do not need an account, and we never contact a member unless they ask us to (see Group reminder emails)"],
   ["Group reminder emails", "An email address, typed in by the group member it belongs to, and when they confirmed it", "Yes — only from the member themselves, and used only after they confirm it from their inbox. Never shown to anyone else in the group, including whoever keeps the books"],
-  ["Payments between diners", "Card numbers, bank details", "No — diners pay each other directly through Venmo / Cash App / Zelle"],
+  ["Group notifications", "For a phone that turned on notifications in a group: the address the phone's notification service gave it (Google, Mozilla, Apple or Microsoft), the phone's public encryption key, and which member it is", "Yes — only from that phone, when the person taps Turn on. Messages are encrypted so only that phone can read them; the notification service sees only that a message was sent"],
+  ["Group receipt photos, comments and edit history", "A photo of a receipt attached to a group expense, comments members write on an expense, and a record of each change (what changed, and which member the phone said it was)", "Yes — photos from whoever keeps the books, comments from any member with the group's link. Photos are stored privately and shown only through links that expire after five minutes, to people who can open the group"],
+  ["Payments between diners", "Card numbers, bank details", "No — diners pay each other directly through Venmo / Cash App / Zelle / PayPal"],
   ["Subscription Billing", "Plan, subscription status, billing address, Stripe customer and subscription IDs", "Yes — from restaurants and Pro subscribers. Card numbers are entered on Stripe's pages and never reach us"],
   ["Restaurant Guest Feedback", "Star rating, what went wrong, optional comment, table and server", "Yes — from guests at a restaurant that uses BillTap, on that restaurant's behalf"],
   ["Restaurant Guest Contacts", "Email address a guest chooses to leave with a rating or to hear from the restaurant", "Yes — optional, on the restaurant's behalf. Never required to pay, split or review"],
@@ -181,6 +186,7 @@ const Privacy = () => (
             </table>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">Automated cleanup runs nightly. The 30-day clock starts when a session reaches <em>completed</em> status.</p>
+          <p className="mt-3 text-sm text-muted-foreground">On your own phone, BillTap also keeps the groups you have opened, the last copy of each one (so it can be read with no signal), expenses added with no signal until they are sent, and the people and budget choices you make on the People and Spending screens. These stay in your browser&apos;s storage, are never sent to us except to add those expenses, and are removed when you clear this site&apos;s data.</p>
         </Section>
 
         <Section title="4. Guests of a restaurant that uses BillTap">
@@ -254,6 +260,7 @@ const Privacy = () => (
             <li><strong>Analytics and ad measurement</strong> — anonymized usage data is sent to Google Analytics; on marketing pages only, page-view events are sent to Meta.</li>
             <li><strong>Error monitoring (Sentry)</strong> — receives crash reports so we can fix faults.</li>
             <li><strong>Hosting infrastructure (Cloudflare, Supabase)</strong> — serves the app and stores the data.</li>
+            <li><strong>Push notification services (Google, Mozilla, Apple, Microsoft)</strong> — when a phone has turned on notifications for a group, we hand an encrypted message to the service that phone uses. The service cannot read it; it learns that a message was sent to that phone.</li>
             <li><strong>Exchange rates (Frankfurter, European Central Bank reference rates)</strong> — when you add a group expense in another currency, our server asks for that day&apos;s rate. Only the two currency codes are sent: no amounts, names or anything about you.</li>
             <li><strong>Bot protection (Cloudflare Turnstile)</strong> — when switched on, the receipt scanner and the restaurant contact form ask Cloudflare to check that the request comes from a real browser. Cloudflare receives browser signals and your IP address for that check only.</li>
           </ul>

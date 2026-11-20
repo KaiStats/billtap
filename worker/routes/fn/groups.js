@@ -31,9 +31,45 @@ import { json } from '../../lib/email.js';
 import { AppError } from '../../lib/errors.js';
 import { fetchWithTimeout } from '../../lib/http.js';
 import { b64url, clean, etagJson, safeEqual, sha256Hex } from './shared.js';
+import { entryDiff } from '../../../shared/group-events.js';
+import { deleteGroupReceipts, recordEvent } from './group-history.js';
+import { later, messageFor, notifyMembers } from './group-push.js';
 
 export const GROUP_ID_RE = /^g_[A-Za-z0-9_-]{16,32}$/;
-const ENTRY_ID_RE = /^(e_[A-Za-z0-9_-]{8,24}|r_[A-Za-z0-9_-]{4,16}_\d{8})$/;
+/** An id the phone makes up for an entry, so a resend after going offline is stored once. */
+const CLIENT_ID_RE = /^c_[A-Za-z0-9_-]{8,40}$/;
+const clientIdOf = (body) => (CLIENT_ID_RE.test(String(body?.client_id || '')) ? body.client_id : null);
+
+/**
+ * Inserts an entry; if two sends of the same client id race, the unique index
+ * refuses the second and the first one's row is returned instead.
+ * @returns {Promise<{ entry: any, duplicate: boolean }>}
+ */
+async function createOnce(svc, groupId, clientId, row) {
+  try {
+    return { entry: await svc.entity('GroupEntry').create(row), duplicate: false };
+  } catch (error) {
+    if (!(error?.status === 409 || error?.body?.code === '23505')) throw error;
+    // The same client id, sent twice at once: the other request stored it.
+    const prior = await alreadyStored(svc, groupId, clientId);
+    if (prior) return { entry: prior, duplicate: true };
+    // The same entry id: a repeating expense's first occurrence, made by
+    // materializeRecurring because someone opened the group in the moment
+    // between its rule being added and this insert. It is this expense.
+    const same = (await svc.entity('GroupEntry').filter({ id: row.id, group_id: groupId }))[0];
+    if (same && row.recurring_id && same.recurring_id === row.recurring_id) return { entry: same, duplicate: false };
+    throw error;
+  }
+}
+
+/** The entry already stored for this client id, if any. */
+async function alreadyStored(svc, groupId, clientId) {
+  if (!clientId) return null;
+  const rows = await svc.entity('GroupEntry').filter({ group_id: groupId, client_id: clientId });
+  return rows[0] || null;
+}
+
+export const ENTRY_ID_RE = /^(e_[A-Za-z0-9_-]{8,24}|r_[A-Za-z0-9_-]{4,16}_\d{8})$/;
 const RULE_ID_RE = /^r_[A-Za-z0-9_-]{4,16}$/;
 
 const rand = (bytes) => b64url(crypto.getRandomValues(new Uint8Array(bytes)));
@@ -82,7 +118,7 @@ export async function canEditGroup(env, request, group, editKey) {
   return Boolean(user?.id && user.id === group.created_by_id);
 }
 
-async function requireEditor(env, request, group, editKey) {
+export async function requireEditor(env, request, group, editKey) {
   if (!(await canEditGroup(env, request, group, editKey))) {
     throw new AppError('group_read_only', 'You can view this group but not change it. Ask whoever made it for the edit link.', 403);
   }
@@ -208,7 +244,7 @@ export async function materializeRecurring(svc, group, today) {
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 /** Bumps the activity clock without touching anything a concurrent writer might be changing. */
-function touch(svc, groupId) {
+export function touch(svc, groupId) {
   return svc.entity('Group').update(groupId, { last_activity_at: new Date().toISOString() }).catch(() => null);
 }
 
@@ -410,15 +446,28 @@ export const GROUP_HANDLERS = {
       return Object.keys(patch).length ? { ...patch, last_activity_at: new Date().toISOString() } : null;
     });
     if (invalid) return json({ error: invalid }, 400);
+    // Someone removed from the group stops getting its notifications at once.
+    const stillIn = new Set((updated?.members || []).filter((m) => !m.left).map((m) => m.id));
+    try {
+      const subs = await svc.entity('GroupPushSub').filter({ group_id: updated.id }, { select: 'id,member_id', limit: 500 });
+      for (const s of subs) if (!stillIn.has(s.member_id)) await svc.entity('GroupPushSub').remove(s.id);
+    } catch (error) {
+      console.error(JSON.stringify({ level: 'error', job: 'group-push', step: 'prune', group_id: updated?.id, message: error?.message }));
+    }
     return json({ group: publicGroup(updated) });
   },
 
-  async addGroupEntry({ env, request, body }) {
+  async addGroupEntry({ env, request, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     const svc = serviceRole(env);
     const group = await loadGroup(svc, body.group_id);
     await requireEditor(env, request, group, body?.edit_key);
+
+    // Sent again after a phone came back online: answer with what is stored.
+    const clientId = clientIdOf(body);
+    const prior = await alreadyStored(svc, group.id, clientId);
+    if (prior) return json({ entry: prior, duplicate: true });
 
     const input = body?.entry || {};
     const result = normalizeEntry(input, memberIds(group), { currency: currencyOf(group) });
@@ -446,9 +495,19 @@ export const GROUP_HANDLERS = {
       });
     }
 
-    const row = await svc.entity('GroupEntry').create({ ...result.entry, id, group_id: group.id, recurring_id });
+    const row = await createOnce(svc, group.id, clientId, { ...result.entry, id, group_id: group.id, recurring_id, ...(clientId ? { client_id: clientId } : {}) });
+    if (row.duplicate) {
+      // Two copies of one repeating expense raced: only one entry was stored,
+      // so the rule this copy added must go too, or every later occurrence
+      // would be added twice.
+      if (recurring_id) await patchGroup(svc, group.id, (latest) => ({ recurring: (latest.recurring || []).filter((r) => r.id !== recurring_id) }));
+      return json({ entry: row.entry, duplicate: true });
+    }
+    await recordEvent(svc, { group, entryId: row.entry.id, kind: 'created', actor: body?.actor });
     await touch(svc, group.id);
-    return json({ entry: row });
+    const msg = messageFor('expense', { group, entry: row.entry, actor: body?.actor });
+    await later(waitUntil, notifyMembers(env, svc, { group, to: Object.keys(row.entry.owed || {}), except: body?.actor, ...msg }));
+    return json({ entry: row.entry });
   },
 
   async updateGroupEntry({ env, request, body }) {
@@ -464,6 +523,8 @@ export const GROUP_HANDLERS = {
     const result = normalizeEntry(body?.entry || {}, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { ...result.entry, updated_date: new Date().toISOString() });
+    const diff = entryDiff(rows[0], row);
+    if (Object.keys(diff).length) await recordEvent(svc, { group, entryId: row.id, kind: 'edited', actor: body?.actor, diff });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -482,6 +543,7 @@ export const GROUP_HANDLERS = {
       deleted_at: body?.undo ? null : new Date().toISOString(),
       updated_date: new Date().toISOString(),
     });
+    await recordEvent(svc, { group, entryId: row.id, kind: body?.undo ? 'restored' : 'deleted', actor: body?.actor });
     await touch(svc, group.id);
     return json({ entry: row });
   },
@@ -496,11 +558,14 @@ export const GROUP_HANDLERS = {
    * someone who keeps the books confirms it. A tap on "Open Venmo" is not
    * money arriving, and the ledger does not pretend it is.
    */
-  async reportGroupPayment({ env, request, body }) {
+  async reportGroupPayment({ env, request, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     const svc = serviceRole(env);
     const group = await loadGroup(svc, body.group_id);
+    const clientId = clientIdOf(body);
+    const prior = await alreadyStored(svc, group.id, clientId);
+    if (prior) return json({ entry: prior, duplicate: true });
     const input = { ...(body?.payment || {}), type: 'payment' };
     const result = normalizeEntry(input, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
@@ -513,14 +578,22 @@ export const GROUP_HANDLERS = {
     if (pending.length >= MAX_PENDING) {
       return json({ error: 'This group has a lot of payments waiting to be confirmed. Ask whoever keeps the books to confirm them first.' }, 429);
     }
-    const row = await svc.entity('GroupEntry').create({
+    const made = await createOnce(svc, group.id, clientId, {
       ...result.entry,
       id: mintEntryId(),
       group_id: group.id,
       status: editor ? 'confirmed' : 'reported',
+      ...(clientId ? { client_id: clientId } : {}),
     });
+    if (made.duplicate) return json({ entry: made.entry, duplicate: true });
+    await recordEvent(svc, { group, entryId: made.entry.id, kind: editor ? 'created' : 'payment_reported', actor: body?.actor });
     await touch(svc, group.id);
-    return json({ entry: row });
+    if (!editor) {
+      // Only a payment that is waiting needs the payee to look.
+      const msg = messageFor('payment_reported', { group, entry: made.entry, actor: body?.actor });
+      await later(waitUntil, notifyMembers(env, svc, { group, to: Object.keys(made.entry.owed || {}), except: body?.actor, ...msg }));
+    }
+    return json({ entry: made.entry });
   },
 
   /**
@@ -560,7 +633,7 @@ export const GROUP_HANDLERS = {
   },
 
   /** Confirms a reported payment ("it arrived") or rejects it ("it didn't"). Edit key only. */
-  async confirmGroupPayment({ env, request, body }) {
+  async confirmGroupPayment({ env, request, body, waitUntil }) {
     requireSupabase(env);
     requireGroupId(body?.group_id);
     if (!ENTRY_ID_RE.test(String(body?.entry_id || ''))) return json({ error: 'Invalid entry_id' }, 400);
@@ -572,7 +645,10 @@ export const GROUP_HANDLERS = {
     const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
     if (!rows[0] || rows[0].type !== 'payment') return json({ error: 'That payment was not found.' }, 404);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { status: decision, updated_date: new Date().toISOString() });
+    const kind = decision === 'confirmed' ? 'payment_confirmed' : 'payment_rejected';
+    await recordEvent(svc, { group, entryId: row.id, kind, actor: body?.actor });
     await touch(svc, group.id);
+    await later(waitUntil, notifyMembers(env, svc, { group, to: Object.keys(row.paid || {}), except: body?.actor, ...messageFor(kind, { group, entry: row }) }));
     return json({ entry: row });
   },
 
@@ -628,6 +704,7 @@ export const GROUP_HANDLERS = {
     const svc = serviceRole(env);
     const group = await loadGroup(svc, body.group_id);
     await requireEditor(env, request, group, body?.edit_key);
+    await deleteGroupReceipts(env, group.id).catch(() => 0);
     await svc.entity('Group').remove(group.id);
     return json({ deleted: true });
   },

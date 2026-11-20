@@ -244,6 +244,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
                   <option value="venmo">Venmo</option>
                   <option value="cashapp">Cash App</option>
                   <option value="zelle">Zelle</option>
+                  <option value="paypal">PayPal</option>
                 </select>
                 {p.method && (
                   <input

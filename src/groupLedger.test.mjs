@@ -203,3 +203,55 @@ test('a reminder names one debt and nobody else\'s', () => {
   const text = reminderText({ groupName: 'Lake trip', fromName: 'Ben', toName: 'Ana', cents: 1333, link: 'https://billtap.app/g/x' });
   assert.equal(text, 'Hi Ben, quick BillTap reminder for "Lake trip": you owe Ana $13.33. Details and pay links: https://billtap.app/g/x');
 });
+
+test('payerInput: one payer, or several that add up exactly, never a guess', async () => {
+  const { payerInput, normalizeEntry: norm } = await import('../shared/group-ledger.js');
+  assert.deepEqual(payerInput({ several: false, paidBy: 'm_a', totalCents: 1000 }), { input: { paid_by: 'm_a' }, left: 0 });
+  const ok = payerInput({ several: true, amounts: { m_a: '20', m_b: '10.00', m_c: '' }, totalCents: 3000 });
+  assert.deepEqual(ok, { input: { paid_amounts: { m_a: 2000, m_b: 1000 } }, left: 0 });
+  assert.equal(payerInput({ several: true, amounts: { m_a: '20' }, totalCents: 3000 }).left, 1000);
+  assert.match(payerInput({ several: true, amounts: { m_a: '20' }, totalCents: 3000 }).error, /\$10\.00 still to assign/);
+  assert.match(payerInput({ several: true, amounts: { m_a: '40' }, totalCents: 3000 }).error, /\$10\.00 more than/);
+  assert.match(payerInput({ several: true, amounts: { m_a: 'abc' }, totalCents: 3000 }).error, /as a number/);
+  assert.match(payerInput({ several: true, amounts: {}, totalCents: 3000 }).error, /what each person paid/);
+  // One name filled in is just one payer.
+  assert.deepEqual(payerInput({ several: true, amounts: { m_a: '30', m_b: '0' }, totalCents: 3000 }).input, { paid_by: 'm_a' });
+  // What the form produces is what the ledger accepts.
+  const ids = ['m_a', 'm_b', 'm_c'];
+  const r = norm({ description: 'Cabin', amount_cents: 3000, ...ok.input, split: { mode: 'equal', members: ids } }, ids);
+  assert.deepEqual(r.entry.paid, { m_a: 2000, m_b: 1000 });
+  // Foreign: typed in euros, converted in the same proportions, still exact.
+  const f = norm({ description: 'Dinner', orig_currency: 'EUR', orig_amount_cents: 10001, fx_rate: 1.0837, paid_amounts: { m_a: 6667, m_b: 3334 }, split: { mode: 'equal', members: ids } }, ids, { currency: 'USD' });
+  assert.equal(Object.values(f.entry.paid).reduce((a, b) => a + b, 0), f.entry.amount_cents);
+});
+
+test('localDate is the calendar date where the person is, not UTC', async () => {
+  const { localDate } = await import('../shared/group-ledger.js');
+  const d = new Date(2026, 10, 19, 23, 30); // 11:30 pm local, Nov 19
+  assert.equal(localDate(d), '2026-11-19');
+  assert.equal(localDate(new Date(2026, 0, 5, 0, 1)), '2026-01-05');
+});
+
+test('whole-unit currencies: yen shares are whole yen and add up exactly', async () => {
+  const { minorStep, normalizeEntry: norm, sharesIn } = await import('../shared/group-ledger.js');
+  assert.equal(minorStep('USD'), 1);
+  assert.equal(minorStep('JPY'), 100);
+  assert.equal(minorStep('KRW'), 100);
+  const ids = ['m_a', 'm_b', 'm_c'];
+  const r = norm({ description: 'Ramen', amount_cents: 100000, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids, { currency: 'JPY' });
+  assert.deepEqual(Object.values(r.entry.owed).sort(), [33300, 33300, 33400].sort());
+  assert.ok(Object.values(r.entry.owed).every((c) => c % 100 === 0));
+  assert.equal(Object.values(r.entry.owed).reduce((a, b) => a + b, 0), 100000);
+  assert.match(norm({ description: 'x', amount_cents: 100050, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids, { currency: 'JPY' }).error, /JPY has no cents/);
+  // The form preview is what gets stored.
+  assert.deepEqual(sharesIn('JPY', 100000, { mode: 'equal', members: ids }, ids).owed, r.entry.owed);
+  // Dollars are unchanged: cents, largest remainder.
+  const usd = norm({ description: 'x', amount_cents: 1000, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids);
+  assert.deepEqual(Object.values(usd.entry.owed).sort(), [333, 333, 334].sort());
+  // Paid in euros, kept in yen: converted to whole yen, shares whole yen.
+  const f = norm({ description: 'Dinner', orig_currency: 'EUR', orig_amount_cents: 10001, fx_rate: 161.237, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids, { currency: 'JPY' });
+  assert.equal(f.entry.amount_cents % 100, 0);
+  assert.ok(Object.values(f.entry.owed).every((c) => c % 100 === 0));
+  assert.equal(Object.values(f.entry.owed).reduce((a, b) => a + b, 0), f.entry.amount_cents);
+  assert.equal(Object.values(f.entry.paid).reduce((a, b) => a + b, 0), f.entry.amount_cents);
+});

@@ -32,6 +32,7 @@ const METHODS = [
   { id: "venmo", label: "Venmo" },
   { id: "cashapp", label: "Cash App" },
   { id: "zelle", label: "Zelle" },
+  { id: "paypal", label: "PayPal" },
   { id: "cash", label: "Cash" },
   { id: "other", label: "Other" },
 ];
@@ -73,8 +74,9 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
   const cents = toCents(amount);
   const note = `${groupName} · BillTap`;
   const handle = receiver?.payment?.method === method ? receiver.payment.handle : null;
-  // Pay links carry dollars; a group kept in another currency shows the handle instead.
-  const links = handle && currency === "USD" && Number.isInteger(cents) && cents > 0 ? paymentLinks({ method, handle }, cents / 100, note) : null;
+  // Venmo and Cash App links carry dollars; PayPal carries the group's currency
+  // when PayPal.Me supports it. Otherwise the handle is shown to copy.
+  const links = handle && (currency === "USD" || method === "paypal") && Number.isInteger(cents) && cents > 0 ? paymentLinks({ method, handle }, cents / 100, note, currency) : null;
   const owedNow = suggestion && suggestion.from === from && suggestion.to === to ? suggestion.cents : null;
   const partialLeft = owedNow && Number.isInteger(cents) && cents > 0 && cents < owedNow ? owedNow - cents : 0;
 
@@ -166,7 +168,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
           </div>
         </div>
 
-        {["venmo", "cashapp", "zelle"].includes(method) && (
+        {["venmo", "cashapp", "zelle", "paypal"].includes(method) && (
           <div className="rounded-xl p-4 space-y-3" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             {handle ? (
               <>

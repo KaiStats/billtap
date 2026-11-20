@@ -18,16 +18,19 @@ export const TAB_ROOTS = {
   "/NewReceipt": "NewReceipt",
   "/profile": "Profile",
   "/Profile": "Profile",
-  "/groups": "Groups",
+  "/groups": "Home",
+  "/add": "Home",
+  "/people": "People",
+  "/spending": "Spending",
 };
 
-const VALID_TABS = new Set(["Home", "Groups", "Dashboard", "NewReceipt", "Profile"]);
+const VALID_TABS = new Set(["Home", "People", "Spending", "Dashboard", "NewReceipt", "Profile"]);
 // One slash-separated segment is allowed after the first (/g/<id>); never "//".
 const VALID_PATHS = /^\/[A-Za-z0-9_\-?=&%]+(\/[A-Za-z0-9_\-?=&%]+)?$/;
 
 export function getTabForPath(pathname) {
   if (TAB_ROOTS[pathname]) return TAB_ROOTS[pathname];
-  if (pathname.startsWith("/g/")) return "Groups";
+  if (pathname.startsWith("/g/")) return "Home";
   if (["/receipt-detail", "/ReceiptDetail", "/session-host", "/SessionHost", "/claim", "/Claim"].some(p => pathname.startsWith(p))) return "Dashboard";
   return "Home";
 }
@@ -45,7 +48,8 @@ function isValidTabStacks(stacks) {
 
 const DEFAULT_STACKS = {
   Home: ["/home"],
-  Groups: ["/groups"],
+  People: ["/people"],
+  Spending: ["/spending"],
   Dashboard: ["/dashboard"],
   NewReceipt: ["/new-receipt"],
   Profile: ["/profile"],

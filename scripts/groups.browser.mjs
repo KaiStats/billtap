@@ -104,7 +104,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: jo
 test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, settling up, and a view-only link', async () => {
   const { context, page, errors } = await phone();
   try {
-    await page.goto(`${base}/groups`);
+    await page.goto(`${base}/home`);
     await page.getByRole('heading', { name: 'Keep shared money simple' }).waitFor();
     await shot(page, '01-groups-empty');
 
@@ -216,10 +216,22 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await shot(page, '13-ask');
 
     // The settlement center on the groups list counts this group.
-    await page.goto(`${base}/groups`);
+    await page.goto(`${base}/home`);
     await page.getByLabel('Settlement center').waitFor();
     await page.getByText('Tahoe family trip').first().waitFor();
     await shot(page, '14-settlement-center');
+
+    // One app: the old /groups address lands on Home, and the Add button
+    // reaches the same expense form as the group screen.
+    await page.goto(`${base}/groups`);
+    await page.waitForURL(/\/home$/);
+    await page.getByRole('heading', { name: 'Your groups' }).waitFor();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: /Add an expense/ }).click();
+    await page.waitForURL(/\/g\/g_/);
+    await page.getByLabel('What for').waitFor();
+    assert.equal(new URL(page.url()).search, '', 'the ?add=1 flag is dropped once used');
+    await shot(page, '14b-add-from-anywhere');
 
     assert.deepEqual(errors, []);
   } finally {
@@ -357,3 +369,232 @@ test('weekly reminders: switched on by the bookkeeper, opted into by the member,
   }
 });
 
+
+test('two people paid one dinner; the export is free; search finds it here and on Home', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Supper club', kind: 'other', members: ['Ana', 'Ben', 'Cy'] } });
+    const { group, edit_key } = await created.json();
+    await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await page.getByRole('button', { name: 'Ana' }).click();
+
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Omakase dinner');
+    await page.getByLabel('Amount', { exact: true }).fill('300');
+    await page.getByLabel('Paid by').selectOption({ label: 'Several people' });
+    await page.getByLabel('Ana (you) paid').fill('200');
+    await page.getByText('$100.00 left to assign').waitFor();
+    // Saving before it adds up is refused with the exact remainder.
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText('$100.00 still to assign.').waitFor();
+    await page.getByLabel('Ben paid').fill('100');
+    await page.getByText('Adds up.').waitFor();
+    await shot(page, '30-several-payers');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+    // $300 split three ways: Ana paid 200 (owes 100) → +100; Ben paid 100 → 0; Cy → −100.
+    const stored = await (await HANDLERS.getGroup({ env: ENV, request: new Request(`${base}/api/fn/getGroup`, { method: 'POST' }), body: { group_id: group.id } })).json();
+    const dinner = stored.entries.find((e) => e.description === 'Omakase dinner');
+    assert.deepEqual(dinner.paid, { [group.members[0].id]: 20000, [group.members[1].id]: 10000 });
+    await page.getByRole('tab', { name: 'Balances' }).click();
+    await page.getByText(/Cy.*\$100\.00/).first().waitFor();
+
+    // Editing shows both payers back.
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Omakase dinner').click();
+    // Tapping an expense opens it in full; Edit opens the form.
+    await page.getByRole('region', { name: 'Who paid and who owes' }).getByText('Ben paid').waitFor();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    assert.equal(await page.getByLabel('Ben paid').inputValue(), '100.00');
+    await page.keyboard.press('Escape');
+
+    // Search inside the group.
+    await page.getByLabel('Search this group').fill('$300');
+    await page.getByText('Omakase dinner').waitFor();
+    await page.getByLabel('Search this group').fill('karaoke');
+    await page.getByText(/Nothing matches/).waitFor();
+    await page.getByLabel('Search this group').fill('');
+
+    // A free account can export.
+    await page.getByRole('tab', { name: 'Insights' }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Export to spreadsheet (CSV)' }).click(),
+    ]);
+    const csv = await readFile(await download.path(), 'utf8');
+    assert.match(csv, /Omakase dinner/);
+
+    // And Home finds it across every group.
+    await page.goto(`${base}/home`);
+    await page.getByLabel('Search all your expenses').fill('omakase');
+    await page.getByRole('region', { name: 'Search results' }).getByText('Omakase dinner').waitFor();
+    await shot(page, '31-home-search');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an expense remembers: the scanned photo, every change, and the conversation', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    // The signed photo link points at storage; serve a real image for it.
+    await page.route('**/storage/v1/object/sign/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Cabin weekend', kind: 'trip', members: ['Ana', 'Ben'] } });
+    const { group, edit_key } = await created.json();
+    await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await page.getByRole('button', { name: 'Ana' }).click();
+
+    // Scan a receipt: the photo is kept with the expense by default.
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Groceries run');
+    // The scanner is on every expense now, not only under "By item".
+    await page.getByLabel('Choose a receipt photo').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByText('Read 3 items').waitFor();
+    await page.getByRole('button', { name: 'Equally' }).click();
+    await page.getByLabel('Keep this photo with the expense').waitFor();
+    assert.equal(await page.getByLabel('Keep this photo with the expense').isChecked(), true);
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText('Added, with the receipt photo').waitFor();
+
+    // Change the amount, so there is history.
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Groceries run').first().click();
+    await page.getByRole('img', { name: 'Receipt for Groceries run' }).waitFor();
+    await page.getByText('Ana added it').waitFor();
+    await page.getByText('Ana attached the receipt').waitFor();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    const amount = page.getByLabel('Amount', { exact: true });
+    const before = await amount.inputValue();
+    await amount.fill('120');
+    await page.getByRole('button', { name: /Save/ }).last().click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+    await page.getByText('Groceries run').first().click();
+    await page.getByText(new RegExp(`Ana changed the amount from \\$${Number(before).toFixed(2).replace('.', '\\.')} to \\$120\\.00$`)).waitFor();
+
+    // A comment, as the member this phone is.
+    await page.getByLabel('Write a comment').fill('Includes the firewood, FYI');
+    await page.getByRole('button', { name: 'Post comment' }).click();
+    await page.getByText('Includes the firewood, FYI').waitFor();
+    await shot(page, '32-expense-history');
+
+    // The bookkeeper can delete a comment.
+    await page.getByRole('button', { name: 'Delete comment' }).click();
+    await page.getByText('Includes the firewood, FYI').waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('People: one Sam across two groups, separated on request, and a one-to-one expense', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const mk = async (name, members) => (await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name, kind: 'other', members } })).json());
+    const flat = await mk('Flat', ['Kai', 'Sam', 'Ana']);
+    const work = await mk('Work lunches', ['Kai', 'sam']);
+    const add = (g, desc, amount, payerIdx) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description: desc, amount, paid_by: g.group.members[payerIdx].id, split: { mode: 'equal', members: g.group.members.map((m) => m.id) } } } });
+    await add(flat, 'Internet', '90', 0); // Sam owes Kai 30
+    await add(work, 'Sushi', '50', 1); // Kai owes Sam 25
+    for (const g of [flat, work]) {
+      await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+      await page.getByRole('button', { name: 'Kai' }).click();
+      await page.getByText(/Kai · not you\?/).waitFor();
+    }
+
+    await page.goto(`${base}/people`);
+    const sam = page.getByRole('list', { name: 'People' }).getByRole('button', { name: /Sam/ });
+    await sam.waitFor();
+    // Same currency, so the two groups net: 30 owed to Kai − 25 Kai owes = +5.
+    assert.match(await sam.innerText(), /owes you \$5\.00/);
+    await shot(page, '33-people');
+
+    await sam.click();
+    await page.getByText('In 2 groups with you').waitFor();
+    await page.getByRole('button', { name: 'Not the same person' }).first().click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('list', { name: 'People' }).getByRole('button', { name: /sam/i }).nth(1).waitFor();
+
+    // One-to-one with Ana: no two-person group yet, so one is made and its form opens.
+    await page.getByRole('list', { name: 'People' }).getByRole('button', { name: /Ana/ }).click();
+    await page.getByRole('button', { name: 'Add an expense with Ana' }).click();
+    await page.waitForURL(/\/g\/g_/);
+    await page.getByLabel('What for').waitFor();
+    await page.getByText('Kai & Ana').first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Spending: your share, not what you fronted; the long view is Pro', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const g = await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Flat', kind: 'home', members: ['Kai', 'Sam', 'Ana'] } })).json();
+    const ids = g.group.members.map((m) => m.id);
+    const add = (description, amount, payer, category) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description, amount, paid_by: payer, category, split: { mode: 'equal', members: ids } } } });
+    await add('Internet', '90', ids[0], 'utilities'); // Kai fronted $90; Kai's share $30
+    await add('Groceries', '60', ids[1], 'groceries'); // Sam paid; Kai's share $20
+    await HANDLERS.reportGroupPayment({ env: ENV, request: new Request(`${base}/api/fn/reportGroupPayment`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, payment: { from: ids[0], to: ids[1], amount: '20' } } });
+    await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+    await page.getByRole('button', { name: 'Kai' }).click();
+    await page.getByText(/Kai · not you\?/).waitFor();
+
+    await page.goto(`${base}/spending`);
+    const total = page.getByRole('region', { name: 'Total' });
+    await total.getByText('$50.00').waitFor();
+    assert.match(await total.innerText(), /2 expenses/, 'a payment is not spending');
+    const cats = await page.getByRole('region', { name: 'By category' }).innerText();
+    assert.match(cats, /Utilities\s*\$30\.00/);
+    assert.match(cats, /Groceries\s*\$20\.00/);
+    await shot(page, '34-spending');
+
+    await page.getByRole('button', { name: /12 months/ }).click();
+    await page.getByText('The long view is part of Pro').waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('no signal: the group still opens, an expense waits on the phone and is added once when back online', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    const g = await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Mountain cabin', kind: 'trip', members: ['Kai', 'Sam'] } })).json();
+    await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+    await page.getByRole('button', { name: 'Kai' }).click();
+    await page.getByText(/Kai · not you\?/).waitFor();
+
+    // Signal drops: the add request never reaches anything.
+    const cut = (route) => route.abort('internetdisconnected');
+    await page.route('**/api/fn/addGroupEntry', cut);
+    await page.route('**/api/fn/getGroup', cut);
+    await page.getByRole('button', { name: 'Add expense' }).first().click();
+    await page.getByLabel('What for').fill('Firewood');
+    await page.getByLabel('Amount', { exact: true }).fill('30');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
+    await page.getByText(/No connection\. Saved on this phone/).waitFor();
+    await page.getByText('1 change waiting to send.').waitFor();
+
+    // Reopened with no signal: the last copy this phone saw.
+    await page.reload();
+    await page.getByText(/No connection\. Showing what this phone last saw\./).waitFor();
+    await page.getByRole('heading', { name: 'Mountain cabin' }).waitFor();
+
+    // Back online: sent once, and it shows.
+    await page.unroute('**/api/fn/addGroupEntry', cut);
+    await page.unroute('**/api/fn/getGroup', cut);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.getByText(/1 change made offline was added/).waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Firewood').first().waitFor();
+    const stored = await (await HANDLERS.getGroup({ env: ENV, request: new Request(`${base}/api/fn/getGroup`, { method: 'POST' }), body: { group_id: g.group.id } })).json();
+    assert.equal(stored.entries.filter((e) => e.description === 'Firewood').length, 1, 'stored once');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

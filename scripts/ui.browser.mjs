@@ -152,6 +152,8 @@ async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = 
   const pollCalls = [];
   /** Every join or claim — the same endpoint carries both. */
   const joinCalls = [];
+  /** Join steps counted (shared/funnel.js), in the order they were sent. */
+  const funnelCalls = [];
   // The split the host screen reads back. Mutated by confirmPayment below so
   // the page behaves like the real thing across a confirm.
   let hostState = hostSession ? structuredClone(hostSession) : null;
@@ -271,6 +273,10 @@ async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = 
      * would show a claim reverting a beat after the tap, which is precisely the
      * bug a test would exist to catch.
      */
+    if (url.includes('/fn/countFunnelStep')) {
+      funnelCalls.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204, body: '' });
+    }
     if (url.includes('/fn/joinSession')) {
       const payload = route.request().postDataJSON();
       joinCalls.push(payload);
@@ -331,7 +337,7 @@ async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = 
 
   return {
     context, page, errors, created, confirmCalls, settingsCalls, qrCalls, statusCalls, pollCalls, uploadCalls, scanCalls,
-    ratingCalls, alertCalls, joinCalls, publicRestaurantCalls,
+    ratingCalls, alertCalls, joinCalls, publicRestaurantCalls, funnelCalls,
     host: () => hostState,
     /** Change the split behind the app's back, the way another phone would. */
     setHost: (next) => { hostState = next; },
@@ -2748,6 +2754,19 @@ test('back from Venmo, "Yes, I sent it" tells the host to check', async () => {
   } finally { await context.close(); }
 });
 
+test('a diner who has paid can keep tracking with the table, naming who paid the restaurant', async () => {
+  const { context, page } = await phone({ hostSession: VENMO_SESSION });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /Yes, I sent \$44\.29/ }).click();
+    await page.getByRole('button', { name: /Keep tracking with this table/ }).click();
+    await page.getByLabel('Who paid the restaurant?').waitFor({ timeout: 8000 });
+    assert.equal(await page.getByLabel('Who paid the restaurant?').inputValue(), '', 'a diner is never assumed to be the payer');
+    await page.getByRole('button', { name: 'Add this bill' }).click();
+    await page.getByText('Add the name of whoever paid the restaurant.').waitFor();
+  } finally { await context.close(); }
+});
+
 test('back from Venmo, "No, I didn\'t pay" puts the Pay button back', async () => {
   const { context, page } = await phone({ hostSession: VENMO_SESSION });
   try {
@@ -2845,7 +2864,7 @@ test('the host is asked for the handle each app needs, and a wrong one is caught
     // A handle with no app picked used to close the sheet as if it had saved.
     await page.getByPlaceholder('e.g. @yourname').fill('KaiStats');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.getByRole('alert').getByText(/Pick Venmo, Cash App or Zelle/).waitFor({ timeout: 5000 });
+    await page.getByRole('alert').getByText(/Pick Venmo, Cash App, Zelle or PayPal/).waitFor({ timeout: 5000 });
 
     await page.getByRole('button', { name: 'Cash App', exact: true }).click();
     await page.getByPlaceholder('e.g. $yourname').fill('kai@example.com');
@@ -2880,10 +2899,19 @@ test('an even split still asks, because there is nothing to tap', async () => {
     split_mode: 'even',
     participants: [{ participant_id: 'p_host', name: 'Alice', amount_owed: 61.4, payment_status: 'unpaid' }],
   };
-  const { context, page } = await phone({ hostSession: even });
+  const { context, page, funnelCalls } = await phone({ hostSession: even });
   try {
     await page.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: /What's your name/i }).waitFor({ timeout: 15000 });
+
+    // And every step of getting in is counted, in order, with nothing but the
+    // step name and the diner's id for the rate limiter (shared/funnel.js).
+    await page.getByPlaceholder('First name is fine').fill('Dana');
+    await page.getByRole('button', { name: /Join the Split/ }).click();
+    const deadline = Date.now() + 10000;
+    while (!funnelCalls.some((c) => c.step === 'join_ok') && Date.now() < deadline) await page.waitForTimeout(50);
+    assert.deepEqual(funnelCalls.map((c) => c.step), ['guest_opened', 'join_asked', 'join_sent', 'join_ok']);
+    for (const c of funnelCalls) assert.deepEqual(Object.keys(c).sort(), ['participant_id', 'step']);
   } finally { await context.close(); }
 });
 
@@ -2958,7 +2986,7 @@ test('the host screen says guests cannot pay them yet', async () => {
   try {
     await page.goto(`${base}/session-host?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
     await page.getByText(/Guests can't pay you yet/i).waitFor({ timeout: 15000 });
-    await page.getByText(/Venmo, Cash App or Zelle/i).waitFor({ timeout: 5000 });
+    await page.getByText(/Venmo, Cash App, Zelle or PayPal/i).waitFor({ timeout: 5000 });
   } finally { await context.close(); }
 });
 

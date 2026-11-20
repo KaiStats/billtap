@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck } from "lucide-react";
@@ -17,8 +17,13 @@ import { paymentNote } from '@/lib/paymentNote';
 import { fairnessFor } from '@/lib/fairness';
 import { shareCardLines, drawShareCard, shareCardImage } from '@/lib/shareCard';
 import { logClientError } from "@/lib/clientLog";
+import { countStep } from "@/lib/funnel";
 import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
 import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
+
+// The diner's way into a running tab with this table (one app: a meal split
+// can become part of a group). Lazy: most diners never open it.
+const AddToGroupSheet = lazy(() => import("@/components/groups/AddToGroupSheet"));
 
 // Haptic feedback helper
 const haptic = (pattern) => {
@@ -114,6 +119,14 @@ export default function Claim() {
    * succeed until somebody else acts.
    */
   const [partyFull, setPartyFull] = useState(null);
+  /**
+   * Counts a step of a guest joining (shared/funnel.js). Not for the host
+   * looking at their own split: that is not a guest arriving.
+   */
+  const step = (name) => {
+    if (sessionId && isHostOf(sessionId)) return;
+    countStep(name, { sessionId, participantId: myId });
+  };
   const [itemSearch, setItemSearch] = useState("");
 
   useEffect(() => {
@@ -154,9 +167,11 @@ export default function Claim() {
       const found = res.data?.session;
       if (found) {
         setSession(found);
+        step("guest_opened");
         const existing = (found.participants || []).find(p => p.participant_id === myId);
         if (existing && existing.name) setMyName(existing.name);
       } else {
+        step("guest_not_found");
         setLoadError("This split couldn't be found. It may have expired.");
       }
     } catch (err) {
@@ -165,9 +180,11 @@ export default function Claim() {
       // wrong place. The entity read used to answer an empty list for this; the
       // function answers 404.
       if (err?.status === 404) {
+        step("guest_not_found");
         setLoadError("This split couldn't be found. It may have expired.");
         return;
       }
+      step("guest_load_failed");
       Sentry.captureException(err, { tags: { feature: 'claim_fetch' } });
       setLoadError("Couldn't load this split. Check your connection and try again.");
     } finally {
@@ -241,6 +258,14 @@ export default function Claim() {
     if ((session.split_mode || 'itemized') === 'itemized') return;
     setShowNameGate(true);
   }, [session, myName, showNameGate, nameGateDismissed]);
+
+  // Counted when the name question actually appears, from either path (on
+  // arrival for even splits, on the first tap for itemized ones).
+  useEffect(() => {
+    if (showNameGate) step("join_asked");
+    // step is redefined every render; showNameGate is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showNameGate]);
 
   /**
    * Finish the tap that asked the question.
@@ -316,6 +341,7 @@ export default function Claim() {
   });
 
   const ensureJoined = async (name) => {
+    step("join_sent");
     try {
       const res = await invoke("joinSession", {
         session_id: sessionId,
@@ -323,6 +349,8 @@ export default function Claim() {
         name: name || "Anonymous",
       });
       if (res.data?.session) setSession(res.data.session);
+      const inSplit = (res.data?.session?.participants || []).some((p) => p.participant_id === myId);
+      step(inSplit ? "join_ok" : "join_failed");
     } catch (err) {
       /**
        * Caught, because this used to throw into nothing.
@@ -336,9 +364,11 @@ export default function Claim() {
        */
       const code = /** @type {any} */ (err)?.data?.code;
       if (code === "party_limit" || code === "session_full") {
+        step("join_full");
         setPartyFull(/** @type {any} */ (err)?.data?.error || "This split is full.");
         return;
       }
+      step("join_failed");
       logClientError("join a split", err, { feature: "claim_join" });
       setLoadError(/** @type {any} */ (err)?.message || "Could not join this split.");
     }
@@ -517,7 +547,7 @@ export default function Claim() {
       });
       return res.data?.session;
     },
-    { onOptimisticState: () => session, onRollback: (s) => setSession(s), onSuccess: (u) => setSession(u) }
+    { onOptimisticState: () => session, onRollback: (s) => setSession(s), onSuccess: (u) => { setSession(u); step("paid_reported"); } }
   );
 
   // Pick up a handoff left before the tab was reloaded or discarded.
@@ -693,6 +723,7 @@ export default function Claim() {
   // re-opened Venmo prefilled with the same amount. Someone pays twice.
   // SessionHost already treats both as settled; this now matches it.
   const paymentSent = payStatus === "paid" || payStatus === "pending_verification";
+  const [keepTab, setKeepTab] = useState(false);
   const alreadyPaid = paymentSent;
   const awaitingHost = payStatus === "pending_verification";
 
@@ -1311,6 +1342,28 @@ export default function Claim() {
             not be interrupted, and that reasoning is right. This is a line and
             a link, not a takeover.
           */}
+          {/*
+            Paid, so this is the moment the same people might want one tab
+            instead of a new split every dinner. Any diner can start it, not
+            just the host: no account, and the bill comes along with who paid.
+          */}
+          {paymentSent && meParticipant?.name && (
+            <button
+              type="button"
+              onClick={() => setKeepTab(true)}
+              className="press w-full rounded-2xl p-4 text-left"
+              style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}
+            >
+              <span className="block text-sm font-bold text-foreground">Keep tracking with this table</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">Put this bill on a running tab with these people and settle up once, not after every dinner.</span>
+            </button>
+          )}
+          {keepTab && (
+            <Suspense fallback={null}>
+              <AddToGroupSheet open={keepTab} onClose={() => setKeepTab(false)} session={session} guestName={meParticipant?.name} />
+            </Suspense>
+          )}
+
           {paymentSent && fairness?.notable && (
             <div className="rounded-2xl p-4" style={{ background: "hsl(var(--primary) / 0.08)", border: "1px solid hsl(var(--primary) / 0.25)" }}>
               <div className="text-sm font-bold" style={{ color: "var(--money-owed)" }}>

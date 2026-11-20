@@ -1,5 +1,6 @@
 /**
- * The three payment apps a host can be paid through: Venmo, Cash App, Zelle.
+ * The payment apps a host or group member can be paid through: Venmo, Cash App,
+ * Zelle and PayPal.
  *
  * Shared by the Worker, which checks the handle a host saves, and the claim
  * screen, which turns that handle into the link a diner taps. One module
@@ -18,17 +19,29 @@
  * Zelle    the email or US phone number the host enrolled. Zelle lives inside
  *          each bank's own app and has no public link at all, so the diner is
  *          shown the handle, the amount and the memo to copy.
+ * PayPal   a PayPal.Me username. paypal.me/<name>/<amount><CUR> opens PayPal
+ *          with the amount and currency filled in (PayPal's own help: "You can
+ *          request a specific currency by adding its code to the amount ...
+ *          PayPal.Me/DiaRusso/25AUD"). No note can be carried, so the memo is
+ *          shown to paste, as with Cash App.
  *
  * Nothing here moves money or proves it moved. See confirmPayment.
  */
 
-export const PAYMENT_METHODS = /** @type {const} */ (['venmo', 'cashapp', 'zelle']);
+export const PAYMENT_METHODS = /** @type {const} */ (['venmo', 'cashapp', 'zelle', 'paypal']);
+
+/**
+ * Currencies a PayPal.Me link is built for. Others still show the handle, and
+ * the payer chooses the currency in PayPal.
+ */
+export const PAYPAL_CURRENCIES = /** @type {const} */ (['USD', 'EUR', 'GBP', 'CAD', 'AUD']);
 
 /** "Venmo", "Cash App", "Zelle": the name a diner recognises. */
 export function methodName(method) {
   if (method === 'venmo') return 'Venmo';
   if (method === 'cashapp') return 'Cash App';
   if (method === 'zelle') return 'Zelle';
+  if (method === 'paypal') return 'PayPal';
   return 'the payment app';
 }
 
@@ -37,6 +50,7 @@ export const HANDLE_PROMPT = {
   venmo: { label: 'Venmo username', placeholder: 'e.g. @yourname' },
   cashapp: { label: 'Cash App $Cashtag', placeholder: 'e.g. $yourname' },
   zelle: { label: 'Email or phone enrolled in Zelle', placeholder: 'e.g. (555) 123-4567' },
+  paypal: { label: 'PayPal.Me username', placeholder: 'e.g. paypal.me/yourname' },
 };
 
 /**
@@ -44,13 +58,15 @@ export const HANDLE_PROMPT = {
  * in. Zelle cannot, so it is shown instead; Cash App cannot carry the memo, so
  * it is shown first and then opened.
  */
-export const OPENS_APP = { venmo: true, cashapp: true, zelle: false };
-export const MEMO_TYPED_BY_HAND = { venmo: false, cashapp: true, zelle: true };
+export const OPENS_APP = { venmo: true, cashapp: true, zelle: false, paypal: true };
+export const MEMO_TYPED_BY_HAND = { venmo: false, cashapp: true, zelle: true, paypal: true };
 
 // Venmo usernames: letters, digits, hyphens and underscores, up to 30.
 const VENMO_RE = /^[A-Za-z0-9_-]{1,30}$/;
 // Cashtags: letters and digits, up to 20, with at least one letter.
 const CASHTAG_RE = /^(?=.*[A-Za-z])[A-Za-z0-9]{1,20}$/;
+// PayPal.Me usernames: letters, digits, hyphens and underscores, up to 20.
+const PAYPAL_RE = /^[A-Za-z0-9_-]{1,20}$/;
 const EMAIL_RE = /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 // A US number as people type it: digits with optional spaces, dots, dashes,
 // brackets and a leading +1.
@@ -102,7 +118,13 @@ export function normalizeHandle(method, raw) {
     return { error: 'Zelle needs the email or US phone number you enrolled with.' };
   }
 
-  return { error: 'Pick Venmo, Cash App or Zelle' };
+  if (method === 'paypal') {
+    const name = value.replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, '').replace(/^[@$]/, '').replace(/\/+$/, '');
+    if (!PAYPAL_RE.test(name)) return { error: 'PayPal needs your PayPal.Me username, like paypal.me/yourname: letters, numbers, - and _ only.' };
+    return { handle: name };
+  }
+
+  return { error: 'Pick Venmo, Cash App, Zelle or PayPal' };
 }
 
 /**
@@ -113,11 +135,12 @@ export function normalizeHandle(method, raw) {
  * the phone hands to the app itself when it is installed.
  *
  * @param {{ method: string, handle: string }} info the host's saved details
- * @param {number} amount the diner's share, in dollars
+ * @param {number} amount the diner's share, in dollars (or `currency`, for PayPal)
  * @param {string} note the memo, unencoded
+ * @param {string} [currency] ISO code; PayPal links carry it, the others are USD only
  * @returns {{ app: string, web: string } | null} null for Zelle and anything unknown
  */
-export function paymentLinks(info, amount, note) {
+export function paymentLinks(info, amount, note, currency = 'USD') {
   const method = info?.method;
   const raw = String(info?.handle ?? '').trim();
   const amt = (Math.round((Number(amount) || 0) * 100) / 100).toFixed(2);
@@ -135,6 +158,13 @@ export function paymentLinks(info, amount, note) {
   if (method === 'cashapp') {
     const tag = encodeURIComponent(raw.replace(/^[$@]/, ''));
     const link = `https://cash.app/$${tag}/${amt}`;
+    return { app: link, web: link };
+  }
+
+  if (method === 'paypal') {
+    if (!PAYPAL_CURRENCIES.includes(/** @type {any} */ (currency))) return null;
+    const name = encodeURIComponent(raw.replace(/^[@$]/, ''));
+    const link = `https://paypal.me/${name}/${amt}${currency}`;
     return { app: link, web: link };
   }
 

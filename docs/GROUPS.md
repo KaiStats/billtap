@@ -19,7 +19,7 @@ Splitwise, built around the complaints in that app's own reviews.
 | 1 | Running Tab 2.0 | Groups are the ledger. A restaurant split's host can **add the bill to a group** from the bill screen (`AddToGroupSheet`, `src/lib/billToGroup.js`): exact shares, unclaimed dishes stay with the host, and diners who already paid at the table get a confirmed payment, so nobody is asked twice. |
 | 2 | Smarter scanner | Groups ask for a **detailed read** (`/api/scan-receipt?detail=1`). Discounts and fees come back separately from the items and are shared in proportion, like tax. Lines the model couldn't read clearly are flagged, as are duplicates and $0.00 prices. A duplicate that exactly explains a total mismatch is marked "probably read twice" (`shared/receipt-detail.js`). A line of 3 can be **split into 3**, and a shared plate goes to everyone who had it. Restaurant scans are unchanged. |
 | 3 | Settlement center | `/groups` opens on what you owe and are owed **across every group** (totals per currency), plus payments waiting to be confirmed. Payments made from a view link are **reported** ("on its way") and move no balance until the bookkeeper taps *It arrived* or *Not received*. Opening Venmo records nothing; on return the app asks *"Did your Venmo payment go through?"* Any amount can be paid, so a partial payment shows what will still be owed. Cash is a method. |
-| 4 | Travel mode | Each group has a currency (37 to pick from). An expense can be entered in another currency: the ECB rate is suggested and can be overwritten with the card's real rate, the Worker converts once, and both amounts are kept and shown. Trip insights show the whole trip, **cost per person** and **cost per day**. Trips get quick-adds for lodging, flights, gas, dinner and activities. |
+| 4 | Travel mode | Each group has a currency (145 to pick from; see `CURRENCIES` in `shared/group-ledger.js` for what is left out and why). An expense can be entered in another currency: the ECB rate is suggested and can be overwritten with the card's real rate, the Worker converts once, and both amounts are kept and shown. Trip insights show the whole trip, **cost per person** and **cost per day**. Trips get quick-adds for lodging, flights, gas, dinner and activities. |
 | 5 | Household mode | One-tap **Rent, Utilities, Internet, Groceries, Subscription** (repeating monthly where it makes sense), a new Subscriptions category, and a **usual split** per group (e.g. 60/40 by income) that every new expense starts from. |
 | 6 | Ask your ledger | An **Ask** tab answers "who owes me the most?", "how much did we spend eating out?", "what did the trip cost?", "who hasn't settled?", "how much did I spend this month?", and the biggest expense, with periods ("last month", "in October", "last 30 days"). It is not a language model: each question maps to an exact sum over confirmed entries (`shared/group-ask.js`), every answer says what it counted, and a question it can't work out gets suggestions, never a guess. It runs on the phone. |
 | 7 | Universal guest access | **No account to join** a bill or a group, ever. **Share by QR, text or link** for bills (already there) and groups (QR, text, link, edit link). **Guests save their history only if they choose**: Your Bills offers "Keep my history", which saves each bill this phone can prove a part in (host key or participant key, checked by the Worker) with the person's own share only, including bills older than the phone's 30 days, and "Stop and remove it" deletes it (`worker/routes/fn/history.js`, migration 0036). Groups can be saved to an account too. **Invite into permanent groups**: an invitee who isn't listed taps *Add me* (`joinGroup`: adds one name, no edit rights), and adding a bill to a group ends with *Invite the table*. **No forced subscription**: a Pro creator unlocks Pro for everyone in the group. |
@@ -28,10 +28,14 @@ Splitwise, built around the complaints in that app's own reviews.
 
 - **Free:** unlimited groups, people (up to 50 per group), expenses, every
   split mode, receipt scanning, repeating expenses, debt simplification,
-  settle-up links, reminders, this-month and last-month insights.
+  settle-up links, reminders, this-month and last-month insights, several payers on one
+  expense, spreadsheet (CSV) export of every group, search, receipt photos,
+  comments and history on every expense, People (balances per person across
+  groups), and your spending this month and last (`/spending`).
 - **Pro, $3.99/month or $29.99/year:** everything already in Pro for splits,
-  plus all-time group insights, a month-by-month trend and spreadsheet (CSV)
-  export. The gate is on the Insights tab only, and a trip's whole-trip cost is
+  plus all-time group insights and a month-by-month trend, and on `/spending`
+  12 months and all time, monthly budgets per category and a JSON download of
+  everything. The gate is on the Insights tab only, and a trip's whole-trip cost is
   free. **Group premium:** when the person who made a group has Pro, everyone in
   that group gets the Pro features there, with no subscription of their own.
 
@@ -48,7 +52,13 @@ is set (see "Going live").
 | Payment status, foreign amounts, default split, `group_saves` | `supabase/migrations/0035_groups_settlement_travel.sql` |
 | More API: `reportGroupPayment` (any link), `confirmGroupPayment`, `saveGroup`, `unsaveGroup`, `getFxRate` | `worker/routes/fn/groups.js` |
 | Ask, scan detail, bill to group | `shared/group-ask.js`, `shared/receipt-detail.js`, `src/lib/billToGroup.js` |
-| Screens `/groups` and `/g/<id>` | `src/pages/Groups.jsx`, `src/pages/Group.jsx`, `src/components/groups/` |
+| Expense history, comments, receipt photos | `shared/group-events.js`, `worker/routes/fn/group-history.js`, `src/components/groups/EntrySheet.jsx`, migration `0038_group_history_receipts.sql` (table `group_entry_events`, column `group_entries.receipt_path`, private bucket `group-receipts`) |
+| Search | `shared/search.js` (in a group's Activity tab and across groups on Home, on the phone) |
+| People, Spending | `shared/people.js`, `shared/spending.js`, `src/pages/People.jsx`, `src/pages/Spending.jsx` |
+| Offline entry | `src/lib/outbox.js`, `client_id` on `addGroupEntry` / `reportGroupPayment` (unique per group, migration 0038), group snapshot in `src/pages/Group.jsx`, app shell fallback in `public/service-worker.js` |
+| Push notifications | `worker/lib/webpush.js` (RFC 8291 encryption, checked against the RFC's example; RFC 8292 VAPID), `worker/routes/fn/group-push.js`, table `group_push_subs` (migration 0038), `src/components/groups/NotifyCard.jsx`, `push` / `notificationclick` in `public/service-worker.js` |
+| Screens: Home (`/home`, which `/groups` now redirects to), `/add`, `/g/<id>` | `src/pages/Home.jsx`, `src/pages/AddExpense.jsx`, `src/pages/Group.jsx`, `src/components/groups/` |
+| Where you stand across groups (Home, settlement center) | `shared/standing.js`, `src/lib/useGroupsOverview.js`, `src/lib/useMyGroups.js` |
 | What this phone knows (edit key, which member is "me") | `src/lib/groupStore.js` |
 
 **Access.** This uses the same model as a split's host key. Anyone with the
@@ -86,6 +96,8 @@ are in the nightly backup.
 | 3 | Merge and deploy | ✅ PR #86 merged and deployed 2026-11-18 (Deploy run #33). |
 | 3b | Deactivate the Stripe payment link `plink_1UcxNlRiJY0jzqFsyXU1yb05` (`buy.stripe.com/eVq4gB4XW8ZX9cZb7U0Fi08`) | ✅ Confirmed 2026-11-18 via the Stripe API: `active: false`, zero Checkout Sessions ever created through it (so nobody was charged without getting Pro), and the live account has no active payment links at all. (Purchases through a payment link carry no `user_id`, so they would be charged and never get Pro — `billing.unmatched`. BillTap's own Yearly button does not use it.) |
 | 4 | Optional: a Sentry alert on `retention` failures with `step: groups`. | 👤 Owner |
+| 5 | Apply migration `0038_group_history_receipts.sql` to production **before** deploying the code that uses it. It adds a table, a nullable column and a private bucket, so the code live before it is unaffected. Until it is applied, adding an expense still works (a failed history write is logged, never fatal) but receipt photos and comments return errors. | 👤 Owner |
+| 6 | Push notifications: run `node scripts/generate-vapid-keys.mjs`, set `VAPID_PRIVATE_KEY` as a Worker secret and `VAPID_PUBLIC_KEY` as a var, keep both in the password manager, deploy. Until both are set, push is off and the card is hidden. Optional: `DAILY_PUSH_BUDGET` (default 5000). | 👤 Owner |
 
 The migrations only add tables, plus columns on those new tables, so the code
 live before this deploy is unaffected by them. If the deploy is rolled back

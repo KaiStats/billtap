@@ -17,7 +17,7 @@ import { art, artSrcSet, artSizes, video, videoPoster, VIDEO_MANIFEST } from "@/
  *   same-size icon cards as scaffold.
  * STORY: A diner sees the math already done, understands there's no app and no
  *   account, and taps "Scan a receipt" → /new-receipt.
- * FIRST VIEWPORT: Left — H1 "Scan. Split. Settled.", subhead, primary + ghost
+ * FIRST VIEWPORT: Left — H1 "Split. Track. Settled.", subhead, primary + ghost
  *   CTAs, no-app/no-account/free proof row. Right — a phone rendering a live
  *   itemized split with per-person claims and a running "you owe" in mono.
  * FORM: Product-demonstration landing; the mechanism is dramatized, not claimed.
@@ -321,11 +321,40 @@ export default function Landing() {
     }
   };
 
+  /**
+   * The whole life of a shared expense, in the order it happens. Every line is
+   * something the app does today; nothing here is a plan. Each line is tied to
+   * the code that makes it true in src/consumerClaims.test.mjs.
+   */
+  const lifecycle = [
+    { title: "Capture the bill", desc: "Photograph it, pick a screenshot from your photos, or type the amount." },
+    { title: "Understand the receipt", desc: "Every line, the tax, tip, fees and discounts, checked against the printed total." },
+    { title: "Divide it fairly", desc: "Equally, by exact amounts, percentages, shares or item by item. Several people can pay one bill." },
+    { title: "Track who paid", desc: "A payment someone reports waits as on its way until it is confirmed, so nobody is marked paid by mistake." },
+    { title: "Settle up", desc: "The fewest payments to square everyone, opened in Venmo, Cash App or PayPal with the amount filled in, or Zelle." },
+    { title: "Remember it", desc: "Each expense keeps its receipt photo, its comments and every edit. Search all of it." },
+    { title: "See where it went", desc: "Your share by month, by category and by group, across everything you split." },
+  ];
+
+  /**
+   * Splitwise's side is taken from its own App Store listing (free features,
+   * the Pro list, and its support team's reply on the daily limit), November
+   * 2026. Only things Splitwise says about itself; no reviews, no guesses.
+   */
+  const comparison = [
+    { what: "Expenses you can add", them: "4 a day on the free plan", us: "Unlimited" },
+    { what: "Scan and itemize a receipt", them: "Pro", us: "Free" },
+    { what: "Keep the receipt photo", them: "Pro", us: "Free" },
+    { what: "Search every expense", them: "Pro", us: "Free" },
+    { what: "Currency conversion", them: "Pro", us: "Free" },
+    { what: "Spending by category", them: "Pro", us: "Free for this month and last; all time with Pro" },
+  ];
+
   const steps = [
     { img: "step-photo", alt: "A restaurant table seen from above, hands reaching toward a phone that reads the paper check.", title: "Photo the bill", desc: "Host photographs the receipt. AI reads every item instantly. No typing." },
     { img: "step-share", alt: "A phone floating against dark space, its screen filled with a glowing QR code.", title: "Share the QR", desc: "A unique QR code appears. Everyone scans it. No app download. No account needed." },
     { img: "step-claim", alt: "Phones arranged in a circle, each screen showing a claimed item marked with a check.", title: "Claim your items", desc: "Each person claims what they ordered. Tax and tip split proportionally." },
-    { img: "step-pay", alt: "A phone screen showing a payment confirmed, coins drifting upward from it.", title: "Pay in one tap", desc: "Venmo, Cash App, or Zelle. One tap. Host sees paid/unpaid in real time." },
+    { img: "step-pay", alt: "A phone screen showing a payment confirmed, coins drifting upward from it.", title: "Pay in one tap", desc: "Venmo, Cash App, Zelle or PayPal. One tap. Host sees paid/unpaid in real time." },
   ];
 
   const splitModes = [
@@ -341,7 +370,7 @@ export default function Landing() {
     { icon: Lock, title: "Secure QR tokens", desc: "HMAC-signed. Refreshes every 25 min." },
     { icon: Users, title: "Guest access", desc: "Scan and join. No download needed." },
     { icon: Zap, title: "Real-time tracking", desc: "See who's paid and who hasn't. Live." },
-    { icon: CreditCard, title: "One-tap payment", desc: "Venmo, Cash App, or Zelle. Done." },
+    { icon: CreditCard, title: "One-tap payment", desc: "Venmo, Cash App, Zelle or PayPal. Done." },
     // "Always on record" implied a vault this product does not have. A guest
     // has no account, so their history is the index kept on their own phone —
     // which is now true, where before this line described nothing at all.
@@ -358,7 +387,7 @@ export default function Landing() {
   const trustBadges = [
     { icon: Users, text: "Guest access — no signup to join" },
     { icon: Lock, text: "HMAC signed — cryptographic QR tokens" },
-    { icon: Shield, text: "Payment ready — Venmo, Cash App, and Zelle" },
+    { icon: Shield, text: "Payment ready — Venmo, Cash App, Zelle and PayPal" },
     { icon: FileText, text: "Zero data sold — your splits stay private" },
     { icon: Smartphone, text: "Venmo / Cash App / Zelle — US payment stack" },
     { icon: Zap, text: "Built in public — no hidden roadmap" },
@@ -371,11 +400,15 @@ export default function Landing() {
     "AI receipt scanning",
     "Up to 10 people per session",
     "Basic settlement via payment links",
-    "Venmo/Cash App/Zelle",
+    "Venmo, Cash App, Zelle and PayPal",
     "Guest access (no account)",
     "Groups for roommates, couples and trips: unlimited expenses, no sign-up for anyone in them",
     "Split by amount, %, shares or item, plus repeating rent and bills",
     "Travel in any currency, a settlement center across all your groups, and answers to \"who owes me?\" from your own records",
+    "Several people can pay one expense, and every group exports to a spreadsheet",
+    "Your spending this month and last, by category and group, across everything you split",
+    "Every expense keeps its receipt photo, its history and a conversation",
+    "People: where you stand with each person across all your groups",
   ];
 
   /**
@@ -407,7 +440,8 @@ export default function Landing() {
      * "unlimited" is a refund and a bad review rather than a support ticket.
      */
     "Up to 50 people per split — five times the free limit",
-    "Group insights: every month side by side, all-time totals, spreadsheet export",
+    "Group insights: every month side by side and all-time totals",
+    "Your spending over 12 months and all time, monthly budgets by category, and a download of everything",
     "Covers everyone in the groups you create, so they never need their own subscription",
   ];
 
@@ -501,7 +535,7 @@ export default function Landing() {
     { q: "Do I need to download an app?", a: "No. BillTap works in any mobile browser. Guests join by scanning a QR code — no download, no account required." },
     { q: "Is BillTap really free?", a: "Yes. The free plan covers unlimited splits, up to 10 people per session, all 3 split modes, AI receipt scanning, and settlement via payment links — no credit card required. Pro ($3.99/mo) adds your running tab \u2014 every bill still settling in one place \u2014 and raises the limit to 50 people per split." },
     { q: "How does the QR code work?", a: "The host generates a unique QR code after scanning the receipt. Guests scan it to join the split instantly. Tokens refresh every 25 minutes for security." },
-    { q: "What payment apps are supported?", a: "Venmo, Cash App, and Zelle. Guests tap their preferred method and pay in one tap. Hosts see who's paid in real time." },
+    { q: "What payment apps are supported?", a: "Venmo, Cash App, Zelle and PayPal. Guests tap their preferred method and pay in one tap. Hosts see who's paid in real time." },
     { q: "Can I split custom amounts?", a: "Yes. Custom split mode lets you assign percentages, fixed amounts, or shares. Configure it after guests join from the Session Host screen." },
     { q: "Is there a limit on group size?", a: "Free supports up to 10 people per session — enough for most dinners. An 11th person is told the split is full, and you're told on your own screen once the table hits 10. Pro ($3.99/mo) raises it, and keeps every unsettled bill in one running tab." },
     { q: "Is my data secure?", a: "Yes. QR tokens are HMAC-signed and time-limited. We don't sell data. Receipts and split history are private to session participants." },
@@ -532,8 +566,8 @@ export default function Landing() {
       */}
       <Seo
         path="/split-bills"
-        title="BillTap — Split the Bill in 30 Seconds, No App"
-        description="Scan the receipt, share a QR code, everyone claims their items and pays their exact share. No app, no accounts, no math, no IOUs."
+        title="BillTap — The Easier Way to Split, Track and Settle Shared Expenses"
+        description="Scan the bill, split it fairly, keep a running tab with roommates, partners and trips, and settle up by Venmo, Cash App, Zelle or PayPal. Unlimited and free: no daily limit, no app, no sign-up for anyone."
         schema={[
           {
             "@context": "https://schema.org",
@@ -614,10 +648,10 @@ export default function Landing() {
             {/* Left: copy */}
             <div>
               <h1 className="animate-rise font-display font-bold tracking-[-0.04em] text-[clamp(2.75rem,8vw,4.75rem)] leading-[0.98]">
-                Scan. Split.<br /><span className="text-primary">Settled.</span>
+                Split. Track.<br /><span className="text-primary">Settled.</span>
               </h1>
               <p className="animate-rise text-lg md:text-xl leading-relaxed text-muted-foreground max-w-xl mt-6" style={{ animationDelay: ".08s" }}>
-                Photograph the bill. Everyone scans the QR, claims their items, and pays their exact share in one tap. No math. No awkwardness. No chasing anyone.
+                The easier way to split, track and settle shared expenses. Scan the bill at dinner, keep a running tab with roommates, partners and trips, and see where your money went. No daily limits, no app, and nobody has to sign up.
               </p>
               {/*
                 What the button actually does, in one line, next to the button.
@@ -775,6 +809,61 @@ export default function Landing() {
               ))}
             </ol>
           </div>
+        </div>
+      </section>
+
+      {/* ── LIFECYCLE ── */}
+      <section id="whole-thing" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-14">
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight">Not just who owes whom</h2>
+            <p className="text-lg text-muted-foreground mt-4">BillTap handles a shared expense from the photo of the bill to the day it is settled, and keeps it after that.</p>
+          </div>
+          <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 reveal" data-reveal>
+            {lifecycle.map((step, idx) => (
+              <li key={step.title} className="rounded-2xl bg-card border border-border/70 p-6">
+                <span className="mono text-sm font-semibold text-primary">{String(idx + 1).padStart(2, "0")}</span>
+                <h3 className="font-display text-lg font-semibold text-foreground mt-2">{step.title}</h3>
+                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{step.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ── COMPARISON ── */}
+      <section id="compare" className="relative py-20 md:py-28 border-t border-border/60">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight">What Splitwise charges for, free</h2>
+            <p className="text-lg text-muted-foreground mt-4">The free plans side by side.</p>
+          </div>
+          <div className="rounded-2xl bg-card border border-border/70 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Splitwise free plan compared with BillTap free</caption>
+              <thead>
+                <tr className="border-b border-border/70">
+                  <th scope="col" className="p-4 font-semibold text-foreground"></th>
+                  <th scope="col" className="p-4 font-semibold text-foreground">Splitwise</th>
+                  <th scope="col" className="p-4 font-semibold text-primary">BillTap</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.map((row) => (
+                  <tr key={row.what} className="border-b border-border/50 last:border-0">
+                    <th scope="row" className="p-4 font-medium text-foreground">{row.what}</th>
+                    <td className="p-4 text-muted-foreground">{row.them}</td>
+                    <td className="p-4 font-semibold text-foreground">{row.us}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
+            Splitwise's side is from its own{" "}
+            <a href="https://apps.apple.com/us/app/splitwise/id458023433" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">App Store listing</a>{" "}
+            in November 2026: the features it lists for Pro, and its support team's reply that the free plan allows four new expenses a day. Plans change; check theirs before you choose. Splitwise is a trademark of Splitwise, Inc.
+          </p>
         </div>
       </section>
 

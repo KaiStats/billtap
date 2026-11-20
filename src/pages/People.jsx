@@ -1,0 +1,208 @@
+/**
+ * People: everyone you share money with, across every group, and where you
+ * stand with each one.
+ *
+ * Built from the same loaded groups and standings as Home
+ * (src/lib/useGroupsOverview.js → shared/standing.js → shared/people.js), so
+ * the totals here add up to Home's. A person is recognised by name across
+ * groups; when two different people share a name, or one person is spelled
+ * two ways, the choice to separate or merge is kept on this phone
+ * (localStorage `billtap-people`) and changes nothing for anyone else.
+ */
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import { ChevronRight, Plus, Users } from "lucide-react";
+import { invoke } from "@/api/functions";
+import { rememberGroup } from "@/lib/groupStore";
+import { useMyGroups } from "@/lib/useMyGroups";
+import { useGroupsOverview } from "@/lib/useGroupsOverview";
+import Seo from "@/components/Seo";
+import { Avatar, CARD_STYLE, FieldLabel, Sheet, inputClass } from "@/components/groups/ui";
+import { formatCents } from "../../shared/group-ledger.js";
+import { memberRef, pairGroupFor, peopleFrom } from "../../shared/people.js";
+
+const STORE = "billtap-people";
+
+function readOverrides() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE) || "{}");
+    return { separate: Array.isArray(v.separate) ? v.separate : [], merge: v.merge && typeof v.merge === "object" ? v.merge : {} };
+  } catch {
+    return { separate: [], merge: {} };
+  }
+}
+function writeOverrides(o) {
+  try { localStorage.setItem(STORE, JSON.stringify(o)); } catch { /* private mode: lasts this visit */ }
+}
+
+/** "owes you $12.00 · you owe €5.00", or "settled up". */
+export function netText(net) {
+  const parts = Object.entries(net).map(([cur, c]) => (c > 0 ? `owes you ${formatCents(c, { currency: cur })}` : `you owe ${formatCents(-c, { currency: cur })}`));
+  return parts.length ? parts.join(" · ") : "settled up";
+}
+
+export default function People() {
+  const navigate = useNavigate();
+  const { groups, refresh } = useMyGroups();
+  const overview = useGroupsOverview(groups);
+  const [overrides, setOverrides] = useState(readOverrides);
+  const [openKey, setOpenKey] = useState(null);
+  const people = useMemo(() => peopleFrom(overview.loaded, overview.standings, overrides), [overview, overrides]);
+  const person = people.find((p) => p.key === openKey) || null;
+  const unknown = overview.loaded.filter((l) => !l.me).length;
+
+  const save = (next) => { setOverrides(next); writeOverrides(next); };
+
+  return (
+    <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-5">
+      <Seo title="People · BillTap" description="Everyone you share expenses with, and where you stand." path="/people" noindex />
+      <header>
+        <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">People</h1>
+        <p className="text-muted-foreground text-sm mt-1">Everyone you share costs with, across all your groups.</p>
+      </header>
+
+      {overview.loading ? (
+        <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />
+      ) : people.length === 0 ? (
+        <div className="rounded-2xl p-6 space-y-3" style={CARD_STYLE}>
+          <p className="font-semibold text-foreground">Nobody here yet</p>
+          <p className="text-sm text-muted-foreground">People show up once you are in a group with them{unknown ? " and have said which member you are" : ""}.</p>
+          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">Start a group</button>
+        </div>
+      ) : (
+        <ul className="space-y-2" aria-label="People">
+          {people.map((p) => {
+            const owes = Object.values(p.net).some((c) => c < 0);
+            const owed = Object.values(p.net).some((c) => c > 0);
+            return (
+              <li key={p.key}>
+                <button type="button" onClick={() => setOpenKey(p.key)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
+                  <Avatar id={p.members[0]?.memberId || p.key} name={p.name} size={44} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-foreground truncate">{p.name}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{p.members.map((m) => m.groupName).join(", ")}</span>
+                  </span>
+                  <span className="text-sm font-semibold text-right" style={{ color: owes && !owed ? "var(--money-owe)" : owed && !owes ? "var(--money-owed)" : "hsl(var(--muted-foreground))" }}>{netText(p.net)}</span>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {unknown > 0 && people.length > 0 && <p className="text-xs text-muted-foreground">{unknown} group{unknown === 1 ? " isn't" : "s aren't"} counted yet: open {unknown === 1 ? "it" : "each"} and tap your name.</p>}
+
+      <PersonSheet
+        person={person}
+        people={people}
+        loaded={overview.loaded}
+        onClose={() => setOpenKey(null)}
+        overrides={overrides}
+        onOverrides={save}
+        onCreated={refresh}
+      />
+    </div>
+  );
+}
+
+function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, onCreated }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!person) return <Sheet open={false} onClose={onClose} title="" />;
+
+  const myName = (() => {
+    try { const n = localStorage.getItem("billtap-group-my-name"); if (n) return n; } catch { /* none */ }
+    for (const l of loaded) { const m = l.group.members.find((x) => x.id === l.me); if (m) return m.name; }
+    return "Me";
+  })();
+
+  const addOneToOne = async () => {
+    setError("");
+    const existing = pairGroupFor(person, loaded);
+    if (existing) { onClose(); navigate(`/g/${existing}?add=1`); return; }
+    setBusy(true);
+    try {
+      const res = await invoke("createGroup", { name: `${myName} & ${person.name}`.slice(0, 60), kind: "other", members: [myName, person.name] });
+      const g = res.data.group;
+      rememberGroup({ id: g.id, name: g.name, kind: g.kind, edit_key: res.data.edit_key, me: res.data.me, members: g.members.length });
+      onCreated?.();
+      onClose();
+      navigate(`/g/${g.id}?add=1`);
+    } catch (err) {
+      setError(err?.message || "Couldn't start that. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const separate = (ref) => onOverrides({
+    separate: [...new Set([...overrides.separate, ref])],
+    merge: Object.fromEntries(Object.entries(overrides.merge).filter(([k]) => k !== ref)),
+  });
+  const mergeInto = (targetKey) => {
+    const merge = { ...overrides.merge };
+    for (const m of person.members) merge[memberRef(m.groupId, m.memberId)] = targetKey;
+    onOverrides({ separate: overrides.separate.filter((r) => !person.members.some((m) => memberRef(m.groupId, m.memberId) === r)), merge });
+    onClose();
+  };
+  const others = people.filter((p) => p.key !== person.key);
+
+  return (
+    <Sheet
+      open={Boolean(person)}
+      onClose={onClose}
+      title={person.name}
+      footer={
+        <button type="button" onClick={addOneToOne} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+          <Plus className="w-4 h-4" aria-hidden="true" /> {busy ? "Starting…" : `Add an expense with ${person.name}`}
+        </button>
+      }
+    >
+      <div className="space-y-5">
+        <p className="text-lg font-semibold text-foreground">{netText(person.net)}</p>
+
+        {person.lines.length > 0 && (
+          <section aria-label="By group" className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
+            {person.lines.map((l) => (
+              <button key={l.key} type="button" onClick={() => { onClose(); navigate(`/g/${l.group.id}`); }} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-semibold text-foreground">{l.dir === "owe" ? `You owe ${l.name}` : `${l.name} owes you`}</span>
+                  <span className="block text-xs text-muted-foreground">{l.group.name}</span>
+                </span>
+                <span className="mono tabular-nums text-sm font-semibold" style={{ color: l.dir === "owe" ? "var(--money-owe)" : "var(--money-owed)" }}>{formatCents(l.cents, { currency: l.currency })}</span>
+                <span className="text-xs font-semibold text-primary">{l.dir === "owe" ? "Pay" : "Remind"}</span>
+              </button>
+            ))}
+          </section>
+        )}
+        <p className="text-xs text-muted-foreground">Each group settles up on its own, with whoever keeps its books, so balances are paid group by group.</p>
+
+        <section aria-label="Groups together" className="space-y-2">
+          <FieldLabel>In {person.members.length} group{person.members.length === 1 ? "" : "s"} with you</FieldLabel>
+          {person.members.map((m) => (
+            <div key={memberRef(m.groupId, m.memberId)} className="flex items-center gap-3 rounded-xl px-3 py-2" style={CARD_STYLE}>
+              <Users className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+              <span className="flex-1 text-sm text-foreground truncate">{m.groupName}</span>
+              {person.members.length > 1 && (
+                <button type="button" onClick={() => separate(memberRef(m.groupId, m.memberId))} className="press text-xs font-semibold text-primary">Not the same person</button>
+              )}
+            </div>
+          ))}
+        </section>
+
+        {others.length > 0 && (
+          <section className="space-y-2">
+            <FieldLabel htmlFor="person-merge">Same person as someone else?</FieldLabel>
+            <select id="person-merge" className={inputClass} defaultValue="" onChange={(e) => e.target.value && mergeInto(e.target.value)}>
+              <option value="">Choose who…</option>
+              {others.map((o) => <option key={o.key} value={o.key}>{o.name} ({o.members.map((m) => m.groupName).join(", ")})</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground">Only changes how this phone groups people. Nobody else sees it.</p>
+          </section>
+        )}
+        {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+      </div>
+    </Sheet>
+  );
+}

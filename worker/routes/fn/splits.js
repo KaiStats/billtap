@@ -245,7 +245,7 @@ export const SPLIT_HANDLERS = {
       const method = host_payment_info?.method;
       const handle = clean(host_payment_info?.handle, 64);
       if (!PAYMENT_METHODS.includes(method)) {
-        return json({ error: 'Pick Venmo, Cash App or Zelle' }, 400);
+        return json({ error: 'Pick Venmo, Cash App, Zelle or PayPal' }, 400);
       }
       if (!handle) return json({ error: 'A payment handle is required' }, 400);
       // Every diner's phone builds a venmo:// or cash.app link out of this

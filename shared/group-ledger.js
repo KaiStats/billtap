@@ -62,6 +62,18 @@ export const MAX_MEMBERS = 50;
 export const MAX_ITEMS = 100;
 export const MAX_DESCRIPTION = 120;
 
+/**
+ * Today's date where the person is, as YYYY-MM-DD.
+ *
+ * Not toISOString(): that is the UTC date, which in Las Vegas turns 5 pm into
+ * tomorrow, so an expense entered after dinner was dated the next day.
+ * @param {Date} [d]
+ */
+export function localDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /** Dollars (number or string, "$1,234.50" included) to whole cents, or NaN. */
 export function toCents(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 100) : NaN;
@@ -71,16 +83,67 @@ export function toCents(value) {
 }
 
 /**
- * Currencies a group or an expense can be in. A short, common list rather than
- * all of ISO 4217: a picker of 180 codes is a worse picker, and adding one here
- * is a one-line change.
+ * Every currency a group or an expense can be kept in: the most travelled
+ * first, then the rest of ISO 4217's circulating currencies, alphabetically.
+ *
+ * Left out on purpose:
+ *   - currencies with three decimal places (BHD, IQD, JOD, KWD, LYD, OMR,
+ *     TND). Amounts here are whole hundredths, which cannot hold 1.235 dinar
+ *     exactly; enter those expenses in another currency with the card's rate.
+ *   - currencies no longer in use (HRK since 2023, BGN since Bulgaria joined
+ *     the euro on 1 January 2026) and fund or metal codes.
+ * A suggested exchange rate exists only where the ECB publishes one; for the
+ * rest the person types the rate their card charged.
  */
 export const CURRENCIES = /** @type {const} */ ([
   'USD', 'EUR', 'GBP', 'CAD', 'MXN', 'JPY', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'ISK', 'PLN', 'CZK', 'HUF',
   'TRY', 'INR', 'CNY', 'HKD', 'SGD', 'KRW', 'THB', 'PHP', 'IDR', 'MYR', 'VND', 'AED', 'ILS', 'ZAR', 'BRL', 'COP',
   'CLP', 'PEN', 'ARS', 'CRC', 'DOP',
+  'AFN', 'ALL', 'AMD', 'AOA', 'AWG', 'AZN', 'BAM', 'BBD', 'BDT', 'BIF', 'BMD', 'BND', 'BOB', 'BSD', 'BTN', 'BWP',
+  'BYN', 'BZD', 'CDF', 'CUP', 'CVE', 'DJF', 'DZD', 'EGP', 'ERN', 'ETB', 'FJD', 'FKP', 'GEL', 'GHS', 'GIP', 'GMD',
+  'GNF', 'GTQ', 'GYD', 'HNL', 'HTG', 'IRR', 'JMD', 'KES', 'KGS', 'KHR', 'KMF', 'KYD', 'KZT', 'LAK', 'LBP', 'LKR',
+  'LRD', 'LSL', 'MAD', 'MDL', 'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR', 'MVR', 'MWK', 'MZN', 'NAD', 'NGN',
+  'NIO', 'NPR', 'PAB', 'PGK', 'PKR', 'PYG', 'QAR', 'RON', 'RSD', 'RUB', 'RWF', 'SAR', 'SBD', 'SCR', 'SDG', 'SHP',
+  'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SYP', 'SZL', 'TJS', 'TMT', 'TOP', 'TTD', 'TWD', 'TZS', 'UAH', 'UGX', 'UYU',
+  'UZS', 'VES', 'VUV', 'WST', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF', 'YER', 'ZMW', 'ZWG',
 ]);
+/** A restaurant split's id (the `sessions` row), as worker/routes/fn/history.js accepts it. */
+export const isSplitId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(id);
 export const isCurrency = (c) => typeof c === 'string' && /** @type {readonly string[]} */ (CURRENCIES).includes(c);
+
+/**
+ * How many hundredths make the smallest coin: 1 for dollars (cents), 100 for
+ * yen, won or CFA francs, which have no minor unit. Amounts are always stored
+ * in hundredths; in a whole-unit currency every amount and every share must be
+ * a multiple of 100, or the shares shown (rounded to whole yen) would not add
+ * up to the total.
+ * @param {string} currency
+ */
+export function minorStep(currency) {
+  try {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits === 0 ? 100 : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * computeShares, then in whole yen (or won, ...) when the currency has no
+ * cents: exactly what normalizeEntry stores, for a form to preview.
+ */
+export function sharesIn(currency, amount, spec, memberIds) {
+  const shares = computeShares(amount, spec, memberIds);
+  if ('error' in shares) return shares;
+  return { ...shares, owed: inSteps(shares.owed, amount, minorStep(currency)) };
+}
+
+/** Re-divides a map of cents into whole steps, same total, same proportions (largest remainder). */
+function inSteps(map, total, step) {
+  if (step === 1) return map;
+  const ids = Object.keys(map).filter((id) => map[id] > 0);
+  const units = allocate(Math.round(total / step), ids, ids.map((id) => map[id]));
+  return Object.fromEntries(ids.map((id) => [id, (units[id] || 0) * step]));
+}
 
 /**
  * Cents to "$1,234.56". Negative amounts keep their sign in front of the
@@ -110,6 +173,34 @@ export const MAX_FX_RATE = 100000;
 /** Converts cents at `rate` (group currency per unit of the original), rounded to the cent. */
 export function convertCents(cents, rate) {
   return Math.round(cents * rate);
+}
+
+/**
+ * The expense form's "Paid by" as entry input: one person (`paid_by`), or
+ * several (`paid_amounts`) once their amounts add up to the expense exactly.
+ * Amounts are what each person typed, in the currency the expense is entered
+ * in; the ledger converts a foreign expense in the same proportions.
+ *
+ * @param {{ several: boolean, paidBy?: string, amounts?: Record<string, string|number>, totalCents: number, currency?: string }} p
+ * @returns {{ input?: { paid_by?: string, paid_amounts?: Record<string, number> }, left: number, error?: string }}
+ */
+export function payerInput({ several, paidBy, amounts = {}, totalCents, currency = 'USD' }) {
+  if (!several) return { input: { paid_by: paidBy }, left: 0 };
+  /** @type {Record<string, number>} */
+  const paid = {};
+  let sum = 0;
+  for (const [id, raw] of Object.entries(amounts)) {
+    if (raw === '' || raw === null || raw === undefined) continue;
+    const c = toCents(raw);
+    if (!Number.isInteger(c) || c < 0) return { left: 0, error: 'Enter each amount as a number.' };
+    if (c > 0) { paid[id] = c; sum += c; }
+  }
+  const left = (Number.isInteger(totalCents) ? totalCents : 0) - sum;
+  if (!Object.keys(paid).length) return { left, error: 'Enter what each person paid.' };
+  if (left > 0) return { left, error: `${formatCents(left, { currency })} still to assign.` };
+  if (left < 0) return { left, error: `That is ${formatCents(-left, { currency })} more than the expense.` };
+  const ids = Object.keys(paid);
+  return ids.length === 1 ? { input: { paid_by: ids[0] }, left: 0 } : { input: { paid_amounts: paid }, left: 0 };
 }
 
 /**
@@ -485,12 +576,14 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
     if (!Number.isInteger(origCents) || origCents <= 0) return { error: 'Enter an amount greater than zero.' };
     const inOriginal = normalizeEntry({ ...input, orig_currency: null, amount_cents: origCents, amount: undefined }, memberIds, { currency: input.orig_currency });
     if ('error' in inOriginal) return inOriginal;
-    const converted = convertCents(origCents, rate);
+    const groupStep = minorStep(currency);
+    const converted = Math.round(convertCents(origCents, rate) / groupStep) * groupStep;
     if (converted <= 0) return { error: 'That converts to nothing. Check the rate.' };
     if (converted > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
     const scale = (map) => {
       const ids = memberIds.filter((id) => map[id]);
-      return allocate(converted, ids, ids.map((id) => Math.max(0, map[id])));
+      const units = allocate(converted / groupStep, ids, ids.map((id) => Math.max(0, map[id])));
+      return Object.fromEntries(Object.entries(units).map(([id, u]) => [id, u * groupStep]));
     };
     return {
       entry: {
@@ -508,6 +601,8 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
   const amount = Number.isInteger(input?.amount_cents) ? input.amount_cents : toCents(input?.amount);
   if (!Number.isInteger(amount) || amount <= 0) return { error: 'Enter an amount greater than zero.' };
   if (amount > MAX_AMOUNT_CENTS) return { error: 'That amount is too large.' };
+  const step = minorStep(currency);
+  if (amount % step !== 0) return { error: `${currency} has no cents. Enter a whole amount.` };
   const known = new Set(memberIds);
   const today = new Date().toISOString().slice(0, 10);
   const occurred_on = isDate(input?.occurred_on) ? input.occurred_on : today;
@@ -517,7 +612,7 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
     const to = input?.to;
     if (!isId(from) || !isId(to) || !known.has(from) || !known.has(to)) return { error: 'Choose who paid whom.' };
     if (from === to) return { error: 'Someone cannot pay themselves.' };
-    const method = ['venmo', 'cashapp', 'zelle', 'cash', 'other'].includes(input?.method) ? input.method : 'other';
+    const method = ['venmo', 'cashapp', 'zelle', 'paypal', 'cash', 'other'].includes(input?.method) ? input.method : 'other';
     return {
       entry: {
         type,
@@ -544,7 +639,8 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
     if (!entries.length) return { error: 'Choose who paid.' };
     if (entries.some(([id, v]) => !known.has(id) || !Number.isInteger(v) || v < 0)) return { error: 'Choose who paid.' };
     const sum = entries.reduce((s, [, v]) => s + v, 0);
-    if (sum !== amount) return { error: `The payers add up to ${formatCents(sum)}, not ${formatCents(amount)}.` };
+    if (sum !== amount) return { error: `The payers add up to ${formatCents(sum, { currency })}, not ${formatCents(amount, { currency })}.` };
+    if (entries.some(([, v]) => v % step !== 0)) return { error: `${currency} has no cents. Enter whole amounts.` };
     paid = Object.fromEntries(entries);
   } else {
     if (!isId(input?.paid_by) || !known.has(input.paid_by)) return { error: 'Choose who paid.' };
@@ -563,7 +659,7 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
       description,
       amount_cents: amount,
       paid,
-      owed: shares.owed,
+      owed: inSteps(shares.owed, amount, step),
       split,
       category,
       method: null,
@@ -572,6 +668,10 @@ export function normalizeEntry(input, memberIds, /** @type {{ currency?: string 
       orig_currency: null,
       orig_amount_cents: null,
       fx_rate: null,
+      // The restaurant split this expense was kept from, so the meal is counted
+      // once in Spending, not as a split and again as a group expense. Sent
+      // only when present: an edit that omits it leaves it as it was.
+      ...(isSplitId(input?.split_id) ? { split_id: input.split_id } : {}),
     },
   };
 }

@@ -22,6 +22,9 @@ import { dataMisconfiguration } from '../lib/data.js';
 import { AppError, errorResponse, requestId } from '../lib/errors.js';
 import { financeHandlers } from './finance.js';
 import { DEMO_HANDLERS } from './fn/demos.js';
+import { FUNNEL_HANDLERS } from './fn/funnel.js';
+import { GROUP_HISTORY_HANDLERS } from './fn/group-history.js';
+import { GROUP_PUSH_HANDLERS } from './fn/group-push.js';
 import { GROUP_REMINDER_HANDLERS } from './fn/group-reminders.js';
 import { GROUP_HANDLERS } from './fn/groups.js';
 import { HISTORY_HANDLERS } from './fn/history.js';
@@ -37,7 +40,10 @@ const HANDLERS = {
   ...ROOM_HANDLERS,
   ...GROUP_HANDLERS,
   ...GROUP_REMINDER_HANDLERS,
+  ...GROUP_HISTORY_HANDLERS,
+  ...GROUP_PUSH_HANDLERS,
   ...HISTORY_HANDLERS,
+  ...FUNNEL_HANDLERS,
 };
 
 
@@ -99,7 +105,12 @@ export async function onRequestPost({ request, env, ctx, name }) {
   // The one exception is a financial document upload: an 8 MB PDF is ~11 MB
   // once base64'd into JSON. It is signed-in only and on the costly rate limit,
   // and the handler re-checks the decoded size against MAX_UPLOAD_BYTES.
-  const MAX_BODY_BYTES = name === 'uploadFinancialDocument' ? 12 * 1024 * 1024 : 256 * 1024;
+  //
+  // And a group receipt photo: up to 1.5 MB decoded, ~2 MB as base64. Editors
+  // only, metered as costly, and re-checked after decoding (group-history.js).
+  const MAX_BODY_BYTES = name === 'uploadFinancialDocument' ? 12 * 1024 * 1024
+    : name === 'attachGroupReceipt' ? 2_100_000
+      : 256 * 1024;
   const declared = Number(request.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return errorResponse(
@@ -142,7 +153,10 @@ export async function onRequestPost({ request, env, ctx, name }) {
   const record = (entry) => recordAudit(env, ctx, { ...entry, request, requestId: id });
 
   try {
-    const response = await handler({ request, env, body, audit: record, requestId: id });
+    // Work a handler may finish after answering (push notifications), so the
+    // person saving an expense never waits on someone else's phone.
+    const waitUntil = typeof ctx?.waitUntil === 'function' ? (p) => ctx.waitUntil(p) : null;
+    const response = await handler({ request, env, body, audit: record, requestId: id, waitUntil });
     // On every response, not just failures. A support conversation usually
     // starts with something that succeeded and should not have.
     const headers = new Headers(response.headers);

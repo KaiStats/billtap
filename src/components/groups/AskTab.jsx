@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { MessageCircleQuestion, Send } from "lucide-react";
 import { SUGGESTIONS, ask } from "../../../shared/group-ask.js";
+import { localDate } from "../../../shared/group-ledger.js";
 import { CARD_STYLE, inputBase } from "./ui";
 
 export default function AskTab({ group, entries, me }) {
@@ -15,7 +16,7 @@ export default function AskTab({ group, entries, me }) {
   const submit = (q) => {
     const text = String(q ?? question).trim();
     if (!text) return;
-    const result = ask(text, { members: group.members, entries, me, currency: group.currency || "USD", groupName: group.name });
+    const result = ask(text, { members: group.members, entries, me, currency: group.currency || "USD", groupName: group.name, today: localDate() });
     setAnswers((a) => [{ q: text, ...result }, ...a].slice(0, 10));
     setQuestion("");
   };
