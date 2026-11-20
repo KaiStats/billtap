@@ -39,7 +39,7 @@ function writeOverrides(o) {
 /** "owes you $12.00 · you owe €5.00", or "settled up". */
 export function netText(net) {
   const parts = Object.entries(net).map(([cur, c]) => (c > 0 ? t("owes you {amount}", { amount: formatCents(c, { currency: cur }) }) : t("you owe {amount}", { amount: formatCents(-c, { currency: cur }) })));
-  return parts.length ? parts.join(" · ") : "settled up";
+  return parts.length ? parts.join(" · ") : t("settled up");
 }
 
 export default function People() {
@@ -202,7 +202,7 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
             <p className="text-xs text-muted-foreground">{t("Only changes how this phone groups people. Nobody else sees it.")}</p>
           </section>
         )}
-        {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

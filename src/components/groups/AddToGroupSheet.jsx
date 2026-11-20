@@ -35,7 +35,7 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
   useEffect(() => {
     if (!open) return;
     setTarget(editable[0]?.id || "new");
-    setName(session?.title ? `${session.title} crew` : "Dinner group");
+    setName(session?.title ? t("{title} crew", { title: session.title }) : t("Dinner group"));
     if (guest) setHostName("");
     else { try { setHostName(localStorage.getItem("billtap-group-my-name") || ""); } catch { setHostName(""); } }
     setError("");
@@ -114,7 +114,7 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
             <p className="text-xs text-muted-foreground">{t("They see what they owe and can pay from the link. No app and no account, and anyone not on the list can add their own name.")}</p>
             <div className="grid grid-cols-2 gap-2">
               <a
-                href={`sms:?&body=${encodeURIComponent(`Our bills are on a running tab now, no app needed: ${viewLink(done)}`)}`}
+                href={`sms:?&body=${encodeURIComponent(`${t("Our bills are on a running tab now, no app needed:")} ${viewLink(done)}`)}`}
                 className="press h-11 rounded-xl border border-border font-semibold text-sm flex items-center justify-center"
               >
                 {t("Text it")}
@@ -150,7 +150,7 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
             <input id="atg-host" className={inputClass} value={hostName} maxLength={40} onChange={(e) => setHostName(e.target.value)} />
           </div>
           <p className="text-xs text-muted-foreground">{diners.length ? t("Diners: {names}. Anyone not already in the group is added by name.", { names: diners.join(", ") }) : t("Nobody has joined this bill yet.")}</p>
-          {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+          {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
         </div>
       )}
     </Sheet>

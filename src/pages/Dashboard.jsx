@@ -12,7 +12,7 @@ import { getHostKey } from "@/lib/hostKey";
 import DashboardSkeleton from "@/components/DashboardSkeleton";
 import { sessionPath } from '@/lib/sessionLinks';
 import { isSyncOn, setSyncOn, syncHistory } from '@/lib/historySync';
-import { t } from "../../shared/i18n.js";
+import { dateLocale, t } from "../../shared/i18n.js";
 
 const statusConfig = {
   waiting:   { label: t("Waiting"),     cls: "bg-amber-500/15 text-amber-400 border border-amber-500/20" },
@@ -29,7 +29,7 @@ function SessionCard({ session, onClick }) {
   return (
     <button
       onClick={onClick}
-      aria-label={`${session.title}: $${(session.total_amount || 0).toFixed(2)} - ${paid} of ${total} paid`}
+      aria-label={t("{title}: ${amount} - {paid} of {total} paid", { title: session.title, amount: (session.total_amount || 0).toFixed(2), paid, total })}
       className="press w-full text-left rounded-2xl p-4 flex items-center justify-between transition-[transform,border-color,background-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:bg-foreground/5"
       style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = 'hsl(var(--primary) / 0.35)'}
@@ -101,7 +101,7 @@ export default function Dashboard() {
   };
 
   const turnSyncOff = async () => {
-    if (!window.confirm("Stop keeping your bill history in your account? It is removed from the account; this phone's list stays.")) return;
+    if (!window.confirm(t("Stop keeping your bill history in your account? It is removed from the account; this phone's list stays."))) return;
     setSyncBusy(true);
     try { await invoke("forgetMySplits", { all: true }); } catch { /* removed next time */ }
     setSyncOn(false);
@@ -208,8 +208,8 @@ export default function Dashboard() {
 
   const statCards = [
     { label: t("Bills Split"), value: sessions.length, icon: Receipt, color: "from-sky-400 to-cyan-500" },
-    { label: isAuthenticated ? "Outstanding" : "You owe", value: `$${totalOwed.toFixed(2)}`, icon: Clock, color: "from-amber-400 to-orange-400" },
-    { label: isAuthenticated ? "Collected" : "You paid", value: `$${totalCollected.toFixed(2)}`, icon: CheckCircle2, color: "from-emerald-400 to-teal-500" },
+    { label: isAuthenticated ? "Outstanding" : t("You owe"), value: `$${totalOwed.toFixed(2)}`, icon: Clock, color: "from-amber-400 to-orange-400" },
+    { label: isAuthenticated ? "Collected" : t("You paid"), value: `$${totalCollected.toFixed(2)}`, icon: CheckCircle2, color: "from-emerald-400 to-teal-500" },
   ];
 
   return (
@@ -224,7 +224,7 @@ export default function Dashboard() {
               <div>
                 <h1 className="text-2xl font-black text-foreground tracking-tight">{t("Your Bills")}</h1>
                 <p className="text-muted-foreground text-sm mt-0.5">
-                  {"Splits from this phone"}
+                  {t("Splits from this phone")}
                 </p>
               </div>
               <button
@@ -322,8 +322,8 @@ export default function Dashboard() {
                       <div className="flex-1 min-w-0">
                         <div className="font-bold text-foreground truncate">{x.title || t("Split")}</div>
                         <div className="text-xs text-muted-foreground">
-                          {x.split_date ? new Date(x.split_date).toLocaleDateString() : ""}
-                          {x.people ? ` · ${x.people} people` : ""}
+                          {x.split_date ? new Date(x.split_date).toLocaleDateString(dateLocale()) : ""}
+                          {x.people ? " " + t("· {people} people", { people: x.people }) : ""}
                           {x.role === "host" ? t(" · you hosted") : ""}
                         </div>
                       </div>

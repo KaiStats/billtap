@@ -14,7 +14,7 @@ import { formatCents } from "../../../shared/group-ledger.js";
 import { invoke } from "@/api/functions";
 import { turnstileHeaders } from "@/lib/turnstile";
 import { CARD_STYLE, inputBase } from "./ui";
-import { t } from "../../../shared/i18n.js";
+import { t, weekdayName } from "../../../shared/i18n.js";
 
 /**
  * @param {{
@@ -31,8 +31,8 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
 
   if (!policy || !state?.available) return null;
 
-  const day = WEEKDAYS[policy.weekday];
-  const threshold = policy.min_cents > 0 ? " " + t("owe {amount} or more", { amount: formatCents(policy.min_cents, { currency }) }) : " owe anything";
+  const day = weekdayName(policy.weekday, WEEKDAYS[policy.weekday]);
+  const threshold = policy.min_cents > 0 ? " " + t("owe {amount} or more", { amount: formatCents(policy.min_cents, { currency }) }) : " " + t("owe anything");
 
   if (state.mine === "on") {
     return (
@@ -100,7 +100,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
           {busy ? t("Sending…") : t("Remind me")}
         </button>
       </div>
-      {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+      {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
     </form>
   );
 }

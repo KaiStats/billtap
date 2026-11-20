@@ -598,3 +598,67 @@ test('no signal: the group still opens, an expense waits on the phone and is add
     await context.close();
   }
 });
+
+test('En español: a phone set to Spanish sees Spanish everywhere, asks in Spanish, and can switch back', async () => {
+  const { context, page, errors } = await phone();
+  // Like a phone whose owner chose Spanish once; a later choice is kept.
+  await context.addInitScript(() => { try { if (!localStorage.getItem('billtap-lang')) localStorage.setItem('billtap-lang', 'es'); } catch { /* ignore */ } });
+  try {
+    const g = await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Casa', kind: 'home', members: ['Kai', 'Sam', 'Ana'] } })).json();
+    const add = (desc, amount, payerIdx, category) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description: desc, amount, category, paid_by: g.group.members[payerIdx].id, split: { mode: 'equal', members: g.group.members.map((m) => m.id) } } } });
+    await add('Renta', '1200', 0, 'rent');
+    await add('Tacos', '45', 1, 'dining');
+
+    /** English a Spanish screen must never show (the app's own words, not people's names). */
+    const ENGLISH = ['Add expense', 'Settle up', 'You owe', "You're owed", 'Balances', 'Activity', 'Insights', 'Recent activity', 'Your groups', 'Paid by', 'What for', 'Search', 'Spending', 'People', 'Profile', 'Home', 'not you?', 'Everyone is square', '(you)', ' to 20'];
+    const noEnglish = async (where) => {
+      const text = await page.evaluate(() => document.body.innerText);
+      const found = ENGLISH.filter((w) => new RegExp(`(^|[^A-Za-z])${w.replace(/[?']/g, (c) => `\\${c}`)}([^A-Za-z]|$)`).test(text));
+      assert.deepEqual(found, [], `English on ${where}: ${found.join(', ')}`);
+    };
+
+    await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'es');
+    await page.getByRole('button', { name: 'Kai' }).click();
+    await page.getByText(/Kai · ¿no eres tú\?/).waitFor();
+    for (const tab of ['Saldos', 'Actividad', 'Resumen', 'Preguntar']) await page.getByRole('tab', { name: tab }).waitFor();
+    await page.getByText('Te deben').first().waitFor();
+    await noEnglish('the group');
+    await shot(page, '40-es-group');
+
+    // Ask, in Spanish: Sam owes Kai the most ($400 rent share − $15 tacos credit).
+    await page.getByRole('tab', { name: 'Preguntar' }).click();
+    await page.getByLabel('Pregunta sobre el dinero de este grupo').fill('¿Quién me debe más?');
+    await page.getByRole('button', { name: 'Preguntar', exact: true }).last().click();
+    await page.getByText(/es quien más te debe/).waitFor();
+    await page.getByLabel('Pregunta sobre el dinero de este grupo').fill('¿Cuánto gastamos en comer fuera?');
+    await page.getByRole('button', { name: 'Preguntar', exact: true }).last().click();
+    await page.getByText(/Casa gastó \$45\.00 en comer fuera\./).waitFor();
+    await shot(page, '41-es-ask');
+
+    // The add form.
+    await page.getByRole('button', { name: 'Agregar gasto' }).first().click();
+    await page.getByLabel('¿De qué?').waitFor();
+    await page.getByLabel('Pagó').waitFor();
+    await noEnglish('the expense form');
+    await shot(page, '42-es-expense');
+    await page.keyboard.press('Escape');
+
+    for (const [path, heading] of [['/home', 'Hola'], ['/people', 'Personas'], ['/spending', 'Gastos']]) {
+      await page.goto(`${base}${path}`);
+      await page.getByRole('heading', { name: heading, exact: true }).first().waitFor();
+      await noEnglish(path);
+      await shot(page, `43-es${path.replace('/', '-')}`);
+    }
+    for (const label of ['Inicio', 'Personas', 'Agregar', 'Gastos', 'Perfil']) await page.getByRole('navigation').getByRole('button', { name: label }).waitFor();
+
+    // Back to English from Home, and it sticks.
+    await page.goto(`${base}/home`);
+    await page.getByRole('button', { name: 'English' }).click();
+    await page.getByRole('heading', { name: 'Hi there' }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('billtap-lang')), 'en');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

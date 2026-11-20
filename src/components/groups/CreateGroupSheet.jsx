@@ -47,8 +47,8 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
     setError("");
     const pending = draft.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
     const people = [myName.trim(), ...others, ...pending].filter(Boolean);
-    if (!name.trim()) return setError("Give the group a name.");
-    if (!myName.trim()) return setError("Add your own name, so the group knows which one is you.");
+    if (!name.trim()) return setError(t("Give the group a name."));
+    if (!myName.trim()) return setError(t("Add your own name, so the group knows which one is you."));
     setBusy(true);
     try {
       try { localStorage.setItem("billtap-group-my-name", myName.trim()); } catch { /* fine */ }
@@ -101,7 +101,7 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
             {others.map((o, i) => (
               <span key={`${o}-${i}`} className="inline-flex items-center gap-1 pl-3 pr-1 h-8 rounded-full bg-primary/10 text-sm text-foreground">
                 {o}
-                <button type="button" aria-label={`Remove ${o}`} onClick={() => setOthers(others.filter((_, j) => j !== i))} className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-foreground/10"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                <button type="button" aria-label={t("Remove {o}", { o })} onClick={() => setOthers(others.filter((_, j) => j !== i))} className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-foreground/10"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
               </span>
             ))}
           </div>
@@ -118,7 +118,7 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
           </div>
           <p className="text-xs text-muted-foreground mt-2">{t("Just names. Nobody is emailed or asked to sign up — share the link with whoever wants to see it.")}</p>
         </div>
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

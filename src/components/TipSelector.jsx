@@ -47,7 +47,7 @@ export default function TipSelector({ subtotal, tip, onChange }) {
             key={value}
             type="button"
             onClick={() => handlePreset(value)}
-            aria-label={label === "None" ? t("No tip") : `Tip ${label}`}
+            aria-label={label === "None" ? t("No tip") : t("Tip {label}", { label })}
             aria-pressed={selectedPreset === value}
             className={`min-h-[48px] rounded-xl border-2 font-bold text-sm transition-all ${
               selectedPreset === value

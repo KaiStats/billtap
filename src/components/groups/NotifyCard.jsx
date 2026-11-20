@@ -59,13 +59,13 @@ export default function NotifyCard({ groupId, me }) {
     setState((s) => ({ ...s, busy: true, error: "" }));
     try {
       const permission = await Notification.requestPermission();
-      if (permission !== "granted") throw new Error("Notifications are blocked for this site in your browser settings.");
+      if (permission !== "granted") throw new Error(t("Notifications are blocked for this site in your browser settings."));
       const reg = await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(state.key) });
       await invoke("subscribeGroupPush", { group_id: groupId, member_id: me, subscription: sub.toJSON() });
       setState((s) => ({ ...s, busy: false, on: true }));
     } catch (err) {
-      setState((s) => ({ ...s, busy: false, error: err?.message || "Couldn't turn notifications on." }));
+      setState((s) => ({ ...s, busy: false, error: err?.message || t("Couldn't turn notifications on.") }));
     }
   };
 
@@ -78,7 +78,7 @@ export default function NotifyCard({ groupId, me }) {
       if (sub) await invoke("unsubscribeGroupPush", { group_id: groupId, endpoint: sub.endpoint });
       setState((s) => ({ ...s, busy: false, on: false }));
     } catch (err) {
-      setState((s) => ({ ...s, busy: false, error: err?.message || "Couldn't turn them off." }));
+      setState((s) => ({ ...s, busy: false, error: err?.message || t("Couldn't turn them off.") }));
     }
   };
 

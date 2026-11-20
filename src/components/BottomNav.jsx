@@ -10,7 +10,8 @@ import { t } from "../../shared/i18n.js";
  * (past meal splits are under "All bills" on Home).
  * The middle button asks what you are adding instead of assuming a scan.
  */
-const navItems = [
+// Functions, not constants: built at render, after the language has loaded.
+const navItems = () => [
   { label: t("Home"), icon: Home, path: "/home" },
   { label: t("People"), icon: Users, path: "/people" },
   { label: t("Add"), icon: Plus, path: "#add", highlight: true },
@@ -18,7 +19,7 @@ const navItems = [
   { label: t("Profile"), icon: UserCircle, path: "/profile" },
 ];
 
-const ADD_OPTIONS = [
+const addOptions = () => [
   { icon: ScanLine, label: t("Scan a bill"), hint: t("Everyone at the table claims what they had"), path: "/new-receipt" },
   { icon: ReceiptText, label: t("Add an expense"), hint: t("Rent, groceries, a trip: into one of your groups"), path: "/add" },
   { icon: Users, label: t("New group"), hint: t("Roommates, a couple, a trip"), path: "/home?new=1" },
@@ -41,7 +42,7 @@ const BottomNav = memo(function BottomNav() {
       className="glass fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-x-0 border-b-0"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {navItems.map(({ label, icon: Icon, path, highlight }) => {
+      {navItems().map(({ label, icon: Icon, path, highlight }) => {
         const tabKey = getTabForPath(path);
         const isActive = activeTab === tabKey;
         if (highlight) {
@@ -69,7 +70,7 @@ const BottomNav = memo(function BottomNav() {
       })}
       <Sheet open={adding} onClose={() => setAdding(false)} title={t("What are you adding?")}>
         <div className="space-y-2">
-          {ADD_OPTIONS.map(({ icon: Icon, label, hint, path }) => (
+          {addOptions().map(({ icon: Icon, label, hint, path }) => (
             <button key={path} type="button" onClick={() => { setAdding(false); navigate(path); }} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
               <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" aria-hidden="true" /></span>
               <span className="flex-1 min-w-0">

@@ -568,7 +568,7 @@ export default function NewReceipt() {
           </p>
           {/* Step indicator */}
           <div className="flex gap-4 mt-4">
-            {["Take a photo", "Check it"].map((s, i) => (
+            {[t("Take a photo"), t("Check it")].map((s, i) => (
               <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-foreground" : step > i + 1 ? "text-emerald-400" : "text-foreground/30"}`}>
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-emerald-600 text-white" : "bg-foreground/10 text-foreground/30"}`}>{i + 1}</div>
                 {s}
@@ -878,7 +878,7 @@ export default function NewReceipt() {
                   <>
                     <h2 className="text-xl font-black text-foreground truncate">{title || t("Receipt")}</h2>
                     <p className="text-sm text-muted-foreground mt-0.5">
-                      {items.length === 1 ? t("1 item") : `${items.length} items`}
+                      {items.length === 1 ? t("1 item") : t("{length} items", { length: items.length })}
                     </p>
                   </>
                 )}
@@ -889,7 +889,7 @@ export default function NewReceipt() {
                   <div className="space-y-2">
                     {items.map((item, i) => (
                       <div key={i} className="flex gap-2 items-center">
-                        <Input value={item.name} onChange={e => updateItem(i, "name", e.target.value)} placeholder={t("Item name")} aria-label={`Item ${i + 1} name`} className="flex-1 min-w-0 rounded-xl text-sm" />
+                        <Input value={item.name} onChange={e => updateItem(i, "name", e.target.value)} placeholder={t("Item name")} aria-label={t("Item {value} name", { value: i + 1 })} className="flex-1 min-w-0 rounded-xl text-sm" />
                         {/* w-24 clipped the cents — "19.95" rendered as "19.9", which is
                             the one thing on this screen that must never be misread. The
                             box is narrower than it looks: the root font-size is fluid, so
@@ -897,8 +897,8 @@ export default function NewReceipt() {
                             of side padding via input[type="number"] — an attribute
                             selector, which outranks a px-* utility. Hence extra width
                             rather than less padding. */}
-                        <Input type="number" inputMode="decimal" value={item.price} onChange={e => updateItem(i, "price", parseFloat(e.target.value) || 0)} placeholder={t("Price")} aria-label={`Item ${i + 1} price`} className="w-28 shrink-0 rounded-xl text-sm text-right tabular-nums" />
-                        <button onClick={() => removeItem(i)} aria-label={`Remove ${item.name || `item ${i + 1}`}`} className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors rounded-lg">
+                        <Input type="number" inputMode="decimal" value={item.price} onChange={e => updateItem(i, "price", parseFloat(e.target.value) || 0)} placeholder={t("Price")} aria-label={t("Item {value} price", { value: i + 1 })} className="w-28 shrink-0 rounded-xl text-sm text-right tabular-nums" />
+                        <button onClick={() => removeItem(i)} aria-label={(item.name ? t("Remove {name}", { name: item.name }) : t("Remove item {n}", { n: i + 1 }))} className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors rounded-lg">
                           <X className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>

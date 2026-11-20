@@ -129,7 +129,7 @@ export default function Spending() {
       ) : (
         <>
           <section className="rounded-2xl p-5" style={CARD_STYLE} aria-label={t("Total")}>
-            <p className="text-xs text-muted-foreground">{range.label}{range.from ? ` · ${range.from} to ${range.to}` : ""}</p>
+            <p className="text-xs text-muted-foreground">{range.label}{range.from ? ` · ${t("{from} to {to}", { from: range.from, to: range.to })}` : ""}</p>
             <p className="mono text-3xl font-semibold tabular-nums text-foreground mt-1">{money(data.total)}</p>
             <p className="text-sm text-muted-foreground">{data.count === 1 ? t("1 expense") : t("{n} expenses", { n: data.count })}</p>
           </section>

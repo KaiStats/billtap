@@ -113,7 +113,7 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
               <Avatar id={m.id} name={m.name} />
               <span className="flex-1 min-w-0 truncate text-foreground">{m.name}{m.id === me && <span className="text-muted-foreground">{" "}{t("(you)")}</span>}{m.left && <span className="text-muted-foreground">{" "}{t("· left")}</span>}</span>
               <span className="mono tabular-nums text-sm" style={{ color: bal[m.id] > 0 ? "var(--money-owed)" : bal[m.id] < 0 ? "var(--money-owe)" : undefined }}>
-                {bal[m.id] > 0 ? t("gets back {amount}", { amount: money(bal[m.id]) }) : bal[m.id] < 0 ? `owes ${money(-bal[m.id])}` : "settled"}
+                {bal[m.id] > 0 ? t("gets back {amount}", { amount: money(bal[m.id]) }) : bal[m.id] < 0 ? t("owes {amount}", { amount: money(-bal[m.id]) }) : "settled"}
               </span>
             </div>
           ))}

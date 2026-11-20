@@ -53,7 +53,7 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
           <p className="text-sm text-muted-foreground">{t("Optional. Groups are kept on this phone already; an account keeps them if you change phones.")}</p>
           {isAuthenticated ? (
             <button type="button" onClick={onSave} className="press w-full h-11 rounded-xl border border-border font-semibold hover:bg-foreground/5">
-              {saved ? "Saved to your account · remove" : t("Save to my account")}
+              {saved ? t("Saved to your account · remove") : t("Save to my account")}
             </button>
           ) : (
             <button type="button" onClick={onSignIn} className="press w-full h-11 rounded-xl border border-border font-semibold hover:bg-foreground/5">{t("Sign in to save it (email or Google, free)")}</button>

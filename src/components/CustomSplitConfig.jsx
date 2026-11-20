@@ -34,7 +34,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
   // Validate and calculate final amounts
   useEffect(() => {
     if (participants.length === 0) {
-      setError("No participants yet. Guests need to join first.");
+      setError(t("No participants yet. Guests need to join first."));
       setIsValid(false);
       onChange({ subMode, isValid: false, finalAmounts: {} });
       return;
@@ -72,7 +72,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
       const totalShares = Object.values(values).reduce((sum, val) => sum + (parseInt(val) || 0), 0);
       
       if (totalShares === 0) {
-        calculatedError = "Total shares must be greater than 0";
+        calculatedError = t("Total shares must be greater than 0");
       } else {
         valid = true;
         // Calculate amounts based on shares
@@ -135,7 +135,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
             : "bg-danger-muted border border-destructive/30 text-danger-muted-foreground"
         }`}>
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-          <p className="font-medium">{error}</p>
+          <p className="font-medium">{t(error)}</p>
         </div>
       )}
 
@@ -169,7 +169,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
                     onChange={(e) => handleValueChange(participant.participant_id, e.target.value)}
                     placeholder="0"
                     className="flex-1 rounded-xl text-sm"
-                    aria-label={`${participant.name}'s percentage`}
+                    aria-label={t("{name}'s percentage", { name: participant.name })}
                   />
                   <span className="text-lg font-bold text-muted-foreground">%</span>
                 </>
@@ -185,7 +185,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
                     onChange={(e) => handleValueChange(participant.participant_id, e.target.value)}
                     placeholder="0.00"
                     className="flex-1 rounded-xl text-sm"
-                    aria-label={`${participant.name}'s amount`}
+                    aria-label={t("{name}'s amount", { name: participant.name })}
                   />
                 </>
               )}
@@ -199,7 +199,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
                     onChange={(e) => handleValueChange(participant.participant_id, parseInt(e.target.value) || 0)}
                     placeholder="1"
                     className="flex-1 rounded-xl text-sm"
-                    aria-label={`${participant.name}'s shares`}
+                    aria-label={t("{name}'s shares", { name: participant.name })}
                   />
                   <span className="text-sm font-bold text-muted-foreground">{t("share(s)")}</span>
                   <span className="text-sm text-muted-foreground ml-2">

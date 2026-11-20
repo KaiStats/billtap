@@ -21,6 +21,7 @@ import { countStep } from "@/lib/funnel";
 import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/paymentHandoff";
 import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
 import { t } from "../../shared/i18n.js";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import { tx } from "@/lib/tx";
 
 // The diner's way into a running tab with this table (one app: a meal split
@@ -139,9 +140,9 @@ export default function Claim() {
         setSessionId(res.data.session_id);
         setTokenVerified(true);
       } else {
-        const err = new Error(res.data?.error || "Invalid or expired QR code");
+        const err = new Error(res.data?.error || t("Invalid or expired QR code"));
         Sentry.captureException(err, { tags: { feature: 'qr_verify' } });
-        setTokenError(res.data?.error || "Invalid or expired QR code");
+        setTokenError(res.data?.error || t("Invalid or expired QR code"));
       }
     }).catch(err => {
       // Without this the promise rejected into nothing: tokenVerified stayed
@@ -174,7 +175,7 @@ export default function Claim() {
         if (existing && existing.name) setMyName(existing.name);
       } else {
         step("guest_not_found");
-        setLoadError("This split couldn't be found. It may have expired.");
+        setLoadError(t("This split couldn't be found. It may have expired."));
       }
     } catch (err) {
       // A split that is gone is not a connection problem, and telling someone
@@ -183,12 +184,12 @@ export default function Claim() {
       // function answers 404.
       if (err?.status === 404) {
         step("guest_not_found");
-        setLoadError("This split couldn't be found. It may have expired.");
+        setLoadError(t("This split couldn't be found. It may have expired."));
         return;
       }
       step("guest_load_failed");
       Sentry.captureException(err, { tags: { feature: 'claim_fetch' } });
-      setLoadError("Couldn't load this split. Check your connection and try again.");
+      setLoadError(t("Couldn't load this split. Check your connection and try again."));
     } finally {
       // In a finally: setLoading(false) used to be the last statement of the
       // happy path, so any throw above it left the spinner up permanently.
@@ -367,7 +368,7 @@ export default function Claim() {
       const code = /** @type {any} */ (err)?.data?.code;
       if (code === "party_limit" || code === "session_full") {
         step("join_full");
-        setPartyFull(/** @type {any} */ (err)?.data?.error || "This split is full.");
+        setPartyFull(/** @type {any} */ (err)?.data?.error || t("This split is full."));
         return;
       }
       step("join_failed");
@@ -714,7 +715,7 @@ export default function Claim() {
       blob,
       text: t("Split dinner with BillTap — I paid ${amount} instead of ${amount2}.", { amount: fairness.actual.toFixed(2), amount2: fairness.even.toFixed(2) }),
     });
-    if (result === "copied") announceTaken("Copied — paste it anywhere.");
+    if (result === "copied") announceTaken(t("Copied — paste it anywhere."));
   };
 
   const meParticipant = participants.find(p => p.participant_id === myId);
@@ -760,7 +761,7 @@ export default function Claim() {
     <div className="min-h-screen flex items-center justify-center text-muted-foreground text-center px-6">
       <div>
         <p className="text-lg font-semibold">{t("Couldn't load this split")}</p>
-        <p className="text-sm mt-1">{loadError}</p>
+        <p className="text-sm mt-1">{t(loadError)}</p>
         <button
           onClick={() => { setLoadError(null); setLoading(true); fetchSession(); }}
           className="mt-6 px-6 py-3 rounded-2xl font-bold bg-brand text-foreground"
@@ -842,6 +843,7 @@ export default function Claim() {
               className="flex-1 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
               style={{ minHeight: "44px", fontSize: "16px" }}
             />
+            <LanguageSwitch compact />
           </div>
         </div>
       </div>
@@ -925,8 +927,8 @@ export default function Claim() {
                     : lockedBySettled
                     ? t("{name} is already paid for", { name: item.name })
                     : sharedByOthers
-                    ? `Share ${item.name}, ${(claimed.length + 1)} ways, $${costIfJoined.toFixed(2)} each`
-                    : `Claim ${item.name}`
+                    ? t("Share {name}, {value} ways, ${amount} each", { name: item.name, value: claimed.length + 1, amount: costIfJoined.toFixed(2) })
+                    : t("Claim {name}", { name: item.name })
                 }
                 aria-pressed={isMine}
                 disabled={lockedBySettled}
@@ -934,7 +936,7 @@ export default function Claim() {
                   isMine
                     ? "border-2 border-primary shadow-glow"
                     : lockedBySettled
-                    ? t("opacity-50 cursor-not-allowed border-2 border-transparent")
+                    ? "opacity-50 cursor-not-allowed border-2 border-transparent"
                     : "border-2 border-transparent hover:border-primary/30 hover:-translate-y-0.5"
                 }`}
                 style={
@@ -1068,7 +1070,7 @@ export default function Claim() {
           <div className="w-full max-w-sm space-y-6 text-center">
             <div className="flex justify-center">
               <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl text-primary-foreground bg-primary shadow-glow">
-                {t("BT")}
+                BT
               </div>
             </div>
             <div className="space-y-2">
@@ -1124,7 +1126,7 @@ export default function Claim() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label={`Copy ${session.host_payment_info.handle}`}
+                    aria-label={t("Copy {handle}", { handle: session.host_payment_info.handle })}
                     onClick={() => copy('handle', session.host_payment_info.handle)}
                   >
                     {copied === 'handle' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -1203,7 +1205,7 @@ export default function Claim() {
                 <>
                   <p className="text-xs text-muted-foreground text-center">{t("Ask the host how they want to be paid")}</p>
                   <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(`I owe $${myShare.toFixed(2)} for ${session.title}`)} className="flex-1">
+                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(t("I owe ${amount} for {title}", { amount: myShare.toFixed(2), title: session.title }))} className="flex-1">
                       <Copy className="w-4 h-4 mr-2" />{" "}{t("Copy Total")}
                     </Button>
                     <Button onClick={markMePaid} className="flex-1 bg-brand hover:bg-brand/90">{t("Mark as Sent")}</Button>
@@ -1306,7 +1308,7 @@ export default function Claim() {
             <button
               onClick={handlePaymentClick}
               disabled={splitMode === "itemized" && myMyClaimed.length === 0}
-              aria-label={`Pay $${myShare.toFixed(2)} via ${methodName(session.host_payment_info.method)}`}
+              aria-label={t("Pay ${amount} via {name}", { amount: myShare.toFixed(2), name: methodName(session.host_payment_info.method) })}
               className="press w-full h-14 bg-primary text-primary-foreground font-bold rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none"
             >
               {t("Pay")}{" "}<span className="mono tabular-nums">${myShare.toFixed(2)}</span> <ExternalLink className="w-4 h-4" />
@@ -1319,13 +1321,13 @@ export default function Claim() {
               // the button stayed tappable after payment and fired markMePaid
               // again.
               disabled={paymentSent || (splitMode === "itemized" && myMyClaimed.length === 0)}
-              aria-label={awaitingHost ? t("Payment sent, waiting for the host to confirm") : paymentSent ? t("Payment confirmed by the host") : `Pay $${myShare.toFixed(2)}`}
+              aria-label={awaitingHost ? t("Payment sent, waiting for the host to confirm") : paymentSent ? t("Payment confirmed by the host") : t("Pay ${amount}", { amount: myShare.toFixed(2) })}
               className={`press w-full h-14 font-bold rounded-2xl flex items-center justify-center gap-2 transition disabled:opacity-100 ${paymentSent ? "bg-success text-white shadow-none" : "bg-primary text-primary-foreground shadow-glow hover:brightness-110"}`}
             >
               {/* "Marked as Paid" was the same words for both states. A diner
                   who had merely tapped the button and one whose host had
                   actually confirmed the transfer read the identical screen. */}
-              {awaitingHost ? t("✓ Sent — waiting for host") : paymentSent ? t("✓ Confirmed by host") : `Pay $${myShare.toFixed(2)}`}
+              {awaitingHost ? t("✓ Sent — waiting for host") : paymentSent ? t("✓ Confirmed by host") : t("Pay ${amount}", { amount: myShare.toFixed(2) })}
             </button>
           )}
 

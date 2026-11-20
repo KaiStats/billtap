@@ -37,7 +37,8 @@ for (const file of files) {
   traverse(parse(src, { sourceType: 'module', plugins: ['jsx'] }), {
     TemplateLiteral(p) {
       const text = p.node.quasis.map((q) => q.value.cooked).join(' ');
-      if (!/[A-Za-z]{2,} [A-Za-z]{2,}/.test(text)) return;
+      if (!/(^| )[A-Za-z]{3,}( |$|[.,:·])/.test(text)) return;
+      if (/^(Bearer |sms:|mailto:)|· BillTap$|^ ?min ⚡$/.test(text.trim()) || /^\s*·\s*BillTap\s*$/.test(text)) return;
       if (/[{}]|@keyframes|\b(h|w|p|px|py|m|mt|mb|gap|text|bg|border|rounded|flex|grid)-/.test(text)) return;
       if (p.findParent((x) => x.isTemplateLiteral())) return;
       const call = p.findParent((x) => x.isCallExpression());

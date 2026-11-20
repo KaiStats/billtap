@@ -4,7 +4,7 @@
  * ── How it works ────────────────────────────────────────────────────────────
  *
  * The English sentence is the key: `t("Add expense")`. Spanish comes from
- * shared/i18n-es.js; anything missing falls back to the English, so a new
+ * shared/i18n-es.js (registered at start-up, see registerDictionary); anything missing falls back to the English, so a new
  * screen is never blank, and src/i18n.test.mjs fails the build until the
  * Spanish exists. Values are filled in by name: `t("{name} paid", { name })`.
  *
@@ -19,12 +19,24 @@
  * Amounts keep US formatting ($1,234.56) in both languages: Spanish speakers in
  * the US read dollars that way. Dates follow the language.
  */
-import { ES } from './i18n-es.js';
 
 export const LANGS = /** @type {const} */ (['en', 'es']);
 export const LANG_KEY = 'billtap-lang';
 
 let active = 'en';
+/**
+ * The Spanish, once loaded. Not imported here: it is ~23 KB gzipped, and
+ * everyone else would download it on every page. The app loads it as its own
+ * chunk before the first render, on Spanish phones only (src/lib/language.js);
+ * tests register it directly.
+ * @type {Record<string, string>}
+ */
+let dictionary = {};
+
+/** @param {Record<string, string>} dict */
+export function registerDictionary(dict) {
+  dictionary = dict || {};
+}
 
 /** The language this page shows. */
 export const activeLang = () => active;
@@ -74,7 +86,7 @@ export const dateLocale = () => (active === 'es' ? 'es-US' : 'en-US');
  * @param {Record<string, string|number>} [vars]
  */
 export function t(text, vars) {
-  const s = (active === 'es' && ES[text]) || text;
+  const s = (active === 'es' && dictionary[text]) || text;
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (whole, key) => (key in vars ? String(vars[key]) : whole));
 }
@@ -82,4 +94,18 @@ export function t(text, vars) {
 /** "1 expense" / "3 expenses", in either language. */
 export function plural(n, one, many, vars = {}) {
   return t(n === 1 ? one : many, { n, ...vars });
+}
+
+/**
+ * A weekday's name in the page's language, 0 = Sunday. English keeps the
+ * names the rest of the app uses; Spanish comes from the browser's own
+ * calendar data ("lunes"), so nothing here can be misspelled.
+ */
+export function weekdayName(i, english) {
+  if (active !== 'es') return english;
+  try {
+    return new Date(Date.UTC(2024, 0, 7 + i)).toLocaleDateString('es-US', { weekday: 'long', timeZone: 'UTC' });
+  } catch {
+    return english;
+  }
 }

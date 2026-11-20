@@ -17,7 +17,7 @@ const traverse = _traverse.default || _traverse;
 const files = process.argv.slice(2);
 const HAS_WORD = /[A-Za-z]{2,}/;
 const KEEP = /^(BillTap|Pro|Venmo|Cash App|Zelle|PayPal|CSV|QR|OK|USD)$/;
-const SHOWN_PROPS = new Set(['label', 'title', 'desc', 'description', 'hint', 'placeholder', 'text', 'message', 'empty', 'body', 'cta', 'help', 'note', 'heading', 'subtitle', 'caption', 'short', 'long', 'verb', 'tip', 'action', 'question', 'prompt', 'success', 'error']);
+const SHOWN_PROPS = new Set(['label', 'title', 'desc', 'description', 'hint', 'placeholder', 'text', 'message', 'empty', 'body', 'cta', 'help', 'note', 'heading', 'subtitle', 'caption', 'short', 'long', 'verb', 'tip', 'action', 'question', 'prompt', 'success', 'error', 'name']);
 const SETTER = /^set[A-Z]\w*(Error|Notice|Message|Status|Hint|Note|Toast|Warning|Info|Banner|Copied|Feedback)$/;
 let total = 0;
 
@@ -64,7 +64,7 @@ for (const file of files) {
   if (!edits.length) continue;
   let out = src;
   for (const e of edits.sort((a, b) => b.start - a.start)) out = out.slice(0, e.start) + e.text + out.slice(e.end);
-  if (!/import \{[^}]*\bt\b[^}]*\} from ["'][^"']*shared\/i18n\.js["']/.test(out)) throw new Error(`${file} has no t import; run i18n-wrap.mjs first`);
+  if (!/import \{[^}]*\bt\b[^}]*\} from ["'][^"']*(shared\/)?i18n\.js["']/.test(out)) throw new Error(`${file} has no t import; run i18n-wrap.mjs first`);
   writeFileSync(file, out);
   total += edits.length;
   console.log(`${file}: ${edits.length}`);

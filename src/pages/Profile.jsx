@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight, CreditCard } from "lucide-react";
 import ErrorNotice from "@/components/ErrorNotice";
 import { t } from "../../shared/i18n.js";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import { tx } from "@/lib/tx";
 
 export default function Profile() {
@@ -161,7 +162,7 @@ export default function Profile() {
               : t("Your account still owns a restaurant. Cancel or transfer it first — deleting it here would take its QR codes down mid-service."),
           );
         }
-        throw new Error(data.error || 'Could not delete your account. Please try again.');
+        throw new Error(data.error || t("Could not delete your account. Please try again."));
       }
       logout();
     } catch (error) {
@@ -250,6 +251,11 @@ export default function Profile() {
             )}
           </div>
         )}
+
+        <div className="flex items-center justify-between gap-3 px-1">
+          <span className="text-sm font-semibold text-foreground">{t("Language")}</span>
+          <LanguageSwitch />
+        </div>
 
         {/* Sign Out Button */}
         <button

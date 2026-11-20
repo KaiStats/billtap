@@ -185,14 +185,14 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
   useEffect(() => {
     if (!open || !foreign || entry) return undefined;
     let cancelled = false;
-    setState((s) => ({ ...s, rate: "", rateNote: "Looking up today's rate…" }));
+    setState((s) => ({ ...s, rate: "", rateNote: t("Looking up today's rate…") }));
     invoke("getFxRate", { from: state.currency, to: currency })
       .then((r) => {
         if (cancelled) return;
         if (r?.data?.rate) setState((s) => ({ ...s, rate: String(r.data.rate), rateNote: (r.data.date ? t("ECB reference rate for {date}. Change it to what your card charged.", { date: r.data.date }) : t("ECB reference rate. Change it to what your card charged.")) }));
-        else setState((s) => ({ ...s, rateNote: r?.data?.error || "Enter the rate from your card or bank." }));
+        else setState((s) => ({ ...s, rateNote: r?.data?.error || t("Enter the rate from your card or bank.") }));
       })
-      .catch(() => { if (!cancelled) setState((s) => ({ ...s, rateNote: "Enter the rate from your card or bank." })); });
+      .catch(() => { if (!cancelled) setState((s) => ({ ...s, rateNote: t("Enter the rate from your card or bank.") })); });
     return () => { cancelled = true; };
   }, [open, foreign, state.currency, currency, entry]);
 
@@ -208,9 +208,9 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
   const submit = async (e) => {
     e?.preventDefault?.();
     setError("");
-    if (!state.description.trim()) return setError("Add a description.");
-    if (!Number.isInteger(amountCents) || amountCents <= 0) return setError("Enter an amount.");
-    if (foreign && !(rate > 0)) return setError("Enter the exchange rate.");
+    if (!state.description.trim()) return setError(t("Add a description."));
+    if (!Number.isInteger(amountCents) || amountCents <= 0) return setError(t("Enter an amount."));
+    if (foreign && !(rate > 0)) return setError(t("Enter the exchange rate."));
     if (preview && "error" in preview) return setError(preview.error);
     if (payers.error) return setError(payers.error);
     setSaving(true);
@@ -248,7 +248,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         body: upload,
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Couldn't read that receipt.");
+      if (!res.ok) throw new Error(data.error || t("Couldn't read that receipt."));
       const read = itemsFromScan(data, active.map((m) => m.id));
       const items = read.items.map((i) => ({ ...i, name: i.qty > 1 ? `${i.name} ×${i.qty}` : i.name, price: dollars(i.cents) }));
       setState((s) => ({
@@ -270,7 +270,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         ].filter(Boolean).join(" "),
       });
     } catch (err) {
-      setScan({ busy: false, note: err?.message || "Couldn't read that receipt. Add the items by hand instead." });
+      setScan({ busy: false, note: err?.message || t("Couldn't read that receipt. Add the items by hand instead.") });
     }
   };
 
@@ -335,7 +335,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
           <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground shrink-0">1 {state.currency} =</span>
-              <input aria-label={t("Exchange rate")} className={`${inputBase} h-9 w-28 mono tabular-nums`} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value, rateNote: "Your rate." })} />
+              <input aria-label={t("Exchange rate")} className={`${inputBase} h-9 w-28 mono tabular-nums`} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value, rateNote: t("Your rate.") })} />
               <span className="text-muted-foreground">{currency}</span>
             </div>
             {converted !== null && <p className="text-sm text-foreground">= <span className="mono">{formatCents(converted, { currency })}</span>{" "}{t("in the group's currency ({currency})", { currency })}</p>}
@@ -352,7 +352,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
               value={state.several ? SEVERAL : state.paid_by}
               onChange={(e) => (e.target.value === SEVERAL ? set({ several: true }) : set({ several: false, paid_by: e.target.value }))}
             >
-              {active.map((m) => <option key={m.id} value={m.id}>{m.id === me ? `${m.name} (you)` : m.name}</option>)}
+              {active.map((m) => <option key={m.id} value={m.id}>{m.id === me ? t("{name} (you)", { name: m.name }) : m.name}</option>)}
               {active.length > 1 && <option value={SEVERAL}>{t("Several people")}</option>}
             </select>
           </div>
@@ -477,7 +477,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
                   <div className="flex items-center gap-1 shrink-0">
                     <button type="button" aria-label={t("Fewer shares for {name}", { name: m.name })} onClick={() => step(-0.5)} className="press w-9 h-9 rounded-lg border border-border flex items-center justify-center"><Minus className="w-4 h-4" aria-hidden="true" /></button>
                     <input
-                      aria-label={`${m.name} shares`}
+                      aria-label={t("{name} shares", { name: m.name })}
                       className={`${inputBase} h-9 w-14 text-center mono tabular-nums px-1`}
                       inputMode="decimal"
                       value={state.shares[m.id] ?? 0}
@@ -567,7 +567,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
             ))}
           </div>
         )}
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </form>
     </Sheet>
   );

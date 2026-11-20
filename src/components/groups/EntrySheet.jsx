@@ -16,7 +16,7 @@ import { getEditKey } from "@/lib/groupStore";
 import { categoryLabel } from "../../../shared/group-ledger.js";
 import { describeEvent, MAX_COMMENT } from "../../../shared/group-events.js";
 import { Avatar, FieldLabel, Sheet, inputBase } from "./ui";
-import { t } from "../../../shared/i18n.js";
+import { dateLocale, t } from "../../../shared/i18n.js";
 
 /** A Blob as base64, without the data: prefix. */
 export function blobToBase64(blob) {
@@ -30,7 +30,7 @@ export function blobToBase64(blob) {
 
 const when = (iso) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(dateLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 };
 
 export default function EntrySheet({ open, onClose, groupId, group, entry, me, canEdit, nameOf, money, onEdit, onChanged }) {
@@ -104,7 +104,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
       await loadHistory();
       onChanged?.();
     } catch (err) {
-      setPhoto((p) => ({ ...p, busy: false, error: err?.message || "Couldn't attach that photo." }));
+      setPhoto((p) => ({ ...p, busy: false, error: err?.message || t("Couldn't attach that photo.") }));
     }
   };
 
@@ -115,7 +115,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
       await loadHistory();
       onChanged?.();
     } catch (err) {
-      setPhoto((p) => ({ ...p, busy: false, error: err?.message || "Couldn't remove it." }));
+      setPhoto((p) => ({ ...p, busy: false, error: err?.message || t("Couldn't remove it.") }));
     }
   };
 
@@ -237,7 +237,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
           ) : (
             <p className="text-xs text-muted-foreground">{t("Tap your name at the top of the group to comment.")}</p>
           )}
-          {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+          {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
         </section>
       </div>
     </Sheet>

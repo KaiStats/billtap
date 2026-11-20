@@ -18,7 +18,7 @@ import { HANDLE_PROMPT, normalizeHandle } from "../../../shared/payment-apps.js"
 import { CURRENCIES, toCents } from "../../../shared/group-ledger.js";
 import { DEFAULT_POLICY, MAX_MIN_CENTS, WEEKDAYS, sanitizePolicy } from "../../../shared/group-reminders.js";
 import { Avatar, Chip, FieldLabel, Sheet, inputBase, inputClass } from "./ui";
-import { t } from "../../../shared/i18n.js";
+import { t, weekdayName } from "../../../shared/i18n.js";
 
 const KINDS = [
   { id: "home", label: t("Home") },
@@ -94,7 +94,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
       }
       members.push({ ...(p.id ? { id: p.id } : {}), name: p.name.trim(), payment });
     }
-    if (!members.length) { setError("A group needs at least one person."); return; }
+    if (!members.length) { setError(t("A group needs at least one person.")); return; }
     setSaving(true);
     try {
       const values = Object.fromEntries(Object.entries(splitValues).map(([k, v]) => [k, Number(v) || 0]));
@@ -107,7 +107,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
       if (remindersAvailable) {
         const minCents = remindMin.trim() === "" ? 0 : toCents(remindMin);
         if (remindOn && (!Number.isInteger(minCents) || minCents < 0 || minCents > MAX_MIN_CENTS)) {
-          setError("Set a reminder minimum between $0 and $1,000."); setSaving(false); return;
+          setError(t("Set a reminder minimum between $0 and $1,000.")); setSaving(false); return;
         }
         reminderPatch = { reminder_policy: remindOn ? { every: "week", weekday: Number(remindDay), min_cents: minCents } : null };
       }
@@ -157,7 +157,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
         <div>
           <FieldLabel>{t("Usual split for new expenses")}</FieldLabel>
           <div className="flex flex-wrap gap-2">
-            {[["equal", "Equally"], ["percent", "By %"], ["shares", "By shares"]].map(([id, label]) => (
+            {[["equal", t("Equally")], ["percent", "By %"], ["shares", t("By shares")]].map(([id, label]) => (
               <Chip key={id} active={splitMode === id} onClick={() => setSplitMode(id)}>{label}</Chip>
             ))}
           </div>
@@ -167,7 +167,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
                 <div key={p.id} className="flex items-center gap-3">
                   <span className="flex-1 min-w-0 truncate text-sm">{p.name}</span>
                   <input
-                    aria-label={`${p.name} default ${splitMode === "percent" ? "percent" : "shares"}`}
+                    aria-label={(splitMode === "percent" ? t("{name} default percent", { name: p.name }) : t("{name} default shares", { name: p.name }))}
                     className={`${inputBase} h-9 w-20 mono tabular-nums text-right`}
                     inputMode="decimal"
                     value={splitValues[p.id] ?? ""}
@@ -193,7 +193,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
                 <div>
                   <FieldLabel htmlFor="grp-remind-day">{t("Day")}</FieldLabel>
                   <select id="grp-remind-day" className={inputClass} value={remindDay} onChange={(e) => setRemindDay(Number(e.target.value))}>
-                    {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                    {WEEKDAYS.map((d, i) => <option key={d} value={i}>{weekdayName(i, d)}</option>)}
                   </select>
                 </div>
                 <div>
@@ -227,7 +227,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
                 {p.id === me && <span className="text-xs font-semibold text-muted-foreground px-2">{t("You")}</span>}
                 <button
                   type="button"
-                  aria-label={`Remove ${p.name}`}
+                  aria-label={t("Remove {name}", { name: p.name })}
                   onClick={() => setPeople(people.filter((_, i) => i !== idx))}
                   className="press w-10 h-10 rounded-lg text-muted-foreground hover:text-red-400 flex items-center justify-center"
                 >
@@ -276,7 +276,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
             <p className="text-xs text-muted-foreground">{t("Left the group but still in past expenses: {name}.", { name: left.map((m) => m.name).join(", ") })}</p>
           )}
         </div>
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
 
         <div className="pt-2 border-t border-border space-y-2">
           <button type="button" onClick={onForget} className="press w-full h-11 rounded-xl border border-border text-sm font-semibold text-muted-foreground hover:text-foreground">

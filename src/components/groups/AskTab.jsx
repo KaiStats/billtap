@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { MessageCircleQuestion, Send } from "lucide-react";
-import { SUGGESTIONS, ask } from "../../../shared/group-ask.js";
+import { ask, suggestions } from "../../../shared/group-ask.js";
 import { localDate } from "../../../shared/group-ledger.js";
 import { CARD_STYLE, inputBase } from "./ui";
 import { t } from "../../../shared/i18n.js";
@@ -43,7 +43,7 @@ export default function AskTab({ group, entries, me }) {
             {t("Answers come straight from this group's records, worked out exactly. Nothing is estimated, and nothing leaves your phone.")}
           </p>
           <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
+            {suggestions().map((s) => (
               <button key={s} type="button" onClick={() => submit(s)} className="press px-3 py-2 rounded-full text-sm border border-border text-foreground/90 hover:border-primary/50 text-left">
                 {s}
               </button>

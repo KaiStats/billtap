@@ -66,7 +66,7 @@ const QUICK_ADDS = {
 function toCsv(group, entries) {
   const people = group.members;
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Date", "Type", "Status", "Description", "Category", `Amount (${group.currency || "USD"})`, "Original amount", "Paid by", ...people.map((m) => `${m.name} share`)];
+  const head = [t("Date"), t("Type"), t("Status"), t("Description"), t("Category"), t("Amount ({currency})", { currency: group.currency || "USD" }), t("Original amount"), t("Paid by"), ...people.map((m) => t("{name} share", { name: m.name }))];
   const rows = [...entries].reverse().map((e) => [
     e.occurred_on,
     e.type,
@@ -277,16 +277,16 @@ export default function Group() {
       ? await write("updateGroupEntry", { entry_id: editing.id, entry: input })
       : await write("addGroupEntry", { entry: input });
     if (data?.queued) {
-      flash(receipt ? "No connection. Saved on this phone and added when you're back online; attach the photo then." : "No connection. Saved on this phone; it's added when you're back online.");
+      flash(receipt ? t("No connection. Saved on this phone and added when you're back online; attach the photo then.") : t("No connection. Saved on this phone; it's added when you're back online."));
       return null;
     }
     const saved = data?.entry || null;
     if (receipt && saved?.id) {
       try {
         await invoke("attachGroupReceipt", { group_id: id, edit_key: getEditKey(id) || undefined, actor: meValid || undefined, entry_id: saved.id, image: await blobToBase64(receipt) });
-        flash(editing ? "Saved, with the receipt photo" : "Added, with the receipt photo");
+        flash(editing ? t("Saved, with the receipt photo") : t("Added, with the receipt photo"));
       } catch {
-        flash(editing ? "Saved. The photo couldn't be attached; try again from the expense." : "Added. The photo couldn't be attached; try again from the expense.");
+        flash(editing ? t("Saved. The photo couldn't be attached; try again from the expense.") : t("Added. The photo couldn't be attached; try again from the expense."));
       }
       return saved;
     }
@@ -300,8 +300,8 @@ export default function Group() {
     const data = await write("reportGroupPayment", { payment: { occurred_on: localDate(), ...input } });
     clearHandoff();
     setHandoff(null);
-    if (data?.queued) { flash("No connection. Saved on this phone; it's sent when you're back online."); return; }
-    flash(data?.entry?.status === "reported" ? "Sent for confirmation" : "Payment recorded");
+    if (data?.queued) { flash(t("No connection. Saved on this phone; it's sent when you're back online.")); return; }
+    flash(data?.entry?.status === "reported" ? t("Sent for confirmation") : t("Payment recorded"));
   };
 
   const deleteEntry = async (entry) => {
@@ -318,24 +318,24 @@ export default function Group() {
       text: kind === "edit" ? t("Help keep the books for \"{name}\" on BillTap:", { name: group.name }) : t("See what you owe in \"{name}\" on BillTap, no app or sign-up needed:", { name: group.name }),
       url,
     });
-    if (result === "copied") flash("Link copied");
+    if (result === "copied") flash(t("Link copied"));
   };
 
   const remind = async (s) => {
     const text = reminderText({ groupName: group.name, fromName: nameOf(s.from), toName: nameOf(s.to), cents: s.cents, link: viewLink(id), currency });
     const result = await shareOrCopy({ title: t("Reminder"), text });
-    if (result === "copied") flash("Reminder copied — paste it in a text");
+    if (result === "copied") flash(t("Reminder copied — paste it in a text"));
   };
 
   const toggleSave = async () => {
     if (saved === "saved") {
       await invoke("unsaveGroup", { group_id: id });
       setSaved(null);
-      flash("Removed from your account");
+      flash(t("Removed from your account"));
     } else if (saved !== "creator") {
       await invoke("saveGroup", { group_id: id, member_id: meValid || undefined });
       setSaved("saved");
-      flash("Saved to your account");
+      flash(t("Saved to your account"));
     }
   };
 
@@ -351,7 +351,7 @@ export default function Group() {
   if (loadError) {
     return (
       <div className="max-w-xl mx-auto px-5 pt-16 text-center space-y-4">
-        <h1 className="text-xl font-bold text-foreground">{loadError}</h1>
+        <h1 className="text-xl font-bold text-foreground">{t(loadError)}</h1>
         <button type="button" onClick={() => navigate("/home")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("Your groups")}</button>
       </div>
     );
@@ -391,7 +391,7 @@ export default function Group() {
         <div className="flex-1 min-w-0">
           <h1 className="text-xl font-black text-foreground tracking-tight truncate">{group.name}</h1>
           <p className="text-xs text-muted-foreground">
-            {active.length} {active.length === 1 ? "person" : "people"}{currency !== "USD" && ` · ${currency}`}
+            {active.length === 1 ? t("1 person") : t("{n} people", { n: active.length })}{currency !== "USD" && ` · ${currency}`}
             {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" />{" "}{t("View only")}</span>}
           </p>
         </div>
@@ -443,7 +443,7 @@ export default function Group() {
                 pickMe(res.data.me);
                 setJoinName("");
                 await load();
-                flash(`Welcome, ${name}`);
+                flash(t("Welcome, {name}", { name }));
               } catch (err) {
                 flash(err?.message || t("Couldn't add you. Try again."));
               }
@@ -515,9 +515,9 @@ export default function Group() {
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-xl" style={{ background: "hsl(var(--foreground) / 0.04)" }} role="tablist">
-        {[["balances", "Balances"], ["activity", "Activity"], ["insights", "Insights"], ["ask", "Ask"]].map(([key, label]) => (
+        {[["balances", t("Balances")], ["activity", t("Activity")], ["insights", t("Insights")], ["ask", t("Ask")]].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press flex-1 h-9 rounded-lg text-sm font-semibold transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "hsl(var(--notice))" }} aria-label={`${pending.length} waiting`} />}
+            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "hsl(var(--notice))" }} aria-label={t("{length} waiting", { length: pending.length })} />}
           </button>
         ))}
       </div>
@@ -539,7 +539,7 @@ export default function Group() {
           entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
           onOpen={(e) => { setViewing(e); setSheet("entry"); }}
           onDelete={deleteEntry}
-          onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash("Stopped repeating"); }}
+          onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash(t("Stopped repeating")); }}
         />
       )}
 
@@ -606,7 +606,7 @@ export default function Group() {
           me={meValid}
           onPickMe={pickMe}
           remindersAvailable={Boolean(reminders?.available)}
-          onSave={async (patch) => { await write("updateGroup", patch); flash("Saved"); }}
+          onSave={async (patch) => { await write("updateGroup", patch); flash(t("Saved")); }}
           onForget={() => { forgetGroup(id); navigate("/home"); }}
           onDeleteGroup={async () => {
             if (!window.confirm(t("Delete \"{name}\" and every expense in it, for everyone? This cannot be undone.", { name: group.name }))) return;

@@ -174,7 +174,7 @@ function SessionHostComponent() {
   };
 
   const shareViaEmail = () => {
-    const subject = encodeURIComponent("Split our bill with BillTap");
+    const subject = encodeURIComponent(t("Split our bill with BillTap"));
     const body = encodeURIComponent(t("Hey! Join me to claim your items:\n{claimUrl}", { claimUrl }));
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
@@ -247,7 +247,7 @@ function SessionHostComponent() {
     // used to close the sheet as if it had saved, and the table found out at
     // the Pay button.
     if (!paymentHandle.trim()) { setShowPaymentSetup(false); return; }
-    if (!paymentMethod) { setSaveError("Pick Venmo, Cash App, Zelle or PayPal."); return; }
+    if (!paymentMethod) { setSaveError(t("Pick Venmo, Cash App, Zelle or PayPal.")); return; }
     // The same check the server makes, so a wrong shape is caught before the
     // round trip. The server's answer is still the one that counts.
     const checked = normalizeHandle(paymentMethod, paymentHandle);
@@ -352,7 +352,7 @@ function SessionHostComponent() {
                   </div>
                   {saveError && (
                     <p role="alert" className="text-sm text-danger-muted-foreground bg-danger-muted rounded-xl px-3 py-2">
-                      {saveError}
+                      {t(saveError)}
                     </p>
                   )}
                   <div className="flex gap-2">
@@ -476,7 +476,7 @@ function SessionHostComponent() {
           >
             <div className="flex items-center gap-2 text-foreground/80 font-semibold text-sm">
               <Users className="w-4 h-4" aria-hidden="true" />
-              {participants.length === 0 ? t("Waiting for guests…") : `${participants.length} joined`}
+              {participants.length === 0 ? t("Waiting for guests…") : t("{length} joined", { length: participants.length })}
             </div>
             <div className="flex gap-1">
               {participants.slice(0, 6).map((p, i) => (
@@ -565,10 +565,10 @@ function SessionHostComponent() {
                 <div className="flex justify-between text-xs font-semibold">
                   <span className={allDone ? "text-emerald-400" : "text-foreground/60"}>
                     {allDone
-                      ? "🎉 Everyone paid!"
+                      ? t("🎉 Everyone paid!")
                       : awaitingCount > 0
                         ? t("{paidCount} of {length} confirmed · {awaitingCount} to check", { paidCount, length: participants.length, awaitingCount })
-                        : `${paidCount} of ${participants.length} confirmed`}
+                        : t("{paidCount} of {length} confirmed", { paidCount, length: participants.length })}
                   </span>
                   <span className={allDone ? "text-emerald-400" : "text-foreground/40"}>{pct}%</span>
                 </div>
@@ -681,7 +681,7 @@ function SessionHostComponent() {
                     {[
                       { label: t("People"), value: participants.length },
                       { label: t("Total"), value: `$${(session.total_amount || 0).toFixed(2)}` },
-                      { label: minutesTaken ? `${minutesTaken}min ⚡` : t("Done"), value: "Paid ✓" },
+                      { label: minutesTaken ? `${minutesTaken}min ⚡` : t("Done"), value: t("Paid ✓") },
                     ].map(({ label, value }) => (
                       <div key={label} className="rounded-xl p-3" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
                         <div className="mono text-foreground font-semibold text-lg tabular-nums">{value}</div>

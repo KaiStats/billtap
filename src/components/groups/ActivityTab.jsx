@@ -9,7 +9,7 @@ import {
 import { formatCents, localDate, nextDate } from "../../../shared/group-ledger.js";
 import { matchesQuery } from "../../../shared/search.js";
 import { CARD_STYLE, inputBase } from "./ui";
-import { t } from "../../../shared/i18n.js";
+import { dateLocale, t } from "../../../shared/i18n.js";
 
 const CATEGORY_ICON = {
   rent: HomeIcon, utilities: Zap, groceries: ShoppingCart, dining: Utensils, travel: Plane,
@@ -19,9 +19,9 @@ const METHOD_LABEL = { venmo: "Venmo", cashapp: "Cash App", zelle: "Zelle", payp
 
 export const monthLabel = (ym) => {
   const [y, m] = ym.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 };
-export const dayLabel = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+export const dayLabel = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "short", day: "numeric", timeZone: "UTC" });
 
 export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpen, onDelete, onStopRule, money }) {
   const [query, setQuery] = useState("");
@@ -88,8 +88,8 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                       <p className="text-xs text-muted-foreground truncate">
                         {dayLabel(e.occurred_on)} · {e.type === "payment"
                           ? `${METHOD_LABEL[e.method] || t("Payment")}${status === "reported" ? t(" · waiting to be confirmed") : status === "rejected" ? t(" · not received") : ""}`
-                          : `${payers.map(nameOf).join(" + ")} paid ${money(e.amount_cents)}`}
-                        {e.orig_currency && ` · ${formatCents(e.orig_amount_cents, { currency: e.orig_currency })} at ${Number(e.fx_rate)}`}
+                          : t("{name} paid {amount}", { name: payers.map(nameOf).join(" + "), amount: money(e.amount_cents) })}
+                        {e.orig_currency && ` · ${t("{amount} at {rate}", { amount: formatCents(e.orig_amount_cents, { currency: e.orig_currency }), rate: Number(e.fx_rate) })}`}
                       </p>
                     </div>
                   </button>

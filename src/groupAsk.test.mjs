@@ -21,7 +21,7 @@ const ctx = { members, entries, me: 'm_ana', today: '2026-11-17' };
 
 test('periods resolve to real date ranges', () => {
   assert.deepEqual(periodOf(' last month ', '2026-01-10'), { from: '2025-12-01', to: '2025-12-31', label: 'last month' });
-  assert.deepEqual(periodOf(' in october ', '2026-11-17'), { from: '2026-10-01', to: '2026-10-31', label: 'October 2026' });
+  assert.deepEqual(periodOf(' in october ', '2026-11-17'), { from: '2026-10-01', to: '2026-10-31', label: 'in October 2026' });
   assert.equal(periodOf(' in december ', '2026-11-17').from, '2025-12-01', 'the most recent December');
   assert.equal(periodOf(' last 7 days ', '2026-11-17').from, '2026-11-11');
   assert.equal(periodOf(' ever ', '2026-11-17'), null);
@@ -38,7 +38,7 @@ test('who owes me the most, from confirmed entries only', () => {
 
 test('eating out, all time and by month', () => {
   assert.match(ask('How much did we spend eating out?', ctx).answer, /\$150\.00 on dining out/);
-  assert.match(ask('how much did we spend on restaurants in november', ctx).answer, /\$30\.00 on dining out November 2026/);
+  assert.match(ask('how much did we spend on restaurants in november', ctx).answer, /\$30\.00 on dining out in November 2026/);
 });
 
 test('what the trip cost, with a per-person figure', () => {

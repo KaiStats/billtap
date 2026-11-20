@@ -44,7 +44,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
   return (
     <div className="space-y-5">
       <div className="flex gap-2 flex-wrap">
-        {[["this", "This month"], ["last", "Last month"], ["all", trip ? t("Whole trip") : t("All time")]].map(([k, label]) => (
+        {[["this", t("This month")], ["last", t("Last month")], ["all", trip ? t("Whole trip") : t("All time")]].map(([k, label]) => (
           <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)} className={`press px-3 h-9 rounded-full text-sm font-semibold border ${range === k ? "bg-primary text-primary-foreground border-transparent" : "text-muted-foreground border-border"}`}>
             {label}{k === "all" && !unlocked && !trip && <Lock className="inline w-3 h-3 ml-1 -mt-0.5" aria-label="Pro" />}
           </button>
@@ -56,7 +56,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
       ) : (
         <>
           <div className="rounded-2xl p-5" style={CARD_STYLE}>
-            <p className="text-sm text-muted-foreground">{trip && range === "all" ? t("The trip cost") : `Spent${range === "this" ? t(" this month") : range === "last" ? t(" last month") : ""}`}</p>
+            <p className="text-sm text-muted-foreground">{trip && range === "all" ? t("The trip cost") : (range === "this" ? t("Spent this month") : range === "last" ? t("Spent last month") : t("Spent"))}</p>
             <p className="mono text-3xl font-semibold tabular-nums text-foreground">{money(s.spent)}</p>
             <p className="text-xs text-muted-foreground mt-1">{s.count === 1 ? t("1 expense · repayments not counted") : t("{n} expenses · repayments not counted", { n: s.count })}</p>
             {trip && range === "all" && s.spent > 0 && (

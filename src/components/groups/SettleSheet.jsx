@@ -83,11 +83,11 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
 
   const record = async () => {
     setError("");
-    if (!Number.isInteger(cents) || cents <= 0) return setError("Enter an amount.");
-    if (from === to) return setError("Choose two different people.");
+    if (!Number.isInteger(cents) || cents <= 0) return setError(t("Enter an amount."));
+    if (from === to) return setError(t("Choose two different people."));
     setSaving(true);
     try {
-      await onSave({ type: "payment", from, to, amount_cents: cents, method, description: `${payer?.name} paid ${receiver?.name}` });
+      await onSave({ type: "payment", from, to, amount_cents: cents, method, description: t("{name} paid {name2}", { name: payer?.name, name2: receiver?.name }) });
       onClose();
     } catch (err) {
       setError(err?.message || "Could not record that. Try again.");
@@ -182,7 +182,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
                   </a>
                 ) : (
                   <button type="button" onClick={copyHandle} className="press w-full flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-sm border border-primary/40 text-primary hover:bg-primary/10">
-                    <Copy className="w-4 h-4" aria-hidden="true" /> {copied ? t("Copied") : `Copy ${methodName(method)} details`}
+                    <Copy className="w-4 h-4" aria-hidden="true" /> {copied ? t("Copied") : t("Copy {name} details", { name: methodName(method) })}
                   </button>
                 )}
                 <p className="text-xs text-muted-foreground">{t("Opening the app doesn't record anything. When you come back, BillTap asks whether it went through.")}</p>
@@ -196,7 +196,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
             )}
           </div>
         )}
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

@@ -34,6 +34,7 @@ import { formatCents } from "../../shared/group-ledger.js";
 import { recentActivity } from "../../shared/standing.js";
 import { searchGroups } from "../../shared/search.js";
 import { t } from "../../shared/i18n.js";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import { tx } from "@/lib/tx";
 
 const PERKS = [
@@ -148,7 +149,7 @@ export default function Home() {
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-foreground truncate">{g.name || t("Group")}</p>
                           <p className="text-xs text-muted-foreground">
-                            {g.members ? `${g.members} ${g.members === 1 ? "person" : "people"}` : t("Shared group")}
+                            {g.members ? (g.members === 1 ? t("1 person") : t("{n} people", { n: g.members })) : t("Shared group")}
                             {g.edit_key || g.creator ? "" : t(" · view only on this phone")}
                           </p>
                         </div>
@@ -181,7 +182,7 @@ export default function Home() {
                     const owing = stillOwing(e);
                     return (
                       <SplitRow key={e.id} title={e.title || t("Split")} onClick={() => navigate(sessionPath("/receipt-detail", e.id, { host: e.role === "host" ? 1 : 0 }))}
-                        detail={(e.participants || 0) > 0 ? `${e.paid || 0} of ${e.participants} paid${owing > 0 ? ` · ${owing} still owing` : ""}` : t("not shared yet")}
+                        detail={(e.participants || 0) > 0 ? (owing > 0 ? t("{paid} of {total} paid · {owing} still owing", { paid: e.paid || 0, total: e.participants, owing }) : t("{paid} of {total} paid", { paid: e.paid || 0, total: e.participants })) : t("not shared yet")}
                         total={e.total} />
                     );
                   })}
@@ -209,7 +210,7 @@ export default function Home() {
 
             {results && (
               <section aria-label={t("Search results")}>
-                <p className="text-sm text-muted-foreground mb-2">{results.length ? `${results.length}${results.length === 30 ? "+" : ""} found` : t("Nothing matches “{query}”.", { query })}</p>
+                <p className="text-sm text-muted-foreground mb-2">{results.length ? t("{length}{value} found", { length: results.length, value: results.length === 30 ? "+" : "" }) : t("Nothing matches “{query}”.", { query })}</p>
                 {results.length > 0 && (
                   <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
                     {results.map(({ group, entry }) => (
@@ -237,10 +238,10 @@ export default function Home() {
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-semibold text-foreground truncate">
-                          {a.type === "payment" ? `${a.who || t("Someone")} paid ${a.to || "someone"}` : a.description}
+                          {a.type === "payment" ? t("{from} paid {to}", { from: a.who || t("Someone"), to: a.to || t("someone") }) : a.description}
                         </span>
                         <span className="block text-xs text-muted-foreground truncate">
-                          {a.type === "payment" ? (a.status === "reported" ? t("on its way · ") : "") : a.who ? `${a.who} paid · ` : ""}{a.groupName}
+                          {a.type === "payment" ? (a.status === "reported" ? t("on its way · ") : "") : a.who ? t("{who} paid ·", { who: a.who }) + " " : ""}{a.groupName}
                         </span>
                       </span>
                       <span className="mono tabular-nums text-sm font-semibold text-foreground">{formatCents(a.cents, { currency: a.currency })}</span>
@@ -258,15 +259,19 @@ export default function Home() {
                 </div>
                 <div className="space-y-2">
                   {splits.slice(0, 3).map((e) => (
-                    <SplitRow key={e.id} title={e.title || "Split"} status={e.status || "claiming"}
+                    <SplitRow key={e.id} title={e.title || t("Split")} status={e.status || "claiming"}
                       onClick={() => navigate(sessionPath("/receipt-detail", e.id, { host: e.role === "host" ? 1 : 0 }))}
-                      detail={`${e.participants || 0} ${e.participants === 1 ? "person" : "people"}`} total={e.total} />
+                      detail={e.participants === 1 ? t("1 person") : t("{n} people", { n: e.participants || 0 })} total={e.total} />
                   ))}
                 </div>
               </section>
             )}
           </>
         )}
+
+        <div className="flex justify-center pt-2">
+          <LanguageSwitch />
+        </div>
       </div>
 
       <CreateGroupSheet
