@@ -118,7 +118,7 @@ tried, and the cron deletes the subscription.
 | # | Step | Status |
 | --- | --- | --- |
 | 1 | Postmark → billtap.app server → *Create Message Stream* → type **Broadcasts**, name/ID `group-reminders`, unsubscribe handling left on **Postmark** (the default). | 👤 Owner |
-| 2 | Set Worker vars: `POSTMARK_GROUP_REMINDER_STREAM=group-reminders`, and `MAIL_POSTAL_ADDRESS` to a mailing address for the email footer. | 👤 Owner |
+| 2 | Set **as secrets, not plain vars**: `POSTMARK_GROUP_REMINDER_STREAM=group-reminders`, and `MAIL_POSTAL_ADDRESS` to a mailing address for the email footer (`npx wrangler secret put <NAME>`, or the dashboard's *Add* with *Encrypt*). `wrangler.jsonc` has a `vars` block, so every deploy replaces the Worker's plain-text vars with that block and would erase any set in the dashboard; secrets survive deploys. | 👤 Owner |
 | 3 | Apply `0037_group_reminders.sql` to production (`skrqxxhoxbrvlviqrhjt`). | 👤 Owner |
 | 4 | Merge and deploy. | 👤 Owner |
 | 5 | Prove it end to end: turn reminders on in a group of your own (weekday = tomorrow), opt in from the view link with your own address, confirm, owe more than the minimum, and check the email arrives at ~8–9 am Pacific. A cron-sent email is only proven by a received email or the Postmark log. | 👤 Owner |
