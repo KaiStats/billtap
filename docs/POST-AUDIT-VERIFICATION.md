@@ -1,20 +1,35 @@
 # Post-audit verification, November 2026
 
-Checked against `main` at `90228a0` (PR #84) on 2026-11-17, on branch
-`claude/post-audit-verification`. **Updated the same day:** findings S2–S7, the
-stale-screen issue and the Cash App fix are now fixed on this branch too (see
-§3 and §6). Sources: [`AUDIT-2026-11.md`](./AUDIT-2026-11.md),
+**Second pass: 20 November 2026**, against `main` at `8c4e9af` (PR #95), on
+branch `claude/post-audit-reverify-2026-11-20`. The first pass (17 November,
+PR #85, merged as `de7ba22`) found and fixed S1–S7; its full text is in git
+history at that commit. This version replaces it: everything below was checked
+again on today's code, and this time against the live systems too.
+
+Sources: [`AUDIT-2026-11.md`](./AUDIT-2026-11.md),
 [`IMPROVEMENT-PLAN-2026-11.md`](./IMPROVEMENT-PLAN-2026-11.md),
 [`RESTORE.md`](./RESTORE.md), [`PILOT.md`](./PILOT.md), [`METRICS.md`](./METRICS.md).
 
-**How each claim was checked.** *Code* means read in this repository and, where
-it says so, exercised by a test that ran here. *Config* means declared in
-`wrangler.jsonc`. *Live* means read from the production system itself. Only
-Stripe could be read live (read-only, active prices). Cloudflare secrets and
-vars, Sentry, Supabase, R2 and the provider consoles were **not** reachable
-from this session, so anything that depends on them is marked *unverified*.
-No secret value was read or printed. Nothing was deployed and no dashboard
-was changed.
+**How each claim was checked.**
+
+- **Code:** read on `main` and, where it says so, exercised by a test that ran in this pass.
+- **Config:** declared in `wrangler.jsonc` or `.github/workflows/deploy.yml`.
+- **Live:** read from the production system itself, **read-only**:
+  - Supabase: `SELECT` queries, catalog reads and the security advisor.
+  - Stripe: prices and subscriptions (GET).
+  - Sentry: issues, cron monitors and alert rules.
+  - Cloudflare: Worker metadata and the deployed Worker source.
+
+The first pass could reach only Stripe. No secret value was read or printed.
+Nothing was deployed, no migration was applied, nothing in production was
+written, and no dashboard was changed. Worker secrets and vars cannot be listed
+by any tool in this session, so anything that depends on one is marked
+*unverified* unless its effect could be observed live.
+
+**What is deployed.** The production Worker was last deployed at
+2026-11-20 19:06:58 UTC by the Deploy workflow (run 44798891247) from
+`8c4e9af`, which is the `main` this pass checked. So *code* below is also what
+runs in production.
 
 ---
 
@@ -24,26 +39,40 @@ was changed.
 
 | Control | Code | Config | Live |
 |---|---|---|---|
-| Costly endpoints fail **closed** when their limiter is missing or throws (503 `metering_unavailable`); ordinary reads fail open. `RATE_LIMIT_FAIL_OPEN=true` is the only override. `worker/lib/rate-limit.js` `rateLimit()`; tests in `worker/rate-limit.test.mjs`. | ✅ | ✅ `API_RATE_LIMITER` 60/min, `API_RATE_LIMITER_COSTLY` 10/min, `API_RATE_LIMITER_ADDRESS` 600/min, `AUDIT_SAMPLER` 1/min, declared for production, staging and development | unverified |
-| Costly set: rating-alert, restaurant-lead, waitlist, createSession, scan-receipt, createReceiptUpload, createDemoRestaurant, extendDemoRestaurant, uploadFinancialDocument, generateCombinedInsights, **and now sendTestAlert** (see §3). | ✅ | — | — |
-| Per-participant buckets have an address-wide backstop, so rotating `X-BillTap-Participant` does not escape it. | ✅ | ✅ | unverified |
-| Daily budget is **atomic**: one `INSERT … ON CONFLICT DO UPDATE … WHERE used < cap` in `consume_daily_budget` (migration 0032). A refused call does not increment. RLS on, no grants to `anon`/`authenticated`, execute for `service_role` only. | ✅ | defaults apply: `DAILY_SCAN_BUDGET` 500, `DAILY_SCAN_BACKUP_BUDGET` 200, `DAILY_SMS_BUDGET` 100 (none set in `wrangler.jsonc`) | plan says applied and verified 2026-11-15; not re-checked |
-| Budget **fails closed**: a non-2xx, a throw, or any answer other than `true` refuses and raises `daily_budget_unavailable` (critical). | ✅ | — | — |
-| Gemini is counted once per scan, **after** the image is validated and Turnstile passes, so a malformed upload or a failed challenge spends nothing. | ✅ (but see the retry note in §3) | — | — |
-| Claude fallback is counted in `scan_backup` before each call, on both the "Gemini failed" and the "Gemini's numbers do not add up" paths. | ✅ | — | — |
-| SMS from `rating-alert` is counted in `sms` before sending; when refused, the email still goes. | ✅ | — | — |
-| Turnstile, when `TURNSTILE_SECRET_KEY` is set: a missing or over-long token is refused; the token is verified server-side with the secret and the caller's IP; an unreachable siteverify refuses and raises `turnstile_unavailable`. Checked before the budget on the scanner. Siteverify tokens are single-use, so a token cannot be replayed. | ✅ | not set in repo (secret) | unverified whether set |
-| Alarms reach Sentry (`worker/lib/alarm.js`), de-duplicated to one per minute per alarm key. | ✅ | depends on `SENTRY_DSN` | unverified |
+| Costly endpoints fail **closed** when their limiter binding is missing or throws (503 `metering_unavailable`); ordinary reads fail open. Only `RATE_LIMIT_FAIL_OPEN=true` overrides. A missing `API_RATE_LIMITER_COSTLY` raises `rate_limiter_costly_binding_missing` (S6). `worker/lib/rate-limit.js`; `worker/rate-limit.test.mjs` passed. | ✅ | ✅ `API_RATE_LIMITER` 60/min, `_COSTLY` 10/min, `_ADDRESS` 600/min, `AUDIT_SAMPLER` 1/min | Bindings: unverified (not listable). Deployed code: ✅ |
+| **Every call to a paid provider is metered.** Mapped all outbound calls in `worker/` against `COSTLY` and the daily budgets (table below). Since 17 November, 27 new paths (Groups, saved bills, reminders) were added to the per-caller limiter. The three that send email, store a file or mint an edit key (`createGroup`, `subscribeGroupReminders`, `attachGroupReceipt`) are also in `COSTLY`, which now holds 14 paths. | ✅ | — | — |
+| Daily budget is **atomic**: one `INSERT … ON CONFLICT DO UPDATE … WHERE used < cap`, so a refused call does not increment. **Fails closed** on a non-2xx, a throw, or any answer but `true`, raising `daily_budget_unavailable`. | ✅ | defaults in code, no `DAILY_*` var committed | ✅ Live: `consume_daily_budget(text,integer)` exists, is `SECURITY DEFINER`, contains the upsert and the `used <` cap, and is executable by `service_role` only (`anon`/`authenticated`: false). RLS on `daily_budget`; `anon` cannot select it. |
+| Gemini: one `scan` unit per attempt, taken **after** image validation and Turnstile, and again for the retry (S3). Claude fallback: one `scan_backup` unit before each call, on both fallback paths. SMS: one `sms` unit before each text from `rating-alert` and `sendTestAlert` (S1); refused → the email still goes. Finance AI: one `finance_ai` unit per document or insight (S2). Push: `push` (5,000/day). Group reminder emails: `group_reminders` (500/day). | ✅ | — | **Not observable.** `daily_budget` has 0 rows, because no split has been created in production since 5 November (§5). The counting path has not run live since the table was made. |
+| Turnstile, when `TURNSTILE_SECRET_KEY` is set: a missing or over-long token is refused. The token is verified server-side with the secret and the caller's IP. An unreachable siteverify refuses and raises `turnstile_unavailable`. A build with no site key sends `X-Turnstile-Status: no-site-key`, which raises `turnstile_site_key_missing` and is still refused (S5). Checked before the budget on the scanner. | ✅ `worker/turnstile.test.mjs` passed | Site key comes from GitHub `vars.VITE_TURNSTILE_SITE_KEY` in `deploy.yml` | **Unverified** whether either key is set. No Turnstile alarm in Sentry in 90 days, but there were also no scans, so that proves nothing. |
+| Alarms reach Sentry (`worker/lib/alarm.js`), one per minute per alarm key. | ✅ | — | ✅ **Live:** `backup_unencrypted` reached Sentry on 18, 19 and 20 November (issue JAVASCRIPT-REACT-6). **But no person was notified** (§3, N2). |
+
+**Paid-provider map** (every outbound call in `worker/`, excluding tests):
+
+| Provider | Called from | Metered by |
+|---|---|---|
+| Gemini | `scan-receipt.js` | `COSTLY` + `scan` budget + Turnstile |
+| Anthropic (scanner fallback) | `scan-receipt.js` | `COSTLY` + `scan_backup` budget |
+| Anthropic (finance) | `finance.js` via `lib/claude.js` | `COSTLY` + `finance_ai` budget |
+| Twilio SMS | `rating-alert.js`, `fn/restaurants.js` `sendTestAlert` | `COSTLY` + `sms` budget |
+| Postmark email | `rating-alert`, `restaurant-lead`, `waitlist`, `fn/restaurants` (test alert), `fn/group-reminders`, `monthly-report` (cron) | `COSTLY` on every caller-triggered path; `group_reminders` budget on reminders; `restaurant-lead` also behind Turnstile |
+| Web push | `fn/group-push.js` (fan-out from group writes) | Group writes counted per caller; `push` budget |
+| Frankfurter FX (free, no key) | `fn/groups.js` `getFxRate` | Counted per caller; in-memory cache |
+| Stripe | checkout, portal, webhook, reconcile, `pro-annual-price` | Signed-in or signed (webhook); no per-call cost |
+| Cloudflare Turnstile | `lib/turnstile.js` | Free |
+
+No expensive public endpoint was found outside these controls. S8 from the
+first pass still stands, as designed: Turnstile covers only the scanner and the
+lead form.
 
 ### Backup and recovery (Task 2)
 
 | Control | Status |
 |---|---|
-| AES-256-GCM per object, random 96-bit IV, object path bound as AAD, `BTB1` header. A bad key fails the whole job rather than writing plaintext; an absent key writes plaintext and raises `backup_unencrypted`. | ✅ code. **Round-tripped here** with a throwaway key: decrypt worked; a renamed folder and a wrong key both fail. |
-| Completeness: all 12 data tables plus Auth users (id, email, phone, dates, providers; no password hashes). Demo restaurants and their ratings/contacts are excluded on purpose. Every backed-up table has the column the export sorts by. | ✅ code. Not backed up, by design: `error_log`, `daily_budget`, and Storage files. |
-| A partial backup is reported as a failure: the manifest records `complete: false` and lists what failed, and the cron check-in goes to Sentry as `error`. A subrequest or row cap throws rather than silently truncating. | ✅ code |
-| Retention: the code never deletes old backups. Deletion relies on an R2 lifecycle rule (60 days, plan step 2.6). | 👤 unverified, owner |
-| Restore order in `RESTORE.md` | ❌ **was wrong**, now fixed. See §3. |
+| AES-256-GCM per object, random 96-bit IV, object path bound as AAD, `BTB1` header. A bad key fails the whole job rather than writing plaintext. An absent key writes plaintext and raises `backup_unencrypted`. | ✅ code; `worker/backup-encryption.test.mjs` (round trip, wrong key, renamed folder) passed. **Live: production backups are not encrypted** (§3, N1). |
+| Completeness: 19 tables plus Auth users. Restaurant, Session, Receipt, GuestRating, GuestContact, Profile, RestaurantLead, Waitlist, AuditLog, the three Finance tables, and the seven Groups and saved-bill tables added on 18–20 November. Auth users carry no password hashes; demo restaurants and their rows are excluded on purpose. | ✅ code (`ENTITIES` in `worker/routes/nightly-backup.js`) |
+| A partial backup is a failure: the manifest records `complete: false`, and the cron check-in is `error`. A subrequest or row cap throws rather than truncating. | ✅ code. ✅ **Live:** Sentry monitor `nightly-backup` is active, and its check-ins on 17, 18, 19 and 20 November are all `ok` (10–47 s). |
+| Retention: the code never deletes. Deletion relies on an R2 lifecycle rule (60 days). | **Unverified.** The `billtap-backups` bucket exists (created 2026-08-04, WNAM), but no tool here can read its lifecycle rules. |
+| Restore order in `RESTORE.md` | ❌ **was missing all seven Groups tables**. Fixed on this branch, with a test (§3, D3). |
 
 ### Payments and splitting (Task 3)
 
@@ -53,160 +82,166 @@ See §4.
 
 | Check | Status |
 |---|---|
-| Stripe webhook: HMAC-SHA256 over the raw body, constant-time compare, any `v1` signature accepted (for secret rotation), 300-second tolerance, refuses every delivery when the secret is missing. Subscription state is re-read from Stripe rather than taken from the payload. | ✅ code |
-| Restaurant checkout: signed-in only, restaurant must be the caller's, price from Worker env by a closed tier list (never from the request body), rooms billed as a second line item. | ✅ code |
-| Consumer Pro checkout: signed-in only, user id goes into Stripe metadata from the verified session, refuses an existing Pro user (409), one trial per person, annual refused unless `STRIPE_PRO_ANNUAL_PRICE_ID` is set. | ✅ code |
-| Customer portal: signed-in only, the owner must own the restaurant, customer read from the subscription at Stripe. | ✅ code |
-| Reconciliation: nightly, restaurants only, never invents `active`. | ✅ code. **Consumer Pro is not reconciled** (§3). |
-| **$3.99 Pro price.** Website (`Landing.jsx` copy, FAQ and JSON-LD), README and `create-pro-checkout.js` all say $3.99/month with a 14-day trial and a 50-person limit; the Worker's `MAX_PARTY` is 50. **Stripe (live, read-only):** exactly one active $3.99 recurring monthly price, `price_1U5QolRiJY0jzqFsd4nNzEKS` (tax-inclusive). No active annual price, so the $29/yr toggle correctly stays hidden. | ✅ site, code and Stripe agree. **Not verified:** that the deployed Worker's `STRIPE_PRO_PRICE_ID` is that id (it is a Cloudflare variable). |
+| **Stripe webhook:** HMAC-SHA256 over the raw body, constant-time compare, any `v1` signature (for rotation), 300 s tolerance. It refuses every delivery and raises `stripe_webhook_not_configured` when the secret is missing (S4). State is re-read from Stripe, not taken from the payload. | ✅ code; `worker/stripe-webhook.test.mjs` passed. ✅ **Live, end to end:** Stripe ended the only restaurant subscription (`sub_1USiUs…`, a 30-day trial with no card) at 2026-11-19 19:14:54 UTC. The restaurant row is `plan = cancelled`, with audit action `billing.reconciled` at 19:15:33. That time is not a cron time, so the signed webhook wrote it. |
+| **Restaurant checkout:** signed-in only, the restaurant must be the caller's, the price comes from Worker env by a closed tier list (never from the body), rooms are a second line item. | ✅ code |
+| **Consumer Pro checkout:** signed-in only, user id from the verified session into Stripe metadata, 409 for an existing Pro user, one trial per person. **Yearly** (added in PR #87, after the first pass) is sold only when `verifyAnnualPrice` reads the configured price from Stripe and finds an active $29.99 every year. Otherwise it is refused (503) and alarmed as `pro_annual_price_invalid`. | ✅ code |
+| **Customer portal:** signed-in only, the owner must own the restaurant, the customer is read from the subscription at Stripe. | ✅ code |
+| **Reconciliation:** nightly, restaurants **and** consumer Pro (S7). Never invents `active`; a night with any failure checks in as `error`. | ✅ code; `worker/reconcile-billing.test.mjs` passed. Cron health is unverified, because its Sentry monitor is **disabled** (§3, N2). |
+| **$3.99 Pro price** | **Site:** `Landing.jsx` copy, FAQ, JSON-LD and pricing card say $3.99/mo with a 14-day trial, and $29.99/yr as "$2.50/mo, billed yearly". **Stripe (live, read-only, active prices):** exactly one $3.99 monthly price, `price_1U5QolRiJY0jzqFsd4nNzEKS` (tax-inclusive), and exactly one $29.99 yearly price, `price_1UcxM8RiJY0jzqFsODyTVThI`. ✅ site, code and Stripe agree. **Not verified:** that the Worker's `STRIPE_PRO_PRICE_ID` and `STRIPE_PRO_ANNUAL_PRICE_ID` name those ids (secrets). Yearly has a live self-check; monthly does not. |
+| **Live subscription state** | Stripe holds 3 subscriptions, **all cancelled**: two retired $0.99 Pro test subscriptions from August, and the restaurant trial above. Supabase: 1 profile, 0 on Pro; 2 restaurants (one `cancelled`, one `trial`). No one is paying today. |
 
 ---
 
 ## 2. Remaining configuration tasks (owner)
 
-None of these can be done or checked from the repository.
+Updated from the first pass with what could be seen live today.
 
-| # | Task | Where | Plan ref |
+| # | Task | Where | Status today |
 |---|---|---|---|
-| C1 | Hard spend caps at Google AI (Gemini), Anthropic and Twilio. Every in-code control below assumes these exist as the backstop. | Provider consoles | 1.1 |
-| C2 | Confirm `STRIPE_PRO_PRICE_ID` in the production Worker is `price_1U5QolRiJY0jzqFsd4nNzEKS`. | Cloudflare → Worker → Settings | 1.8 |
-| C3 | Archive the stray Stripe prices still **active** as of today: `price_1U5R8h…` ("DO NOT SELL – one-time $29"), the $0 prices `price_1USi8C…` (created 2026-10-20) and `price_1U0UUU…` ("14 day trial"), and one of the two $149 prices (`price_1U4qlp…` and `price_1U0U4c…`; keep the one `STRIPE_PRICE_ID` points at). Only one "DO NOT SELL" price is still active, not two. **Archive only; do not edit prices.** | Stripe dashboard | 1.7 |
-| C4 | Create the Turnstile widget, then set `TURNSTILE_SECRET_KEY` (Worker) **and** `VITE_TURNSTILE_SITE_KEY` (build) together. Setting only the secret makes every scan and lead submission fail, with no alarm (§3, S5). | Cloudflare | 1.5 |
-| C5 | `BACKUP_ENCRYPTION_KEY` as a Worker secret **and** in the password manager. | Cloudflare + password manager | 2.9 |
-| C6 | R2 lifecycle rule: delete `billtap-backups` objects after 60 days. | Cloudflare R2 | 2.6 |
-| C7 | Sentry: alert rule on `alarm:*` issues (now including `turnstile_site_key_missing`, `stripe_webhook_not_configured` and `rate_limiter_costly_binding_missing`); confirm the four cron monitors (`nightly-backup`, `retention`, `reconcile-billing`, `monthly-report`) exist and alert. Without `SENTRY_DSN` every alarm is a log line only. | Sentry | 1.10, 2.2 |
-| C8 | Rehearse a restore into a scratch project (checklist in §2a). | Supabase scratch project | 2.7 |
-| C9 | Protect `main` and require CI. | GitHub | 2.8 |
-| C10 | Supabase leaked-password protection (needs Pro plan). | Supabase | 1.6 |
-| C11 | Confirm the Gemini key is on a paid tier, or change the privacy policy's "not used for training" sentence. | Google AI Studio | D.2 |
+| **C5** | **Set `BACKUP_ENCRYPTION_KEY`** as a Worker secret **and** in the password manager. | Cloudflare + password manager | ❌ **Confirmed not set.** Backups on 18–20 November raised `backup_unencrypted`. |
+| **C7** | **Sentry:** (a) re-enable the `retention`, `reconcile-billing` and `group-reminders` cron monitors, which are disabled with no check-ins; (b) add one for `monthly-report` (none exists); (c) add an alert rule that notifies on `alarm:*` issues at **warning** level and above. The existing rules cover "high priority" only, and `backup_unencrypted` is a warning: none of the four rules has fired since 27 October. If the monitors are disabled because of the plan's monitor limit, that is the decision to make. | Sentry | ❌ live |
+| C1 | Hard spend caps at Google AI (Gemini), Anthropic and Twilio. Every in-code control assumes this backstop. | Provider consoles | Unverified |
+| C2 | Confirm `STRIPE_PRO_PRICE_ID` = `price_1U5QolRiJY0jzqFsd4nNzEKS` and `STRIPE_PRO_ANNUAL_PRICE_ID` = `price_1UcxM8RiJY0jzqFsODyTVThI`. | Cloudflare → Worker → Settings | Unverified (secrets) |
+| C3 | Archive the stray **active** Stripe prices: the $0 `price_1USi8C…` (Oct 20), the $0 "14 day trial" `price_1U0UUU…`, and the duplicate $149 `price_1U0U4c…`. **Keep** `price_1U4qlp…`: the only real restaurant checkout (20 October) used it, so it is very likely `STRIPE_PRICE_ID`; confirm before archiving the other. The "DO NOT SELL" $29 one-time price is no longer active. Archive only; never edit a price. | Stripe | 🟡 partly done |
+| C4 | Turnstile: create the widget, then set `TURNSTILE_SECRET_KEY` (Worker secret) **and** the GitHub variable `VITE_TURNSTILE_SITE_KEY` together, then redeploy. | Cloudflare + GitHub | Unverified |
+| C6 | R2 lifecycle rule: delete `billtap-backups` objects after 60 days. | Cloudflare R2 | Unverified |
+| C8 | Rehearse a restore into a scratch project (checklist below). | Supabase scratch project | Not done |
+| C9 | Protect `main`, and require CI before merge. | GitHub | Not checked (the Actions and settings APIs are blocked here) |
+| C10 | Leaked-password protection (needs Supabase Pro). | Supabase | ❌ Live: the security advisor still flags it. All other advisor findings are informational ("RLS enabled, no policy" on 22 server-only tables, which is the intended deny-all). |
+| C11 | Confirm the Gemini key is on a paid tier, or change the privacy policy's "not used for training" sentence. | Google AI Studio | Unverified |
+| C12 | **New:** migration `0026_service_style.sql` is not in production's migration history, although its column exists. It was applied outside the CLI. Record it (`supabase migration repair --status applied 0026`) so a future `db push` does not try it again. | Supabase | ❌ live |
 
 ### 2a. Restore rehearsal checklist
 
-Into a **scratch** Supabase project only. Never production. Follow
-[`RESTORE.md`](./RESTORE.md), which was corrected in this pass.
+Into a **scratch** Supabase project only, never production. Follow
+[`RESTORE.md`](./RESTORE.md), corrected again in this pass.
 
 - [ ] Start a timer. Note who is doing it and the date.
-- [ ] Pick the newest manifest with `"complete": true`. Note its date and `entities` counts.
+- [ ] **Encryption:** if C5 is done, use a backup taken after it. Backups written without the key (every night through at least 20 November) are plain `<Entity>.json` objects. For those, skip the decrypt step: `decrypt-backup.mjs` stops with "No .json.enc files", and the restore reads the `.json` files directly.
+- [ ] Pick the newest manifest with `"complete": true`. Note its date and `entities` counts (19 tables plus Auth users).
 - [ ] Download every object in `objects`, keeping the folder name exactly as it is in R2.
-- [ ] `node scripts/decrypt-backup.mjs <folder>`: every object prints `ok`. (A `FAIL` means a wrong key or a renamed folder.)
-- [ ] Create the scratch project, then `supabase link` + `supabase db push`; all 33 migrations apply cleanly.
+- [ ] For an encrypted backup: `node scripts/decrypt-backup.mjs <folder>`, and every object prints `ok`. A `FAIL` means a wrong key or a renamed folder.
+- [ ] Create the scratch project, then `supabase link` + `supabase db push`. All 40 migrations apply cleanly.
 - [ ] Restore Auth users. **Check the restored users kept their original ids**; if not, record it and remap `owner_id` / `user_id` / `created_by_id` by email.
-- [ ] Restore tables in the order in `RESTORE.md` step 6: Restaurant twice (first pass with `parent_restaurant_id` empty), then Profile, Session, Receipt, GuestRating, GuestContact, RestaurantLead, Waitlist, AuditLog, FinancialUpload, MonthlySnapshot, CombinedInsight.
-- [ ] Row counts for all 12 tables plus Auth users match the manifest.
-- [ ] A local build pointed at the scratch project: an owner signs in by magic link and sees ratings, settings, billing state and (for a Finance restaurant) confirmed months.
-- [ ] A restored `/claim?id=` link opens.
+- [ ] Restore the tables in the order in `RESTORE.md` step 6: Restaurant twice, then Profile through CombinedInsight, then Group, GroupEntry, GroupSave, GroupReminderSub, GroupEntryEvent, GroupPushSub, SplitSave.
+- [ ] Row counts for all 19 tables plus Auth users match the manifest.
+- [ ] Point a local build at the scratch project:
+  - an owner signs in by magic link and sees ratings, settings, billing state and (for a Finance restaurant) confirmed months;
+  - a restored `/claim?id=` link opens;
+  - a restored group opens from its view link with its entries and balances.
 - [ ] Stop the timer. Fill in the table at the top of `RESTORE.md`, and fix anything in it that was wrong.
-- [ ] Clean up: delete the decrypted files, `unset` the keys, pause or delete the scratch project.
+- [ ] Clean up: delete the decrypted files, `unset` the keys, and pause or delete the scratch project.
 
 ---
 
 ## 3. Security issues discovered
 
+### New in this pass
+
 | ID | Severity | Finding | Status |
 |---|---|---|---|
-| **S1** | **High** | **"Send test alert" was an uncapped SMS relay.** `sendTestAlert` texted the restaurant's `alert_phone` without drawing on the daily `sms` budget, and sat in the ordinary limiter (60/min per address, fails open). Any signed-up account gets a restaurant on trial, can set `alert_phone` to any number, and could press the button in a loop, from rotating addresses without limit. | **Fixed here.** It now takes one unit from the `sms` budget (fails closed, email still goes, the dashboard says "today's text limit is reached"), and is in the costly limiter set (10/min, fails closed). Tests: `worker/onboarding-tools.test.mjs` (2 new), `worker/rate-limit.test.mjs`. |
-| **S2** | Medium | **Finance AI has no global daily cap.** `uploadFinancialDocument` (an 8 MB PDF or CSV to Claude) and `generateCombinedInsights` are metered only per address (costly, 10/min). Any new account is on a trial and can switch Finance on with `startFinanceTrial`, so the total is bounded only by the Anthropic console cap (C1). | **Fixed.** Both calls take one unit from a new `finance_ai` daily budget first (default **100 a day across all restaurants**, override with the Worker var `DAILY_FINANCE_AI_BUDGET`). Fails closed with "Document reading has reached today's limit. Your figures are safe; try again tomorrow." Checked before the upload is stored, and not taken when no Claude key is set. Tests in `worker/finance.test.mjs` and `worker/budget.test.mjs`. |
-| **S3** | Low | **Gemini retries are counted once.** A stalled first attempt is retried inside one `scan` unit, so the 500/day cap can admit up to about 1,000 Gemini calls in the worst case. | **Fixed.** The retry takes its own unit; with none left the diner gets the usual "busy" (and the even-split fallback) instead of a second Gemini call. Tests in `worker/budget.test.mjs`. |
-| **S4** | Low | **A missing `STRIPE_WEBHOOK_SECRET` is a log line, not an alarm.** Every delivery is refused (correctly) but nothing reaches Sentry; Stripe's own failure emails are the only signal. | **Fixed.** Raises `stripe_webhook_not_configured` (critical). Test in `worker/stripe-webhook.test.mjs`. |
-| **S5** | Low | **The Turnstile secret without the site key fails silently.** Every scan and lead returns 403 `missing_token`, which is not alarmed, so the scanner just falls back to "split evenly". | **Fixed.** A build with no site key now sends `X-Turnstile-Status: no-site-key`; when the Worker holds the secret it raises `turnstile_site_key_missing` (critical) and still refuses. A forged header can only raise that alarm (once a minute), never admit a request. Tests in `worker/turnstile.test.mjs`. |
-| **S6** | Low | **A missing `API_RATE_LIMITER_COSTLY` is silent.** `limiterFor` falls back to the standard 60/min bucket and raises nothing, so money paths would share the read bucket. | **Fixed.** Raises `rate_limiter_costly_binding_missing` (warning) per path; the request is still metered by the standard limiter. Tests in `worker/rate-limit.test.mjs`. |
-| **S7** | Low | **Consumer Pro has no reconciliation pass.** `reconcile-billing.js` walks restaurants only; Pro is enforced by the `plan_expires_at` clock (`session-model.js`), so a dropped *cancellation* still lapses at period end, but a dropped *renewal* lapses a paying subscriber to the free 10-person limit, and nothing re-reads Stripe to repair it. Its header also still says "This app has no Stripe webhook", which is no longer true. | **Fixed.** `reconcile-billing.js` now also walks profiles with a subscription, re-reads each from Stripe through the webhook's own `readSubscription`, and writes through its `applySubscription`, with the Pro rule shared in one function (`proPlanFor`). It only applies when the subscription's `metadata.user_id` is that profile; otherwise it reports `user_mismatch`. A 404 is reported as `not_found` and left alone. Rows that already match are not rewritten. The stale header is corrected. Tests in `worker/reconcile-billing.test.mjs` (7 new). |
-| **S8** | Info | **Turnstile covers 2 of the 11 costly paths** (scanner, lead form). `rating-alert`, `waitlist`, `createSession` and `createReceiptUpload` rely on the limiter, the budgets and application caps. | Accepted as designed; noted. |
-| D1 | — | **`RESTORE.md` lost all Finance data.** The backup includes FinancialUpload, MonthlySnapshot and CombinedInsight, but the entity table and step 6 never restored them. Rooms (migration 0030) can also fail the restaurant self-reference when the newest-first order puts a room before its parent across batches. | **Fixed here**: three tables added; a two-pass restaurant restore. The restore function from the doc was **dry-run against a local stub** to confirm the payloads. |
-| D2 | — | **A stale restore comment** in `nightly-backup.js` said Pro could be rebuilt from "the $0.99 price"; no such price is active (Stripe read above). | **Fixed here** (comment only). One more historical "99-cent tier" phrase remains in a comment in `worker/routes/fn/session-model.js`; it is harmless and was left alone. |
+| **N1** | **High** | **Production backups are written unencrypted.** `BACKUP_ENCRYPTION_KEY` is not set. The backups hold guest emails and phone numbers, restaurant alert contacts, Auth user emails, and Finance figures, and every night since at least 18 November they have been stored in R2 as plaintext. The code behaves as designed (an unencrypted backup beats no backup, and it alarms), but the alarm reached no person (N2). | **Owner: C5.** Live evidence: Sentry JAVASCRIPT-REACT-6, 3 events, last 2026-11-20 09:00:58 UTC. After setting the key, consider deleting the plaintext objects or letting the 60-day rule (C6) age them out. |
+| **N2** | **Medium** | **Alarms and cron failures reach Sentry but notify no one.** Three of the four cron monitors are disabled, and `monthly-report` has none, so a retention, billing-reconcile, reminder or report job could stop or fail silently. Only `nightly-backup` is watched. The alert rules fire on "high priority" issues, and none has fired since 27 October, so warning-level alarms (`backup_unencrypted`, `rate_limiter_costly_binding_missing`) go unseen. Every protective alarm S1–S6 added depends on this. | **Owner: C7.** No code change needed. |
+| **D3** | — | **`RESTORE.md` lost all Groups data.** Groups (18–20 November) added seven tables to the nightly backup (Group, GroupEntry, GroupSave, GroupReminderSub, GroupEntryEvent, GroupPushSub, SplitSave), but `RESTORE.md` was not updated. A restore that followed it would have brought back no group ledgers, reminder opt-ins or saved bills. It is the same class of defect as D1 in the first pass. | **Fixed on this branch:** the seven tables are added to the entity table and step 6, after Auth users and in foreign-key order. **New test** `worker/restore-doc.test.mjs` fails the build when an entity in `ENTITIES` is missing from step 6, or when step 6 restores a table before one it references (read from the migrations). It was checked to fail on the old document. |
+| N3 | Info | Migration history drift: `0026_service_style` was applied outside the CLI (C12). | Owner |
+| N4 | Info | One probe in `error_log` (2026-10-18): `POST /api/fn/constructor` answered `404 unknown_function`. The handler lookup did not resolve `Object.prototype.constructor`; the guard works. | No action |
+
+### From the first pass, re-checked on today's `main`
+
+| ID | Finding | Status today |
+|---|---|---|
+| S1 | "Send test alert" was an uncapped SMS relay | ✅ still fixed: `sms` budget and `COSTLY` |
+| S2 | Finance AI had no global daily cap | ✅ still fixed: `finance_ai` budget |
+| S3 | A Gemini retry was counted once | ✅ still fixed: the retry takes its own unit |
+| S4 | Missing webhook secret was silent | ✅ still fixed: `stripe_webhook_not_configured` |
+| S5 | Turnstile secret without a site key failed silently | ✅ still fixed: `turnstile_site_key_missing` |
+| S6 | Missing costly limiter was silent | ✅ still fixed: `rate_limiter_costly_binding_missing` |
+| S7 | Consumer Pro was never reconciled | ✅ still fixed: `reconcilePro` |
+| S8 | Turnstile covers 2 of the costly paths | Accepted as designed |
+| D1, D2 | Finance tables missing from RESTORE.md; a stale price comment | ✅ still fixed |
 
 ---
 
 ## 4. Payment and splitting test results
 
-All results are from the automated suites run here (phone viewport, headless
-Chromium). Real-device runs with real Venmo and Cash App are still the owner's
-(plan 3.1).
+All results are from suites that ran in this pass (phone viewport, headless
+Chrome; see Test runs). Real-device runs with real Venmo, Cash App and Zelle
+are still the owner's (plan 3.1). No real split has been created in production
+since August, so none of this has been exercised by a customer in the
+current code.
 
-| Scenario | Result | Evidence (test names, abbreviated) |
+| Scenario | Result | Evidence (test, file) |
 |---|---|---|
-| Receipt scan and correction | ✅ | "a scanned receipt lands on the review screen", "a corrected price is reflected in the total immediately", "an item the scan missed can be added by hand", "a low-confidence scan opens the editor by itself", "a failed scan creates no split" |
-| Several people claiming items | ✅ | "a second diner claiming does not erase the first diner claim", "a guest joining an item someone else holds splits it", "a settled diner cannot go back and claim more" |
-| Tax and tip allocation | ✅ | "a shared item carries its share of tax and tip, and the bill still balances", "a tip preset adds the right amount", "an absurd tax or tip is refused" |
-| Simultaneous joins | ✅ | "five diners joining and claiming at the same instant all survive", "a join that never lands is reported as busy, not as joined" |
-| Venmo / Cash App / Zelle handoffs | ✅ on this branch (Cash App fixed, see the note below) | "tapping Pay hands off to Venmo and asks how it went", "the question survives the tab being reloaded while Venmo was open" |
-| Failed and abandoned payments | ✅ | "back from Venmo, 'No, I didn't pay' puts the Pay button back", "a stale handoff is dropped rather than asked about hours later", "a share that changed since Venmo was opened is pointed out" |
-| Host confirmation and undo | ✅ | "a confirmed diner turns into an undo, and the tally moves", "a diner cannot undo the host confirmation by tapping 'I paid' again", "confirming twice is a no-op" |
-| Refresh / reopen | ✅ | "the question survives the tab being reloaded", "a diner arriving shows up on the host screen without a refresh" |
-| Session completion | ✅ | "a split completes only when the host has confirmed every diner", "a diner saying 'I paid' can never complete the session on their own", "a late joiner does not reopen a completed session" |
-
-**Cash App on `main`.** The Pay button builds an undocumented
-`cashapp://cash.app/$tag/amount` link whose web fallback (`cash.app/$tag`)
-drops the amount. Cash App cannot carry the memo either, so hosts cannot tell
-Cash App payers apart. The server also accepts any handle shape for any app.
-**Fixed on this branch** by cherry-picking `8267ade` from
-`claude/peaceful-cori-owntl5`: Cash App opens `https://cash.app/$tag/amount`
-with the amount filled in, shows and copies the memo first, and the server
-checks each handle against its app. Browser tests cover Cash App and Zelle.
-
-**Fixed: stale screen after undo.** `src/hooks/useLiveSplit.js` used to stop
-polling once a split was `completed`, so a host undo (which reopens the split)
-did not reach a diner's open screen until they reloaded. It now checks a
-finished split every 30 seconds instead of never. New browser test: "a host
-undo after the split finished reaches the diner's open screen"; the old
-"polling stops" test became "polling slows right down".
+| Receipt scan and correction | ✅ | "a scanned receipt lands on the review screen", "a corrected price is reflected in the total immediately", "a failed scan creates no split, so nobody pays against a receipt we could not read" (`scripts/ui.browser.mjs`) |
+| Several people claiming items | ✅ | "a second diner claiming does not erase the first diner claim" (`worker/functions.test.mjs`) |
+| Tax and tip allocation | ✅ | "a shared item carries its share of tax and tip, and the bill still balances" (`worker/api.test.mjs`) |
+| Simultaneous joins | ✅ | "five diners joining and claiming at the same instant all survive", "a join that never lands is reported as busy, not as joined" (`worker/functions.test.mjs`) |
+| Venmo, Cash App and Zelle handoffs | ✅ | "tapping Pay hands off to Venmo and asks how it went…", "Cash App shows the memo, then opens on the cashtag with the amount, then asks how it went", "Zelle shows who to send it to, the amount and the memo…" (`scripts/ui.browser.mjs`) |
+| Failed and abandoned payments | ✅ | "back from Venmo, 'No, I didn't pay' puts the Pay button back", "a share that changed since Venmo was opened is pointed out" (UI); "a stale handoff is dropped rather than asked about hours later" (`src/paymentHandoff.test.mjs`) |
+| Host confirmation and undo | ✅ | "a confirmed diner turns into an undo, and the tally moves", "a host undo after the split finished reaches the diner's open screen" (UI) |
+| Refreshing or reopening | ✅ | "the question survives the tab being reloaded while Venmo was open" (UI) |
+| Session completion | ✅ | "a split completes only when the host has confirmed every diner" (`worker/confirm-payment.test.mjs`), "a late joiner does not reopen a completed session" (`worker/api.test.mjs`) |
+| Even split still asks for a name | ✅ | "an even split still asks, because there is nothing to tap" (UI) |
 
 ---
 
-## 5. The zero-join investigation
+## 5. The zero-join investigation: resolved
 
-**What `METRICS.md` reported:** 50 splits since 14 September, all even, none joined.
+**`METRICS.md` reported** 50 splits since 14 September, all even, and none
+joined. The first pass found a likely cause in code but had no database access.
+This pass ran its diagnostic query, read-only, on production.
 
-**What "joined" means in the view.** `metrics.split_funnel` counts a split as
-joined when `status in ('claiming','completed')`. A split leaves `waiting` when
-**anyone** joins (`joinSession`) **or** the host taps "Claim My Items"
-(`updateSplitSettings`). So `waiting` means the host never went on and nobody
-ever joined.
+**Result: every one of the 50 is a sales-demo tap, not a real split.**
 
-**The candidate in `METRICS.md` is ruled out by date.** The even-split
-name-gate regression and its test ("an even split still asks") date from
-**16 August** (`3a54890`), a month before the drop. No commit near 14 September
-touches joining: that day's seven commits are landing-page CSS, fonts and touch
-targets.
+| Week | Even splits | Demo title | $62.40 total | Restaurant deleted | Anyone joined |
+|---|---|---|---|---|---|
+| 2026-09-14 | 31 | 31 | 31 | 31 | 0 |
+| 2026-09-21 | 9 | 9 | 9 | 9 | 0 |
+| 2026-09-28 | 2 | 2 | 2 | 2 | 0 |
+| 2026-10-26 | 3 | 3 | 3 | 3 | 0 |
+| 2026-11-02 | 5 | 5 | 5 | 5 | 0 |
 
-**A code-level cause that matches the data.** `src/pages/TableEntry.jsx`
-`startRating()` creates a session for every one-tap rating from a table tent:
+Real and demo sessions by month:
 
-- a real restaurant: `split_mode: "even"`, `kind: "rating_only"`, so it is **excluded** from the funnel;
-- a **demo** restaurant (door-to-door sales): `split_mode: "even"`, total $62.40, **no `kind`**, so it is stored as `kind = 'split'` and **counted as an even split that by design nobody joins**.
+| Month | Real splits | Real splits joined | Demo taps | Rating-only |
+|---|---|---|---|---|
+| August | 73 | 66 (90%) | 16 | 0 |
+| September | **0** | 0 | 40 | 1 |
+| October | **0** | 0 | 3 | 0 |
+| November | **0** | 0 | 7 | 0 |
 
-When a demo expires, retention deletes the restaurant but keeps its sessions
-(`restaurant_id` is set to null), and redaction keeps the title and total. So
-every demo shown to a prospect adds one permanent "even split, never joined".
-If organic diner use stopped around mid-September while demos continued, this
-gives exactly the observed shape: all even, zero joins.
+**Conclusions, stated plainly:**
 
-**Not proven from here.** There is no database access in this session. Run this
-read-only query in the Supabase SQL editor:
+1. **Joining is not broken.** In August, when real splits were made, 90% were
+   joined. Since 1 September nobody has created a real split, so there was
+   nothing to join. The newest session of any kind is from 5 November.
+2. **The zero-join number is a metric artifact.** `src/pages/TableEntry.jsx`
+   `startRating()` stores each demo tap as an even `kind = 'split'` with a
+   $62.40 total. When the demo restaurant expires, its sessions survive with
+   `restaurant_id` null, and `metrics.split_funnel` counts them as even splits
+   nobody joined.
+3. **Not a silent failure to create splits either.** The Worker's error log holds
+   one row in total, from 18 October (a probe, N4). None of the unresolved
+   Sentry issues from the last 90 days involves creating a split.
+   `funnel_counts` (live since today's migration 0040) has no rows yet. Nothing points at a broken create path. The evidence says the
+   consumer product has had no organic use since August.
+4. **What that means for this audit:** the budgets, Turnstile and the split
+   flow have not been exercised by a real customer on the current code. The
+   suites in §4 are the only evidence that they work end to end.
 
-```sql
-select date_trunc('week', created_date)::date                         as week,
-       count(*)                                                        as even_splits,
-       count(*) filter (where title like '% — demo table')             as demo_title,
-       count(*) filter (where total_amount = 62.4)                     as demo_total,
-       count(*) filter (where restaurant_id is null)                   as restaurant_gone,
-       count(*) filter (where created_by_id is not null)               as signed_in_host,
-       count(*) filter (where jsonb_array_length(participants) = 0)    as nobody_in
-from public.sessions
-where coalesce(kind, 'split') = 'split'
-  and split_mode = 'even'
-  and created_date >= '2026-09-14'
-group by 1
-order by 1;
-```
+**Proposed fix, not applied (it changes the sales demo):**
 
-- If `demo_title` ≈ `even_splits`, the drop is demos plus no organic use, not a broken join. The product question becomes acquisition, and the metric needs the fix below.
-- If many rows are **not** demos, with a real total and `nobody_in` = all of them, then real hosts are creating even splits and stopping before sharing the QR. Run the real-phone journey (plan 3.1) on the "Split evenly" path first.
+- **Option A (code):** in `src/pages/TableEntry.jsx` `startRating()`, send
+  `kind: "rating_only"` for demo tables too. Check first that the alert email
+  the demo triggers still reads like a real bill. The demo sends $62.40 on
+  purpose so that it does (comment at line ~104), and this also moves demos to
+  the 600/hour rating-only cap.
+- **Option B (data, owner applies):** a migration that excludes
+  `title like '% — demo table'` from `metrics.split_funnel`, or backfills those
+  50 rows to `kind = 'rating_only'`.
 
-**Proposed fix (not applied; it changes the sales demo path):**
-
-1. `src/pages/TableEntry.jsx` `startRating()`: send `kind: "rating_only"` for demo tables too. They already are not bills. This also moves them to the 600/hour rating-only cap from the 100/hour split cap.
-2. A new migration (owner applies it) that excludes `title like '% — demo table'` from `split_funnel`, or one-off backfills those rows to `kind = 'rating_only'`, so past weeks read correctly.
+Either one makes the funnel read zero real splits for September to November,
+which is the true number.
 
 ---
 
@@ -216,45 +251,31 @@ order by 1;
 
 | File | Change |
 |---|---|
-| `worker/routes/fn/restaurants.js` | `sendTestAlert` draws on the daily `sms` budget (S1) |
-| `worker/lib/rate-limit.js` | `/api/fn/sendTestAlert` added to `COSTLY` (S1) |
-| `src/pages/RestaurantDashboard.jsx` | Shows the `daily_budget` reason in plain words (S1) |
-| `worker/onboarding-tools.test.mjs`, `worker/rate-limit.test.mjs` | Tests for S1 |
-| `docs/RESTORE.md` | Finance tables, two-pass restaurant restore, what is not backed up (D1) |
-| `worker/routes/nightly-backup.js` | Comment only: the stale "$0.99 price" (D2) |
+| `docs/RESTORE.md` | The seven Groups tables in the entity table and step 6, in foreign-key order; "nineteen tables" in the verify step; a check that a restored group opens (D3) |
+| `worker/restore-doc.test.mjs` | New: every backed-up entity is restored, and in an order the foreign keys allow |
 | `docs/POST-AUDIT-VERIFICATION.md` | This report |
-| `worker/routes/finance.js`, `worker/lib/budget.js` | S2: `finance_ai` daily budget |
-| `worker/routes/scan-receipt.js` | S3: the Gemini retry takes its own unit |
-| `worker/routes/stripe-webhook.js` | S4 alarm; `readSubscription`, `applySubscription` exported and `proPlanFor` extracted for S7 (behaviour unchanged) |
-| `worker/lib/turnstile.js`, `src/lib/turnstile.js` | S5: `X-Turnstile-Status` header and `turnstile_site_key_missing` alarm |
-| `worker/lib/rate-limit.js` | S6: `rate_limiter_costly_binding_missing` alarm |
-| `worker/routes/reconcile-billing.js` | S7: `reconcilePro`, header corrected |
-| `src/hooks/useLiveSplit.js` | Finished splits polled every 30 s instead of never |
-| `worker/routes/retention.js` | Same fix for the retention job: `failed` is now the total across every step (orphan sweep, demo sweep, finance-file purge, error-log prune, including a prune the database refused), so any of them failing makes the cron check-in `error`. The session-only count is kept as `sessions_failed`. Four tests in `worker/retention.test.mjs`. |
-| `worker/routes/reconcile-billing.js` (again) | Summary now carries `failed: <count>`, which the Sentry cron check reads, so a night with any failure (a subscription Stripe no longer knows, a broken read, a Pro mismatch) checks in as `error` instead of healthy. Two tests in `worker/reconcile-billing.test.mjs`. |
-| `shared/payment-apps.js`, `src/pages/Claim.jsx`, `src/pages/SessionHost.jsx`, `src/lib/paymentHandoff.js`, `worker/routes/fn/splits.js` (+ tests) | Cash App, Zelle and per-app handles (cherry-picked `8267ade`) |
-| `worker/finance.test.mjs`, `worker/budget.test.mjs`, `worker/turnstile.test.mjs`, `worker/stripe-webhook.test.mjs`, `worker/rate-limit.test.mjs`, `worker/reconcile-billing.test.mjs`, `scripts/ui.browser.mjs` | Tests for the above |
 
-**Proposed, not changed:**
+**Proposed, not changed (each needs the owner's decision):**
 
 | File | For |
 |---|---|
-| `src/pages/TableEntry.jsx`; new `supabase/migrations/0034_*.sql` | Zero-join metric (§5) |
-| — | Nothing outstanding from the code review; the zero-join metric fix above is the only proposed change left. |
+| `src/pages/TableEntry.jsx` | Zero-join metric, option A (§5) |
+| new `supabase/migrations/0041_*.sql` | Zero-join metric, option B (§5) |
+| `worker/routes/create-pro-checkout.js` | Optional: check the monthly price live like yearly, so a wrong `STRIPE_PRO_PRICE_ID` is caught (C2) |
 
 ---
 
 ## 7. Prioritised next actions
 
-1. **Owner: C1 provider spend caps.** It is the only control that cannot be bypassed, and S2 and S3 lean on it.
-2. **Deploy this branch** (S1–S7, the stale-screen fix, Cash App), after review. No migration is needed: `finance_ai` is a new row in the existing `daily_budget` table.
-3. **Owner: run the §5 SQL.** It decides whether the zero-join problem is a metric bug or a product problem.
-4. **Real-phone run** (plan 3.1) with Venmo, Cash App and Zelle. The Cash App fix is on this branch; `claude/peaceful-cori-owntl5` no longer needs merging separately.
-5. **Owner: C5 + C6 + C8.** Set the backup key, add the lifecycle rule, rehearse the restore.
-6. **Owner: C7.** Sentry alert rules, so S1–S6-style alarms reach a person.
-7. **Owner: C2 + C3.** Confirm the Pro price id; archive the stray prices.
-8. Confirm or change the Finance AI cap (default 100 a day; `DAILY_FINANCE_AI_BUDGET`). Expect `reconcile-billing` and `retention` cron alerts now on nights with any failure.
-9. **Owner: C4** Turnstile, both keys together.
+1. **Owner: C5, today.** Set `BACKUP_ENCRYPTION_KEY` (Worker secret and password manager). Production backups of personal data are being written in plaintext every night (N1).
+2. **Owner: C7.** Re-enable the three cron monitors, add `monthly-report`, and add an alert rule for warning-level `alarm:*` issues. Until then, every alarm in this report reaches Sentry and stops there (N2).
+3. **Owner: C1.** Provider spend caps (Gemini, Anthropic, Twilio): the one control that cannot be bypassed.
+4. **Review and merge this branch.** Documentation and a test only; nothing to deploy for it to take effect.
+5. **Owner: decide the zero-join fix** (§5, A or B), so the funnel stops counting demos as splits.
+6. **Owner: C6 + C8.** Add the R2 lifecycle rule; rehearse a restore with the corrected `RESTORE.md`.
+7. **Owner: C2 + C3.** Confirm both Pro price ids; archive the three stray prices, keeping `price_1U4qlp…`.
+8. **Owner: C4, C9, C10, C11, C12** as time allows.
+9. **Product, outside this audit:** no real split since August. The real-phone run (plan 3.1) and the pilot (`PILOT.md`) are what produce the first live evidence for everything above.
 
 ---
 
@@ -262,32 +283,31 @@ order by 1;
 
 Nothing below has been done.
 
-- Deploying this branch to the production Worker.
-- Any new migration (the §5 metric fix), applied to production Supabase.
-- Running the §5 query (read-only, but it is the production database).
+- Setting Worker secrets and vars: `BACKUP_ENCRYPTION_KEY`, `TURNSTILE_SECRET_KEY`, any `DAILY_*` override; confirming both Pro price ids.
+- Setting the GitHub variable `VITE_TURNSTILE_SITE_KEY` and redeploying.
+- Sentry: re-enabling cron monitors, adding the `monthly-report` monitor, and alert rules.
 - Archiving Stripe prices (C3). **No live price is to be edited.**
-- Setting Worker secrets and vars: `TURNSTILE_SECRET_KEY`, `BACKUP_ENCRYPTION_KEY`, any `DAILY_*` override (including the new `DAILY_FINANCE_AI_BUDGET`), and confirming `STRIPE_PRO_PRICE_ID`.
-- R2 lifecycle rule, Sentry alert rules, GitHub branch protection, provider spend caps, Supabase Pro / leaked-password protection.
+- Any migration on production Supabase (zero-join option B), and `supabase migration repair` for 0026 (C12).
+- Deleting plaintext backup objects from R2 after C5.
+- R2 lifecycle rule, GitHub branch protection, provider spend caps, Supabase Pro and leaked-password protection.
 - A restore into anything other than a scratch project.
+- Deploying any future code change. This branch needs no deploy.
 
-## Test runs (2026-11-17, this branch, after the S2–S7 fixes)
+---
+
+## Test runs (2026-11-20, this branch)
 
 | Command | Result |
 |---|---|
 | `npm run lint` | exit 0 |
 | `npm run typecheck` | exit 0 |
-| `npm run test:unit` | 1,324 tests: 1,322 pass, 0 fail, 2 skipped (the live-DB smoke tests, which need production DB credentials). Re-run after the reconcile and retention cron-status fixes, with lint, typecheck, boundaries (62/62) and E2E (11/11); the UI suite was not re-run for those Worker-only changes. |
+| `npm run test:unit` | 1,501 tests: 1,499 pass, 0 fail, 2 skipped. The two skipped are the live-DB smoke tests, which need production credentials. This count includes the 3 new tests in `worker/restore-doc.test.mjs`. |
 | `npm run test:boundaries` | 62 / 62 pass |
-| `npm run test:ui` | 156 / 156 pass; prerender 16/16 routes |
+| `npm run test:ui` | 168 / 168 pass; prerender 16 / 16 routes |
 | `npm run test:e2e` | 11 / 11 pass |
 
-The first typecheck run after the S7 change failed (two errors in
-`stripe-webhook.js`: the Pro patch object's inferred type no longer allowed
-the Stripe id fields). Fixed with a JSDoc type annotation; typecheck, lint and
-the unit suite were re-run green afterwards. The browser suites ran before
-that annotation, which is a type-only comment in Worker code.
+**Environment notes.**
 
-`test:ui` and `test:e2e` need Chromium. In this container they ran only with
-`PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`; without it the prerender
-step fails because Playwright looks for a different browser build. That is an
-environment issue, not a code failure.
+- The browser suites ran with `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/google-chrome`, the system Chrome, because this container cannot download Playwright's own browser build.
+- During `test:ui`, requests to Google Tag Manager and Meta were refused by the sandbox's network proxy. No test depends on them, and none failed.
+- `lint`, `typecheck`, `test:boundaries`, `test:ui` and `test:e2e` ran before `worker/restore-doc.test.mjs` existed. After adding it, `test:unit`, `lint` and `typecheck` were re-run green. The new file is a Node test, outside the boundary and browser suites.
