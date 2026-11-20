@@ -130,6 +130,8 @@ const SPA_ROUTES = new Set([
   '/claim',
   '/restaurants',
   '/split-bills',
+  // The redesigned consumer page in preview. noindex of its own, like /new.
+  '/split-bills/new',
   '/privacy',
   '/terms',
   '/security',
@@ -150,6 +152,10 @@ const SPA_ROUTES = new Set([
   '/receipt-detail',
   '/profile',
   '/restaurant-dashboard',
+  // Both were routed in src/App.jsx but missing here, so they booted while
+  // answering 404. Caught by the App.jsx drift test in index.test.mjs.
+  '/reminders',
+  '/flyer',
   // Listed for the same reason as everything else here — an unlisted path is
   // served with a 404 status, so the screen would boot and work while
   // reporting itself as missing. It carries noindex of its own; being a real
