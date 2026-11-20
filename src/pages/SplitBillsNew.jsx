@@ -92,7 +92,7 @@ export default function SplitBillsNew() {
     <div className="min-h-screen overflow-x-hidden bg-[#F6F3EC] text-[#14181f]" style={{ fontFamily: "'Work Sans', Inter, system-ui, sans-serif" }}>
       <Seo
         path="/split-bills/new"
-        title="BillTap — Tap what you had. The math does the rest."
+        title="BillTap — One bill. Every expense. Everyone settled."
         description="Scan the bill, share the table and everyone taps their own dishes. Tax and tip follow what each person had. No app, no account, no daily limit."
         noindex
       />
@@ -121,7 +121,7 @@ export default function SplitBillsNew() {
               <span className="lg:hidden">The table below works. Tap a seat.</span>
             </span>
             <h1 className="m-0 font-bold tracking-[-0.045em] leading-[0.98]" style={{ ...OUTFIT, fontSize: "clamp(46px, 6.4vw, 88px)" }}>
-              Tap what you had.<br /><span className="text-[#4A5060]">The math does the rest.</span>
+              One bill.<br />Every expense.<br /><span className="text-[#4A5060]">Everyone settled.</span>
             </h1>
             <p className="m-0 max-w-[520px] leading-relaxed text-[#4A5060]" style={{ fontSize: "clamp(17px, 1.5vw, 20px)" }}>
               Scan the receipt and share the table. Everyone taps their own dishes, and tax and tip follow what each person actually had. Friends join from a link: no app, no account.
