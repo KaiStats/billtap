@@ -27,7 +27,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Camera, Loader2, Minus, Plus, Repeat, Scissors, Trash2 } from "lucide-react";
 import {
-  CATEGORIES, CURRENCIES, allocate, localDate, computeShares, convertCents, formatCents, guessCategory, payerInput, toCents,
+  CATEGORIES, CURRENCIES, allocate, localDate, sharesIn, convertCents, formatCents, guessCategory, payerInput, toCents,
 } from "../../../shared/group-ledger.js";
 import { flagText, itemsFromScan, splitLine } from "../../../shared/receipt-detail.js";
 import { invoke } from "@/api/functions";
@@ -197,7 +197,8 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
 
   const preview = useMemo(() => {
     if (!Number.isInteger(amountCents) || amountCents <= 0) return null;
-    return computeShares(amountCents, specFrom(state), ids);
+    // In the expense's own currency, as the Worker will store it (whole yen, ...).
+    return sharesIn(state.currency, amountCents, specFrom(state), ids);
   }, [amountCents, state, ids]);
 
   const payers = payerInput({ several: state.several, paidBy: state.paid_by, amounts: state.paidAmounts, totalCents: amountCents, currency: state.currency });

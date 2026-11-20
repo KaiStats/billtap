@@ -245,7 +245,7 @@ function SessionHostComponent() {
     // used to close the sheet as if it had saved, and the table found out at
     // the Pay button.
     if (!paymentHandle.trim()) { setShowPaymentSetup(false); return; }
-    if (!paymentMethod) { setSaveError("Pick Venmo, Cash App or Zelle."); return; }
+    if (!paymentMethod) { setSaveError("Pick Venmo, Cash App, Zelle or PayPal."); return; }
     // The same check the server makes, so a wrong shape is caught before the
     // round trip. The server's answer is still the one that counts.
     const checked = normalizeHandle(paymentMethod, paymentHandle);
@@ -439,7 +439,7 @@ function SessionHostComponent() {
                   Guests can&apos;t pay you yet
                 </span>
                 <span className="block text-xs mt-1 text-foreground/60">
-                  Add your Venmo, Cash App or Zelle so everyone knows where to send it.
+                  Add your Venmo, Cash App, Zelle or PayPal so everyone knows where to send it.
                 </span>
               </span>
               <span className="text-xs font-semibold shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }}>Add →</span>

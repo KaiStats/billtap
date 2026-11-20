@@ -73,7 +73,7 @@ const Security = () => (
           </Fact>
           <Fact>
             <strong>We never hold guests&apos; money.</strong> Diners reimburse the person who paid
-            the bill directly, through Venmo, Cash App or Zelle. Funds move between those two people
+            the bill directly, through Venmo, Cash App, Zelle or PayPal. Funds move between those two people
             and their payment app. BillTap is never a party to the transfer and never takes custody
             of anyone&apos;s money.
           </Fact>

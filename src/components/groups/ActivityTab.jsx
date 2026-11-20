@@ -14,7 +14,7 @@ const CATEGORY_ICON = {
   rent: HomeIcon, utilities: Zap, groceries: ShoppingCart, dining: Utensils, travel: Plane,
   transport: Car, entertainment: Ticket, subscriptions: Tv, household: HomeIcon, other: Receipt,
 };
-const METHOD_LABEL = { venmo: "Venmo", cashapp: "Cash App", zelle: "Zelle", cash: "Cash", other: "Payment" };
+const METHOD_LABEL = { venmo: "Venmo", cashapp: "Cash App", zelle: "Zelle", paypal: "PayPal", cash: "Cash", other: "Payment" };
 
 export const monthLabel = (ym) => {
   const [y, m] = ym.split("-").map(Number);

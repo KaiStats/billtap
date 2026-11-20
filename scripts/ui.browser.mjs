@@ -2858,7 +2858,7 @@ test('the host is asked for the handle each app needs, and a wrong one is caught
     // A handle with no app picked used to close the sheet as if it had saved.
     await page.getByPlaceholder('e.g. @yourname').fill('KaiStats');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.getByRole('alert').getByText(/Pick Venmo, Cash App or Zelle/).waitFor({ timeout: 5000 });
+    await page.getByRole('alert').getByText(/Pick Venmo, Cash App, Zelle or PayPal/).waitFor({ timeout: 5000 });
 
     await page.getByRole('button', { name: 'Cash App', exact: true }).click();
     await page.getByPlaceholder('e.g. $yourname').fill('kai@example.com');
@@ -2971,7 +2971,7 @@ test('the host screen says guests cannot pay them yet', async () => {
   try {
     await page.goto(`${base}/session-host?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
     await page.getByText(/Guests can't pay you yet/i).waitFor({ timeout: 15000 });
-    await page.getByText(/Venmo, Cash App or Zelle/i).waitFor({ timeout: 5000 });
+    await page.getByText(/Venmo, Cash App, Zelle or PayPal/i).waitFor({ timeout: 5000 });
   } finally { await context.close(); }
 });
 

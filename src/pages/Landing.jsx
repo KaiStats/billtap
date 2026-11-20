@@ -325,7 +325,7 @@ export default function Landing() {
     { img: "step-photo", alt: "A restaurant table seen from above, hands reaching toward a phone that reads the paper check.", title: "Photo the bill", desc: "Host photographs the receipt. AI reads every item instantly. No typing." },
     { img: "step-share", alt: "A phone floating against dark space, its screen filled with a glowing QR code.", title: "Share the QR", desc: "A unique QR code appears. Everyone scans it. No app download. No account needed." },
     { img: "step-claim", alt: "Phones arranged in a circle, each screen showing a claimed item marked with a check.", title: "Claim your items", desc: "Each person claims what they ordered. Tax and tip split proportionally." },
-    { img: "step-pay", alt: "A phone screen showing a payment confirmed, coins drifting upward from it.", title: "Pay in one tap", desc: "Venmo, Cash App, or Zelle. One tap. Host sees paid/unpaid in real time." },
+    { img: "step-pay", alt: "A phone screen showing a payment confirmed, coins drifting upward from it.", title: "Pay in one tap", desc: "Venmo, Cash App, Zelle or PayPal. One tap. Host sees paid/unpaid in real time." },
   ];
 
   const splitModes = [
@@ -341,7 +341,7 @@ export default function Landing() {
     { icon: Lock, title: "Secure QR tokens", desc: "HMAC-signed. Refreshes every 25 min." },
     { icon: Users, title: "Guest access", desc: "Scan and join. No download needed." },
     { icon: Zap, title: "Real-time tracking", desc: "See who's paid and who hasn't. Live." },
-    { icon: CreditCard, title: "One-tap payment", desc: "Venmo, Cash App, or Zelle. Done." },
+    { icon: CreditCard, title: "One-tap payment", desc: "Venmo, Cash App, Zelle or PayPal. Done." },
     // "Always on record" implied a vault this product does not have. A guest
     // has no account, so their history is the index kept on their own phone —
     // which is now true, where before this line described nothing at all.
@@ -358,7 +358,7 @@ export default function Landing() {
   const trustBadges = [
     { icon: Users, text: "Guest access — no signup to join" },
     { icon: Lock, text: "HMAC signed — cryptographic QR tokens" },
-    { icon: Shield, text: "Payment ready — Venmo, Cash App, and Zelle" },
+    { icon: Shield, text: "Payment ready — Venmo, Cash App, Zelle and PayPal" },
     { icon: FileText, text: "Zero data sold — your splits stay private" },
     { icon: Smartphone, text: "Venmo / Cash App / Zelle — US payment stack" },
     { icon: Zap, text: "Built in public — no hidden roadmap" },
@@ -371,7 +371,7 @@ export default function Landing() {
     "AI receipt scanning",
     "Up to 10 people per session",
     "Basic settlement via payment links",
-    "Venmo/Cash App/Zelle",
+    "Venmo, Cash App, Zelle and PayPal",
     "Guest access (no account)",
     "Groups for roommates, couples and trips: unlimited expenses, no sign-up for anyone in them",
     "Split by amount, %, shares or item, plus repeating rent and bills",
@@ -506,7 +506,7 @@ export default function Landing() {
     { q: "Do I need to download an app?", a: "No. BillTap works in any mobile browser. Guests join by scanning a QR code — no download, no account required." },
     { q: "Is BillTap really free?", a: "Yes. The free plan covers unlimited splits, up to 10 people per session, all 3 split modes, AI receipt scanning, and settlement via payment links — no credit card required. Pro ($3.99/mo) adds your running tab \u2014 every bill still settling in one place \u2014 and raises the limit to 50 people per split." },
     { q: "How does the QR code work?", a: "The host generates a unique QR code after scanning the receipt. Guests scan it to join the split instantly. Tokens refresh every 25 minutes for security." },
-    { q: "What payment apps are supported?", a: "Venmo, Cash App, and Zelle. Guests tap their preferred method and pay in one tap. Hosts see who's paid in real time." },
+    { q: "What payment apps are supported?", a: "Venmo, Cash App, Zelle and PayPal. Guests tap their preferred method and pay in one tap. Hosts see who's paid in real time." },
     { q: "Can I split custom amounts?", a: "Yes. Custom split mode lets you assign percentages, fixed amounts, or shares. Configure it after guests join from the Session Host screen." },
     { q: "Is there a limit on group size?", a: "Free supports up to 10 people per session — enough for most dinners. An 11th person is told the split is full, and you're told on your own screen once the table hits 10. Pro ($3.99/mo) raises it, and keeps every unsettled bill in one running tab." },
     { q: "Is my data secure?", a: "Yes. QR tokens are HMAC-signed and time-limited. We don't sell data. Receipts and split history are private to session participants." },

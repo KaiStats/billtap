@@ -231,3 +231,27 @@ test('localDate is the calendar date where the person is, not UTC', async () => 
   assert.equal(localDate(d), '2026-11-19');
   assert.equal(localDate(new Date(2026, 0, 5, 0, 1)), '2026-01-05');
 });
+
+test('whole-unit currencies: yen shares are whole yen and add up exactly', async () => {
+  const { minorStep, normalizeEntry: norm, sharesIn } = await import('../shared/group-ledger.js');
+  assert.equal(minorStep('USD'), 1);
+  assert.equal(minorStep('JPY'), 100);
+  assert.equal(minorStep('KRW'), 100);
+  const ids = ['m_a', 'm_b', 'm_c'];
+  const r = norm({ description: 'Ramen', amount_cents: 100000, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids, { currency: 'JPY' });
+  assert.deepEqual(Object.values(r.entry.owed).sort(), [33300, 33300, 33400].sort());
+  assert.ok(Object.values(r.entry.owed).every((c) => c % 100 === 0));
+  assert.equal(Object.values(r.entry.owed).reduce((a, b) => a + b, 0), 100000);
+  assert.match(norm({ description: 'x', amount_cents: 100050, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids, { currency: 'JPY' }).error, /JPY has no cents/);
+  // The form preview is what gets stored.
+  assert.deepEqual(sharesIn('JPY', 100000, { mode: 'equal', members: ids }, ids).owed, r.entry.owed);
+  // Dollars are unchanged: cents, largest remainder.
+  const usd = norm({ description: 'x', amount_cents: 1000, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids);
+  assert.deepEqual(Object.values(usd.entry.owed).sort(), [333, 333, 334].sort());
+  // Paid in euros, kept in yen: converted to whole yen, shares whole yen.
+  const f = norm({ description: 'Dinner', orig_currency: 'EUR', orig_amount_cents: 10001, fx_rate: 161.237, paid_by: 'm_a', split: { mode: 'equal', members: ids } }, ids, { currency: 'JPY' });
+  assert.equal(f.entry.amount_cents % 100, 0);
+  assert.ok(Object.values(f.entry.owed).every((c) => c % 100 === 0));
+  assert.equal(Object.values(f.entry.owed).reduce((a, b) => a + b, 0), f.entry.amount_cents);
+  assert.equal(Object.values(f.entry.paid).reduce((a, b) => a + b, 0), f.entry.amount_cents);
+});

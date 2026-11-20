@@ -150,7 +150,7 @@ const Terms = () => (
           </p>
           <p>
             BillTap does not process, hold or move money between diners, or between diners and a
-            restaurant. Diners pay each other through apps such as Venmo, Cash App or Zelle, and pay
+            restaurant. Diners pay each other through apps such as Venmo, Cash App, Zelle or PayPal, and pay
             the restaurant the way they always have. Those payments are between the people involved
             and their payment provider, and BillTap is not a party to them.
           </p>
