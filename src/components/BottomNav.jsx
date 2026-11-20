@@ -33,6 +33,11 @@ const BottomNav = memo(function BottomNav() {
 
   const hiddenPaths = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard"];
   if (location.pathname === "/" || hiddenPaths.some(p => location.pathname.startsWith(p))) return null;
+  // A guest who came from a restaurant's table code is splitting one bill, not
+  // using the app: Home, People, Spending and Profile are somebody else's
+  // product to them. TableEntry marks the hand-off with ?from=table, which
+  // survives a reload where router state would not.
+  if (new URLSearchParams(location.search).get("from") === "table") return null;
 
   const activeTab = getTabForPath(location.pathname);
 

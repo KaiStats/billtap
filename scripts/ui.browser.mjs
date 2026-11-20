@@ -20,7 +20,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { chromiumPath } from './chromium-path.mjs';
@@ -110,7 +110,7 @@ after(async () => {
  * A phone-sized page with every network call stubbed and console errors
  * collected, so a test can assert the screen came up clean.
  */
-async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = true, uploadDelayMs = 0, scanDelayMs = 0, directScan = true, restaurant = null, failRating = false, failAlert = false } = {}) {
+async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = true, uploadDelayMs = 0, scanDelayMs = 0, directScan = true, scanFailures = 0, restaurant = null, failRating = false, failAlert = false } = {}) {
   const context = await browser.newContext({
     viewport: PHONE, deviceScaleFactor: 2, userAgent: IPHONE_UA, isMobile: true, hasTouch: true,
   });
@@ -130,6 +130,16 @@ async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = 
   }
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
+  // UI_WIDTHS=<file>: log each test's final layout width, for finding a screen
+  // that a phone would zoom out to fit (see "fits a 360px phone" below).
+  if (process.env.UI_WIDTHS) {
+    const close = context.close.bind(context);
+    context.close = async (...args) => {
+      const w = await page.evaluate(() => [window.innerWidth, document.documentElement.scrollWidth, location.pathname + location.search]).catch(() => null);
+      if (w) appendFileSync(process.env.UI_WIDTHS, `${w[0]}\t${w[1]}\t${w[2]}\n`);
+      return close(...args);
+    };
+  }
 
   const created = [];
   const confirmCalls = [];
@@ -210,7 +220,9 @@ async function phone({ scan = SCAN, onCreate, hostSession = null, hostAllowed = 
 
     if (url.includes('/api/scan-receipt')) {
       scanCalls.push(Date.now());
-      if (!directScan) {
+      // scanFailures: the first N scans fail, the rest succeed — a busy model
+      // that recovers, which is what the retake and retry paths are for.
+      if (!directScan || scanCalls.length <= scanFailures) {
         return route.fulfill({ status: 503, contentType: 'application/json', body: '{"code":"not_configured"}' });
       }
       if (scanDelayMs) await new Promise((r) => setTimeout(r, scanDelayMs));
@@ -442,8 +454,8 @@ async function openReceipt(page, { withHostKey = true } = {}) {
 async function toReview(page) {
   await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
+  // Reading starts the moment the photo is picked; there is no second tap.
   await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
-  await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
   await page.getByRole('heading', { name: 'Olive Garden' }).or(page.getByLabel('Where were you?')).waitFor({ timeout: 15000 });
 }
 
@@ -1736,22 +1748,45 @@ test('a scan does not upload the same photo twice', async () => {
   } finally { await context.close(); }
 });
 
-test('retaking the photo uploads the new one, and the scan uses it', async () => {
+test('picking the photo is enough: the receipt is read with no second tap', async () => {
+  // "Parse Receipt with AI" used to be a second decision after choosing the
+  // photo — the one thing on the screen a guest had to work out. Now the pick
+  // starts the read, and the button exists only as the retry.
+  const { context, page, scanCalls } = await phone();
+  try {
+    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
+    assert.equal(await page.getByRole('button', { name: /Read the receipt again/i }).count(), 0,
+      'no disabled gold bar before there is anything to read');
+    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByRole('heading', { name: 'Olive Garden' }).waitFor({ timeout: 15000 });
+    assert.equal(scanCalls.length, 1, 'read once, not once per render');
+  } finally { await context.close(); }
+});
+
+test('on a phone the photo box talks about taking a photo, not dropping or clicking', async () => {
+  const { context, page } = await phone();
+  try {
+    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Tap to take a photo').waitFor({ timeout: 15000 });
+    assert.equal(await page.getByText(/Drop receipt photo|click to upload/i).count(), 0);
+  } finally { await context.close(); }
+});
+
+test('a retaken photo after a failed read is the one the split keeps', async () => {
   // The bug worth guarding: matching the second photo with the first upload is
-  // a receipt for the wrong table.
-  const { context, page, uploadCalls, created } = await phone({ hostSession: HOST_SESSION });
+  // a receipt for the wrong table. Since reading starts on pick, the moment a
+  // guest can retake is after a read fails — so that is where this is tested.
+  const { context, page, uploadCalls, created, scanCalls } = await phone({ hostSession: HOST_SESSION, scanFailures: 1 });
   try {
     await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
     await page.locator('#file-input').setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: PNG_1PX });
-    await page.waitForTimeout(500);
-    await page.locator('#file-input').setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: PNG_1PX });
-    await page.waitForTimeout(500);
+    await page.getByRole('alert').waitFor({ timeout: 15000 });
 
-    assert.equal(uploadCalls.length, 2);
-    await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
+    await page.locator('#file-input').setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: PNG_1PX });
     await page.getByRole('heading', { name: 'Olive Garden' }).waitFor({ timeout: 15000 });
-    assert.equal(uploadCalls.length, 2, 'the second upload was already in hand');
+    assert.equal(scanCalls.length, 2);
 
     // And it is the SECOND photo that gets used. Carrying the first one
     // forward would attach the wrong table's receipt to this split.
@@ -1762,33 +1797,14 @@ test('retaking the photo uploads the new one, and the scan uses it', async () =>
     // something the test handed it.
     await page.getByRole('button', { name: /Show the QR code/i }).click();
     await page.waitForURL(/session-host/, { timeout: 10000 });
+    // Counted here, not straight after the read: storing the photo runs
+    // alongside the read and nothing waits for it until the split is created.
+    assert.equal(uploadCalls.length, 2);
     const secondKey = new URL(uploadCalls[1].url).pathname.split('/').pop();
     assert.ok(
       created[0].image_url.includes(secondKey),
       `the split kept the first photo: stored ${created[0].image_url}, expected the key ${secondKey}`,
     );
-  } finally { await context.close(); }
-});
-
-test('a slow upload is absorbed by the time spent looking at the preview', async () => {
-  // The whole point. With a 2.5s upload, waiting before tapping should make the
-  // scan finish sooner than tapping immediately would.
-  const { context, page } = await phone({ uploadDelayMs: 2500 });
-  try {
-    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
-    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
-
-    // A person looking at their photo and finding the button.
-    await page.waitForTimeout(2600);
-
-    const started = Date.now();
-    await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
-    await page.getByRole('heading', { name: 'Olive Garden' }).waitFor({ timeout: 15000 });
-    const afterTap = Date.now() - started;
-
-    assert.ok(afterTap < 1500,
-      `${afterTap}ms passed after the tap; the 2.5s upload should already have finished`);
   } finally { await context.close(); }
 });
 
@@ -1847,10 +1863,8 @@ test('the model no longer waits for the image to finish uploading', async () => 
   try {
     await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
-    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
-
     const started = Date.now();
-    await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
+    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
     await page.getByRole('heading', { name: 'Olive Garden' }).waitFor({ timeout: 20000 });
     const elapsed = Date.now() - started;
 
@@ -1885,7 +1899,6 @@ test('a scan that cannot run says so, with a retry that could work', async () =>
     await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
     await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
-    await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
 
     await page.getByRole('alert').waitFor({ timeout: 15000 });
     assert.equal(scanCalls.length, 1, 'it tried once');
@@ -1900,13 +1913,26 @@ test('a scan that cannot run says so, with a retry that could work', async () =>
   } finally { await context.close(); }
 });
 
+test('after a failed read, "Read the receipt again" retries the same photo', async () => {
+  const { context, page, scanCalls, uploadCalls } = await phone({ scanFailures: 1 });
+  try {
+    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
+    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByRole('alert').waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: /Read the receipt again/i }).click();
+    await page.getByRole('heading', { name: 'Olive Garden' }).waitFor({ timeout: 15000 });
+    assert.equal(scanCalls.length, 2);
+    assert.equal(uploadCalls.length, 1, 'the retry reuses the upload already made');
+  } finally { await context.close(); }
+});
+
 test('a failed scan creates no split, so nobody pays against a receipt we could not read', async () => {
   const { context, page, created } = await phone({ directScan: false, hostSession: HOST_SESSION });
   try {
     await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
     await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
-    await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
     await page.getByRole('alert').waitFor({ timeout: 15000 });
 
     assert.deepEqual(created, [], 'a split was created from a receipt that was never read');
@@ -3121,5 +3147,87 @@ test('a guest is not shown an Add Item button that does nothing', async () => {
     await openAsBob(page);
     await page.getByRole('button', { name: /^Claim Chicken Alfredo/ }).waitFor({ timeout: 15000 });
     assert.equal(await page.getByText('+ Add Item').count(), 0);
+  } finally { await context.close(); }
+});
+
+test('a guest who starts the split from a table code does not get the app tabs', async () => {
+  // Home, People, Spending and Profile are somebody else's app to a diner who
+  // scanned a table tent. Someone opening the scanner from the app keeps them.
+  const { context, page } = await phone({ restaurant: RESTAURANT });
+  try {
+    await page.goto(`${base}/r/mariposa`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Start the split/i }).click({ timeout: 15000 });
+    await page.waitForURL(/\/new-receipt\?from=table/, { timeout: 10000 });
+    await page.getByText('Tap to take a photo').waitFor({ timeout: 10000 });
+    assert.equal(await page.getByText('Spending', { exact: true }).count(), 0, 'the tab bar is hidden');
+
+    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Spending', { exact: true }).waitFor({ timeout: 10000 });
+  } finally { await context.close(); }
+});
+
+test('consumer screens use a 16px base on a phone; the restaurant side is unchanged', async () => {
+  // The fluid clamp sat on its 14px floor below 800px wide, so body text was
+  // 14px, text-sm 12.25px and text-xs 10.5px on every phone.
+  const { context, page } = await phone({ hostSession: QTY_SESSION });
+  const rootPx = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /^Claim Chicken Alfredo/ }).waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains('bright'));
+    assert.equal(await rootPx(), 16);
+
+    await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('bright'), null, { timeout: 15000 });
+    assert.equal(await rootPx(), 14, 'the owner side keeps its own sizing');
+  } finally { await context.close(); }
+});
+
+test('an item someone already paid for is readable, and says so', async () => {
+  // It was opacity 50% with a strikethrough on top of 30% text: the row that
+  // tells the table who covered what was the hardest one to read.
+  const paid = {
+    ...QTY_SESSION,
+    items: [
+      { id: 'i1', name: 'Chicken Alfredo', price: 19.95, quantity: 1, claimed_by: ['p_1700000000000_aaa'] },
+      { id: 'i3', name: 'Iced Tea', price: 3.25, quantity: 1, claimed_by: [] },
+    ],
+    participants: [
+      { participant_id: 'p_1700000000000_aaa', name: 'Alice', amount_owed: 21.4, payment_status: 'paid' },
+      { participant_id: 'p_1700000000001_bbb', name: 'Bob', amount_owed: 0, payment_status: 'unpaid' },
+    ],
+  };
+  const { context, page } = await phone({ hostSession: paid });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    const row = page.getByRole('button', { name: /Chicken Alfredo is already paid for/ });
+    await row.waitFor({ timeout: 15000 });
+    assert.ok(await row.isDisabled());
+    assert.equal(await row.evaluate((el) => getComputedStyle(el).opacity), '1');
+    const name = row.getByText('Chicken Alfredo', { exact: true });
+    assert.ok(!(await name.evaluate((el) => getComputedStyle(el).textDecorationLine)).includes('line-through'));
+    await row.getByText('Paid', { exact: true }).waitFor();
+    await row.getByText(/Alice/).waitFor();
+  } finally { await context.close(); }
+});
+
+test('the split screen fits a 360px phone at the 16px base, without the page zooming out', async () => {
+  // A phone widens its layout viewport to fit overflowing content rather than
+  // scrolling it, so scrollWidth - innerWidth reads 0 on exactly the page that
+  // is broken. innerWidth itself is the tell. At 16px the "Your name:" row ran
+  // 28px past a 390px screen because the <input> would not shrink, and Pay
+  // slid partly off the edge.
+  const { context, page } = await phone({ hostSession: QTY_SESSION });
+  try {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /^Claim Chicken Alfredo/ }).click({ timeout: 15000 });
+    await page.getByRole('button', { name: /^Pay \$[1-9]/ }).waitFor({ timeout: 8000 });
+    assert.equal(await page.evaluate(() => window.innerWidth), 360);
+    const pay = await page.getByRole('button', { name: /^Pay \$[1-9]/ }).boundingBox();
+    assert.ok(pay.x + pay.width <= 360, `Pay runs to ${pay.x + pay.width}px on a 360px screen`);
   } finally { await context.close(); }
 });

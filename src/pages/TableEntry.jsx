@@ -451,7 +451,7 @@ export default function TableEntry({ rateFirst = false }) {
               thing on the screen.
             */}
             <button
-              onClick={() => navigate("/new-receipt")}
+              onClick={() => navigate("/new-receipt?from=table")}
               className="mt-8 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2"
               style={{ background: "hsl(var(--foreground) / .07)", color: "hsl(var(--foreground))" }}
             >
@@ -471,7 +471,7 @@ export default function TableEntry({ rateFirst = false }) {
             </p>
 
             <button
-              onClick={() => navigate("/new-receipt")}
+              onClick={() => navigate("/new-receipt?from=table")}
               className="mt-9 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2"
               style={{ background: GOLD, color: "#1a1200" }}
             >

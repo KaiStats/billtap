@@ -840,7 +840,10 @@ export default function Claim() {
               placeholder={t("optional")}
               autoComplete="nickname"
               aria-label={t("Your name (optional)")}
-              className="flex-1 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
+              // min-w-0: an <input> will not shrink below its default ~20
+              // characters, so at 16px the row (label + input + Español) ran
+              // 28px past a 390px phone and widened the whole page.
+              className="flex-1 min-w-0 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
               style={{ minHeight: "44px", fontSize: "16px" }}
             />
             <LanguageSwitch compact />
@@ -949,14 +952,20 @@ export default function Claim() {
                   isMine
                     ? "border-2 border-primary shadow-glow"
                     : lockedBySettled
-                    ? "opacity-50 cursor-not-allowed border-2 border-transparent"
+                    // Was opacity-50 plus a strikethrough, which made the one
+                    // fact this row exists to say — who paid, and for what —
+                    // the hardest thing on the screen to read. It reads as done
+                    // through the badge and the quieter card now, not by fading.
+                    // disabled:opacity-100 beats the global button:disabled fade
+                    // in index.css; this row is information, not a dead control.
+                    ? "cursor-not-allowed border-2 border-transparent disabled:opacity-100"
                     : "border-2 border-transparent hover:border-primary/30 hover:-translate-y-0.5"
                 }`}
                 style={
                   isMine
                     ? { background: 'hsl(var(--primary) / 0.15)' }
                     : lockedBySettled
-                    ? { background: 'var(--card-fill)', border: '2px solid transparent' }
+                    ? { background: 'hsl(var(--foreground) / 0.03)', border: '2px solid transparent' }
                     : { background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }
                 }
               >
@@ -969,7 +978,7 @@ export default function Claim() {
                       {sharedByOthers && <span className="text-xs font-bold text-foreground/70">{claimerInitial}</span>}
                     </div>
                     <div>
-                      <div className={`font-semibold text-sm ${isMine ? "text-foreground" : lockedBySettled ? "text-foreground/30 line-through" : "text-foreground"}`}>
+                      <div className={`font-semibold text-sm ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>
                         {item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}
                       </div>
                       {claimed.length > 0 && (
@@ -985,13 +994,17 @@ export default function Claim() {
                     </div>
                   </div>
                   <div className={`text-right shrink-0 ml-2 flex flex-col items-end gap-1 ${canExpand ? "self-stretch justify-between" : ""}`}>
-                    <div className={`mono font-bold text-sm tabular-nums ${lockedBySettled ? "text-foreground/30" : "text-foreground"}`}>${itemTotal.toFixed(2)}</div>
+                    <div className={`mono font-bold text-sm tabular-nums ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>${itemTotal.toFixed(2)}</div>
                     {isMine && claimed.length > 1 && <div className="mono text-xs text-primary font-semibold tabular-nums">{t("You: ${value}", { value: myCost.toFixed(2) })}</div>}
                     {/* The offer, before the tap: what this costs if you join. */}
                     {sharedByOthers && !lockedBySettled && (
                       <div className="mono text-xs text-primary font-semibold tabular-nums">{t("Share: ${value}", { value: costIfJoined.toFixed(2) })}</div>
                     )}
-                    {lockedBySettled && <div className="text-xs text-foreground/30 font-semibold">{t("Paid")}</div>}
+                    {lockedBySettled && (
+                      <div className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-success-muted text-success-muted-foreground">
+                        <Check className="w-3 h-3" aria-hidden="true" />{t("Paid")}
+                      </div>
+                    )}
                     {canExpand && (
                       // .tappable gives it the 48px every button gets (index.css), so it
                       // holds exactly the room the real button below needs.
