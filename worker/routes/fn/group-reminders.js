@@ -203,7 +203,10 @@ export const GROUP_REMINDER_HANDLERS = {
     const available = remindersAvailable(env);
     let mine = 'none';
     let masked = null;
-    if (typeof body?.member_id === 'string' && MEMBER_ID_RE.test(body.member_id)) {
+    // Every group page asks this on open. Where reminders cannot be sent the
+    // table is never read, so a deployment ahead of its migration (0037), or
+    // one without the Postmark stream, answers "unavailable" instead of a 500.
+    if (available && typeof body?.member_id === 'string' && MEMBER_ID_RE.test(body.member_id)) {
       const rows = await svc.entity('GroupReminderSub').filter({ id: subId(group.id, body.member_id) });
       if (rows[0]) {
         mine = rows[0].confirmed_at ? 'on' : 'pending';

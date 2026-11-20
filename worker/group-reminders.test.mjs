@@ -325,3 +325,20 @@ test('a failed confirmation send stores nothing, so a confirmed address keeps wo
     assert.deepEqual(t.db.tables.group_reminder_subs.get(`${group.id}:${ben}`), before, 'the confirmed address is untouched');
   } finally { t.restore(); }
 });
+
+test('where reminders are unavailable, opening a group never reads the reminders table', async () => {
+  const t = setup();
+  try {
+    const { group, ben } = await groupWithDebt();
+    const reads = [];
+    const inner = globalThis.fetch;
+    globalThis.fetch = async (url, init) => { if (String(url).includes('group_reminder_subs')) reads.push(String(url)); return inner(url, init); };
+    const res = await call('getMyReminders', { group_id: group.id, member_id: ben }, { ...ENV, POSTMARK_GROUP_REMINDER_STREAM: '' });
+    globalThis.fetch = inner;
+    assert.equal(res.status, 200);
+    assert.equal(res.data.available, false);
+    assert.equal(res.data.mine, 'none');
+    assert.deepEqual(reads, [], 'a deployment ahead of migration 0037 must not 500 on every group page');
+  } finally { t.restore(); }
+});
+
