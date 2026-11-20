@@ -367,7 +367,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <h2 className="text-xl font-black text-foreground text-center">
               How was {restaurant.name}?
             </h2>
-            <p className="mt-2 text-sm text-center" style={{ color: "hsl(var(--foreground) / .55)" }}>
+            <p className="mt-2 text-sm text-center" style={{ color: "hsl(var(--foreground) / .7)" }}>
               Takes one tap.
             </p>
             <div className="mt-7 flex justify-center gap-2" onMouseLeave={() => setHover(0)}>
@@ -383,7 +383,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                   <Star
                     className="w-9 h-9"
                     style={{
-                      color: (hover || stars) >= n ? "#f0b429" : "hsl(var(--foreground) / .22)",
+                      color: (hover || stars) >= n ? "#f0b429" : "hsl(var(--foreground) / .5)",
                       fill: (hover || stars) >= n ? "#f0b429" : "transparent",
                     }}
                   />
@@ -393,7 +393,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <button
               onClick={onDismiss}
               className="mt-7 w-full text-sm py-2"
-              style={{ color: "hsl(var(--foreground) / .4)" }}
+              style={{ color: "hsl(var(--foreground) / .7)" }}
             >
               Skip
             </button>
@@ -413,7 +413,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <h2 className="text-xl font-black text-foreground text-center">
               What went wrong?
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .6)" }}>
+            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .7)" }}>
               This reaches the manager right now, while you're still here — so
               they have a chance to put it right tonight.
             </p>
@@ -464,7 +464,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <button
               onClick={() => setPhase("review")} disabled={busy}
               className="mt-3 w-full text-sm py-2 disabled:opacity-40"
-              style={{ color: "hsl(var(--foreground) / .4)" }}
+              style={{ color: "hsl(var(--foreground) / .7)" }}
             >
               Skip
             </button>
@@ -494,7 +494,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <h2 className="text-xl font-black text-foreground text-center">
               {flagged ? "Thanks for telling us." : "That means a lot."}
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .6)" }}>
+            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .7)" }}>
               {flagged
                 ? "If you want to post about tonight publicly, here's our Google listing — it's the same link every guest gets, and what you write there is yours."
                 : "Would you put that on Google? It takes about fifteen seconds and it's the single biggest thing you can do for a place like ours."}
@@ -511,7 +511,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
               />
             )}
             {!sentFeedback && (
-              <p id="offers-note" className="mt-1.5 text-[11px] text-center" style={{ color: "hsl(var(--foreground) / .4)" }}>
+              <p id="offers-note" className="mt-1.5 text-[11px] text-center" style={{ color: "hsl(var(--foreground) / .7)" }}>
                 Only if you want them. Not needed to leave a review, and never needed to pay.
               </p>
             )}
@@ -528,7 +528,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             {/* Saving the offers email does not depend on reviewing: a guest
                 who typed it and skipped Google still gets what they asked for. */}
             <button onClick={() => { if (!sentFeedback) void saveContact({ marketing: true }); onDismiss?.(); }}
-              className="mt-3 w-full text-sm py-2" style={{ color: "hsl(var(--foreground) / .4)" }}>
+              className="mt-3 w-full text-sm py-2" style={{ color: "hsl(var(--foreground) / .7)" }}>
               {flagged ? "No thanks" : "Maybe later"}
             </button>
           </>
@@ -543,7 +543,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
               <Check className="w-7 h-7" style={{ color: "var(--money-owed)" }} />
             </div>
             <h2 className="text-xl font-black text-foreground">Thank you.</h2>
-            <p className="mt-2 text-sm" style={{ color: "hsl(var(--foreground) / .55)" }}>
+            <p className="mt-2 text-sm" style={{ color: "hsl(var(--foreground) / .7)" }}>
               Enjoy the rest of your night.
             </p>
             <button

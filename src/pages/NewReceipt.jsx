@@ -670,7 +670,7 @@ export default function NewReceipt() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-foreground text-sm">{t("Skip setup → Just split evenly")}</p>
-              <p className="text-xs text-foreground/40">{t("Enter total, share QR — done in one tap")}</p>
+              <p className="text-xs text-foreground/70">{t("Enter total, share QR — done in one tap")}</p>
             </div>
             <span className="text-foreground/30 text-lg">{showQuickEven ? "▲" : "▼"}</span>
           </button>

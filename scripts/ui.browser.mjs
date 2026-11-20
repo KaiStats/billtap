@@ -3025,3 +3025,101 @@ test('a host who already set a handle is not nagged', async () => {
     assert.equal(await page.getByText(/Guests can't pay you yet/i).count(), 0);
   } finally { await context.close(); }
 });
+
+// ── Guest-flow review, 20 Nov 2026 ──────────────────────────────────────────
+//
+// Found by walking the guest path at phone width with an accessibility
+// checker. Each test pins one defect that was on the live split screen.
+
+/** Bob's split with a three-of item on it, nothing of his claimed yet. */
+const QTY_SESSION = {
+  ...OPEN_SESSION,
+  items: [
+    { id: 'i1', name: 'Chicken Alfredo', price: 19.95, quantity: 1, claimed_by: [] },
+    { id: 'i3', name: 'Iced Tea', price: 3.25, quantity: 3, claimed_by: [] },
+  ],
+  participants: [
+    { participant_id: 'p_1700000000001_bbb', name: 'Bob', amount_owed: 0, payment_status: 'unpaid' },
+  ],
+};
+
+test('Expand is beside the claim button, not a button inside it', async () => {
+  // A <button> inside a <button> is invalid HTML, and VoiceOver and TalkBack
+  // each handle it differently: one reads both as one control, the other
+  // cannot reach the inner one at all.
+  const { context, page, errors, joinCalls } = await phone({ hostSession: QTY_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    const expand = page.getByRole('button', { name: /Expand Iced Tea into 3 individual items/ });
+    await expand.waitFor({ timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.querySelectorAll('button button').length), 0);
+
+    // Still sitting on the card it belongs to, where it always was.
+    const card = await page.getByRole('button', { name: /^Claim Iced Tea/ }).boundingBox();
+    const box = await expand.boundingBox();
+    assert.ok(box.x > card.x + card.width / 2 && box.x + box.width <= card.x + card.width, 'right half of the card');
+    assert.ok(box.y > card.y && box.y + box.height <= card.y + card.height, 'inside the card vertically');
+    // Below the price, not over it — the first version of this fix laid the
+    // 48px button over a 24px gap and covered the amount.
+    const price = await page.getByText('$9.75', { exact: true }).boundingBox();
+    assert.ok(box.y >= price.y + price.height - 1, `Expand at ${box.y} overlaps the price ending at ${price.y + price.height}`);
+
+    // And it expands without claiming the item on the way.
+    await expand.click();
+    await page.getByRole('button', { name: /^Claim Iced Tea/ }).nth(2).waitFor({ timeout: 8000 });
+    const sent = joinCalls.at(-1);
+    assert.equal(sent.items.filter((i) => i.name === 'Iced Tea').length, 3);
+    assert.ok(sent.items.every((i) => (i.claimed_by || []).length === 0), 'expanding is not claiming');
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+});
+
+test('a screen reader hears what each dish costs', async () => {
+  // aria-label replaces the row's visible text, and it used to stop at the name.
+  const { context, page } = await phone({ hostSession: QTY_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: 'Claim Chicken Alfredo, $19.95' }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Claim Iced Tea, $9.75' }).waitFor({ timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('with nothing claimed, Pay $0.00 looks as disabled as it is', async () => {
+  // It was disabled but kept full gold, so it read as broken when tapped.
+  const { context, page } = await phone({ hostSession: QTY_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    const pay = page.getByRole('button', { name: 'Pay $0.00' });
+    await pay.waitFor({ timeout: 15000 });
+    assert.ok(await pay.isDisabled());
+    assert.ok(Number(await pay.evaluate((el) => getComputedStyle(el).opacity)) <= 0.5);
+
+    await page.getByRole('button', { name: /^Claim Chicken Alfredo/ }).click();
+    const live = page.getByRole('button', { name: /^Pay \$[1-9]/ });
+    await live.waitFor({ timeout: 8000 });
+    // Polled: the button fades in over the `transition` it already had.
+    await live.evaluate((el) => new Promise((ok, fail) => {
+      const until = Date.now() + 3000;
+      (function check() {
+        if (getComputedStyle(el).opacity === '1') return ok();
+        if (Date.now() > until) return fail(new Error(`opacity ${getComputedStyle(el).opacity}`));
+        requestAnimationFrame(check);
+      })();
+    }));
+  } finally { await context.close(); }
+});
+
+test('a guest is not shown an Add Item button that does nothing', async () => {
+  // Its onClick was a TODO. Opened without a QR token, which is how the table
+  // page's "Join a split already started" arrives, the split showed it.
+  const { context, page } = await phone({ hostSession: QTY_SESSION });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /^Claim Chicken Alfredo/ }).waitFor({ timeout: 15000 });
+    assert.equal(await page.getByText('+ Add Item').count(), 0);
+  } finally { await context.close(); }
+});

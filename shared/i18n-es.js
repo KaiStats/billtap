@@ -433,8 +433,6 @@ export const ES = {
   "Paid": "Pagado",
   "Expand {name} into {quantity} individual items": "Separar {name} en {quantity} artículos individuales",
   "Expand ↓": "Separar ↓",
-  "Add a new item to the bill": "Agregar un artículo nuevo a la cuenta",
-  "+ Add Item": "+ Agregar artículo",
   "🔒 Guest Mode": "🔒 Modo invitado",
   "You're claiming items from this bill. Only the host can add or edit items.": "Estás eligiendo artículos de esta cuenta. Solo el anfitrión puede agregar o editar artículos.",
   "In this split:": "En esta división:",
