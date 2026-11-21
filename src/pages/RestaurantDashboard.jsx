@@ -23,10 +23,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** @param {{ label?: any, value?: any, hint?: any, accent?: any, [key: string]: any }} props */
 function Stat({ label, value, hint, accent }) {
   return (
-    <div className="p-5 rounded-2xl" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
-      <div className="text-3xl font-black" style={{ color: accent || "#fff" }}>{value}</div>
-      <div className="mt-1 text-sm font-semibold text-white">{label}</div>
-      {hint && <div className="mt-0.5 text-xs" style={{ color: "rgba(255,255,255,.45)" }}>{hint}</div>}
+    <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+      <div className="text-3xl font-black" style={{ color: accent || "var(--text-primary)" }}>{value}</div>
+      <div className="mt-1 text-sm font-semibold text-foreground">{label}</div>
+      {hint && <div className="mt-0.5 text-xs" style={{ color: "var(--text-tertiary)" }}>{hint}</div>}
     </div>
   );
 }
@@ -449,13 +449,13 @@ export default function RestaurantDashboard() {
     URL.revokeObjectURL(url);
   };
 
-  const field = "w-full rounded-xl px-4 py-3 text-white text-sm";
-  const fieldStyle = { background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)" };
+  const field = "w-full rounded-xl px-4 py-3 text-foreground text-sm";
+  const fieldStyle = { background: "var(--card-fill)", border: "1px solid hsl(var(--input))" };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#0a0e1a" }}>
-        <Loader2 className="w-6 h-6 animate-spin" style={{ color: GOLD }} />
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "hsl(var(--background))" }}>
+        <Loader2 className="w-6 h-6 animate-spin" style={{ color: "var(--notice-text)" }} />
       </div>
     );
   }
@@ -463,27 +463,27 @@ export default function RestaurantDashboard() {
   // ── First run: no restaurant yet ───────────────────────────
   if (!restaurant) {
     return (
-      <div className="min-h-screen px-5 py-16" style={{ background: "#0a0e1a", color: "#fff" }}>
+      <div className="min-h-screen px-5 py-16" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
         <div className="max-w-md mx-auto">
           <h1 className="text-3xl font-black">Set up your restaurant</h1>
-          <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,.6)" }}>
+          <p className="mt-3 text-sm" style={{ color: "var(--text-secondary)" }}>
             Two fields now, the rest whenever. Your 30-day trial starts today.
           </p>
           <div className="mt-8 space-y-4">
             <div>
-              <label htmlFor="rn" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>Restaurant name</label>
+              <label htmlFor="rn" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>Restaurant name</label>
               <input id="rn" className={field} style={fieldStyle} value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Rosewood Kitchen" />
             </div>
             <div>
-              <label htmlFor="ae" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>Where should alerts go?</label>
+              <label htmlFor="ae" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>Where should alerts go?</label>
               <input id="ae" className={field} style={fieldStyle} type="email" value={form.alert_email}
                 onChange={(e) => setForm({ ...form, alert_email: e.target.value })} placeholder="you@restaurant.com" />
             </div>
-            {formError && <p className="text-sm" style={{ color: "#ff8080" }} role="alert">{formError}</p>}
+            {formError && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{formError}</p>}
             <button onClick={createRestaurant} disabled={creating}
               className="w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60"
-              style={{ background: GOLD, color: "#1a1200" }}>
+              style={{ background: GOLD, color: "var(--text-primary)" }}>
               {creating && <Loader2 className="w-4 h-4 animate-spin" />}
               Start my trial
             </button>
@@ -534,13 +534,13 @@ export default function RestaurantDashboard() {
   if (!counter) codes.reverse();
 
   return (
-    <div className="min-h-screen px-5 py-10 sm:py-14" style={{ background: "#0a0e1a", color: "#fff" }}>
+    <div className="min-h-screen px-5 py-10 sm:py-14" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
       <div className="max-w-5xl mx-auto">
         <header className="flex flex-wrap gap-3 items-baseline justify-between">
           <div>
             <h1 className="text-3xl font-black">{restaurant.name}</h1>
             <RoomSwitcher currentId={restaurant.id} />
-            <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,.5)" }}>
+            <p className="mt-1 text-sm" style={{ color: "var(--text-tertiary)" }}>
               {plan.headline}
             </p>
           </div>
@@ -551,27 +551,27 @@ export default function RestaurantDashboard() {
             style={{ background: "rgba(240,180,41,.08)", border: "1px solid rgba(240,180,41,.3)" }}>
             <p className="text-sm">
               <strong>New: Financial Intelligence.</strong>{" "}
-              <span style={{ color: "rgba(255,255,255,.65)" }}>Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
+              <span style={{ color: "var(--text-secondary)" }}>Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
             </p>
             <button type="button" onClick={startFinanceTrial} disabled={financeTrial === "starting"}
-              className="text-sm font-semibold px-4 py-2 rounded-full" style={{ background: GOLD, color: "#1a1200" }}>
+              className="text-sm font-semibold px-4 py-2 rounded-full" style={{ background: GOLD, color: "var(--text-primary)" }}>
               {financeTrial === "starting" ? "Turning on…" : "Try it"}
             </button>
-            {financeTrial === "failed" && <p className="w-full text-xs" style={{ color: "#ff8080" }}>Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
+            {financeTrial === "failed" && <p className="w-full text-xs" style={{ color: "var(--error-text)" }}>Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
           </div>
         )}
         {!financeOn && (restaurant.plan === "active" || restaurant.plan === "past_due") && !restaurant.demo && (
-          <p className="mb-4 text-sm" style={{ color: "rgba(255,255,255,.7)" }}>
+          <p className="mb-4 text-sm" style={{ color: "var(--text-secondary)" }}>
             Want Financial Intelligence too? Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll move your plan over.
           </p>
         )}
         {financeOn && (
           <nav className="mt-6 flex gap-1 p-1 rounded-full w-fit" role="tablist" aria-label="Dashboard sections"
-            style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)" }}>
+            style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             {[["overview", "Overview"], ...(hasModule(restaurant, "guest_recovery") ? [["recovery", "Guest Recovery"]] : []), ["finances", "Finances"]].map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                 className="px-4 py-2 rounded-full text-sm font-semibold"
-                style={tab === id ? { background: "#f0b429", color: "#0b0b0d" } : { color: "rgba(255,255,255,.7)" }}>
+                style={tab === id ? { background: "#f0b429", color: "var(--text-primary)" } : { color: "var(--text-secondary)" }}>
                 {label}
               </button>
             ))}
@@ -585,12 +585,12 @@ export default function RestaurantDashboard() {
         <div hidden={financeOn && tab !== "recovery"}>
         {/* Numbers */}
         <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Stat label="Average rating" accent={GOLD}
+          <Stat label="Average rating" accent="var(--notice-text)"
             value={stats.n ? stats.avg.toFixed(1) : "—"}
             hint={`${stats.n} rating${stats.n === 1 ? "" : "s"}`} />
-          <Stat label="Went to Google" accent="#00c896" value={stats.routed} hint="Tapped through to your listing" />
-          <Stat label="Paged you" accent="#ff8080" value={stats.low.length} hint="Heard before they left" />
-          <Stat label="Guest emails" accent="#60a5fa" value={contacts.length} hint="Your list" />
+          <Stat label="Went to Google" accent="var(--money-owed)" value={stats.routed} hint="Tapped through to your listing" />
+          <Stat label="Paged you" accent="var(--error-text)" value={stats.low.length} hint="Heard before they left" />
+          <Stat label="Guest emails" accent="hsl(var(--info-muted-foreground))" value={contacts.length} hint="Your list" />
         </div>
 
         {/*
@@ -602,23 +602,23 @@ export default function RestaurantDashboard() {
           nothing at all rather than assuming a baseline.
         */}
         {lift ? (
-          <div className="mt-3 p-5 rounded-2xl" style={{ background: "rgba(0,200,150,.07)", border: "1px solid rgba(0,200,150,.2)" }}>
+          <div className="mt-3 p-5 rounded-2xl" style={{ background: "hsl(var(--success) / .07)", border: "1px solid hsl(var(--success) / .2)" }}>
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <div className="text-sm font-semibold text-white">Your Google listing since BillTap</div>
+                <div className="text-sm font-semibold text-foreground">Your Google listing since BillTap</div>
                 <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                   {lift.countDelta !== null && (
-                    <span className="text-3xl font-black" style={{ color: lift.countDelta < 0 ? "#ff8080" : "#00c896" }}>
+                    <span className="text-3xl font-black" style={{ color: lift.countDelta < 0 ? "var(--error-text)" : "var(--money-owed)" }}>
                       {lift.countDelta > 0 ? "+" : ""}{lift.countDelta} review{Math.abs(lift.countDelta) === 1 ? "" : "s"}
                     </span>
                   )}
                   {lift.ratingDelta !== null && lift.ratingDelta !== 0 && (
-                    <span className="text-lg font-bold" style={{ color: lift.ratingDelta < 0 ? "#ff8080" : "#00c896" }}>
+                    <span className="text-lg font-bold" style={{ color: lift.ratingDelta < 0 ? "var(--error-text)" : "var(--money-owed)" }}>
                       {lift.ratingDelta > 0 ? "+" : ""}{lift.ratingDelta.toFixed(1)} stars
                     </span>
                   )}
                 </div>
-                <div className="mt-1 text-xs" style={{ color: "rgba(255,255,255,.5)" }}>
+                <div className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   {lift.countDelta !== null && <>{lift.countStart} → {lift.countNow} reviews. </>}
                   {lift.ratingDelta !== null && <>{lift.ratingStart?.toFixed(1)} → {lift.ratingNow?.toFixed(1)} stars. </>}
                 </div>
@@ -627,7 +627,7 @@ export default function RestaurantDashboard() {
                   refreshed in a month should say so rather than be presented
                   as though it were live. */}
               {lift.stale && (
-                <div className="text-xs px-3 py-1.5 rounded-full" style={{ background: "rgba(240,180,41,.15)", color: GOLD }}>
+                <div className="text-xs px-3 py-1.5 rounded-full" style={{ background: "rgba(240,180,41,.15)", color: "var(--notice-text)" }}>
                   {lift.ageDays === null ? "Update your numbers" : `${lift.ageDays} days old — update below`}
                 </div>
               )}
@@ -649,7 +649,7 @@ export default function RestaurantDashboard() {
               <button
                 onClick={shareLift}
                 className="mt-4 h-10 px-4 rounded-xl font-semibold text-xs"
-                style={{ background: "rgba(0,200,150,.15)", color: "#00c896", border: "1px solid rgba(0,200,150,.3)" }}
+                style={{ background: "hsl(var(--success) / .15)", color: "var(--money-owed)", border: "1px solid hsl(var(--success) / .3)" }}
               >
                 Share these results
               </button>
@@ -660,14 +660,14 @@ export default function RestaurantDashboard() {
         {/* Needs attention */}
         <section className="mt-10">
           <h2 className="text-lg font-bold flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" style={{ color: "#ff8080" }} /> Needs attention
+            <AlertTriangle className="w-4 h-4" style={{ color: "var(--error-text)" }} /> Needs attention
           </h2>
           {stats.low.length > 0 && (
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              <Stat label="Unhappy guests caught" value={stats.recovery.low} accent="#ff8080"
+              <Stat label="Unhappy guests caught" value={stats.recovery.low} accent="var(--error-text)"
                 hint={stats.recovery.pickupMinutes !== null ? `Median pick-up ${stats.recovery.pickupMinutes} min` : "Tap “I’m handling it” to start the clock"} />
               <Stat label="Tables saved" value={stats.recovery.tablesSaved}
-                hint={stats.recovery.partial ? `+${stats.recovery.partial} partly recovered` : "Recorded as recovered"} accent="#00c896" />
+                hint={stats.recovery.partial ? `+${stats.recovery.partial} partly recovered` : "Recorded as recovered"} accent="var(--money-owed)" />
               <Stat label="Recovery rate"
                 value={stats.recovery.recoveryRate === null ? "—" : `${Math.round(stats.recovery.recoveryRate * 100)}%`}
                 hint={stats.recovery.resolved ? `of ${stats.recovery.resolved} with an outcome` : "Mark outcomes below"} />
@@ -675,14 +675,14 @@ export default function RestaurantDashboard() {
                 hint={stats.recovery.topIssues[0]?.label || "Guests can now pick one"} />
               <Stat label="When it happens" value={stats.worst?.count ?? "—"}
                 hint={stats.worst ? stats.worst.label : "Shows once a shift repeats"} />
-              <Stat label="Unhappy guests who came back" accent="#00c896"
+              <Stat label="Unhappy guests who came back" accent="var(--money-owed)"
                 value={stats.back.unhappyTracked ? `${stats.back.unhappyReturned} of ${stats.back.unhappyTracked}` : "—"}
                 hint="Counted when they leave an email and rate again" />
               <Stat label="Returning guests" value={stats.back.returning} hint="On your list, more than one visit" />
             </div>
           )}
           {stats.low.length === 0 ? (
-            <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,.45)" }}>
+            <p className="mt-3 text-sm" style={{ color: "var(--text-tertiary)" }}>
               Nothing yet. Low ratings land here the moment they happen.
             </p>
           ) : (
@@ -692,25 +692,28 @@ export default function RestaurantDashboard() {
                 .slice(0, 12).map((r) => (
                 <div key={r.id} id={`rating-${r.id}`} className="p-4 rounded-xl"
                   style={{
-                    background: "rgba(255,128,128,.06)",
-                    border: r.id === focusRating ? `2px solid ${GOLD}` : "1px solid rgba(255,128,128,.2)",
+                    // White, not a red tint: the issue label and the outcome are
+                    // red and green words, and on a tint both fell under 4.5:1.
+                    // The red edge carries the "needs you" signal instead.
+                    background: "var(--card-fill)",
+                    border: r.id === focusRating ? `2px solid ${GOLD}` : "1px solid hsl(var(--destructive) / .35)",
                   }}>
                   <div className="flex items-center gap-2">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star key={i} className="w-3.5 h-3.5"
-                        style={{ color: i < r.stars ? GOLD : "rgba(255,255,255,.2)", fill: i < r.stars ? GOLD : "transparent" }} />
+                        style={{ color: i < r.stars ? GOLD : "var(--text-placeholder)", fill: i < r.stars ? GOLD : "transparent" }} />
                     ))}
-                    <span className="text-xs ml-1" style={{ color: "rgba(255,255,255,.45)" }}>
+                    <span className="text-xs ml-1" style={{ color: "var(--text-tertiary)" }}>
                       {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
                     </span>
                   </div>
                   {r.issue && (
-                    <p className="mt-2 text-xs font-bold uppercase tracking-wide" style={{ color: "#ff8080" }}>{issueLabel(r.issue)}</p>
+                    <p className="mt-2 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--error-text)" }}>{issueLabel(r.issue)}</p>
                   )}
-                  {r.comment && <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,.8)" }}>{r.comment}</p>}
+                  {r.comment && <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>{r.comment}</p>}
                   {/* Guest recovery: claim it, then record what happened. */}
-                  <div className="mt-3 pt-3" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
-                    <p className="text-xs font-semibold" style={{ color: r.recovery_status ? "#00c896" : "rgba(255,255,255,.5)" }}>
+                  <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--card-edge)" }}>
+                    <p className="text-xs font-semibold" style={{ color: r.recovery_status ? "var(--money-owed)" : "var(--text-tertiary)" }}>
                       {outcomeLabel(r.recovery_status)}
                       {r.recovery_claimed_at ? ` · picked up ${new Date(r.recovery_claimed_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}
                     </p>
@@ -718,7 +721,7 @@ export default function RestaurantDashboard() {
                       {!r.recovery_status && (
                         <button onClick={() => setRecovery(r.id, "handling")} disabled={recoveryBusy === r.id}
                           className="px-3 py-1.5 rounded-full text-xs font-bold disabled:opacity-50"
-                          style={{ background: GOLD, color: "#111" }}>
+                          style={{ background: GOLD, color: "var(--text-primary)" }}>
                           I&apos;m handling it
                         </button>
                       )}
@@ -727,15 +730,15 @@ export default function RestaurantDashboard() {
                           aria-pressed={r.recovery_status === o.id}
                           className="px-3 py-1.5 rounded-full text-xs font-semibold disabled:opacity-50"
                           style={r.recovery_status === o.id
-                            ? { background: "#00c896", color: "#04231a" }
-                            : { background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.75)" }}>
+                            ? { background: "var(--money-owed)", color: "#ffffff" }
+                            : { background: "hsl(var(--secondary))", color: "var(--text-secondary)" }}>
                           {o.label}
                         </button>
                       ))}
                     </div>
                   </div>
                   {r.guest_email && (
-                    <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold" style={{ color: "#00c896" }}>
+                    <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold" style={{ color: "var(--money-owed)" }}>
                       Reply to {r.guest_email}
                     </a>
                   )}
@@ -752,24 +755,24 @@ export default function RestaurantDashboard() {
         <section className="mt-12">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <Users className="w-4 h-4" style={{ color: "#60a5fa" }} /> Your guest list
+              <Users className="w-4 h-4" style={{ color: "hsl(var(--info-muted-foreground))" }} /> Your guest list
             </h2>
             <button onClick={exportCsv} disabled={!contacts.length}
               className="text-sm font-semibold px-4 py-2 rounded-full flex items-center gap-2 disabled:opacity-40"
-              style={{ background: "rgba(255,255,255,.07)" }}>
+              style={{ background: "hsl(var(--secondary))" }}>
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
           </div>
           {contacts.length === 0 ? (
-            <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,.45)" }}>
+            <p className="mt-3 text-sm" style={{ color: "var(--text-tertiary)" }}>
               Emails collect themselves as guests split checks.
             </p>
           ) : (
-            <div className="mt-4 rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,.08)" }}>
+            <div className="mt-4 rounded-xl overflow-hidden" style={{ border: "1px solid var(--card-edge)" }}>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr style={{ background: "rgba(255,255,255,.04)" }}>
+                    <tr style={{ background: "var(--card-fill)" }}>
                       <th className="text-left px-4 py-3 font-semibold">Email</th>
                       <th className="text-left px-4 py-3 font-semibold">Visits</th>
                       <th className="text-left px-4 py-3 font-semibold">Last seen</th>
@@ -777,10 +780,10 @@ export default function RestaurantDashboard() {
                   </thead>
                   <tbody>
                     {contacts.slice(0, 50).map((c) => (
-                      <tr key={c.id} style={{ borderTop: "1px solid rgba(255,255,255,.06)" }}>
+                      <tr key={c.id} style={{ borderTop: "1px solid var(--card-edge)" }}>
                         <td className="px-4 py-3">{c.email}</td>
                         <td className="px-4 py-3">{c.visits ?? 1}</td>
-                        <td className="px-4 py-3" style={{ color: "rgba(255,255,255,.55)" }}>
+                        <td className="px-4 py-3" style={{ color: "var(--text-secondary)" }}>
                           {c.last_seen ? new Date(c.last_seen).toLocaleDateString() : "—"}
                         </td>
                       </tr>
@@ -789,7 +792,7 @@ export default function RestaurantDashboard() {
                 </table>
               </div>
               {contacts.length > 50 && (
-                <p className="px-4 py-3 text-xs" style={{ color: "rgba(255,255,255,.45)" }}>
+                <p className="px-4 py-3 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   Showing 50 of {contacts.length}. Export for the full list.
                 </p>
               )}
@@ -813,29 +816,29 @@ export default function RestaurantDashboard() {
                 <CreditCard className="w-4 h-4" style={{ color: billingTone }} />
                 {billingHeading}
               </h2>
-              <p className="mt-1.5 text-sm" style={{ color: "rgba(255,255,255,.6)" }}>
+              <p className="mt-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
                 {billingDetail}
               </p>
               {billing === "cancelled" && (
-                <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,.55)" }}>
+                <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
                   Checkout cancelled — nothing was charged.
                 </p>
               )}
               {billing === "failed" && (
-                <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>
+                <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
                   We couldn't confirm that payment. Nothing was charged twice — call (702) 844-0938.
                 </p>
               )}
               {/* Its own message: a signed-out session and a Stripe outage send
                   somebody to look in completely different places. */}
               {billing === "not_yours" && (
-                <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>
+                <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
                   You're signed in to a different account than this restaurant belongs to.
                   Sign in as its owner and try again — nothing was charged.
                 </p>
               )}
               {billing === "portal_failed" && (
-                <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>
+                <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
                   Couldn't open billing just now. Email hello@billtap.app or call (702) 844-0938 and we'll handle it the same day.
                 </p>
               )}
@@ -844,7 +847,7 @@ export default function RestaurantDashboard() {
             {(restaurant.plan === "active" || restaurant.plan === "past_due") && (
               <button onClick={openPortal} disabled={billing === "portal"}
                 className="px-6 py-3 rounded-2xl font-bold flex items-center gap-2 disabled:opacity-60"
-                style={{ border: "1px solid rgba(255,255,255,.25)", color: "#fff" }}>
+                style={{ border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }}>
                 {billing === "portal" && <Loader2 className="w-4 h-4 animate-spin" />}
                 Manage billing or cancel
               </button>
@@ -857,7 +860,7 @@ export default function RestaurantDashboard() {
                 {TIERS.map((t, i) => (
                   <button key={t.id} onClick={() => startCheckout(t.id)} disabled={billing === "starting" || billing === "verifying"}
                     className="px-6 py-3 rounded-2xl font-black flex items-center justify-between gap-4 disabled:opacity-60"
-                    style={i === 0 ? { background: GOLD, color: "#1a1200" } : { border: "1px solid rgba(255,255,255,.25)", color: "#fff" }}>
+                    style={i === 0 ? { background: GOLD, color: "var(--text-primary)" } : { border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }}>
                     <span>{billing === "verifying" ? "Confirming" : t.label}</span>
                     <span className="flex items-center gap-2">
                       {(billing === "starting" || billing === "verifying") && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -889,11 +892,11 @@ export default function RestaurantDashboard() {
             Where each one goes is in `codes` above, and it is the half an
             operator gets wrong on their own.
           */}
-          <div className="p-6 rounded-2xl" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
+          <div className="p-6 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <Link2 className="w-4 h-4" style={{ color: GOLD }} /> Your codes
+              <Link2 className="w-4 h-4" style={{ color: "var(--notice-text)" }} /> Your codes
             </h2>
-            <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,.55)" }}>
+            <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
               {counter
                 ? "You take the money first, so the rating code is the one that matters. Print it big."
                 : "The tent goes on the tables. The rating code is for anything a guest carries out."}
@@ -907,17 +910,17 @@ export default function RestaurantDashboard() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold">{label}</p>
-                    <p className="mt-1 text-xs leading-relaxed" style={{ color: "rgba(255,255,255,.5)" }}>{where}</p>
-                    <p className="mt-2 text-xs break-all" style={{ color: "rgba(255,255,255,.6)" }}>{url}</p>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--text-tertiary)" }}>{where}</p>
+                    <p className="mt-2 text-xs break-all" style={{ color: "var(--text-secondary)" }}>{url}</p>
                     <button
                       onClick={() => navigator.clipboard?.writeText(url)}
                       className="mt-3 text-sm font-semibold px-4 py-2 rounded-full"
-                      style={{ background: "rgba(255,255,255,.08)" }}>
+                      style={{ background: "hsl(var(--secondary))" }}>
                       Copy link
                     </button>
                     <a href={`/tent/${restaurant.slug}${key === "rating" ? "?rate=1" : ""}`} target="_blank" rel="noreferrer"
                       className="mt-3 ml-2 inline-block text-sm font-semibold px-4 py-2 rounded-full"
-                      style={{ background: GOLD, color: "#1a1200" }}>
+                      style={{ background: GOLD, color: "var(--text-primary)" }}>
                       Print table tent
                     </a>
                   </div>
@@ -926,9 +929,9 @@ export default function RestaurantDashboard() {
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
+          <div className="p-6 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" style={{ color: "#00c896" }} /> Settings
+              <TrendingUp className="w-4 h-4" style={{ color: "var(--money-owed)" }} /> Settings
             </h2>
             <div className="mt-5 space-y-4">
               {/*
@@ -944,15 +947,15 @@ export default function RestaurantDashboard() {
                 being a switch anybody can lose reviews by getting wrong.
               */}
               <div>
-                <label htmlFor="ss" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>
+                <label htmlFor="ss" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
                   How do guests pay?
                 </label>
                 <select id="ss" className={field} style={fieldStyle} value={form.service_style}
                   onChange={(e) => setForm({ ...form, service_style: e.target.value })}>
-                  <option value="table" style={{ background: "#0a0e1a" }}>We bring the check at the end</option>
-                  <option value="counter" style={{ background: "#0a0e1a" }}>They pay at the counter first</option>
+                  <option value="table" style={{ background: "hsl(var(--background))" }}>We bring the check at the end</option>
+                  <option value="counter" style={{ background: "hsl(var(--background))" }}>They pay at the counter first</option>
                 </select>
-                <p className="mt-1.5 text-xs" style={{ color: "rgba(255,255,255,.4)" }}>
+                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   Sets which screen a plain scan of your link opens on. Pay-first rooms
                   get the stars straight away — there is no check to split, and asking at
                   the register would be asking about a meal nobody has eaten yet.
@@ -960,13 +963,13 @@ export default function RestaurantDashboard() {
               </div>
 
               <div>
-                <label htmlFor="g" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>
+                <label htmlFor="g" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
                   Google review link
                 </label>
                 <input id="g" className={field} style={fieldStyle} value={form.google_review_url}
                   onChange={(e) => setForm({ ...form, google_review_url: e.target.value })}
                   placeholder="https://g.page/r/.../review" />
-                <p className="mt-1.5 text-xs" style={{ color: "rgba(255,255,255,.4)" }}>
+                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   Happy guests go straight here. Without it, the handoff button stays disabled.
                 </p>
               </div>
@@ -982,7 +985,7 @@ export default function RestaurantDashboard() {
               */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="grc" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>
+                  <label htmlFor="grc" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
                     Google reviews today
                   </label>
                   <input id="grc" className={field} style={fieldStyle} type="number" inputMode="numeric"
@@ -992,7 +995,7 @@ export default function RestaurantDashboard() {
                     placeholder="89" />
                 </div>
                 <div>
-                  <label htmlFor="grs" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>
+                  <label htmlFor="grs" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
                     Star average
                   </label>
                   <input id="grs" className={field} style={fieldStyle} type="number" inputMode="decimal"
@@ -1001,7 +1004,7 @@ export default function RestaurantDashboard() {
                     onChange={(e) => setForm({ ...form, google_rating: e.target.value })}
                     placeholder="4.1" />
                 </div>
-                <p className="col-span-2 -mt-1 text-xs" style={{ color: "rgba(255,255,255,.4)" }}>
+                <p className="col-span-2 -mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   Open your Google listing and copy what it says. The first time you save these
                   we remember them as your starting point, so the panel above can show what
                   BillTap actually earned you. Update them whenever you like.
@@ -1009,29 +1012,29 @@ export default function RestaurantDashboard() {
               </div>
 
               <div>
-                <label htmlFor="a" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>Alert email</label>
+                <label htmlFor="a" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>Alert email</label>
                 <input id="a" className={field} style={fieldStyle} type="email" value={form.alert_email}
                   onChange={(e) => setForm({ ...form, alert_email: e.target.value })} />
               </div>
               <div>
-                <label htmlFor="p" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>
+                <label htmlFor="p" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
                   Alert phone (text messages)
                 </label>
                 <input id="p" className={field} style={fieldStyle} type="tel" inputMode="tel"
                   value={form.alert_phone} placeholder="(702) 555-0134"
                   onChange={(e) => setForm({ ...form, alert_phone: e.target.value })} />
-                <p className="mt-1.5 text-xs" style={{ color: "rgba(255,255,255,.4)" }}>
+                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   Leave blank for email only.
                 </p>
               </div>
               <div>
-                <label htmlFor="t" className="block text-xs mb-2" style={{ color: "rgba(255,255,255,.6)" }}>
+                <label htmlFor="t" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
                   Alert me at or below
                 </label>
                 <select id="t" className={field} style={fieldStyle} value={form.rating_threshold}
                   onChange={(e) => setForm({ ...form, rating_threshold: Number(e.target.value) })}>
                   {[1, 2, 3, 4].map((n) => (
-                    <option key={n} value={n} style={{ background: "#0a0e1a" }}>{n} star{n > 1 ? "s" : ""}</option>
+                    <option key={n} value={n} style={{ background: "hsl(var(--background))" }}>{n} star{n > 1 ? "s" : ""}</option>
                   ))}
                 </select>
                 {/*
@@ -1040,32 +1043,32 @@ export default function RestaurantDashboard() {
                   Google link. An operator who set it to 4 to get more alerts
                   was, without knowing, switching off four-star reviews.
                 */}
-                <p className="mt-1.5 text-xs" style={{ color: "rgba(255,255,255,.4)" }}>
+                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
                   Sets when we page you, nothing else. Every guest is shown your
                   Google link either way.
                 </p>
               </div>
-              {formError && <p className="text-sm" style={{ color: "#ff8080" }} role="alert">{formError}</p>}
+              {formError && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{formError}</p>}
               <button onClick={save} disabled={saving}
                 className="w-full py-3.5 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60"
-                style={{ background: GOLD, color: "#1a1200" }}>
+                style={{ background: GOLD, color: "var(--text-primary)" }}>
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {savedAt && !saving ? "Saved" : "Save settings"}
               </button>
 
               {/* Prove the alert reaches a phone before the restaurant relies on
                   it. Save first: it uses the saved email and phone. */}
-              <div className="pt-4" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
+              <div className="pt-4" style={{ borderTop: "1px solid var(--card-edge)" }}>
                 <button onClick={sendTest} disabled={testAlert === "sending"}
                   className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-60"
-                  style={{ background: "rgba(255,255,255,.08)", color: "#fff" }}>
+                  style={{ background: "hsl(var(--secondary))", color: "var(--text-primary)" }}>
                   {testAlert === "sending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />}
                   Send a test alert
                 </button>
                 {testAlert && testAlert !== "sending" && (
                   <div className="mt-3 text-sm space-y-1" role="status">
                     {[["Email", testAlert.email], ["Text", testAlert.sms]].filter(([, r]) => r).map(([label, r]) => (
-                      <p key={label} style={{ color: r.ok ? "#00c896" : "#ff8080" }}>
+                      <p key={label} style={{ color: r.ok ? "var(--money-owed)" : "var(--error-text)" }}>
                         {r.ok
                           ? `✓ ${label} sent to ${r.to}. Check it arrived.`
                           : `✗ ${label}: ${{
@@ -1082,7 +1085,7 @@ export default function RestaurantDashboard() {
                       </p>
                     ))}
                     {testAlert.email?.ok && (
-                      <p className="text-xs" style={{ color: "rgba(255,255,255,.45)" }}>
+                      <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
                         Not in your inbox within a minute? Check Spam, and mark it &ldquo;Not spam&rdquo;.
                       </p>
                     )}
@@ -1145,24 +1148,24 @@ function RoomsPanel() {
     <section className="mt-12">
       <h2 className="text-lg font-bold">Rooms and locations</h2>
       {rooms.length > 1 && (
-        <div className="mt-4 rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,.08)" }}>
+        <div className="mt-4 rounded-xl overflow-hidden" style={{ border: "1px solid var(--card-edge)" }}>
           <table className="w-full text-sm">
             <caption className="sr-only">Last 30 days, every room</caption>
             <thead>
-              <tr style={{ background: "rgba(255,255,255,.04)" }}>
+              <tr style={{ background: "var(--card-fill)" }}>
                 <th className="text-left px-4 py-3 font-semibold">Room</th>
                 <th className="text-left px-4 py-3 font-semibold">Last 30 days</th>
               </tr>
             </thead>
             <tbody>
               {rooms.map((x) => (
-                <tr key={x.id} style={{ borderTop: "1px solid rgba(255,255,255,.06)" }}>
+                <tr key={x.id} style={{ borderTop: "1px solid var(--card-edge)" }}>
                   <td className="px-4 py-3">{x.name}{x.main ? " (main)" : ""}</td>
-                  <td className="px-4 py-3" style={{ color: "rgba(255,255,255,.7)" }}>{line(x)}</td>
+                  <td className="px-4 py-3" style={{ color: "var(--text-secondary)" }}>{line(x)}</td>
                 </tr>
               ))}
               {summary?.totals && (
-                <tr style={{ borderTop: "1px solid rgba(255,255,255,.12)" }}>
+                <tr style={{ borderTop: "1px solid hsl(var(--input))" }}>
                   <td className="px-4 py-3 font-semibold">All rooms</td>
                   <td className="px-4 py-3 font-semibold">{line(summary.totals)}</td>
                 </tr>
@@ -1172,31 +1175,31 @@ function RoomsPanel() {
         </div>
       )}
       <form onSubmit={add} className="mt-4 flex flex-wrap gap-2 items-end">
-        <label className="flex flex-col gap-1 text-sm" style={{ color: "rgba(255,255,255,.6)" }}>
+        <label className="flex flex-col gap-1 text-sm" style={{ color: "var(--text-secondary)" }}>
           Add a room or location
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60}
             placeholder="Patio, Bar, Downtown…"
             className="rounded-lg px-3 py-2 text-sm"
-            style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }} />
+            style={{ background: "var(--card-fill)", color: "var(--text-primary)", border: "1px solid hsl(var(--input))" }} />
         </label>
         <button type="submit" disabled={status === "adding" || !name.trim() || !summary}
           className="px-5 py-2 rounded-xl font-bold flex items-center gap-2 disabled:opacity-60"
-          style={{ border: "1px solid rgba(255,255,255,.25)", color: "#fff" }}>
+          style={{ border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }}>
           {status === "adding" && <Loader2 className="w-4 h-4 animate-spin" />}
           Add room
         </button>
       </form>
       {summaryFailed && (
-        <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>
+        <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
           Couldn&apos;t load your rooms.{" "}
           <button type="button" className="underline font-semibold" onClick={load}>Try again</button>
         </p>
       )}
-      <p className="mt-2 text-xs" style={{ color: "rgba(255,255,255,.45)" }}>
+      <p className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>
         Each room gets its own QR codes, alerts and ratings. $99/month per room{!summary ? "." : paying ? ", added to your subscription." : ", free during your trial and billed when you subscribe."}
       </p>
       {status?.added && (
-        <p className="mt-2 text-sm" role="status" style={{ color: "#30a46c" }}>
+        <p className="mt-2 text-sm" role="status" style={{ color: "var(--money-owed)" }}>
           Added {status.added}.{" "}
           {status.id && (
             <button type="button" className="underline font-semibold"
@@ -1207,7 +1210,7 @@ function RoomsPanel() {
         </p>
       )}
       {status?.error && (
-        <p className="mt-2 text-sm" role="alert" style={{ color: "#ff8080" }}>{status.error}</p>
+        <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>{status.error}</p>
       )}
     </section>
   );
@@ -1230,12 +1233,12 @@ function RoomSwitcher({ currentId }) {
     window.location.reload();
   };
   return (
-    <label className="mt-2 inline-flex items-center gap-2 text-sm" style={{ color: "rgba(255,255,255,.6)" }}>
+    <label className="mt-2 inline-flex items-center gap-2 text-sm" style={{ color: "var(--text-secondary)" }}>
       Room
       <select value={currentId} onChange={(e) => choose(e.target.value)}
         aria-label="Which room to show"
         className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-        style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}>
+        style={{ background: "var(--card-fill)", color: "var(--text-primary)", border: "1px solid hsl(var(--input))" }}>
         {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.main ? " (main)" : ""}</option>)}
       </select>
     </label>

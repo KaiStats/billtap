@@ -18,13 +18,13 @@ const PERIOD_LABEL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner",
 function Change({ value, unit = "", betterWhen = "up", digits = 0 }) {
   if (value === null || value === undefined) return null;
   if (Math.abs(value) < (digits ? 0.05 : 0.5)) {
-    return <span className="inline-flex items-center gap-1 text-xs" style={{ color: "rgba(255,255,255,.45)" }}><Minus className="w-3 h-3" aria-hidden="true" />no change</span>;
+    return <span className="inline-flex items-center gap-1 text-xs" style={{ color: "var(--text-tertiary)" }}><Minus className="w-3 h-3" aria-hidden="true" />no change</span>;
   }
   const up = value > 0;
   const good = betterWhen === "up" ? up : !up;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: good ? "#00c896" : "#ff8080" }}>
+    <span className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: good ? "var(--money-owed)" : "var(--error-text)" }}>
       <Icon className="w-3 h-3" aria-hidden="true" />
       {up ? "+" : "−"}{Math.abs(value).toFixed(digits)}{unit} vs previous 30 days
     </span>
@@ -33,8 +33,8 @@ function Change({ value, unit = "", betterWhen = "up", digits = 0 }) {
 
 function Card({ title, children }) {
   return (
-    <div className="p-5 rounded-2xl" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
-      <h3 className="text-sm font-semibold text-white">{title}</h3>
+    <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <div className="mt-3">{children}</div>
     </div>
   );
@@ -67,37 +67,37 @@ export default function RestaurantReport() {
   return (
     <section className="mt-12" data-testid="restaurant-report">
       <h2 className="text-lg font-bold">Last 30 days</h2>
-      <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,.45)" }}>
+      <p className="mt-1 text-sm" style={{ color: "var(--text-tertiary)" }}>
         {hasPrevious ? "Compared with the 30 days before." : "Comparisons appear once there is a previous month to compare with."}
       </p>
 
       <div className="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Card title="Ratings">
-          <div className="text-3xl font-black text-white">{volume.ratings}</div>
-          <div className="text-xs mt-1" style={{ color: "rgba(255,255,255,.55)" }}>
+          <div className="text-3xl font-black text-foreground">{volume.ratings}</div>
+          <div className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
             Average {volume.average === null ? "—" : volume.average.toFixed(1)}★ · {pct(volume.lowRate)} low
           </div>
           <div className="mt-1"><Change value={volume.averageChange} unit="★" digits={1} /></div>
         </Card>
 
         <Card title="Time to pick up an alert">
-          <div className="text-3xl font-black" style={{ color: "#f5c542" }}>
+          <div className="text-3xl font-black" style={{ color: "var(--notice-text)" }}>
             {response.pickupMinutes === null ? "—" : `${response.pickupMinutes} min`}
           </div>
-          <div className="text-xs mt-1" style={{ color: "rgba(255,255,255,.55)" }}>
+          <div className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
             Median · {pct(response.within10Rate)} within 10 minutes
           </div>
           <div className="mt-1"><Change value={response.pickupChange} unit=" min" betterWhen="down" /></div>
           {response.untouched > 0 && (
-            <div className="mt-2 text-xs" style={{ color: "#ff8080" }}>
+            <div className="mt-2 text-xs" style={{ color: "var(--error-text)" }}>
               {response.untouched} low {response.untouched === 1 ? "rating was" : "ratings were"} never picked up
             </div>
           )}
         </Card>
 
         <Card title="Recovery">
-          <div className="text-3xl font-black" style={{ color: "#00c896" }}>{pct(outcomes.recoveryRate)}</div>
-          <div className="text-xs mt-1" style={{ color: "rgba(255,255,255,.55)" }}>
+          <div className="text-3xl font-black" style={{ color: "var(--money-owed)" }}>{pct(outcomes.recoveryRate)}</div>
+          <div className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
             {outcomes.recovered} of {outcomes.resolved} with an outcome recovered
           </div>
           {outcomes.recoveryRate !== null && outcomes.previousRecoveryRate !== null && (
@@ -109,50 +109,50 @@ export default function RestaurantReport() {
 
         <Card title="Low ratings by shift">
           {shifts.length === 0 ? (
-            <p className="text-xs" style={{ color: "rgba(255,255,255,.45)" }}>No ratings yet.</p>
+            <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>No ratings yet.</p>
           ) : (
             <ul className="space-y-2">
               {shifts.map((s) => (
                 <li key={s.period} className="text-xs">
-                  <div className="flex justify-between" style={{ color: "rgba(255,255,255,.75)" }}>
+                  <div className="flex justify-between" style={{ color: "var(--text-secondary)" }}>
                     <span>{PERIOD_LABEL[s.period]}</span>
                     <span>{s.low} of {s.ratings} · {pct(s.lowRate)}</span>
                   </div>
-                  <div className="h-1.5 mt-1 rounded-full" style={{ background: "rgba(255,255,255,.08)" }}>
-                    <div className="h-1.5 rounded-full" style={{ width: `${Math.round(((s.lowRate || 0) / maxShiftRate) * 100)}%`, background: "#ff8080" }} />
+                  <div className="h-1.5 mt-1 rounded-full" style={{ background: "hsl(var(--secondary))" }}>
+                    <div className="h-1.5 rounded-full" style={{ width: `${Math.round(((s.lowRate || 0) / maxShiftRate) * 100)}%`, background: "hsl(var(--destructive))" }} />
                   </div>
                 </li>
               ))}
             </ul>
           )}
           {worstSlot && (
-            <p className="mt-2 text-xs" style={{ color: "#ff8080" }}>Worst: {worstSlot.label} ({worstSlot.count})</p>
+            <p className="mt-2 text-xs" style={{ color: "var(--error-text)" }}>Worst: {worstSlot.label} ({worstSlot.count})</p>
           )}
         </Card>
       </div>
 
       {complaints.length > 0 && (
-        <div className="mt-3 p-5 rounded-2xl" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
-          <h3 className="text-sm font-semibold text-white">What guests complained about</h3>
-          <ul className="mt-3 divide-y" style={{ borderColor: "rgba(255,255,255,.06)" }}>
+        <div className="mt-3 p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <h3 className="text-sm font-semibold text-foreground">What guests complained about</h3>
+          <ul className="mt-3 divide-y" style={{ borderColor: "var(--card-edge)" }}>
             {complaints.map((c) => (
               <li key={c.id} className="py-2 flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2 text-white">
+                <span className="flex items-center gap-2 text-foreground">
                   {c.label}
                   {c.recurring && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ background: "rgba(255,128,128,.15)", color: "#ff8080" }}>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ background: "hsl(var(--destructive) / .15)", color: "var(--error-text)" }}>
                       <Repeat className="w-3 h-3" aria-hidden="true" /> Recurring
                     </span>
                   )}
                 </span>
                 <span className="flex items-center gap-3 shrink-0">
-                  <span className="font-bold text-white tabular-nums">{c.count}</span>
+                  <span className="font-bold text-foreground tabular-nums">{c.count}</span>
                   {hasPrevious && <Change value={c.change} betterWhen="down" />}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs flex items-center gap-1" style={{ color: "rgba(255,255,255,.4)" }}>
+          <p className="mt-2 text-xs flex items-center gap-1" style={{ color: "var(--text-tertiary)" }}>
             <Clock className="w-3 h-3" aria-hidden="true" /> Recurring: raised at least twice this month and also last month.
           </p>
         </div>

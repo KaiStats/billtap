@@ -18,8 +18,14 @@
  *
  * 20 Nov 2026 (owner's decision): / became the consumer front door (BillTap
  * Social and Home), and the public marketing, legal and sign-in pages moved to
- * the white, black and gold look with it. /restaurants and everything else an
- * owner is sold with stays dark and separate.
+ * the white, black and gold look with it.
+ *
+ * Later on 20 Nov 2026 (owner's decision, BillTap 2.0): EVERYTHING goes white,
+ * gold and black, the restaurant side included, light only. It moves in
+ * phases so no page is ever half converted: phase 1 moved the owner app
+ * (/restaurant-dashboard, /new). The pages an owner is SOLD with — /restaurants,
+ * /new-restaurants, /guest-recovery-audit, /flyer, /tent — stay dark until
+ * phase 5 restyles them; their hand-built stylesheets are written for navy.
  */
 
 /** Exact consumer paths. */
@@ -48,6 +54,10 @@ const BRIGHT_EXACT = new Set([
   '/register',
   '/forgot-password',
   '/reset-password',
+  // BillTap 2.0 phase 1 (20 Nov 2026): the owner app — the dashboard with its
+  // Guest Recovery and Finances tabs, and the demo setup an owner is shown.
+  '/restaurant-dashboard',
+  '/new',
 ]);
 
 /** Consumer path prefixes. */

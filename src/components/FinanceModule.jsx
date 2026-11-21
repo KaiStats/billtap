@@ -18,8 +18,8 @@ import { excelFileToCsv } from "@/lib/excelToCsv";
  * point on the review form.
  */
 
-const card = { background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" };
-const muted = { color: "rgba(255,255,255,.5)" };
+const card = { background: "var(--card-fill)", border: "1px solid var(--card-edge)" };
+const muted = { color: "var(--text-tertiary)" };
 const pct = (v) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
 const usd = (v) => (v == null ? "—" : `$${Math.round(v).toLocaleString("en-US")}`);
 const monthLabel = (m) =>
@@ -73,7 +73,7 @@ const ACCEPT = ".pdf,.csv,.txt,.xlsx,application/pdf,text/csv,application/vnd.op
 function KindPicker({ value, onChange }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg px-3 py-2 text-sm"
-      style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
+      style={{ background: "var(--card-fill)", border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }}>
       {UPLOAD_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
     </select>
   );
@@ -89,8 +89,9 @@ function Tile({ label, value, hint = "" }) {
   );
 }
 
-const ON = "#30a46c";
-const OFF = "#e5484d";
+// On paper: the AA text versions of "good" and "over target" (index.css .bright).
+const ON = "var(--money-owed)";
+const OFF = "var(--error-text)";
 const pts = (d) => `${(Math.abs(d) * 100).toFixed(1)} pts`;
 
 /** The owner's targets for the latest month: on track, or over/under by how much. */
@@ -142,7 +143,7 @@ function Trend({ snapshots, targets }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.month} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
+            <tr key={r.month} style={{ borderTop: "1px solid var(--card-edge)" }}>
               <td className="py-2">{monthLabel(r.month)}</td>
               {cols.map(([id]) => <td key={id} className="text-right" style={{ color: colour(id, r[id]) }}>{pct(r[id])}</td>)}
             </tr>
@@ -192,7 +193,7 @@ function TargetsForm({ targets, onSaved }) {
             <span className="flex items-center gap-1">
               <input type="text" inputMode="decimal" value={values[f.id]} aria-label={`${f.label} target, percent`}
                 onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
-                className="w-full rounded-lg px-3 py-2 bg-transparent" style={{ border: "1px solid rgba(255,255,255,.15)" }} />
+                className="w-full rounded-lg px-3 py-2 bg-transparent" style={{ border: "1px solid hsl(var(--input))" }} />
               <span style={muted}>%</span>
             </span>
           </label>
@@ -200,7 +201,7 @@ function TargetsForm({ targets, onSaved }) {
       </div>
       {error && <p className="mt-3 text-sm" style={{ color: OFF }}>{error}</p>}
       <div className="mt-4 flex items-center gap-3">
-        <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg font-semibold text-sm" style={{ background: "#f0b429", color: "#0b0b0d" }}>
+        <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg font-semibold text-sm" style={{ background: "#f0b429", color: "var(--text-primary)" }}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save targets"}
         </button>
         {saved && <span className="text-sm flex items-center gap-1" style={{ color: ON }}><Check className="w-4 h-4" /> Saved</span>}
@@ -214,16 +215,16 @@ function Insights({ data, onGenerate, busy, error, canGenerate }) {
     <section className="mt-8 p-5 rounded-2xl" style={card}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold flex items-center gap-2">
-          <Sparkles className="w-4 h-4" style={{ color: "#f0b429" }} aria-hidden="true" />
+          <Sparkles className="w-4 h-4" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
           Combined insights{data?.month ? ` — ${monthLabel(data.month)}` : ""}
         </h2>
         <button type="button" onClick={onGenerate} disabled={busy || !canGenerate}
           className="text-sm font-semibold px-4 py-2 rounded-full disabled:opacity-50"
-          style={{ background: "#f0b429", color: "#0b0b0d" }}>
+          style={{ background: "#f0b429", color: "var(--text-primary)" }}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : data ? "Refresh" : "Generate"}
         </button>
       </div>
-      {error && <p className="mt-3 text-sm" style={{ color: "#e5484d" }}>{error}</p>}
+      {error && <p className="mt-3 text-sm" style={{ color: "var(--error-text)" }}>{error}</p>}
       {!data && !error && (
         <p className="mt-3 text-sm" style={muted}>
           {canGenerate
@@ -236,7 +237,7 @@ function Insights({ data, onGenerate, busy, error, canGenerate }) {
           {data.insights.map((i) => (
             <li key={i.title}>
               <p className="font-semibold">{i.title}</p>
-              <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,.75)" }}>{i.body}</p>
+              <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>{i.body}</p>
               <p className="mt-1 text-xs" style={muted}>
                 Based on: {i.fact_keys.map((k) => data.facts.find((f) => f.key === k)).filter(Boolean)
                   .map((f) => `${f.label} ${f.display}`).join(" · ")}
@@ -318,7 +319,7 @@ function ReviewForm({ initialUploads, canUpload, onSaved, onCancel }) {
   };
 
   const field = "mt-1 w-full rounded-lg px-3 py-2 text-sm font-semibold";
-  const fieldStyle = { background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" };
+  const fieldStyle = { background: "var(--card-fill)", border: "1px solid hsl(var(--input))", color: "var(--text-primary)" };
   return (
     <form onSubmit={save} className="mt-4 p-5 rounded-2xl" style={{ ...card, borderColor: "rgba(240,180,41,.35)" }}>
       <h3 className="font-bold">Check these figures, then confirm</h3>
@@ -330,26 +331,26 @@ function ReviewForm({ initialUploads, canUpload, onSaved, onCancel }) {
         </p>
       )}
       {merged.other_months.length > 0 && (
-        <p className="mt-2 text-xs" style={{ color: "#f0b429" }}>
+        <p className="mt-2 text-xs" style={{ color: "var(--notice-text)" }}>
           Not used, because it covers a different month: {merged.other_months.join(", ")}.
         </p>
       )}
       <div className="mt-4 grid sm:grid-cols-3 gap-3">
         <label className="text-xs" style={muted}>Month
           <input type="month" required value={values.month} onChange={set("month")} className={field} style={fieldStyle} />
-          {errors.month && <span style={{ color: "#e5484d" }}>{errors.month}</span>}
+          {errors.month && <span style={{ color: "var(--error-text)" }}>{errors.month}</span>}
         </label>
         {MONEY_FIELDS.map((f) => (
           <label key={f.id} className="text-xs" style={muted}>{f.label} ($)
             <input inputMode="decimal" value={values[f.id]} onChange={set(f.id)} className={field} style={fieldStyle}
               placeholder={f.id === "beverage_cost" ? "0 if you don't sell drinks" : ""} />
             {merged.sources[f.id] && !touched.has(f.id) && <span>from {merged.sources[f.id]}</span>}
-            {errors[f.id] && <span style={{ color: "#e5484d" }}>{errors[f.id]}</span>}
+            {errors[f.id] && <span style={{ color: "var(--error-text)" }}>{errors[f.id]}</span>}
           </label>
         ))}
         <label className="text-xs" style={muted}>Covers (guests served)
           <input inputMode="numeric" value={values.covers} onChange={set("covers")} className={field} style={fieldStyle} />
-          {errors.covers && <span style={{ color: "#e5484d" }}>{errors.covers}</span>}
+          {errors.covers && <span style={{ color: "var(--error-text)" }}>{errors.covers}</span>}
         </label>
       </div>
       {canUpload && (
@@ -357,16 +358,16 @@ function ReviewForm({ initialUploads, canUpload, onSaved, onCancel }) {
           <span className="text-xs" style={muted}>Add another document for this month:</span>
           <KindPicker value={kind} onChange={setKind} />
           <label className="text-xs font-semibold px-3 py-2 rounded-full cursor-pointer inline-flex items-center gap-1"
-            style={{ border: "1px solid rgba(255,255,255,.25)" }}>
+            style={{ border: "1px solid hsl(var(--input))" }}>
             {adding ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />} Add file
             <input type="file" accept={ACCEPT} className="sr-only" onChange={addDocument} disabled={adding} />
           </label>
         </div>
       )}
-      {error && <p className="mt-3 text-sm" style={{ color: "#e5484d" }}>{error}</p>}
+      {error && <p className="mt-3 text-sm" style={{ color: "var(--error-text)" }}>{error}</p>}
       <div className="mt-4 flex gap-3">
         <button type="submit" disabled={saving || adding} className="text-sm font-semibold px-4 py-2 rounded-full inline-flex items-center gap-2"
-          style={{ background: "#30a46c", color: "#fff" }}>
+          style={{ background: "var(--money-owed)", color: "var(--text-primary)" }}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Confirm month
         </button>
         <button type="button" onClick={onCancel} className="text-sm px-4 py-2" style={muted}>Cancel</button>
@@ -403,12 +404,12 @@ function UploadBox({ onDraft }) {
       <div className="mt-4 flex flex-wrap gap-3 items-center">
         <KindPicker value={kind} onChange={setKind} />
         <label className="text-sm font-semibold px-4 py-2 rounded-full cursor-pointer inline-flex items-center gap-2"
-          style={{ background: "#f0b429", color: "#0b0b0d" }}>
+          style={{ background: "#f0b429", color: "var(--text-primary)" }}>
           {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Reading…</> : <><FileText className="w-4 h-4" /> Choose file</>}
           <input type="file" accept={ACCEPT} className="sr-only" onChange={onFile} disabled={busy} />
         </label>
       </div>
-      {error && <p className="mt-3 text-sm" style={{ color: "#e5484d" }}>{error}</p>}
+      {error && <p className="mt-3 text-sm" style={{ color: "var(--error-text)" }}>{error}</p>}
     </div>
   );
 }
@@ -467,7 +468,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
   if (loadError) {
     return (
       <div className="mt-8 p-5 rounded-2xl flex gap-3" style={card}>
-        <AlertTriangle className="w-5 h-5 shrink-0" style={{ color: "#e5484d" }} />
+        <AlertTriangle className="w-5 h-5 shrink-0" style={{ color: "var(--error-text)" }} />
         <p className="text-sm">{loadError}</p>
       </div>
     );
@@ -550,7 +551,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
               {data.snapshots.map((s) => {
                 const k = kpis(s);
                 return (
-                  <tr key={s.month} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
+                  <tr key={s.month} style={{ borderTop: "1px solid var(--card-edge)" }}>
                     <td className="py-2">{monthLabel(s.month)}</td>
                     <td className="text-right">{usd(k.revenue)}</td>
                     <td className="text-right">{pct(k.cogs_pct)}</td>

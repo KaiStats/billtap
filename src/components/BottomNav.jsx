@@ -32,7 +32,9 @@ const BottomNav = memo(function BottomNav() {
   const [adding, setAdding] = useState(false);
 
   const hiddenPaths = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard"];
-  if (location.pathname === "/" || hiddenPaths.some(p => location.pathname.startsWith(p))) return null;
+  // "/new" is the owner's demo setup, matched exactly: as a prefix it would
+  // also hide the tabs on /new-receipt.
+  if (location.pathname === "/" || location.pathname === "/new" || hiddenPaths.some(p => location.pathname.startsWith(p))) return null;
   // A guest who came from a restaurant's table code is splitting one bill, not
   // using the app: Home, People, Spending and Profile are somebody else's
   // product to them. TableEntry marks the hand-off with ?from=table, which

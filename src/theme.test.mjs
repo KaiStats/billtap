@@ -1,8 +1,8 @@
 /**
  * The bright/dark split (shared/theme.js, .bright in src/index.css).
  *
- * What these hold: consumer pages are bright and every owner-facing page stays
- * dark; the Worker's first-paint rewrite matches the shell it is rewriting, so
+ * What these hold: consumer pages and the owner app are bright, and the
+ * pages an owner is sold with stay dark until BillTap 2.0 phase 5; the Worker's first-paint rewrite matches the shell it is rewriting, so
  * it cannot silently stop working; every token the dark theme defines is also
  * defined by the bright one (a missing one falls back to :root's grey shadcn
  * defaults and looks broken only on the light pages); and a QR code always
@@ -20,11 +20,11 @@ import { withPageTheme } from '../worker/index.js';
 const ROOT = join(import.meta.dirname, '..');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 
-test('consumer, diner and public pages are bright; everything an owner is sold with stays dark', () => {
-  for (const p of ['/home', '/groups', '/g/g_abcdefghijklmnop', '/claim', '/new-receipt', '/receipt-detail', '/session-host', '/dashboard', '/profile', '/reminders', '/r/mariposa', '/r/mariposa/rate', '/groups/', '/', '/about', '/blog', '/blog/podium-alternative', '/changelog', '/privacy', '/terms', '/security', '/login', '/register']) {
+test('consumer, diner, public and owner-app pages are bright; the pages an owner is sold with stay dark until phase 5', () => {
+  for (const p of ['/restaurant-dashboard', '/new', '/home', '/groups', '/g/g_abcdefghijklmnop', '/claim', '/new-receipt', '/receipt-detail', '/session-host', '/dashboard', '/profile', '/reminders', '/r/mariposa', '/r/mariposa/rate', '/groups/', '/', '/about', '/blog', '/blog/podium-alternative', '/changelog', '/privacy', '/terms', '/security', '/login', '/register']) {
     assert.equal(themeForPath(p), 'bright', p);
   }
-  for (const p of ['/restaurants', '/restaurant-dashboard', '/new', '/new-restaurants', '/flyer', '/tent/x', '/guest-recovery-audit', '/gx', '/rr']) {
+  for (const p of ['/restaurants', '/new-restaurants', '/flyer', '/tent/x', '/guest-recovery-audit', '/gx', '/rr']) {
     assert.equal(themeForPath(p), 'dark', p);
   }
 });
