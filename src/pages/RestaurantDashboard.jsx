@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Star, Download, Save, Loader2, AlertTriangle, Users, TrendingUp, Link2, CreditCard } from "lucide-react";
+import { Download, Save, Loader2, AlertTriangle, Users, TrendingUp, Link2, CreditCard } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { planSummary } from "@/lib/plan";
 import { reviewLift } from "@/lib/reviewLift";
@@ -8,8 +8,11 @@ import { shareCardLines, drawShareCard, shareCardImage } from "@/lib/shareCard";
 import { accessToken } from "@/lib/supabase";
 import { setRoom } from "@/lib/room";
 import FinanceModule from "@/components/FinanceModule";
+import StatTile from "@/components/owner/StatTile";
+import IssueCard from "@/components/owner/IssueCard";
+import EmptyState from "@/components/owner/EmptyState";
 import { hasModule, TIERS } from "../../shared/finance.js";
-import { OUTCOMES, issueLabel, outcomeLabel, summarizeRecovery, worstPeriod, returnVisits } from "../../shared/guest-recovery.js";
+import { summarizeRecovery, worstPeriod, returnVisits } from "../../shared/guest-recovery.js";
 import RestaurantReport from "@/components/RestaurantReport";
 
 const GOLD = "#f0b429";
@@ -19,17 +22,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // It has to be checked for collisions against every restaurant, which is a read
 // this browser is not allowed to do, and it must not follow a rename — the old
 // slugify() lived here and turned "Harry's" into harry-s besides.
-
-/** @param {{ label?: any, value?: any, hint?: any, accent?: any, [key: string]: any }} props */
-function Stat({ label, value, hint, accent }) {
-  return (
-    <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-      <div className="text-3xl font-black" style={{ color: accent || "var(--text-primary)" }}>{value}</div>
-      <div className="mt-1 text-sm font-semibold text-foreground">{label}</div>
-      {hint && <div className="mt-0.5 text-xs" style={{ color: "var(--text-tertiary)" }}>{hint}</div>}
-    </div>
-  );
-}
 
 export default function RestaurantDashboard() {
   const [loading, setLoading] = useState(true);
@@ -602,12 +594,12 @@ export default function RestaurantDashboard() {
         <div hidden={financeOn && tab !== "recovery"}>
         {/* Numbers */}
         <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Stat label="Average rating" accent="var(--notice-text)"
+          <StatTile label="Average rating" tone="brand"
             value={stats.n ? stats.avg.toFixed(1) : "—"}
             hint={`${stats.n} rating${stats.n === 1 ? "" : "s"}`} />
-          <Stat label="Went to Google" accent="var(--money-owed)" value={stats.routed} hint="Tapped through to your listing" />
-          <Stat label="Paged you" accent="var(--error-text)" value={stats.low.length} hint="Heard before they left" />
-          <Stat label="Guest emails" accent="hsl(var(--info-muted-foreground))" value={contacts.length} hint="Your list" />
+          <StatTile label="Went to Google" tone="good" value={stats.routed} hint="Tapped through to your listing" />
+          <StatTile label="Paged you" tone="bad" value={stats.low.length} hint="Heard before they left" />
+          <StatTile label="Guest emails" tone="info" value={contacts.length} hint="Your list" />
         </div>
 
         {/*
@@ -681,85 +673,34 @@ export default function RestaurantDashboard() {
           </h2>
           {stats.low.length > 0 && (
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              <Stat label="Unhappy guests caught" value={stats.recovery.low} accent="var(--error-text)"
+              <StatTile label="Unhappy guests caught" value={stats.recovery.low} tone="bad"
                 hint={stats.recovery.pickupMinutes !== null ? `Median pick-up ${stats.recovery.pickupMinutes} min` : "Tap “I’m handling it” to start the clock"} />
-              <Stat label="Tables saved" value={stats.recovery.tablesSaved}
-                hint={stats.recovery.partial ? `+${stats.recovery.partial} partly recovered` : "Recorded as recovered"} accent="var(--money-owed)" />
-              <Stat label="Recovery rate"
+              <StatTile label="Tables saved" value={stats.recovery.tablesSaved}
+                hint={stats.recovery.partial ? `+${stats.recovery.partial} partly recovered` : "Recorded as recovered"} tone="good" />
+              <StatTile label="Recovery rate"
                 value={stats.recovery.recoveryRate === null ? "—" : `${Math.round(stats.recovery.recoveryRate * 100)}%`}
                 hint={stats.recovery.resolved ? `of ${stats.recovery.resolved} with an outcome` : "Mark outcomes below"} />
-              <Stat label="Top problem" value={stats.recovery.topIssues[0]?.count ?? "—"}
+              <StatTile label="Top problem" value={stats.recovery.topIssues[0]?.count ?? "—"}
                 hint={stats.recovery.topIssues[0]?.label || "Guests can now pick one"} />
-              <Stat label="When it happens" value={stats.worst?.count ?? "—"}
+              <StatTile label="When it happens" value={stats.worst?.count ?? "—"}
                 hint={stats.worst ? stats.worst.label : "Shows once a shift repeats"} />
-              <Stat label="Unhappy guests who came back" accent="var(--money-owed)"
+              <StatTile label="Unhappy guests who came back" tone="good"
                 value={stats.back.unhappyTracked ? `${stats.back.unhappyReturned} of ${stats.back.unhappyTracked}` : "—"}
                 hint="Counted when they leave an email and rate again" />
-              <Stat label="Returning guests" value={stats.back.returning} hint="On your list, more than one visit" />
+              <StatTile label="Returning guests" value={stats.back.returning} hint="On your list, more than one visit" />
             </div>
           )}
           {stats.low.length === 0 ? (
-            <p className="mt-3 text-sm" style={{ color: "var(--text-tertiary)" }}>
-              Nothing yet. Low ratings land here the moment they happen.
-            </p>
+            <EmptyState className="mt-3">
+              Nothing yet. Low ratings land here the moment they happen, and you&apos;re paged at the same time.
+            </EmptyState>
           ) : (
             <div className="mt-4 space-y-3">
               {stats.low.slice()
                 .sort((a, b) => Number(b.id === focusRating) - Number(a.id === focusRating) || (b.created_at || 0) - (a.created_at || 0))
                 .slice(0, 12).map((r) => (
-                <div key={r.id} id={`rating-${r.id}`} className="p-4 rounded-xl"
-                  style={{
-                    // White, not a red tint: the issue label and the outcome are
-                    // red and green words, and on a tint both fell under 4.5:1.
-                    // The red edge carries the "needs you" signal instead.
-                    background: "var(--card-fill)",
-                    border: r.id === focusRating ? `2px solid ${GOLD}` : "1px solid hsl(var(--destructive) / .35)",
-                  }}>
-                  <div className="flex items-center gap-2">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5"
-                        style={{ color: i < r.stars ? GOLD : "var(--text-placeholder)", fill: i < r.stars ? GOLD : "transparent" }} />
-                    ))}
-                    <span className="text-xs ml-1" style={{ color: "var(--text-tertiary)" }}>
-                      {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
-                    </span>
-                  </div>
-                  {r.issue && (
-                    <p className="mt-2 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--error-text)" }}>{issueLabel(r.issue)}</p>
-                  )}
-                  {r.comment && <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>{r.comment}</p>}
-                  {/* Guest recovery: claim it, then record what happened. */}
-                  <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--card-edge)" }}>
-                    <p className="text-xs font-semibold" style={{ color: r.recovery_status ? "var(--money-owed)" : "var(--text-tertiary)" }}>
-                      {outcomeLabel(r.recovery_status)}
-                      {r.recovery_claimed_at ? ` · picked up ${new Date(r.recovery_claimed_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {!r.recovery_status && (
-                        <button onClick={() => setRecovery(r.id, "handling")} disabled={recoveryBusy === r.id}
-                          className="px-3 py-1.5 rounded-full text-xs font-bold disabled:opacity-50"
-                          style={{ background: GOLD, color: "var(--text-primary)" }}>
-                          I&apos;m handling it
-                        </button>
-                      )}
-                      {OUTCOMES.map((o) => (
-                        <button key={o.id} onClick={() => setRecovery(r.id, o.id)} disabled={recoveryBusy === r.id}
-                          aria-pressed={r.recovery_status === o.id}
-                          className="px-3 py-1.5 rounded-full text-xs font-semibold disabled:opacity-50"
-                          style={r.recovery_status === o.id
-                            ? { background: "var(--money-owed)", color: "#ffffff" }
-                            : { background: "hsl(var(--secondary))", color: "var(--text-secondary)" }}>
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {r.guest_email && (
-                    <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold" style={{ color: "var(--money-owed)" }}>
-                      Reply to {r.guest_email}
-                    </a>
-                  )}
-                </div>
+                <IssueCard key={r.id} rating={r} focused={r.id === focusRating}
+                  busy={recoveryBusy === r.id} onSetStatus={setRecovery} />
               ))}
             </div>
           )}

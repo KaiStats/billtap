@@ -7,6 +7,8 @@ import {
   TARGET_FIELDS, targetStatus, trend, shiftMonth,
 } from "../../shared/finance.js";
 import { excelFileToCsv } from "@/lib/excelToCsv";
+import StatTile from "@/components/owner/StatTile";
+import EmptyState from "@/components/owner/EmptyState";
 
 /**
  * Financial Intelligence, inside the restaurant dashboard.
@@ -79,15 +81,6 @@ function KindPicker({ value, onChange }) {
   );
 }
 
-function Tile({ label, value, hint = "" }) {
-  return (
-    <div className="p-4 rounded-2xl" style={card}>
-      <div className="text-2xl font-black">{value}</div>
-      <div className="mt-1 text-sm font-semibold">{label}</div>
-      {hint && <div className="mt-0.5 text-xs" style={muted}>{hint}</div>}
-    </div>
-  );
-}
 
 // On paper: the AA text versions of "good" and "over target" (index.css .bright).
 const ON = "var(--money-owed)";
@@ -483,20 +476,20 @@ export default function FinanceModule({ view, ratings, threshold }) {
             <h2 className="text-lg font-bold">{monthLabel(latest.month)} at a glance</h2>
             <p className="text-xs mt-1" style={muted}>Your latest confirmed month, and your guest ratings from the same month.</p>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Tile label="Revenue" value={usd(latestKpis.revenue)} />
-              <Tile label="Prime cost" value={pct(latestKpis.prime_cost_pct)} hint="Food, bev & labor ÷ revenue" />
-              <Tile label="Labor" value={pct(latestKpis.labor_pct)} hint="of revenue" />
-              <Tile label="Net margin" value={pct(latestKpis.net_margin)} />
-              <Tile label="Guest ratings" value={latestGuests.ratings} hint={latestGuests.avg_stars == null ? "" : `${latestGuests.avg_stars.toFixed(2)} average`} />
-              <Tile label="Low ratings" value={latestGuests.low_ratings} hint={`at or below ${threshold} stars`} />
-              <Tile label="Recovery rate" value={pct(latestGuests.recovery_rate)} hint={`${latestGuests.untouched_alerts} not handled`} />
-              <Tile label="Google taps" value={latestGuests.google_taps} />
+              <StatTile size="md" label="Revenue" value={usd(latestKpis.revenue)} />
+              <StatTile size="md" label="Prime cost" value={pct(latestKpis.prime_cost_pct)} hint="Food, bev & labor ÷ revenue" />
+              <StatTile size="md" label="Labor" value={pct(latestKpis.labor_pct)} hint="of revenue" />
+              <StatTile size="md" label="Net margin" value={pct(latestKpis.net_margin)} />
+              <StatTile size="md" label="Guest ratings" value={latestGuests.ratings} hint={latestGuests.avg_stars == null ? "" : `${latestGuests.avg_stars.toFixed(2)} average`} />
+              <StatTile size="md" label="Low ratings" value={latestGuests.low_ratings} hint={`at or below ${threshold} stars`} />
+              <StatTile size="md" label="Recovery rate" value={pct(latestGuests.recovery_rate)} hint={`${latestGuests.untouched_alerts} not handled`} />
+              <StatTile size="md" label="Google taps" value={latestGuests.google_taps} />
             </div>
             <TargetStrip k={latestKpis} targets={data.targets} />
             <Trend snapshots={data.snapshots} targets={data.targets} />
           </>
         ) : (
-          <p className="text-sm" style={muted}>No confirmed months yet. Open the Finances tab to add your first one.</p>
+          <EmptyState>No confirmed months yet. Open the Finances tab to add your first one.</EmptyState>
         )}
         <Insights data={data.latest_insight} onGenerate={generate} busy={insightBusy} error={insightError}
           canGenerate={Boolean(latest) && data.claude_configured} />

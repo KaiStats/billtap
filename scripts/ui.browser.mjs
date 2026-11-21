@@ -3336,10 +3336,17 @@ test('a manager picks up an unhappy guest and records how it ended', async () =>
     await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('tab', { name: 'Guest Recovery' }).click({ timeout: 15000 });
     const card = page.locator('#rating-rt1');
+    await card.getByRole('img', { name: '2 of 5 stars' }).waitFor({ timeout: 8000 });
+    assert.equal(await card.locator('[data-status]').getAttribute('data-status'), 'open');
+    assert.equal(await card.locator('[data-status]').innerText(), 'Not picked up');
     await card.getByRole('button', { name: /handling it/ }).click();
-    await card.getByText(/picked up/).waitFor({ timeout: 8000 });
+    await card.locator('[data-status="handling"]').getByText(/Being handled · picked up/).waitFor({ timeout: 8000 });
     await card.getByRole('button', { name: 'Recovered', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('#rating-rt1 [aria-pressed="true"]')?.textContent === 'Recovered', null, { timeout: 8000 });
+    // Each state reads differently, not one green for every status.
+    const looks = await card.locator('[data-status="recovered"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+    const other = await page.locator('#rating-rt2 [data-status="handling"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.notEqual(looks, other);
     const sent = calls.filter((c) => c.name === 'updateGuestRecovery').map((c) => c.body);
     assert.deepEqual(sent, [{ rating_id: 'rt1', status: 'handling' }, { rating_id: 'rt1', status: 'recovered' }]);
   } finally { await context.close(); }
@@ -3366,5 +3373,32 @@ test('without Financial Intelligence an alert link still lands on the guest (no 
       const r = document.getElementById('rating-rt2')?.getBoundingClientRect();
       return r && r.top < window.innerHeight && r.bottom > 0;
     }, null, { timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('owner numbers are coloured by what they mean, from the theme', async () => {
+  // StatTile takes tone="good" / "bad", never a hex; this checks the tones land
+  // on the theme's AA text colours (index.css .bright).
+  const { context, page } = await owner({ restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] } });
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    const colourOf = (label) => page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::div[1]')
+      .evaluate((el) => getComputedStyle(el).color);
+    await page.getByText('Paged you', { exact: true }).waitFor({ timeout: 15000 });
+    assert.equal(await colourOf('Paged you'), 'rgb(201, 59, 48)', 'bad = --error-text #c93b30');
+    assert.equal(await colourOf('Went to Google'), 'rgb(23, 132, 73)', 'good = --money-owed #178449');
+    assert.equal(await colourOf('Average rating'), 'rgb(138, 90, 0)', 'brand = --notice-text #8a5a00');
+  } finally { await context.close(); }
+});
+
+test('a restaurant with no unhappy guests yet sees what will appear, not a blank', async () => {
+  const { context, page } = await owner({
+    restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] },
+    ratings: [{ id: 'ok1', stars: 5, comment: '', issue: null, created_at: hoursAgo(2), routed_to_google: true }],
+  });
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByText(/Nothing yet\. Low ratings land here the moment they happen/).waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[id^="rating-"]').count(), 0);
   } finally { await context.close(); }
 });
