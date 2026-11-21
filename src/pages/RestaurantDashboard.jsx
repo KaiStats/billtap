@@ -130,11 +130,6 @@ export default function RestaurantDashboard() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Bring the paged-about card into view once the ratings have arrived.
-  useEffect(() => {
-    if (!focusRating || loading) return;
-    document.getElementById(`rating-${focusRating}`)?.scrollIntoView({ block: "center" });
-  }, [focusRating, loading]);
 
   // Returning from Stripe Checkout. The session id is proof of nothing on its
   // own — the endpoint asks Stripe directly before we mark the plan active.
@@ -280,6 +275,28 @@ export default function RestaurantDashboard() {
   // tab bar, Guest Recovery is the whole page.
   const financeOn = hasModule(restaurant, "finance");
   const [tab, setTab] = useState("overview");
+
+  /**
+   * An alert link (?rating=<id>) is about one guest, so it opens on the tab
+   * that guest's card is on. With Financial Intelligence switched on the page
+   * opens on Overview and the Guest Recovery cards are hidden, so the jump to
+   * the card used to do nothing: the manager who had just been paged landed on
+   * revenue tiles. Once only — a later reload of the restaurant (saving
+   * settings) must not pull them back to this tab.
+   */
+  const openedOnAlert = useRef(false);
+  useEffect(() => {
+    if (!focusRating || !restaurant || openedOnAlert.current) return;
+    openedOnAlert.current = true;
+    if (financeOn && hasModule(restaurant, "guest_recovery")) setTab("recovery");
+  }, [focusRating, restaurant, financeOn]);
+
+  // Bring the paged-about card into view once the ratings have arrived and its
+  // tab is showing.
+  useEffect(() => {
+    if (!focusRating || loading || (financeOn && tab !== "recovery")) return;
+    document.getElementById(`rating-${focusRating}`)?.scrollIntoView({ block: "center" });
+  }, [focusRating, loading, financeOn, tab]);
   const [financeTrial, setFinanceTrial] = useState(null); // null | "starting" | "failed"
   const startFinanceTrial = async () => {
     setFinanceTrial("starting");
