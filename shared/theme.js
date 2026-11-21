@@ -61,7 +61,7 @@ const BRIGHT_EXACT = new Set([
 ]);
 
 /** Consumer path prefixes. */
-const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/'];
+const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/', '/restaurant-dashboard/'];
 
 /** @returns {'bright' | 'dark'} */
 export function themeForPath(pathname) {

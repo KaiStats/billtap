@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { QRCodeSVG } from "qrcode.react";
-import { Download, Save, Loader2, AlertTriangle, Users, TrendingUp, Link2, CreditCard } from "lucide-react";
+import { Download, Save, Loader2, AlertTriangle, Users, TrendingUp, Link2, CreditCard, Lock, Star } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { planSummary } from "@/lib/plan";
 import { reviewLift } from "@/lib/reviewLift";
@@ -11,8 +12,11 @@ import FinanceModule from "@/components/FinanceModule";
 import StatTile from "@/components/owner/StatTile";
 import IssueCard from "@/components/owner/IssueCard";
 import EmptyState from "@/components/owner/EmptyState";
+import OwnerShell, { OWNER_SECTIONS } from "@/components/owner/OwnerShell";
+import TrendChart from "@/components/owner/TrendChart";
+import { whenMs, weeklyAverage, trendSummary } from "@/lib/ownerTrend";
 import { hasModule, TIERS } from "../../shared/finance.js";
-import { summarizeRecovery, worstPeriod, returnVisits } from "../../shared/guest-recovery.js";
+import { summarizeRecovery, worstPeriod, returnVisits, issueLabel } from "../../shared/guest-recovery.js";
 import RestaurantReport from "@/components/RestaurantReport";
 
 const GOLD = "#f0b429";
@@ -49,6 +53,15 @@ export default function RestaurantDashboard() {
   const [focusRating] = useState(() => {
     try { return new URLSearchParams(window.location.search).get("rating"); } catch { return null; }
   });
+  // Where each unhappy guest sat, from the same load (keyed by rating id).
+  const [tickets, setTickets] = useState({});
+
+  // Which of the seven sections is showing. The route decides; every section
+  // reads the one load below, so moving between them fetches nothing.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const here = location.pathname.replace(/\/+$/, "") || "/";
+  const section = (OWNER_SECTIONS.find((x) => x.path === here) || OWNER_SECTIONS[0]).id;
 
   /** A real alert to this restaurant's own contacts, with the answer shown. */
   const sendTest = useCallback(async () => {
@@ -114,6 +127,7 @@ export default function RestaurantDashboard() {
       }
       setRatings(res?.data?.ratings || []);
       setContacts(res?.data?.contacts || []);
+      setTickets(res?.data?.tickets || {});
     } catch {
       setRestaurant(null);
     }
@@ -258,6 +272,15 @@ export default function RestaurantDashboard() {
     return { n, avg, routed, low, recovery: summarizeRecovery(low), worst: worstPeriod(low, tz), back: returnVisits(ratings, contacts, alertAt) };
   }, [ratings, contacts, restaurant]);
 
+  // The Overview's trend and its "today" line.
+  const trend = useMemo(() => weeklyAverage(ratings, 8), [ratings]);
+  const today = useMemo(() => {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const alertAt = restaurant?.rating_threshold ?? 3;
+    const rows = ratings.filter((r) => whenMs(r) >= start.getTime());
+    return { n: rows.length, low: rows.filter((r) => (r.stars || 0) <= alertAt).length, google: rows.filter((r) => r.routed_to_google).length };
+  }, [ratings, restaurant]);
+
   // One source for the header line and the billing card, so the two cannot say
   // different things about the same row — which is what they did. See
   // src/lib/plan.js for the two ways that went wrong in production.
@@ -266,29 +289,30 @@ export default function RestaurantDashboard() {
   // (migration 0028). Without it the dashboard renders exactly as before: no
   // tab bar, Guest Recovery is the whole page.
   const financeOn = hasModule(restaurant, "finance");
-  const [tab, setTab] = useState("overview");
+  const recoveryOn = hasModule(restaurant, "guest_recovery");
 
   /**
-   * An alert link (?rating=<id>) is about one guest, so it opens on the tab
-   * that guest's card is on. With Financial Intelligence switched on the page
-   * opens on Overview and the Guest Recovery cards are hidden, so the jump to
-   * the card used to do nothing: the manager who had just been paged landed on
-   * revenue tiles. Once only — a later reload of the restaurant (saving
-   * settings) must not pull them back to this tab.
+   * An alert link (/restaurant-dashboard?rating=<id>, in every alert already
+   * sent) is about one guest, so it opens Guest Recovery with that guest on
+   * top. The link's address does not change; the page moves itself, replacing
+   * the history entry so Back does not bounce. Once only — a later reload of
+   * the restaurant (saving settings) must not pull them back.
    */
   const openedOnAlert = useRef(false);
   useEffect(() => {
     if (!focusRating || !restaurant || openedOnAlert.current) return;
     openedOnAlert.current = true;
-    if (financeOn && hasModule(restaurant, "guest_recovery")) setTab("recovery");
-  }, [focusRating, restaurant, financeOn]);
+    if (recoveryOn && section !== "recovery") {
+      navigate(`/restaurant-dashboard/recovery?rating=${encodeURIComponent(focusRating)}`, { replace: true });
+    }
+  }, [focusRating, restaurant, recoveryOn, section, navigate]);
 
-  // Bring the paged-about card into view once the ratings have arrived and its
-  // tab is showing.
+  // Bring the paged-about card into view once the ratings have arrived and
+  // Guest Recovery is showing.
   useEffect(() => {
-    if (!focusRating || loading || (financeOn && tab !== "recovery")) return;
+    if (!focusRating || loading || section !== "recovery") return;
     document.getElementById(`rating-${focusRating}`)?.scrollIntoView({ block: "center" });
-  }, [focusRating, loading, financeOn, tab]);
+  }, [focusRating, loading, section]);
   const [financeTrial, setFinanceTrial] = useState(null); // null | "starting" | "failed"
   const startFinanceTrial = async () => {
     setFinanceTrial("starting");
@@ -542,56 +566,89 @@ export default function RestaurantDashboard() {
   // of restaurant to reach the one they are about to send to the printer.
   if (!counter) codes.reverse();
 
+  // Stripe sends the owner back to /restaurant-dashboard (Overview), so the
+  // answer about their payment has to show there, not only under Settings.
+  const billingNews = ["verifying", "cancelled", "failed", "not_yours", "portal_failed"].includes(billing);
+  const openLow = stats.low.filter((r) => !r.recovery_status).sort((a, b) => whenMs(b) - whenMs(a));
+  const latest = ratings.slice().sort((a, b) => whenMs(b) - whenMs(a));
+
   return (
-    <div className="min-h-screen px-5 py-10 sm:py-14" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
-      <div className="max-w-5xl mx-auto">
-        <header className="flex flex-wrap gap-3 items-baseline justify-between">
-          <div>
-            <h1 className="text-3xl font-black">{restaurant.name}</h1>
-            <RoomSwitcher currentId={restaurant.id} />
-            <p className="mt-1 text-sm" style={{ color: "var(--text-tertiary)" }}>
-              {plan.headline}
-            </p>
-          </div>
-        </header>
+    <OwnerShell
+      name={restaurant.name}
+      switcher={<RoomSwitcher currentId={restaurant.id} />}
+      subline={plan.headline}
+      current={section}
+      locked={(id) => (id === "finance" && !financeOn) || (id === "recovery" && !recoveryOn)}
+    >
+      {section === "overview" && (<>
+        {billingNews && (<>
+        {/* Billing */}
+        <section className="mt-12">
+          <div className="p-6 rounded-2xl flex flex-wrap gap-5 items-center justify-between"
+            style={{ background: `${billingTone}12`, border: `1px solid ${billingTone}47` }}>
+            <div>
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <CreditCard className="w-4 h-4" style={{ color: billingTone }} />
+                {billingHeading}
+              </h2>
+              <p className="mt-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
+                {billingDetail}
+              </p>
+              {billing === "cancelled" && (
+                <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+                  Checkout cancelled — nothing was charged.
+                </p>
+              )}
+              {billing === "failed" && (
+                <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
+                  We couldn't confirm that payment. Nothing was charged twice — call (702) 844-0938.
+                </p>
+              )}
+              {/* Its own message: a signed-out session and a Stripe outage send
+                  somebody to look in completely different places. */}
+              {billing === "not_yours" && (
+                <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
+                  You're signed in to a different account than this restaurant belongs to.
+                  Sign in as its owner and try again — nothing was charged.
+                </p>
+              )}
+              {billing === "portal_failed" && (
+                <p className="mt-2 text-sm" role="alert" style={{ color: "var(--error-text)" }}>
+                  Couldn't open billing just now. Email hello@billtap.app or call (702) 844-0938 and we'll handle it the same day.
+                </p>
+              )}
+            </div>
 
-        {!financeOn && restaurant.plan === "trial" && !restaurant.demo && (
-          <div className="mt-6 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3"
-            style={{ background: "rgba(240,180,41,.08)", border: "1px solid rgba(240,180,41,.3)" }}>
-            <p className="text-sm">
-              <strong>New: Financial Intelligence.</strong>{" "}
-              <span style={{ color: "var(--text-secondary)" }}>Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
-            </p>
-            <button type="button" onClick={startFinanceTrial} disabled={financeTrial === "starting"}
-              className="text-sm font-semibold px-4 py-2 rounded-full" style={{ background: GOLD, color: "var(--text-primary)" }}>
-              {financeTrial === "starting" ? "Turning on…" : "Try it"}
-            </button>
-            {financeTrial === "failed" && <p className="w-full text-xs" style={{ color: "var(--error-text)" }}>Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
-          </div>
-        )}
-        {!financeOn && (restaurant.plan === "active" || restaurant.plan === "past_due") && !restaurant.demo && (
-          <p className="mb-4 text-sm" style={{ color: "var(--text-secondary)" }}>
-            Want Financial Intelligence too? Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll move your plan over.
-          </p>
-        )}
-        {financeOn && (
-          <nav className="mt-6 flex gap-1 p-1 rounded-full w-fit" role="tablist" aria-label="Dashboard sections"
-            style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-            {[["overview", "Overview"], ...(hasModule(restaurant, "guest_recovery") ? [["recovery", "Guest Recovery"]] : []), ["finances", "Finances"]].map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className="px-4 py-2 rounded-full text-sm font-semibold"
-                style={tab === id ? { background: "#f0b429", color: "var(--text-primary)" } : { color: "var(--text-secondary)" }}>
-                {label}
+            {(restaurant.plan === "active" || restaurant.plan === "past_due") && (
+              <button onClick={openPortal} disabled={billing === "portal"}
+                className="px-6 py-3 rounded-2xl font-bold flex items-center gap-2 disabled:opacity-60"
+                style={{ border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }}>
+                {billing === "portal" && <Loader2 className="w-4 h-4 animate-spin" />}
+                Manage billing or cancel
               </button>
-            ))}
-          </nav>
-        )}
-        {financeOn && tab !== "recovery" && (
-          <FinanceModule view={tab} ratings={ratings} threshold={restaurant?.rating_threshold ?? 3} />
-        )}
+            )}
 
-        {/* Guest Recovery: hidden, not unmounted, so its state survives a tab switch. */}
-        <div hidden={financeOn && tab !== "recovery"}>
+            {restaurant.plan !== "active" && restaurant.plan !== "past_due" && (
+              <div className="flex flex-col gap-2">
+                {/* One button per plan. Guest Recovery stays first and gold: it is
+                    the plan every existing page and email has sold. */}
+                {TIERS.map((t, i) => (
+                  <button key={t.id} onClick={() => startCheckout(t.id)} disabled={billing === "starting" || billing === "verifying"}
+                    className="px-6 py-3 rounded-2xl font-black flex items-center justify-between gap-4 disabled:opacity-60"
+                    style={i === 0 ? { background: GOLD, color: "var(--text-primary)" } : { border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }}>
+                    <span>{billing === "verifying" ? "Confirming" : t.label}</span>
+                    <span className="flex items-center gap-2">
+                      {(billing === "starting" || billing === "verifying") && <Loader2 className="w-4 h-4 animate-spin" />}
+                      ${t.price}/mo
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        </>)}
         {/* Numbers */}
         <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatTile label="Average rating" tone="brand"
@@ -666,8 +723,93 @@ export default function RestaurantDashboard() {
           </div>
         ) : null}
 
+
+        {/* Who needs you right now */}
+        {recoveryOn && (
+          <section className="mt-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" aria-hidden="true" style={{ color: "var(--error-text)" }} /> Needs you now
+              </h2>
+              <Link to="/restaurant-dashboard/recovery" className="text-sm font-semibold underline" style={{ color: "var(--link-color)" }}>
+                All of Guest Recovery
+              </Link>
+            </div>
+            {openLow.length === 0 ? (
+              <EmptyState className="mt-3">No unhappy guest is waiting on you. When one rates you low, they land here and you&apos;re paged.</EmptyState>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {openLow.slice(0, 3).map((r) => (
+                  <IssueCard key={r.id} rating={r} ticket={tickets[r.id]}
+                    busy={recoveryBusy === r.id} onSetStatus={setRecovery} />
+                ))}
+                {openLow.length > 3 && (
+                  <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                    {openLow.length - 3} more waiting in <Link to="/restaurant-dashboard/recovery" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Guest Recovery</Link>.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* How guests feel, and what happened today */}
+        <section className="mt-10 grid lg:grid-cols-2 gap-6">
+          <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+            <h2 className="text-lg font-bold flex items-center gap-2">
+              <TrendingUp className="w-4 h-4" aria-hidden="true" style={{ color: "var(--notice-text)" }} /> How guests feel
+            </h2>
+            <div className="mt-3">
+              <TrendChart points={trend} title="Average rating" unit="stars" summary={trendSummary(trend)} />
+            </div>
+          </div>
+          <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="text-lg font-bold">Today</h2>
+              <Link to="/restaurant-dashboard/activity" className="text-sm font-semibold underline" style={{ color: "var(--link-color)" }}>Live Activity</Link>
+            </div>
+            <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
+              {today.n === 0 ? "No ratings yet today." : `${today.n} rating${today.n === 1 ? "" : "s"} today: ${today.low} paged you, ${today.google} went to Google.`}
+            </p>
+            <ActivityList ratings={latest.slice(0, 5)} tickets={tickets} threshold={restaurant.rating_threshold ?? 3} compact />
+          </div>
+        </section>
+
+        {/* The money */}
+        {financeOn ? (
+          <FinanceModule view="overview" ratings={ratings} threshold={restaurant?.rating_threshold ?? 3} />
+        ) : (
+          <LockedSection title="Financial Intelligence">
+            <p>See your food, labor and prime cost beside your guest ratings, from the P&amp;L you already get.</p>
+        {!financeOn && restaurant.plan === "trial" && !restaurant.demo && (
+          <div className="mt-6 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3"
+            style={{ background: "rgba(240,180,41,.08)", border: "1px solid rgba(240,180,41,.3)" }}>
+            <p className="text-sm">
+              <strong>New: Financial Intelligence.</strong>{" "}
+              <span style={{ color: "var(--text-secondary)" }}>Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
+            </p>
+            <button type="button" onClick={startFinanceTrial} disabled={financeTrial === "starting"}
+              className="text-sm font-semibold px-4 py-2 rounded-full" style={{ background: GOLD, color: "var(--text-primary)" }}>
+              {financeTrial === "starting" ? "Turning on…" : "Try it"}
+            </button>
+            {financeTrial === "failed" && <p className="w-full text-xs" style={{ color: "var(--error-text)" }}>Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
+          </div>
+        )}
+        {!financeOn && (restaurant.plan === "active" || restaurant.plan === "past_due") && !restaurant.demo && (
+          <p className="mb-4 text-sm" style={{ color: "var(--text-secondary)" }}>
+            Want Financial Intelligence too? Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll move your plan over.
+          </p>
+        )}
+          </LockedSection>
+        )}
+
+        {/* What changed this month, computed on the server (plan step 4.2). */}
+        <RestaurantReport />
+      </>)}
+
+      {section === "recovery" && (recoveryOn ? (<>
         {/* Needs attention */}
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="text-lg font-bold flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" style={{ color: "var(--error-text)" }} /> Needs attention
           </h2>
@@ -697,18 +839,68 @@ export default function RestaurantDashboard() {
           ) : (
             <div className="mt-4 space-y-3">
               {stats.low.slice()
-                .sort((a, b) => Number(b.id === focusRating) - Number(a.id === focusRating) || (b.created_at || 0) - (a.created_at || 0))
+                .sort((a, b) => Number(b.id === focusRating) - Number(a.id === focusRating) || whenMs(b) - whenMs(a))
                 .slice(0, 12).map((r) => (
-                <IssueCard key={r.id} rating={r} focused={r.id === focusRating}
-                  busy={recoveryBusy === r.id} onSetStatus={setRecovery} />
+                <div key={r.id}>
+                  {r.id === focusRating && (
+                    <p className="mb-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--notice-text)" }}>From your alert</p>
+                  )}
+                  <IssueCard rating={r} ticket={tickets[r.id]} focused={r.id === focusRating}
+                    busy={recoveryBusy === r.id} onSetStatus={setRecovery} />
+                </div>
               ))}
             </div>
           )}
         </section>
 
-        {/* What changed this month, computed on the server (plan step 4.2). */}
-        <RestaurantReport />
+      </>) : (
+        <LockedSection title="Guest Recovery isn't on your plan">
+          <p>Guest Recovery pages you the moment a guest rates you low, so you can fix it before they leave and keep it off Google.</p>
+          <p className="mt-2">Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll add it, or pick a plan under <Link to="/restaurant-dashboard/settings" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Settings</Link>.</p>
+        </LockedSection>
+      ))}
 
+      {section === "activity" && (
+        <section className="mt-8">
+          <h2 className="text-lg font-bold">Live Activity</h2>
+          <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>Every rating, newest first. Refresh to see new ones.</p>
+          {latest.length === 0 ? (
+            <EmptyState className="mt-3">No ratings yet. They appear here as guests rate you.</EmptyState>
+          ) : (
+            <ActivityList ratings={latest.slice(0, 100)} tickets={tickets} threshold={restaurant.rating_threshold ?? 3} />
+          )}
+        </section>
+      )}
+
+      {section === "finance" && (financeOn ? (
+        <FinanceModule view="finances" ratings={ratings} threshold={restaurant?.rating_threshold ?? 3} />
+      ) : (
+        <LockedSection title="Financial Intelligence">
+          <p>Upload your monthly P&amp;L. BillTap reads it, you check the numbers, and your prime cost, labor and margin sit beside what guests said that month.</p>
+        {!financeOn && restaurant.plan === "trial" && !restaurant.demo && (
+          <div className="mt-6 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3"
+            style={{ background: "rgba(240,180,41,.08)", border: "1px solid rgba(240,180,41,.3)" }}>
+            <p className="text-sm">
+              <strong>New: Financial Intelligence.</strong>{" "}
+              <span style={{ color: "var(--text-secondary)" }}>Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
+            </p>
+            <button type="button" onClick={startFinanceTrial} disabled={financeTrial === "starting"}
+              className="text-sm font-semibold px-4 py-2 rounded-full" style={{ background: GOLD, color: "var(--text-primary)" }}>
+              {financeTrial === "starting" ? "Turning on…" : "Try it"}
+            </button>
+            {financeTrial === "failed" && <p className="w-full text-xs" style={{ color: "var(--error-text)" }}>Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
+          </div>
+        )}
+        {!financeOn && (restaurant.plan === "active" || restaurant.plan === "past_due") && !restaurant.demo && (
+          <p className="mb-4 text-sm" style={{ color: "var(--text-secondary)" }}>
+            Want Financial Intelligence too? Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll move your plan over.
+          </p>
+        )}
+        </LockedSection>
+      ))}
+
+      {section === "reports" && (<>
+        <RestaurantReport />
         {/* Guest list */}
         <section className="mt-12">
           <div className="flex items-center justify-between">
@@ -758,13 +950,16 @@ export default function RestaurantDashboard() {
           )}
         </section>
 
-        </div>
+      </>)}
 
-        {/* Billing, codes and settings: outside the Guest Recovery wrapper, so
-            they are reachable from every tab — a Finance-only plan has no
-            Guest Recovery tab to reveal them from. */}
+      {section === "locations" && (<>
         <RoomsPanel />
+        <p className="mt-6 text-sm" style={{ color: "var(--text-tertiary)" }}>
+          Staff accounts — letting a manager in without your login — are coming later.
+        </p>
+      </>)}
 
+      {section === "settings" && (<>
         {/* Billing */}
         <section className="mt-12">
           <div className="p-6 rounded-2xl flex flex-wrap gap-5 items-center justify-between"
@@ -1052,9 +1247,8 @@ export default function RestaurantDashboard() {
               </div>
             </div>
           </div>
-        </section>
-      </div>
-    </div>
+        </section>      </>)}
+    </OwnerShell>
   );
 }
 
@@ -1200,5 +1394,49 @@ function RoomSwitcher({ currentId }) {
         {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.main ? " (main)" : ""}</option>)}
       </select>
     </label>
+  );
+}
+
+/** Ratings as a list: stars, when, where they sat, what they said. */
+function ActivityList({ ratings, tickets = {}, threshold = 3, compact = false }) {
+  return (
+    <ul className={compact ? "mt-3 space-y-2" : "mt-4 space-y-2"}>
+      {ratings.map((r) => {
+        const t = tickets[r.id];
+        const where = t ? [t.table && `Table ${t.table}`, t.server && `Server ${t.server}`].filter(Boolean).join(" · ") : "";
+        const low = (r.stars || 0) <= threshold;
+        return (
+          <li key={r.id} data-activity={r.id} className="p-3 rounded-xl" style={{ background: compact ? "transparent" : "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="flex items-center gap-0.5" role="img" aria-label={`${r.stars} of 5 stars`}>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="w-3.5 h-3.5" aria-hidden="true"
+                    style={{ color: i < r.stars ? "#f0b429" : "var(--text-placeholder)", fill: i < r.stars ? "#f0b429" : "transparent" }} />
+                ))}
+              </span>
+              <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>{whenMs(r) ? new Date(whenMs(r)).toLocaleString() : ""}</span>
+              {where && <span className="text-xs" style={{ color: "var(--text-secondary)" }}>{where}</span>}
+              {low && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-danger-muted text-danger-muted-foreground">Alert sent</span>}
+              {r.routed_to_google && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-muted text-success-muted-foreground">Sent to Google</span>}
+            </div>
+            {r.issue && <p className="mt-1 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--error-text)" }}>{issueLabel(r.issue)}</p>}
+            {r.comment && !compact && <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>{r.comment}</p>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** A section the restaurant's plan does not include, kept visible with a lock. */
+function LockedSection({ title, children }) {
+  return (
+    <section className="mt-10 p-6 rounded-2xl" data-locked
+      style={{ background: "var(--card-fill)", border: "1px dashed var(--card-edge)" }}>
+      <h2 className="text-lg font-bold flex items-center gap-2">
+        <Lock className="w-4 h-4" aria-hidden="true" /> {title}
+      </h2>
+      <div className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>{children}</div>
+    </section>
   );
 }

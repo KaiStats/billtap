@@ -75,3 +75,10 @@ test('a QR code always sits on solid white', () => {
     }
   }
 });
+
+test('every restaurant section is light, not only the Overview', () => {
+  for (const p of ['/restaurant-dashboard/recovery', '/restaurant-dashboard/activity', '/restaurant-dashboard/finance',
+    '/restaurant-dashboard/reports', '/restaurant-dashboard/locations', '/restaurant-dashboard/settings/']) {
+    assert.equal(themeForPath(p), 'bright', p);
+  }
+});
