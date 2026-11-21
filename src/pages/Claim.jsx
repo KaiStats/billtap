@@ -816,13 +816,13 @@ export default function Claim() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-black text-foreground text-base">{session.title}</h1>
-              <p className="text-xs text-foreground/50">
+              <p className="text-xs text-foreground/70">
                 {splitMode === "itemized" ? t("Tap what you ordered 👆") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
               </p>
             </div>
             {splitMode === "itemized" && (
               <div className="text-right">
-                <div className="text-xs text-foreground/40">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
+                <div className="text-xs text-foreground/70">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
                 <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label={t("Items claimed")} className="w-24 bg-foreground/10 rounded-full h-1.5 mt-1">
                   <div className="h-1.5 rounded-full transition-all" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
                 </div>
@@ -830,7 +830,7 @@ export default function Claim() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="participant-name" className="text-xs text-foreground/40 shrink-0">{t("Your name:")}</label>
+            <label htmlFor="participant-name" className="text-xs text-foreground/70 shrink-0">{t("Your name:")}</label>
             <input
               id="participant-name"
               value={nameInput}
@@ -840,7 +840,10 @@ export default function Claim() {
               placeholder={t("optional")}
               autoComplete="nickname"
               aria-label={t("Your name (optional)")}
-              className="flex-1 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
+              // min-w-0: an <input> will not shrink below its default ~20
+              // characters, so at 16px the row (label + input + Español) ran
+              // 28px past a 390px phone and widened the whole page.
+              className="flex-1 min-w-0 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
               style={{ minHeight: "44px", fontSize: "16px" }}
             />
             <LanguageSwitch compact />
@@ -917,11 +920,24 @@ export default function Claim() {
             );
             const claimerInitial = claimed.length > 0 ? ((participants || []).find(p => p.participant_id === claimed[0])?.name?.[0] || "?") : "";
 
+            /*
+             * The Expand control sits beside the claim button, not inside it. It
+             * used to be a <button> nested in this <button>, which HTML does not
+             * allow and screen readers announce unpredictably. An invisible copy
+             * inside keeps the card the height it always was; the real one is
+             * laid over that spot. `edge` is padding (16px) plus this card's
+             * border, which is 2px when claimed or locked and 1px otherwise.
+             */
+            const canExpand = item.quantity > 1;
+            const edge = 16 + (isMine || lockedBySettled ? 2 : 1);
+
             return (
+              <div key={item.id} className="relative">
               <button
-                key={item.id}
                 onClick={() => !lockedBySettled && toggleClaim(item.id)}
-                aria-label={
+                // The price is part of the label: aria-label replaces the row's
+                // text, so without it a screen reader never says what a dish costs.
+                aria-label={`${
                   isMine
                     ? t("Remove yourself from {name}", { name: item.name })
                     : lockedBySettled
@@ -929,21 +945,27 @@ export default function Claim() {
                     : sharedByOthers
                     ? t("Share {name}, {value} ways, ${amount} each", { name: item.name, value: claimed.length + 1, amount: costIfJoined.toFixed(2) })
                     : t("Claim {name}", { name: item.name })
-                }
+                }, $${itemTotal.toFixed(2)}`}
                 aria-pressed={isMine}
                 disabled={lockedBySettled}
                 className={`w-full text-left p-4 rounded-2xl transition-[transform,border-color,background-color] duration-200 ease-out-expo enabled:active:scale-[0.98] ${
                   isMine
                     ? "border-2 border-primary shadow-glow"
                     : lockedBySettled
-                    ? "opacity-50 cursor-not-allowed border-2 border-transparent"
+                    // Was opacity-50 plus a strikethrough, which made the one
+                    // fact this row exists to say — who paid, and for what —
+                    // the hardest thing on the screen to read. It reads as done
+                    // through the badge and the quieter card now, not by fading.
+                    // disabled:opacity-100 beats the global button:disabled fade
+                    // in index.css; this row is information, not a dead control.
+                    ? "cursor-not-allowed border-2 border-transparent disabled:opacity-100"
                     : "border-2 border-transparent hover:border-primary/30 hover:-translate-y-0.5"
                 }`}
                 style={
                   isMine
                     ? { background: 'hsl(var(--primary) / 0.15)' }
                     : lockedBySettled
-                    ? { background: 'var(--card-fill)', border: '2px solid transparent' }
+                    ? { background: 'hsl(var(--foreground) / 0.03)', border: '2px solid transparent' }
                     : { background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }
                 }
               >
@@ -953,62 +975,65 @@ export default function Claim() {
                       isMine ? "bg-primary border-primary" : sharedByOthers ? "bg-foreground/10 border-foreground/20" : "border-foreground/20"
                     }`}>
                       {isMine && <Check className="animate-pop w-3.5 h-3.5 text-primary-foreground" aria-hidden="true" />}
-                      {sharedByOthers && <span className="text-xs font-bold text-foreground/50">{claimerInitial}</span>}
+                      {sharedByOthers && <span className="text-xs font-bold text-foreground/70">{claimerInitial}</span>}
                     </div>
                     <div>
-                      <div className={`font-semibold text-sm ${isMine ? "text-foreground" : lockedBySettled ? "text-foreground/30 line-through" : "text-foreground"}`}>
+                      <div className={`font-semibold text-sm ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>
                         {item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}
                       </div>
                       {claimed.length > 0 && (
                         <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                           {claimed.map(pid => (
-                            <span key={pid} className={`text-xs px-1.5 py-0.5 rounded-full ${pid === myId ? "bg-brand/20 text-brand-muted-foreground" : "bg-foreground/5 text-foreground/40"}`}>
+                            <span key={pid} className={`text-xs px-1.5 py-0.5 rounded-full ${pid === myId ? "bg-brand/20 text-brand-muted-foreground" : "bg-foreground/5 text-foreground/70"}`}>
                               👤 {getName(pid)}
                             </span>
                           ))}
-                          {claimed.length > 1 && <span className="text-xs text-foreground/30">÷{claimed.length}</span>}
+                          {claimed.length > 1 && <span className="text-xs text-foreground/70">÷{claimed.length}</span>}
                         </div>
                       )}
                     </div>
                   </div>
-                  <div className="text-right shrink-0 ml-2 flex flex-col items-end gap-1">
-                    <div className={`mono font-bold text-sm tabular-nums ${lockedBySettled ? "text-foreground/30" : "text-foreground"}`}>${itemTotal.toFixed(2)}</div>
+                  <div className={`text-right shrink-0 ml-2 flex flex-col items-end gap-1 ${canExpand ? "self-stretch justify-between" : ""}`}>
+                    <div className={`mono font-bold text-sm tabular-nums ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>${itemTotal.toFixed(2)}</div>
                     {isMine && claimed.length > 1 && <div className="mono text-xs text-primary font-semibold tabular-nums">{t("You: ${value}", { value: myCost.toFixed(2) })}</div>}
                     {/* The offer, before the tap: what this costs if you join. */}
                     {sharedByOthers && !lockedBySettled && (
                       <div className="mono text-xs text-primary font-semibold tabular-nums">{t("Share: ${value}", { value: costIfJoined.toFixed(2) })}</div>
                     )}
-                    {lockedBySettled && <div className="text-xs text-foreground/30 font-semibold">{t("Paid")}</div>}
-                    {item.quantity > 1 && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          expandItem(item.id);
-                        }}
-                        className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors py-1"
-                        aria-label={t("Expand {name} into {quantity} individual items", { name: item.name, quantity: item.quantity })}
-                      >
-                        {t("Expand ↓")}
-                      </button>
+                    {lockedBySettled && (
+                      <div className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-success-muted text-success-muted-foreground">
+                        <Check className="w-3 h-3" aria-hidden="true" />{t("Paid")}
+                      </div>
+                    )}
+                    {canExpand && (
+                      // .tappable gives it the 48px every button gets (index.css), so it
+                      // holds exactly the room the real button below needs.
+                      <span aria-hidden="true" className="tappable invisible inline-flex items-center text-xs font-semibold py-1">{t("Expand ↓")}</span>
                     )}
                   </div>
                 </div>
               </button>
+              {canExpand && (
+                <button
+                  onClick={() => expandItem(item.id)}
+                  // Exempt from the desktop 40px cap so it stays the stand-in's height.
+                  data-no-constraint
+                  className="absolute text-xs font-semibold text-primary hover:text-primary/80 transition-colors py-1"
+                  style={{ right: edge, bottom: edge }}
+                  aria-label={t("Expand {name} into {quantity} individual items", { name: item.name, quantity: item.quantity })}
+                >
+                  {t("Expand ↓")}
+                </button>
+              )}
+              </div>
             );
           })}
 
-          {/* Add Item Section — HOSTS ONLY */}
-          {!qrToken && (
-            <div className="pt-2 border-t border-foreground/10">
-              <button
-                onClick={() => {/* TODO: open add-item modal or navigate to edit */}}
-                className="w-full py-3 rounded-2xl border-2 border-dashed border-foreground/20 text-foreground/50 hover:border-brand hover:text-brand transition-all font-semibold text-sm"
-                aria-label={t("Add a new item to the bill")}
-              >
-                {t("+ Add Item")}
-              </button>
-            </div>
-          )}
+          {/* "+ Add Item" was here. Its onClick was a TODO, so every guest who
+              opened a split without a QR token (the table page's "Join a split
+              already started", a pasted link) saw a button that did nothing.
+              Items are added and edited on /new-receipt's "Check it" step,
+              before the split is shared. */}
 
           {/* Guest-only notice */}
           {qrToken && (
@@ -1024,7 +1049,7 @@ export default function Claim() {
               <p className="text-xs text-muted-foreground font-medium mb-2">{t("In this split:")}</p>
               <div className="flex gap-2 flex-wrap">
                 {participants.map(p => (
-                  <div key={p.participant_id} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${p.participant_id === myId ? "bg-brand/20 text-brand-muted-foreground border border-brand/30" : "bg-foreground/5 text-foreground/50 border border-foreground/10"}`}>
+                  <div key={p.participant_id} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${p.participant_id === myId ? "bg-brand/20 text-brand-muted-foreground border border-brand/30" : "bg-foreground/5 text-foreground/70 border border-foreground/10"}`}>
                     <div className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] bg-current opacity-60">{(p.name || "?")[0].toUpperCase()}</div>
                     {p.participant_id === myId ? t("You") : p.name}
                     {/* Two different facts, so two different marks. One tick
@@ -1299,7 +1324,7 @@ export default function Claim() {
               </div>
               <button
                 onClick={handlePaymentClick}
-                className="w-full text-xs text-foreground/50 underline underline-offset-2 py-1"
+                className="w-full text-xs text-foreground/70 underline underline-offset-2 py-1"
               >
                 {t("Open {name} again", { name: methodName(handoff.method) })}
               </button>
@@ -1322,7 +1347,10 @@ export default function Claim() {
               // again.
               disabled={paymentSent || (splitMode === "itemized" && myMyClaimed.length === 0)}
               aria-label={awaitingHost ? t("Payment sent, waiting for the host to confirm") : paymentSent ? t("Payment confirmed by the host") : t("Pay ${amount}", { amount: myShare.toFixed(2) })}
-              className={`press w-full h-14 font-bold rounded-2xl flex items-center justify-center gap-2 transition disabled:opacity-100 ${paymentSent ? "bg-success text-white shadow-none" : "bg-primary text-primary-foreground shadow-glow hover:brightness-110"}`}
+              // Full strength only for the "sent" states. With nothing claimed the
+              // button is disabled too, and it has to look it: a gold "Pay $0.00"
+              // that ignores the tap reads as broken.
+              className={`press w-full h-14 font-bold rounded-2xl flex items-center justify-center gap-2 transition ${paymentSent ? "bg-success text-white shadow-none disabled:opacity-100" : "bg-primary text-primary-foreground shadow-glow hover:brightness-110 disabled:opacity-50 disabled:shadow-none"}`}
             >
               {/* "Marked as Paid" was the same words for both states. A diner
                   who had merely tapped the button and one whose host had

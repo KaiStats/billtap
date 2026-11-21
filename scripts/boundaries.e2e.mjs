@@ -190,8 +190,8 @@ const SCENARIOS = [
     expect: /scan-receipt/,
     async reach(page) {
       await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor({ timeout: 20000 });
+      // Picking the photo starts the read; there is no second tap.
       await page.locator('#file-input').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: PNG_1PX });
-      await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
     },
   },
   {
@@ -285,8 +285,7 @@ test('a failed scan shows a readable message, a request id, and the way round', 
         'base64',
       ),
     });
-    await page.getByRole('button', { name: /Parse Receipt with AI/i }).click();
-
+    // The read starts on pick.
     const notice = page.getByRole('alert');
     await notice.waitFor({ timeout: 20000 });
 

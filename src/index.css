@@ -878,6 +878,22 @@
     font-size: var(--font-base);
   }
 
+  /*
+   * Consumer screens: the reader's own default size (16px unless they changed
+   * it), on every screen width.
+   *
+   * --font-base is clamp(0.875rem, 2vw, 1rem). 2vw is 7.8px on a 390px phone,
+   * so the clamp sat on its floor and every rem on a phone was 14px: body text
+   * 14px, text-sm 12.25px, text-xs 10.5px — at a restaurant table, at night.
+   * Desktop already reached 16px from 800px wide, so this changes phones only.
+   *
+   * Scoped to .bright (shared/theme.js) on purpose: /restaurants and the owner
+   * side stay exactly as they are until somebody decides to restyle them.
+   */
+  html.bright {
+    font-size: 100%;
+  }
+
   body {
     @apply bg-background text-foreground;
     color: var(--text-primary);

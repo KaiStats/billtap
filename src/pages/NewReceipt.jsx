@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
-import { Upload, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode } from "lucide-react";
+import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -210,6 +210,15 @@ export default function NewReceipt() {
    */
   const uploadRef = useRef(null);
 
+  /**
+   * A finger rather than a mouse. Decides only the words on the photo box:
+   * "drop here or click" means nothing on a phone. Read once — nobody swaps
+   * input devices halfway through photographing a bill.
+   */
+  const [touch] = useState(() => {
+    try { return window.matchMedia("(pointer: coarse)").matches; } catch { return false; }
+  });
+
   const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -227,6 +236,11 @@ export default function NewReceipt() {
     setImageFile(file);
     setImageUrl(URL.createObjectURL(file));
     beginUpload(file);
+    // Read it straight away. Picking the photo is the decision; making the
+    // guest find and tap "Parse Receipt with AI" afterwards was a second tap
+    // standing between them and the bill, and it was the only thing on the
+    // screen they had to work out. The button stays, as the retry.
+    void handleParseReceipt(file);
   };
 
   /**
@@ -300,8 +314,17 @@ export default function NewReceipt() {
     validateAndSetFile(e.dataTransfer.files[0]);
   };
 
-  const handleParseReceipt = async () => {
-    if (!imageFile) return;
+  /**
+   * Guards a second read starting while one is running. A ref, not the
+   * uploading/parsing state, because the read is kicked off in the same tick
+   * the file is set and state has not caught up yet.
+   */
+  const readingRef = useRef(false);
+
+  /** @param {File} [file] the photo just picked; defaults to the one on screen (retry). */
+  const handleParseReceipt = async (file = imageFile) => {
+    if (!file || readingRef.current) return;
+    readingRef.current = true;
     setFailure(null);
     const timer = startScanTimer();
     try {
@@ -310,8 +333,8 @@ export default function NewReceipt() {
       // Started when the photo was picked, so this has usually finished. If the
       // background attempt belongs to a different file, redo it.
       let attempt = uploadRef.current;
-      if (!attempt || attempt.file !== imageFile) {
-        beginUpload(imageFile);
+      if (!attempt || attempt.file !== file) {
+        beginUpload(file);
         attempt = uploadRef.current;
       }
 
@@ -321,7 +344,7 @@ export default function NewReceipt() {
       } catch {
         // Compression failing is not fatal — it falls back to the original file
         // — so reaching here means something stranger. Try once more.
-        beginUpload(imageFile);
+        beginUpload(file);
         attempt = uploadRef.current;
         upload = await attempt.compressed;
       }
@@ -389,6 +412,7 @@ export default function NewReceipt() {
       logClientError('parse receipt', err, { feature: 'receipt_scan' });
       setFailure(err);
     } finally {
+      readingRef.current = false;
       setUploading(false);
       setParsing(false);
     }
@@ -613,7 +637,7 @@ export default function NewReceipt() {
         */}
         <ErrorNotice
           error={failure}
-          onRetry={step === 1 && imageFile ? handleParseReceipt : null}
+          onRetry={step === 1 && imageFile ? () => handleParseReceipt() : null}
           fallback={step === 1 && (failure?.status >= 500 || failure?.data?.code === "challenge_failed") ? {
             label: t("Split evenly instead"),
             onSelect: () => {
@@ -670,7 +694,7 @@ export default function NewReceipt() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-foreground text-sm">{t("Skip setup → Just split evenly")}</p>
-              <p className="text-xs text-foreground/40">{t("Enter total, share QR — done in one tap")}</p>
+              <p className="text-xs text-foreground/70">{t("Enter total, share QR — done in one tap")}</p>
             </div>
             <span className="text-foreground/30 text-lg">{showQuickEven ? "▲" : "▼"}</span>
           </button>
@@ -713,23 +737,40 @@ export default function NewReceipt() {
                 <img src={imageUrl} alt={t("Receipt")} loading="lazy" decoding="async" className="max-h-64 mx-auto rounded-xl object-contain" />
               ) : (
                 <>
-                  <Upload className="w-12 h-12 mx-auto text-brand/50 mb-3" aria-hidden="true" />
-                  <p className="text-foreground font-semibold">{t("Drop receipt photo here or click to upload")}</p>
-                  <p className="text-muted-foreground text-sm mt-1">{t("JPG, PNG, HEIC supported")}</p>
+                  {/* A phone has no drag and drop and no click. Same input either
+                      way; iOS and Android offer camera or library from it. */}
+                  {touch ? (
+                    <>
+                      <Camera className="w-12 h-12 mx-auto text-brand mb-3" aria-hidden="true" />
+                      <p className="text-foreground font-semibold">{t("Tap to take a photo")}</p>
+                      <p className="text-muted-foreground text-sm mt-1">{t("Or choose one from your photos. We read it right away.")}</p>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-12 h-12 mx-auto text-brand/50 mb-3" aria-hidden="true" />
+                      <p className="text-foreground font-semibold">{t("Drop receipt photo here or click to upload")}</p>
+                      <p className="text-muted-foreground text-sm mt-1">{t("JPG, PNG, HEIC supported")}</p>
+                    </>
+                  )}
                 </>
               )}
             </div>
             <input id="file-input" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} aria-label={t("Upload receipt image")} />
+            {/* Reading starts on pick, so before there is a photo this was a
+                disabled gold bar with nothing to do. Now it appears once a photo
+                is chosen: busy while it reads, and the way to try again after. */}
+            {imageFile && (
             <button
-              onClick={handleParseReceipt}
-              disabled={!imageFile || uploading || parsing}
+              onClick={() => handleParseReceipt()}
+              disabled={uploading || parsing}
               className="press w-full h-14 bg-primary text-primary-foreground font-bold text-base rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
             >
               {uploading ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Uploading…")}</> :
                parsing   ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Analyzing receipt…")}</> :
-                           <><Wand2 className="w-5 h-5" aria-hidden="true" />{" "}{t("Parse Receipt with AI")}</>}
+                           <><Wand2 className="w-5 h-5" aria-hidden="true" />{" "}{t("Read the receipt again")}</>}
               {(uploading || parsing) && <span className="sr-only" role="status" aria-live="polite">{uploading ? t("Uploading receipt image") : t("Analyzing receipt with AI.")}</span>}
             </button>
+            )}
           </div>
           </>
         )}
