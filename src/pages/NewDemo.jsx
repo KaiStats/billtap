@@ -112,12 +112,12 @@ export default function NewDemo() {
   }
 
   return (
-    <div className="min-h-screen px-5 py-7" style={{ background: "#0a0e1a", color: "#fff" }}>
+    <div className="min-h-screen px-5 py-7" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
       <Seo title="New demo — BillTap" description="Operator tool." path="/new" noindex />
 
       <div className="w-full max-w-md mx-auto">
         <form onSubmit={submit}>
-          <label htmlFor="demo-name" className="block text-xs uppercase tracking-[0.2em]" style={{ color: GOLD }}>
+          <label htmlFor="demo-name" className="block text-xs uppercase tracking-[0.2em]" style={{ color: "var(--notice-text)" }}>
             Restaurant name
           </label>
           <input
@@ -133,9 +133,9 @@ export default function NewDemo() {
             autoCorrect="off"
             maxLength={120}
             className="mt-2 w-full px-4 py-4 rounded-2xl text-lg font-semibold"
-            style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}
+            style={{ background: "var(--card-fill)", color: "var(--text-primary)", border: "1px solid hsl(var(--input))" }}
           />
-          <label htmlFor="demo-rooms" className="mt-4 block text-xs uppercase tracking-[0.2em]" style={{ color: "rgba(255,255,255,.5)" }}>
+          <label htmlFor="demo-rooms" className="mt-4 block text-xs uppercase tracking-[0.2em]" style={{ color: "var(--text-tertiary)" }}>
             Rooms <span className="normal-case tracking-normal">(optional, comma-separated, up to 5)</span>
           </label>
           <input
@@ -146,7 +146,7 @@ export default function NewDemo() {
             autoCapitalize="words"
             autoComplete="off"
             className="mt-2 w-full px-4 py-3 rounded-2xl"
-            style={{ background: "rgba(255,255,255,.07)", color: "#fff", border: "1px solid rgba(255,255,255,.14)" }}
+            style={{ background: "var(--card-fill)", color: "var(--text-primary)", border: "1px solid hsl(var(--input))" }}
           />
           {/* Native radios, styled as buttons: arrow keys and a single tab stop
               come for free. */}
@@ -156,8 +156,8 @@ export default function NewDemo() {
               <label key={value}
                 className="py-3 rounded-2xl text-sm font-semibold text-center cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2"
                 style={style === value
-                  ? { background: "rgba(240,180,41,.15)", color: GOLD, border: `1px solid ${GOLD}` }
-                  : { background: "rgba(255,255,255,.04)", color: "rgba(255,255,255,.7)", border: "1px solid rgba(255,255,255,.14)" }}>
+                  ? { background: "rgba(240,180,41,.15)", color: "var(--notice-text)", border: `1px solid ${GOLD}` }
+                  : { background: "var(--card-fill)", color: "var(--text-secondary)", border: "1px solid hsl(var(--input))" }}>
                 <input type="radio" name="service-style" value={value} checked={style === value}
                   onChange={() => setStyle(value)} className="sr-only" />
                 {label}
@@ -168,7 +168,7 @@ export default function NewDemo() {
             type="submit"
             disabled={busy || !name.trim()}
             className="mt-3 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-50"
-            style={{ background: GOLD, color: "#1a1200" }}
+            style={{ background: GOLD, color: "var(--text-primary)" }}
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {rooms.split(",").filter((r) => r.trim()).length > 1 ? "Create demo pages" : "Create demo page"}
@@ -176,7 +176,7 @@ export default function NewDemo() {
         </form>
 
         {error ? (
-          <p className="mt-4 text-sm" style={{ color: "#e5484d" }}>{error}</p>
+          <p className="mt-4 text-sm" style={{ color: "var(--error-text)" }}>{error}</p>
         ) : null}
 
         {created ? created.map((d) => (
@@ -185,7 +185,7 @@ export default function NewDemo() {
 
         {demos.length ? (
           <div className="mt-9">
-            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: "rgba(255,255,255,.4)" }}>
+            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: "var(--text-tertiary)" }}>
               Still live
             </p>
             {demos
@@ -250,8 +250,8 @@ function DemoCard({ demo, highlight = false, onExtend, extending = false }) {
     <div
       className="mt-5 p-5 rounded-3xl text-center"
       style={{
-        background: highlight ? "rgba(240,180,41,.09)" : "rgba(255,255,255,.05)",
-        border: `1px solid ${highlight ? "rgba(240,180,41,.35)" : "rgba(255,255,255,.09)"}`,
+        background: highlight ? "rgba(240,180,41,.09)" : "var(--card-fill)",
+        border: `1px solid ${highlight ? "rgba(240,180,41,.35)" : "var(--card-edge)"}`,
       }}
     >
       <h2 className="text-2xl font-black">{demo.name}</h2>
@@ -269,12 +269,12 @@ function DemoCard({ demo, highlight = false, onExtend, extending = false }) {
       <a
         href={demo.url}
         className="mt-4 block text-lg font-bold break-all underline"
-        style={{ color: GOLD }}
+        style={{ color: "var(--notice-text)" }}
       >
         {demo.url.replace(/^https?:\/\//, "")}
       </a>
 
-      <p className="mt-2 text-xs" style={{ color: soon ? GOLD : "rgba(255,255,255,.45)" }}>
+      <p className="mt-2 text-xs" style={{ color: soon ? "var(--notice-text)" : "var(--text-tertiary)" }}>
         {timeLeft(demo.expires_at)}
       </p>
 
@@ -284,7 +284,7 @@ function DemoCard({ demo, highlight = false, onExtend, extending = false }) {
           onClick={() => onExtend(demo.slug)}
           disabled={extending}
           className="mt-3 text-xs font-bold underline disabled:opacity-50"
-          style={{ color: GOLD }}
+          style={{ color: "var(--notice-text)" }}
         >
           {/*
             "Extend", not "Extend another week".
