@@ -53,7 +53,7 @@ export default function Tent() {
   const url = `${window.location.origin}/r/${slug}${rate ? "/rate" : ""}`;
 
   return (
-    <main className="tent-page">
+    <main data-fluid-type className="tent-page">
       <Seo path={`/tent/${slug}`} title="Table tent | BillTap" description="Print-ready BillTap table tent." noindex />
       <style>{`
         .tent-page{background:#f4f4f5;min-height:100vh;color:#111;font-family:system-ui,-apple-system,sans-serif}
@@ -65,12 +65,12 @@ export default function Tent() {
         .tent-half.flip{transform:rotate(180deg)}
         .tent-half:last-child{border-bottom:none}
         .tent-panel{text-align:center;padding:0 .6in}
-        .tent-eyebrow{font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:#b7791f;font-weight:700}
+        .tent-eyebrow{font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:#8a5a00;font-weight:700}
         .tent-title{font-size:38px;font-weight:900;line-height:1.05;margin-top:8px}
         .tent-qr{display:inline-block;padding:12px;border:3px solid #111;border-radius:16px;margin-top:18px}
         .tent-step{font-size:17px;font-weight:700;margin-top:14px}
         .tent-small{font-size:13px;color:#555;margin-top:6px}
-        .tent-brand{font-size:11px;color:#999;margin-top:10px;letter-spacing:.1em;text-transform:uppercase}
+        .tent-brand{font-size:11px;color:#666;margin-top:10px;letter-spacing:.1em;text-transform:uppercase}
         @page{size:letter;margin:0}
         @media print{.tent-bar{display:none}.tent-page{background:#fff}.tent-sheet{margin:0;box-shadow:none}}
       `}</style>

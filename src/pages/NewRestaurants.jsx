@@ -21,7 +21,7 @@ const STEPS = [
 
 export default function NewRestaurants() {
   return (
-    <main className="min-h-screen" style={{ background: INK, color: "#f5f5f4" }}>
+    <main data-fluid-type className="min-h-screen" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
       <Seo
         path="/new-restaurants"
         title="Just Opened? Get Your First Google Reviews Faster | BillTap"
@@ -29,13 +29,13 @@ export default function NewRestaurants() {
       />
 
       <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-20 pb-16">
-        <Link to="/restaurants" className="text-sm hover:underline" style={{ color: GOLD }}>BillTap for restaurants</Link>
+        <Link to="/restaurants" className="text-sm hover:underline" style={{ color: "var(--notice-text)" }}>BillTap for restaurants</Link>
 
-        <p className="mt-10 text-xs uppercase tracking-[.14em] font-semibold" style={{ color: "#30a46c" }}>Just opened?</p>
+        <p className="mt-10 text-xs uppercase tracking-[.14em] font-semibold" style={{ color: "var(--money-owed)" }}>Just opened?</p>
         <h1 className="mt-3 font-display leading-[1.02]" style={{ fontSize: "clamp(2.4rem, 6vw, 4.2rem)" }}>
           Your first 50 Google reviews decide whether strangers take a chance on you.
         </h1>
-        <p className="mt-6 text-lg leading-relaxed font-light max-w-2xl" style={{ color: "rgba(245,245,244,.72)" }}>
+        <p className="mt-6 text-lg leading-relaxed font-light max-w-2xl" style={{ color: "var(--text-secondary)" }}>
           A new place with six reviews loses to the one down the street with six hundred —
           even if your food is better. BillTap asks every guest, every night, from the day
           you open. And when opening week goes sideways, you hear it in the room, not online.
@@ -47,18 +47,18 @@ export default function NewRestaurants() {
             Start your 30-day free trial <ArrowRight className="w-4 h-4" />
           </Link>
           <Link to="/restaurants#turns" className="inline-flex items-center justify-center font-semibold px-7 py-4 rounded-full"
-            style={{ border: "1px solid rgba(245,245,244,.28)", color: "#f5f5f4" }}>
+            style={{ border: "1px solid var(--text-tertiary)", color: "var(--text-primary)" }}>
             Run the table-turn calculator
           </Link>
         </div>
-        <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.45)" }}>No card. Table tents included. Live in minutes.</p>
+        <p className="mt-3 text-sm" style={{ color: "var(--text-tertiary)" }}>No card. Table tents included. Live in minutes.</p>
 
         <div className="mt-16 grid md:grid-cols-3 gap-4">
           {STEPS.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="p-6 rounded-2xl" style={{ background: "rgba(255,255,255,.03)", border: "1px solid rgba(255,255,255,.08)" }}>
-              <Icon className="w-5 h-5" style={{ color: GOLD }} aria-hidden="true" />
+            <div key={title} className="p-6 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+              <Icon className="w-5 h-5" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
               <h2 className="mt-4 font-semibold text-lg leading-snug">{title}</h2>
-              <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.64)" }}>{desc}</p>
+              <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>{desc}</p>
             </div>
           ))}
         </div>
@@ -71,8 +71,8 @@ export default function NewRestaurants() {
               "Nothing to integrate: runs beside Toast, Square, Clover or cash",
               "$149/month after the trial. No contract, cancel anytime",
             ].map((t) => (
-              <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
-                <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />{t}
+              <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-primary)" }}>
+                <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--money-owed)" }} aria-hidden="true" />{t}
               </li>
             ))}
           </ul>

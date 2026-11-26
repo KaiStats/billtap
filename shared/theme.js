@@ -58,10 +58,17 @@ const BRIGHT_EXACT = new Set([
   // Guest Recovery and Finances tabs, and the demo setup an owner is shown.
   '/restaurant-dashboard',
   '/new',
+  // BillTap 2.0 phase 5 (26 Nov 2026): the restaurant marketing pages and the
+  // printable flyer. The table tent is a prefix (/tent/<slug>), below. Photo
+  // bands on /restaurants keep a black surface of their own (.rst-ink).
+  '/restaurants',
+  '/new-restaurants',
+  '/guest-recovery-audit',
+  '/flyer',
 ]);
 
 /** Consumer path prefixes. */
-const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/', '/restaurant-dashboard/'];
+const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/', '/restaurant-dashboard/', '/tent/'];
 
 /** @returns {'bright' | 'dark'} */
 export function themeForPath(pathname) {
