@@ -24,6 +24,10 @@ const URL = "https://billtap.app/restaurants?utm_source=flyer&utm_campaign=in_pe
 
 const GOLD = "#e0a01b";
 const GOLD_DARK = "#b7791f";
+// Small gold words on white. GOLD_DARK is 3.6:1 there — enough for the big
+// "Every Check." but not for 12px labels, which need 4.5 (BillTap 2.0 phase 5
+// axe pass). This is the app's --notice-text, the gold it uses for words.
+const GOLD_TEXT = "#8a5a00";
 const INK = "#111";
 
 const FEATURES = [
@@ -62,8 +66,8 @@ const card = { border: "1px solid #e7e2d6", borderRadius: 12, background: "#fff"
 function Steps({ label, sub, steps }) {
   return (
     <div style={{ marginTop: 6 }}>
-      <p style={{ fontSize: 12, fontWeight: 800, color: GOLD_DARK, letterSpacing: ".06em" }}>
-        {label} <span style={{ fontWeight: 400, color: "#777", letterSpacing: 0 }}>{sub}</span>
+      <p style={{ fontSize: 12, fontWeight: 800, color: GOLD_TEXT, letterSpacing: ".06em" }}>
+        {label} <span style={{ fontWeight: 400, color: "#666", letterSpacing: 0 }}>{sub}</span>
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 6 }}>
         {steps.map((s, i) => (
@@ -79,7 +83,7 @@ function Steps({ label, sub, steps }) {
 
 export default function Flyer() {
   return (
-    <main style={{ background: "#fff", color: INK, minHeight: "100vh" }}>
+    <main data-fluid-type style={{ background: "#fff", color: INK, minHeight: "100vh" }}>
       <Seo path="/flyer" title="BillTap Flyer" description="Printable BillTap one-pager for restaurant owners." noindex />
       <style>{`@page{size:letter;margin:0.5in}@media print{.noprint{display:none}.sheet{zoom:0.8}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`}</style>
       <div className="noprint" style={{ textAlign: "center", padding: 12, background: "#f4f4f5" }}>
@@ -118,7 +122,7 @@ export default function Flyer() {
           {FEATURES.map(({ icon: Icon, color, title, body }) => (
             <div key={title} style={{ ...card, padding: 10, textAlign: "center" }}>
               <span style={{ display: "inline-grid", placeItems: "center", width: 34, height: 34, borderRadius: 999, background: color, color: "#fff" }}><Icon size={20} /></span>
-              <p style={{ fontSize: 12.5, fontWeight: 800, color, textTransform: "uppercase", marginTop: 8, lineHeight: 1.2 }}>{title}</p>
+              <p style={{ fontSize: 12.5, fontWeight: 800, color: color === GOLD ? GOLD_TEXT : color, textTransform: "uppercase", marginTop: 8, lineHeight: 1.2 }}>{title}</p>
               <p style={{ fontSize: 12.5, color: "#333", marginTop: 6, lineHeight: 1.4 }}>{body}</p>
             </div>
           ))}
@@ -167,7 +171,7 @@ export default function Flyer() {
           <div style={{ display: "grid", gap: 10, gridTemplateRows: "auto 1fr" }}>
             <div style={{ ...card, display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden" }}>
               <div style={{ background: "#fdf1f1", padding: 10 }}>
-                <p style={{ fontSize: 12, fontWeight: 800, color: "#dc2626" }}>WITHOUT BILLTAP</p>
+                <p style={{ fontSize: 12, fontWeight: 800, color: "#b91c1c" }}>WITHOUT BILLTAP</p>
                 {WITHOUT.map((t) => <p key={t} style={{ fontSize: 12.5, fontWeight: 600, marginTop: 5, display: "flex", gap: 4 }}><X size={14} color="#dc2626" style={{ flex: "none", marginTop: 1 }} />{t}</p>)}
               </div>
               <div style={{ background: "#eff8f1", padding: 10 }}>
@@ -182,7 +186,7 @@ export default function Flyer() {
               <Steps label="AT A COUNTER" sub="pay-first" steps={COUNTER_STEPS} />
                 </div>
               <p style={{ fontSize: 12, textAlign: "center", marginTop: 8, borderTop: "1px dashed #ddd", paddingTop: 6 }}>
-                <b style={{ color: GOLD_DARK }}>Either way:</b> every guest gets your Google review link, and a low rating reaches you instantly.
+                <b style={{ color: GOLD_TEXT }}>Either way:</b> every guest gets your Google review link, and a low rating reaches you instantly.
               </p>
             </div>
           </div>

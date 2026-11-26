@@ -887,10 +887,13 @@
    * 14px, text-sm 12.25px, text-xs 10.5px — at a restaurant table, at night.
    * Desktop already reached 16px from 800px wide, so this changes phones only.
    *
-   * Scoped to .bright (shared/theme.js) on purpose: /restaurants and the owner
-   * side stay exactly as they are until somebody decides to restyle them.
+   * Scoped to .bright (shared/theme.js) on purpose. The restaurant marketing
+   * pages joined .bright in BillTap 2.0 phase 5 for their colours only: their
+   * type was sized on the fluid base and stays on it. Each marks its root with
+   * data-fluid-type, so the type size is a decision of its own, not a side
+   * effect of the colour theme.
    */
-  html.bright {
+  html.bright:not(:has([data-fluid-type])) {
     font-size: 100%;
   }
 

@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from "react";
 import { useScroll, useTransform, useReducedMotion } from "framer-motion";
 
 import { turnstileHeaders } from "@/lib/turnstile";
-import { EMAIL_RE, INK } from "./restaurants/content";
+import { EMAIL_RE } from "./restaurants/content";
 import PageHead from "./restaurants/PageHead";
 import HeroSection from "./restaurants/HeroSection";
 import StorySection from "./restaurants/StorySection";
+import PreviewSection from "./restaurants/PreviewSection";
 import SignupSection from "./restaurants/SignupSection";
 import TrustSection from "./restaurants/TrustSection";
 import DetailSection from "./restaurants/DetailSection";
@@ -122,10 +123,11 @@ export default function Restaurants() {
   };
 
   return (
-    <div className="min-h-screen font-body" style={{ background: INK, color: "#f5f5f4" }}>
+    <div data-fluid-type className="min-h-screen font-body" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
       <PageHead />
       <HeroSection heroRef={heroRef} heroY={heroY} heroFade={heroFade} chooseIntent={chooseIntent} />
       <StorySection />
+      <PreviewSection />
       <SignupSection formRef={formRef} form={form} set={set} status={status} errorMsg={errorMsg} intent={intent} setIntent={setIntent} chooseIntent={chooseIntent} handleSubmit={handleSubmit} />
       <TrustSection chooseIntent={chooseIntent} />
       <DetailSection />

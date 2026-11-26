@@ -3299,6 +3299,74 @@ test('the host can nudge everyone who has not paid, with the link back to the bi
   } finally { await context.close(); }
 });
 
+// ── BillTap 2.0 phase 5: the marketing pages ─────────────────────────────────
+
+test('/restaurants is paper white, its photographs keep the ink surface, and every preview says "Sample numbers"', async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    try {
+      await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
+      await page.locator('#screens').scrollIntoViewIfNeeded({ timeout: 15000 });
+      assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
+      // The hero is a photograph: light words on the ink surface.
+      assert.equal(await page.locator('header.rst-ink').count(), 1);
+      assert.equal(await page.locator('header.rst-ink h1').evaluate((h) => getComputedStyle(h).color), 'rgb(245, 245, 244)');
+      // Past the hero, the page itself is paper.
+      const paper = await page.evaluate(() => getComputedStyle(document.querySelector('#screens').parentElement).backgroundColor);
+      assert.ok(paper.match(/\d+/g).slice(0, 3).every((c) => Number(c) >= 235), `page background ${paper} is paper, not ink`);
+
+      const panels = page.locator('[data-sample-panel]');
+      await panels.first().waitFor();
+      assert.equal(await panels.count(), 2, 'Overview and Financial Intelligence');
+      for (const panel of await panels.all()) {
+        const label = panel.getByText('Sample numbers', { exact: true });
+        assert.ok(await label.isVisible(), 'every panel of sample numbers says so where you can see it');
+      }
+      // The issue card is the real one, and it works on the page.
+      const card = page.locator('#rating-sample-issue');
+      await card.getByRole('button', { name: "I'm handling it" }).click();
+      assert.equal(await card.locator('[data-status]').getAttribute('data-status'), 'handling');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no sideways scroll at ${width}`);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
+test('the homepage has a visible "For restaurants" button and the restaurants band right after the two cards', async () => {
+  const { context, page } = await phone();
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    const button = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'For restaurants' });
+    await button.waitFor({ timeout: 15000 });
+    assert.ok(await button.isVisible(), 'on a phone too');
+    assert.notEqual(await button.evaluate((a) => getComputedStyle(a).borderTopWidth), '0px', 'drawn as a button, not a text link');
+    const order = await page.evaluate(() => {
+      const band = [...document.querySelectorAll('h2')].find((h) => /bad night before the guest leaves/.test(h.textContent));
+      const homeCard = document.getElementById('home-life');
+      const pricing = document.getElementById('pricing');
+      return {
+        afterCards: !!(homeCard.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING),
+        beforePricing: !!(band.compareDocumentPosition(pricing) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+    });
+    assert.deepEqual(order, { afterCards: true, beforePricing: true });
+  } finally { await context.close(); }
+});
+
+test('the other restaurant pages and the prints are on the light theme', async () => {
+  const { context, page } = await phone({ restaurant: RESTAURANT });
+  try {
+    for (const path of ['/new-restaurants', '/guest-recovery-audit', '/flyer', '/tent/mariposa']) {
+      await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+      await page.locator('h1').first().waitFor({ timeout: 15000 });
+      assert.equal(await page.evaluate(() => document.documentElement.className), 'bright', path);
+    }
+  } finally { await context.close(); }
+});
+
 test('consumer screens use a 16px base on a phone; the restaurant side is unchanged', async () => {
   // The fluid clamp sat on its 14px floor below 800px wide, so body text was
   // 14px, text-sm 12.25px and text-xs 10.5px on every phone.
@@ -3311,9 +3379,12 @@ test('consumer screens use a 16px base on a phone; the restaurant side is unchan
     await page.waitForFunction(() => document.documentElement.classList.contains('bright'));
     assert.equal(await rootPx(), 16);
 
+    // /restaurants is on the light theme since BillTap 2.0 phase 5, for its
+    // colours only: its type stays on the fluid base it was designed on.
     await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => !document.documentElement.classList.contains('bright'), null, { timeout: 15000 });
-    assert.equal(await rootPx(), 14, 'the owner side keeps its own sizing');
+    await page.locator('[data-fluid-type]').waitFor({ timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
+    assert.equal(await rootPx(), 14, 'the restaurant pages keep their own sizing');
   } finally { await context.close(); }
 });
 

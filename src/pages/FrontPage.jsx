@@ -291,7 +291,7 @@ export default function FrontPage() {
           <a href="#social" className="hidden md:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Social</a>
           <a href="#home-life" className="hidden md:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Home</a>
           <a href="#pricing" className="hidden md:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Pricing</a>
-          <Link to="/restaurants" className="text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">For restaurants</Link>
+          <Link to="/restaurants" className="text-[15px] font-semibold text-[#14181f] px-4 py-3 rounded-[14px] border-[1.5px] border-[#14181f] hover:bg-white/70">For restaurants</Link>
           <Link to="/login" className="hidden sm:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Sign in</Link>
           <Link to="/new-receipt" className="ml-1.5 text-[15px] font-bold bg-[#14181f] text-[#FFFBF2] px-[18px] py-3 rounded-[14px]">Start a table</Link>
         </nav>
@@ -388,6 +388,20 @@ export default function FrontPage() {
               </div>
               <Link to="/home?new=1" className="self-start text-base font-bold bg-[#f0b429] text-[#14181f] px-6 py-4 rounded-[16px]">Start a household</Link>
             </article>
+          </div>
+        </section>
+
+        {/* Restaurants. Straight after the two cards (BillTap 2.0, Kai 20 Nov):
+            an owner who landed on the diner front door finds their way in
+            before the diner-only detail, not after the FAQ. */}
+        <section className="max-w-[1200px] mx-auto px-6 pb-[110px]">
+          <div className="bg-[#14181f] text-[#FFFBF2] rounded-[40px] flex flex-wrap items-center justify-between gap-8" style={{ padding: "clamp(28px, 5vw, 64px)" }}>
+            <div className="flex-[1_1_420px] flex flex-col gap-3.5">
+              <span className="text-[13px] font-bold tracking-[0.08em] uppercase text-[#f0b429]">For restaurants</span>
+              <h2 className="m-0 font-bold tracking-[-0.035em] leading-[1.05]" style={{ ...OUTFIT, fontSize: "clamp(30px, 3.4vw, 44px)" }}>Hear about a bad night before the guest leaves.</h2>
+              <p className="m-0 max-w-[520px] text-[17px] leading-relaxed text-[#C9CEDA]">BillTap&apos;s Guest Recovery System alerts the owner the moment a table rates you low, and sends every guest the same one-tap Google review link.</p>
+            </div>
+            <Link to="/restaurants" className="text-[17px] font-bold bg-[#f0b429] text-[#14181f] px-[26px] py-[18px] rounded-[18px]">See BillTap for restaurants</Link>
           </div>
         </section>
 
@@ -579,18 +593,6 @@ export default function FrontPage() {
                 <p className="m-0 mt-3 text-[15px] leading-relaxed text-[#4A5060]">{f.a}</p>
               </details>
             ))}
-          </div>
-        </section>
-
-        {/* Restaurants */}
-        <section className="max-w-[1200px] mx-auto px-6 pb-[110px]">
-          <div className="bg-[#14181f] text-[#FFFBF2] rounded-[40px] flex flex-wrap items-center justify-between gap-8" style={{ padding: "clamp(28px, 5vw, 64px)" }}>
-            <div className="flex-[1_1_420px] flex flex-col gap-3.5">
-              <span className="text-[13px] font-bold tracking-[0.08em] uppercase text-[#f0b429]">For restaurants</span>
-              <h2 className="m-0 font-bold tracking-[-0.035em] leading-[1.05]" style={{ ...OUTFIT, fontSize: "clamp(30px, 3.4vw, 44px)" }}>Hear about a bad night before the guest leaves.</h2>
-              <p className="m-0 max-w-[520px] text-[17px] leading-relaxed text-[#C9CEDA]">BillTap&apos;s Guest Recovery System alerts the owner the moment a table rates you low, and sends every guest the same one-tap Google review link.</p>
-            </div>
-            <Link to="/restaurants" className="text-[17px] font-bold bg-[#f0b429] text-[#14181f] px-[26px] py-[18px] rounded-[18px]">See BillTap for restaurants</Link>
           </div>
         </section>
 
