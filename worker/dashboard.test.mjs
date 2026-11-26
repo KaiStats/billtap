@@ -38,14 +38,16 @@ const ENV = {
   SUPABASE_ANON_KEY: 'anon-key',
 };
 
-function stub({ ratings = [], contacts = [] }) {
+function stub({ ratings = [], contacts = [], sessions = [], failSessions = false }) {
   const original = globalThis.fetch;
   const pageSizes = [];
   const tables = {
     restaurants: [{ id: 'r1', owner_id: OWNER }],
     guest_ratings: ratings,
     guest_contacts: contacts,
+    sessions,
   };
+  const sessionReads = [];
 
   globalThis.fetch = async (url) => {
     const u = new URL(url);
@@ -53,10 +55,18 @@ function stub({ ratings = [], contacts = [] }) {
       return new Response(JSON.stringify({ id: OWNER }), { status: 200 });
     }
     const from = u.pathname.replace('/rest/v1/', '').split('?')[0];
+    if (from === 'sessions') {
+      sessionReads.push(u.search);
+      if (failSessions) return new Response('{"message":"boom"}', { status: 500 });
+    }
     let rows = (tables[from] || []).filter((row) => {
       for (const [key, value] of u.searchParams) {
         if (['select', 'order', 'limit', 'offset'].includes(key)) continue;
         if (String(value).startsWith('eq.') && String(row[key]) !== String(value).slice(3)) return false;
+        if (String(value).startsWith('in.(')) {
+          const set = String(value).slice(4, -1).split(',');
+          if (!set.includes(String(row[key]))) return false;
+        }
       }
       return true;
     });
@@ -69,7 +79,7 @@ function stub({ ratings = [], contacts = [] }) {
     return new Response(JSON.stringify(rows), { status: 200 });
   };
 
-  return { pageSizes, restore: () => { globalThis.fetch = original; } };
+  return { pageSizes, sessionReads, restore: () => { globalThis.fetch = original; } };
 }
 
 const request = () => new Request('https://billtap.app/api/fn/getRestaurantDashboardData', {
@@ -170,4 +180,64 @@ test('the report needs a signed-in owner', async () => {
     body: {},
   });
   assert.equal(res.status, 401);
+});
+
+// ── Where the unhappy guests sat (BillTap 2.0 issue view) ───────────────────
+
+test('unhappy guests come back with their table, server, ticket and total, in one read', async () => {
+  const { sessionReads, restore } = stub({
+    ratings: [
+      { id: 'g1', restaurant_id: 'r1', stars: 2, session_id: 's1', created_date: '2026-11-20T10:00:00Z' },
+      { id: 'g2', restaurant_id: 'r1', stars: 1, session_id: 's2', created_date: '2026-11-20T11:00:00Z' },
+      { id: 'g3', restaurant_id: 'r1', stars: 5, session_id: 's3', created_date: '2026-11-20T12:00:00Z' },
+      { id: 'g4', restaurant_id: 'r1', stars: 2, created_date: '2026-11-20T13:00:00Z' },
+    ],
+    sessions: [
+      { id: 's1', ticket_table: '12', ticket_server: 'Ana', ticket_number: '4471', total_amount: 86.4 },
+      { id: 's2', ticket_table: null, ticket_server: null, ticket_number: null, total_amount: 0 },
+      { id: 's3', ticket_table: '3', ticket_server: 'Bo', ticket_number: '9', total_amount: 40 },
+    ],
+  });
+  try {
+    const out = await (await HANDLERS.getRestaurantDashboardData({ env: ENV, request: request() })).json();
+    assert.deepEqual(out.tickets, {
+      g1: { table: '12', server: 'Ana', number: '4471', total: '86.40' },
+      g2: { table: null, server: null, number: null, total: null },
+    }, 'only ratings at or under the threshold, and only those that came from a split');
+    assert.equal(sessionReads.length, 1, 'one query, not one per guest');
+    assert.equal(out.ratings.length, 4, 'and the ratings themselves are unchanged');
+  } finally {
+    restore();
+  }
+});
+
+test('a failed ticket read still loads the dashboard, just without tables', async () => {
+  const { restore } = stub({
+    ratings: [{ id: 'g1', restaurant_id: 'r1', stars: 1, session_id: 's1', created_date: 'x' }],
+    failSessions: true,
+  });
+  const err = console.error; console.error = () => {};
+  try {
+    const res = await HANDLERS.getRestaurantDashboardData({ env: ENV, request: request() });
+    assert.equal(res.status, 200);
+    const out = await res.json();
+    assert.deepEqual(out.tickets, {});
+    assert.equal(out.ratings.length, 1);
+  } finally {
+    console.error = err;
+    restore();
+  }
+});
+
+test('a session id that is not a plain id never reaches the query', async () => {
+  const { sessionReads, restore } = stub({
+    ratings: [{ id: 'g1', restaurant_id: 'r1', stars: 1, session_id: 's1),or=(id.neq.x', created_date: 'x' }],
+  });
+  try {
+    const out = await (await HANDLERS.getRestaurantDashboardData({ env: ENV, request: request() })).json();
+    assert.deepEqual(out.tickets, {});
+    assert.equal(sessionReads.length, 0);
+  } finally {
+    restore();
+  }
 });

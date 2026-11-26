@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { Link } from "react-router";
 import { Loader2, Upload, FileText, Sparkles, AlertTriangle, Check, Trash2, Plus } from "lucide-react";
 import { invoke } from "@/api/functions";
 import {
@@ -91,7 +92,7 @@ const pts = (d) => `${(Math.abs(d) * 100).toFixed(1)} pts`;
 function TargetStrip({ k, targets }) {
   const rows = targetStatus(k, targets);
   if (!rows.length) {
-    return <p className="mt-4 text-xs" style={muted}>Set your own targets on the Finances tab to see which numbers are on track.</p>;
+    return <p className="mt-4 text-xs" style={muted}>Set your own targets under <Link to="/restaurant-dashboard/finance" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Financial Intelligence</Link> to see which numbers are on track.</p>;
   }
   return (
     <ul className="mt-4 grid sm:grid-cols-2 gap-2">
@@ -489,7 +490,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
             <Trend snapshots={data.snapshots} targets={data.targets} />
           </>
         ) : (
-          <EmptyState>No confirmed months yet. Open the Finances tab to add your first one.</EmptyState>
+          <EmptyState>No confirmed months yet. Open <Link to="/restaurant-dashboard/finance" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Financial Intelligence</Link> to add your first one.</EmptyState>
         )}
         <Insights data={data.latest_insight} onGenerate={generate} busy={insightBusy} error={insightError}
           canGenerate={Boolean(latest) && data.claude_configured} />

@@ -3253,6 +3253,7 @@ const OWNER_RATINGS = [
   { id: 'rt2', stars: 1, comment: 'Enchiladas came out cold.', issue: 'food_quality', created_at: hoursAgo(5), recovery_status: 'handling', recovery_claimed_at: hoursAgo(4.8) },
   { id: 'rt3', stars: 5, comment: '', issue: null, created_at: hoursAgo(30), routed_to_google: true },
 ];
+const OWNER_TICKETS = { rt2: { table: '12', server: 'Ana', number: '4471', total: '86.40' } };
 const OWNER_FINANCE = {
   snapshots: [{ id: 's1', month: '2026-10', revenue: 182000, food_cost: 52000, beverage_cost: 9000, labor_cost: 58000, net_income: 14560, covers: 7400 }],
   uploads: [], insights: null, targets: [], time_zone: 'America/Los_Angeles',
@@ -3280,7 +3281,7 @@ async function owner({ restaurant = OWNER_RESTAURANT, ratings = OWNER_RATINGS, w
     let body = {}; try { body = r.request().postDataJSON() || {}; } catch { /* no body */ }
     calls.push({ name, body });
     switch (name) {
-      case 'getRestaurantDashboardData': return send(r, { restaurant, ratings, contacts: [{ id: 'c1', name: 'Dana', email: 'dana@example.com', visits: 2, first_seen: hoursAgo(900), last_seen: hoursAgo(1) }] });
+      case 'getRestaurantDashboardData': return send(r, { restaurant, ratings, tickets: OWNER_TICKETS, contacts: [{ id: 'c1', name: 'Dana', email: 'dana@example.com', visits: 2, first_seen: hoursAgo(900), last_seen: hoursAgo(1) }] });
       case 'getFinanceData': return send(r, OWNER_FINANCE);
       case 'getRestaurantReport': return send(r, { report: null });
       case 'getRoomsSummary': return send(r, { rooms: [], totals: null, paying: true });
@@ -3301,7 +3302,11 @@ test('a signed-in owner gets their dashboard, on the light theme', async () => {
     await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Mariposa', level: 1 }).waitFor({ timeout: 15000 });
     assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
-    for (const tab of ['Overview', 'Guest Recovery', 'Finances']) await page.getByRole('tab', { name: tab }).waitFor();
+    // The phone bar: three sections and More (BillTap 2.0 restaurant app).
+    const bar = page.getByRole('navigation', { name: 'Restaurant' });
+    for (const name of ['Overview', 'Recovery', 'Live Activity']) await bar.getByRole('link', { name }).first().waitFor();
+    await bar.getByRole('button', { name: 'More' }).waitFor();
+    assert.equal(await bar.getByRole('link', { name: 'Overview' }).getAttribute('aria-current'), 'page');
     assert.equal(await page.evaluate(() => window.innerWidth), 390, 'nothing wider than the phone');
     assert.equal(await page.getByText('Spending', { exact: true }).count(), 0, 'no diner tabs on the owner side');
     assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
@@ -3313,11 +3318,11 @@ test('an alert link opens the dashboard on the guest it was about, even with Fin
   // already sent keep working through every redesign, so this pins it.
   const { context, page } = await owner();
   try {
-    // This restaurant has Financial Intelligence, so the page has tabs and
-    // opens on Overview — the case where the link used to land on revenue
-    // tiles with the guest's card hidden. No tap: the link alone must do it.
+    // The link in every alert already sent is /restaurant-dashboard?rating=…,
+    // which is Overview. No tap: the link alone must open Guest Recovery on
+    // that guest, with where they sat.
     await page.goto(`${base}/restaurant-dashboard?rating=rt2`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: 'Guest Recovery', selected: true }).waitFor({ timeout: 15000 });
+    await page.waitForURL(/\/restaurant-dashboard\/recovery\?rating=rt2$/, { timeout: 15000 });
     const card = page.locator('#rating-rt2');
     await card.waitFor({ timeout: 8000 });
     await page.waitForFunction(() => {
@@ -3327,14 +3332,18 @@ test('an alert link opens the dashboard on the guest it was about, even with Fin
     assert.match(await card.innerText(), /Enchiladas came out cold/);
     const first = await page.locator('[id^="rating-"]').first().getAttribute('id');
     assert.equal(first, 'rating-rt2', 'the paged-about guest is listed first');
+    await page.getByText('From your alert', { exact: true }).waitFor();
+    assert.equal(await card.locator('[data-ticket]').innerText(), 'Table 12 · Server Ana · Check #4471 · $86.40');
+    assert.equal(await page.locator('#rating-rt1 [data-ticket]').count(), 0, 'no line for a guest with no split');
+    // Back goes where they came from, not to the bounce.
+    assert.equal(await page.evaluate(() => history.length), 2);
   } finally { await context.close(); }
 });
 
 test('a manager picks up an unhappy guest and records how it ended', async () => {
   const { context, page, calls } = await owner();
   try {
-    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: 'Guest Recovery' }).click({ timeout: 15000 });
+    await page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
     const card = page.locator('#rating-rt1');
     await card.getByRole('img', { name: '2 of 5 stars' }).waitFor({ timeout: 8000 });
     assert.equal(await card.locator('[data-status]').getAttribute('data-status'), 'open');
@@ -3352,23 +3361,23 @@ test('a manager picks up an unhappy guest and records how it ended', async () =>
   } finally { await context.close(); }
 });
 
-test('the Finances tab shows the last confirmed month, prime cost included', async () => {
+test('the Overview shows the last confirmed month, prime cost included', async () => {
   const { context, page } = await owner({ width: 1280 });
   try {
     await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: 'Overview' }).waitFor({ timeout: 15000 });
+    await page.getByRole('heading', { name: 'Mariposa', level: 1 }).waitFor({ timeout: 15000 });
     // (52,000 + 9,000 + 58,000) / 182,000 = 65.4%
     await page.getByText('65.4%').first().waitFor({ timeout: 8000 });
     await page.getByText('$182,000').first().waitFor();
   } finally { await context.close(); }
 });
 
-test('without Financial Intelligence an alert link still lands on the guest (no tabs at all)', async () => {
+test('without Financial Intelligence an alert link still lands on the guest', async () => {
   const { context, page } = await owner({ restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] } });
   try {
     await page.goto(`${base}/restaurant-dashboard?rating=rt2`, { waitUntil: 'domcontentloaded' });
     await page.locator('#rating-rt2').waitFor({ timeout: 15000 });
-    assert.equal(await page.getByRole('tab').count(), 0);
+    assert.match(page.url(), /\/restaurant-dashboard\/recovery\?rating=rt2$/);
     await page.waitForFunction(() => {
       const r = document.getElementById('rating-rt2')?.getBoundingClientRect();
       return r && r.top < window.innerHeight && r.bottom > 0;
@@ -3398,7 +3407,72 @@ test('a restaurant with no unhappy guests yet sees what will appear, not a blank
   });
   try {
     await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByText(/No unhappy guest is waiting on you/).waitFor({ timeout: 15000 });
+    await page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
     await page.getByText(/Nothing yet\. Low ratings land here the moment they happen/).waitFor({ timeout: 15000 });
     assert.equal(await page.locator('[id^="rating-"]').count(), 0);
+  } finally { await context.close(); }
+});
+
+test('all seven restaurant sections open, on a phone and on a desktop, none wider than the screen', async () => {
+  const SECTIONS = [
+    ['', 'How guests feel'], ['/recovery', 'Needs attention'], ['/activity', 'Live Activity'],
+    ['/finance', null], ['/reports', 'Your guest list'], ['/locations', 'Rooms and locations'], ['/settings', 'Manage billing or cancel'],
+  ];
+  for (const width of [390, 1280]) {
+    const { context, page, errors } = await owner({ width });
+    try {
+      for (const [path, marker] of SECTIONS) {
+        await page.goto(`${base}/restaurant-dashboard${path}`, { waitUntil: 'domcontentloaded' });
+        await page.getByRole('heading', { name: 'Mariposa', level: 1 }).waitFor({ timeout: 15000 });
+        if (marker) await page.locator('[data-owner-content]').getByText(marker, { exact: true }).first().waitFor({ timeout: 8000 });
+        assert.equal(await page.evaluate(() => document.documentElement.className), 'bright', path);
+        assert.equal(await page.evaluate(() => window.innerWidth), width, `${path || '/'} at ${width}`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${path || '/'} scrolls sideways at ${width}`);
+      }
+      assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+    } finally { await context.close(); }
+  }
+});
+
+test('on a phone, More holds the other four sections and closes when one is picked', async () => {
+  const { context, page } = await owner();
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    const bar = page.getByRole('navigation', { name: 'Restaurant' });
+    await bar.getByRole('button', { name: 'More' }).click({ timeout: 15000 });
+    const sheet = page.getByRole('dialog', { name: 'More sections' });
+    for (const name of ['Financial Intelligence', 'Reports', 'Team & Locations', 'Settings']) await sheet.getByRole('link', { name }).waitFor();
+    await sheet.getByRole('link', { name: 'Settings' }).click();
+    await page.waitForURL(/\/restaurant-dashboard\/settings$/);
+    await sheet.waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await bar.getByRole('button', { name: 'More' }).getAttribute('aria-expanded'), 'false');
+  } finally { await context.close(); }
+});
+
+test('the desktop sidebar marks where you are and locks what the plan lacks', async () => {
+  const { context, page } = await owner({ width: 1280, restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] } });
+  try {
+    await page.goto(`${base}/restaurant-dashboard/finance`, { waitUntil: 'domcontentloaded' });
+    const side = page.locator('aside').getByRole('navigation', { name: 'Restaurant' });
+    await side.getByRole('link', { name: /Financial Intelligence/ }).waitFor({ timeout: 15000 });
+    assert.equal(await side.getByRole('link', { name: /Financial Intelligence/ }).getAttribute('aria-current'), 'page');
+    assert.equal(await side.getByRole('link', { name: /Financial Intelligence/ }).getByLabel('Not on your plan').count(), 1);
+    assert.equal(await side.getByRole('link', { name: /Guest Recovery/ }).getByLabel('Not on your plan').count(), 0);
+    await page.locator('[data-locked]').getByRole('heading', { name: 'Financial Intelligence' }).waitFor();
+  } finally { await context.close(); }
+});
+
+test('Live Activity lists every rating newest first, and the Overview says how the week went', async () => {
+  const { context, page } = await owner({ width: 1280 });
+  try {
+    await page.goto(`${base}/restaurant-dashboard/activity`, { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-activity]').first().waitFor({ timeout: 15000 });
+    assert.deepEqual(await page.locator('[data-activity]').evaluateAll((els) => els.map((e) => e.getAttribute('data-activity'))), ['rt1', 'rt2', 'rt3']);
+    assert.match(await page.locator('[data-activity="rt2"]').innerText(), /Table 12 · Server Ana/);
+    assert.match(await page.locator('[data-activity="rt3"]').innerText(), /Sent to Google/);
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByText(/averages? [\d.]+ stars/).first().waitFor({ timeout: 15000 });
+    await page.getByText('Show as a table').waitFor();
   } finally { await context.close(); }
 });

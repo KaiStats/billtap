@@ -149,6 +149,12 @@ const SPA_ROUTES = new Set([
   '/receipt-detail',
   '/profile',
   '/restaurant-dashboard',
+  '/restaurant-dashboard/recovery',
+  '/restaurant-dashboard/activity',
+  '/restaurant-dashboard/finance',
+  '/restaurant-dashboard/reports',
+  '/restaurant-dashboard/locations',
+  '/restaurant-dashboard/settings',
   // Both were routed in src/App.jsx but missing here, so they booted while
   // answering 404. Caught by the App.jsx drift test in index.test.mjs.
   '/reminders',

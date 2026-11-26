@@ -543,8 +543,14 @@ export const RESTAURANT_HANDLERS = {
       detail: { row_count: contacts.rows.length },
     });
 
+    const tickets = await ticketsForUnhappyGuests(svc, restaurant, ratings.rows);
+
     return json({
       restaurant_id: restaurant.id,
+      // Where each unhappy guest sat, keyed by rating id — see
+      // ticketsForUnhappyGuests below. Added for the BillTap 2.0 issue view;
+      // every field that was here before is unchanged.
+      tickets,
       // The read half the settings form never had. Without it the form had
       // nothing to populate from and no way to show an operator what is
       // currently set — which is the other half of why the pane was inert.
@@ -719,3 +725,62 @@ export const RESTAURANT_HANDLERS = {
     }
   },
 };
+
+/** How many unhappy guests get their table looked up per dashboard load. */
+const TICKET_MAX = 50;
+
+/**
+ * Table, server, ticket number and total for the newest unhappy guests.
+ *
+ * The alert a manager receives already says where the guest sat (rating-alert
+ * reads it off the split the rating came from; migration 0015). The dashboard
+ * never did, so the manager who opened the alert's link found the comment but
+ * not the table. BillTap 2.0's issue view shows both, from this.
+ *
+ * Only ratings at or under the restaurant's threshold, newest first, at most
+ * TICKET_MAX, read in ONE query — not a request per guest. The ids go into an
+ * `in` list, so anything that is not a plain id is dropped rather than quoted.
+ *
+ * Fails open: if the read fails the dashboard still loads, the cards simply
+ * show no table. The table is a convenience on top of the rating, and losing
+ * the whole dashboard over it would be the wrong trade.
+ *
+ * @returns {Promise<Record<string, { table: string|null, server: string|null, number: string|null, total: string|null }>>}
+ */
+async function ticketsForUnhappyGuests(svc, restaurant, ratings) {
+  const raw = Number(restaurant?.rating_threshold);
+  const threshold = Number.isFinite(raw) ? raw : 3;
+  const when = (r) => String(r.created_date || r.created_at || '');
+  const low = (ratings || [])
+    .filter((r) => r.session_id && Number(r.stars) <= threshold)
+    .sort((a, b) => when(b).localeCompare(when(a)))
+    .slice(0, TICKET_MAX);
+  const ids = [...new Set(low.map((r) => String(r.session_id)))].filter((id) => /^[A-Za-z0-9_-]+$/.test(id));
+  if (!ids.length) return {};
+
+  let sessions;
+  try {
+    sessions = await svc.entity('Session').filter(
+      { id: { in: `(${ids.join(',')})` } },
+      { select: 'id,ticket_table,ticket_server,ticket_number,total_amount' },
+    );
+  } catch (error) {
+    console.error('dashboard: ticket lookup failed:', error?.message);
+    return {};
+  }
+  const byId = new Map((sessions || []).map((s) => [String(s.id), s]));
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const r of low) {
+    const s = byId.get(String(r.session_id));
+    if (!s) continue;
+    const total = Number(s.total_amount);
+    out[r.id] = {
+      table: s.ticket_table || null,
+      server: s.ticket_server || null,
+      number: s.ticket_number || null,
+      total: Number.isFinite(total) && total > 0 ? total.toFixed(2) : null,
+    };
+  }
+  return out;
+}

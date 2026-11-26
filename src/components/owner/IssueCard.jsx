@@ -20,10 +20,20 @@ import StatusChip from "./StatusChip.jsx";
  * outcome sit on it, and on a tint they fell under 4.5:1. `focused` (the guest
  * an alert link was about) gets the gold edge.
  *
- * @param {{ rating: any, focused?: boolean, busy?: boolean,
+ * `ticket` is where they sat — table, server, check number, total — from the
+ * split the rating came from (getRestaurantDashboardData's `tickets`). The
+ * alert already said it; now the card does too. Absent for a rating that did
+ * not come from a split, and then the line is simply not drawn.
+ *
+ * @param {{ rating: any, ticket?: { table?: string|null, server?: string|null,
+ *   number?: string|null, total?: string|null }, focused?: boolean, busy?: boolean,
  *   onSetStatus: (ratingId: string, status: string) => void }} props
  */
-export default function IssueCard({ rating: r, focused = false, busy = false, onSetStatus }) {
+export default function IssueCard({ rating: r, ticket = null, focused = false, busy = false, onSetStatus }) {
+  const where = ticket
+    ? [ticket.table && `Table ${ticket.table}`, ticket.server && `Server ${ticket.server}`,
+       ticket.number && `Check #${ticket.number}`, ticket.total && `$${ticket.total}`].filter(Boolean).join(" · ")
+    : "";
   return (
     <div
       id={`rating-${r.id}`}
@@ -48,6 +58,9 @@ export default function IssueCard({ rating: r, focused = false, busy = false, on
           {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
         </span>
       </div>
+      {where && (
+        <p className="mt-1.5 text-sm font-semibold" data-ticket style={{ color: "var(--text-primary)" }}>{where}</p>
+      )}
       {r.issue && (
         <p className="mt-2 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--error-text)" }}>
           {issueLabel(r.issue)}

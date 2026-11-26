@@ -193,6 +193,13 @@ const AUTH_GATED_ROUTES = new Set([
   // why opening it is safe.
   '/profile',
   '/restaurant-dashboard',
+  // The BillTap 2.0 sections, from OWNER_SECTIONS in src/components/owner/OwnerShell.jsx.
+  '/restaurant-dashboard/recovery',
+  '/restaurant-dashboard/activity',
+  '/restaurant-dashboard/finance',
+  '/restaurant-dashboard/reports',
+  '/restaurant-dashboard/locations',
+  '/restaurant-dashboard/settings',
   // The demo tool. Gated because it is only ever opened by a signed-in
   // operator, and a flash of the create form at a signed-out visitor is a
   // flash of a screen that publishes pages in the name of a business that has
@@ -434,6 +441,12 @@ const AuthenticatedApp = () => {
             <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
               <Route path="/profile" element={<AnimatedPage direction={direction}><Profile /></AnimatedPage>} />
               <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
+              <Route path="/restaurant-dashboard/recovery" element={<RestaurantDashboard />} />
+              <Route path="/restaurant-dashboard/activity" element={<RestaurantDashboard />} />
+              <Route path="/restaurant-dashboard/finance" element={<RestaurantDashboard />} />
+              <Route path="/restaurant-dashboard/reports" element={<RestaurantDashboard />} />
+              <Route path="/restaurant-dashboard/locations" element={<RestaurantDashboard />} />
+              <Route path="/restaurant-dashboard/settings" element={<RestaurantDashboard />} />
               {/*
                 The demo tool. Deliberately not linked from any page — see
                 src/pages/NewDemo.jsx. Sitting under ProtectedRoute is a
