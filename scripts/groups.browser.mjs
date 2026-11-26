@@ -226,7 +226,7 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await page.goto(`${base}/groups`);
     await page.waitForURL(/\/home$/);
     await page.getByRole('heading', { name: 'Your groups' }).waitFor();
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'Split', exact: true }).click();
     await page.getByRole('button', { name: /Add an expense/ }).click();
     await page.waitForURL(/\/g\/g_/);
     await page.getByLabel('What for').waitFor();
@@ -644,13 +644,13 @@ test('En español: a phone set to Spanish sees Spanish everywhere, asks in Spani
     await shot(page, '42-es-expense');
     await page.keyboard.press('Escape');
 
-    for (const [path, heading] of [['/home', 'Hola'], ['/people', 'Personas'], ['/spending', 'Gastos']]) {
+    for (const [path, heading] of [['/home', 'Hola'], ['/people', 'Saldar cuentas'], ['/spending', 'Gastos']]) {
       await page.goto(`${base}${path}`);
       await page.getByRole('heading', { name: heading, exact: true }).first().waitFor();
       await noEnglish(path);
       await shot(page, `43-es${path.replace('/', '-')}`);
     }
-    for (const label of ['Inicio', 'Personas', 'Agregar', 'Gastos', 'Perfil']) await page.getByRole('navigation').getByRole('button', { name: label }).waitFor();
+    for (const label of ['Grupos', 'Saldar cuentas', 'División', 'Historial', 'Cuenta']) await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: label, exact: true }).waitFor();
 
     // Back to English from Home, and it sticks.
     await page.goto(`${base}/home`);

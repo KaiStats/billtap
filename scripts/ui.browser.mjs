@@ -3151,18 +3151,151 @@ test('a guest is not shown an Add Item button that does nothing', async () => {
 });
 
 test('a guest who starts the split from a table code does not get the app tabs', async () => {
-  // Home, People, Spending and Profile are somebody else's app to a diner who
-  // scanned a table tent. Someone opening the scanner from the app keeps them.
+  // The app's tabs (Groups, Settle up, History, Account) are somebody else's
+  // app to a diner who scanned a table tent. Someone opening the scanner from
+  // the app keeps them.
   const { context, page } = await phone({ restaurant: RESTAURANT });
   try {
     await page.goto(`${base}/r/mariposa`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /Start the split/i }).click({ timeout: 15000 });
     await page.waitForURL(/\/new-receipt\?from=table/, { timeout: 10000 });
     await page.getByText('Tap to take a photo').waitFor({ timeout: 10000 });
-    assert.equal(await page.getByText('Spending', { exact: true }).count(), 0, 'the tab bar is hidden');
+    assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 0, 'the tab bar is hidden');
 
     await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
-    await page.getByText('Spending', { exact: true }).waitFor({ timeout: 10000 });
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'History' }).waitFor({ timeout: 10000 });
+  } finally { await context.close(); }
+});
+
+// ── BillTap 2.0 phase 4: the diner app ───────────────────────────────────────
+
+/** Opens the claim screen as Bob on whatever session the phone was given. */
+async function claimAsBob(page) {
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('billtap_participant_id', 'p_1700000000001_bbb');
+    localStorage.setItem('billtap_participant_name', 'Bob');
+  });
+  await page.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
+  for (const dismiss of await page.getByRole('button', { name: /Dismiss/i }).all()) {
+    await dismiss.click({ timeout: 5000 }).catch(() => {});
+  }
+}
+
+test('the tabs read Groups, Settle up, Split, History, Account; History holds past bills and spending', async () => {
+  const { context, page, errors } = await phone();
+  try {
+    await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' });
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    for (const name of ['Groups', 'Settle up', 'Split', 'History', 'Account']) await nav.getByRole('button', { name, exact: true }).waitFor({ timeout: 15000 });
+    assert.equal(await nav.getByRole('button', { name: 'History' }).getAttribute('aria-current'), 'page');
+    const halves = page.getByRole('navigation', { name: 'History' });
+    assert.equal(await halves.getByRole('button', { name: 'Past bills' }).getAttribute('aria-current'), 'page');
+
+    const depth = await page.evaluate(() => history.length);
+    await halves.getByRole('button', { name: 'Spending' }).click();
+    await page.waitForURL(/\/spending$/);
+    await page.getByRole('heading', { name: 'Spending', exact: true }).waitFor();
+    assert.equal(await nav.getByRole('button', { name: 'History' }).getAttribute('aria-current'), 'page', 'Spending is still the History tab');
+    assert.equal(await page.evaluate(() => history.length), depth, 'switching halves replaces, so Back leaves History');
+
+    await page.goto(`${base}/people`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Settle up', exact: true }).waitFor();
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+});
+
+test('the Review step shows the photo, and marks the one line that explains a gap', async () => {
+  // Iced Tea (3 × 3.25 = 9.75) read when it is not on the receipt: the lines
+  // add up to 9.75 more than the 51.65 printed.
+  const { context, page } = await phone({ scan: { ...SCAN, total: 51.65 } });
+  try {
+    await toReview(page);
+    const photo = page.getByRole('button', { name: 'See the whole receipt photo' });
+    await photo.waitFor();
+    // A bill that disagrees opens for editing: the price box of the line is
+    // marked, and the note under the list names it.
+    assert.match(await page.locator('#suspect-note').innerText(), /^Iced Tea: Check this line/);
+    assert.equal(await page.getByLabel('Item 4 price').getAttribute('aria-describedby'), 'suspect-note');
+    await page.getByRole('button', { name: /Looks good, I'm done/ }).click();
+    const flagged = page.locator('[data-suspect]');
+    await flagged.waitFor();
+    assert.equal(await flagged.count(), 1);
+    assert.match(await flagged.innerText(), /Iced Tea[\s\S]*Check this line/);
+
+    await photo.click();
+    await page.getByRole('dialog', { name: 'Receipt photo' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog', { name: 'Receipt photo' }).waitFor({ state: 'detached' });
+
+    // Fix it and the mark goes with the warning.
+    await page.getByRole('button', { name: /Change something/ }).click();
+    await page.getByRole('button', { name: 'Remove Iced Tea' }).click();
+    await page.getByRole('button', { name: /Looks good, I'm done/ }).click();
+    assert.equal(await page.locator('[data-suspect]').count(), 0);
+  } finally { await context.close(); }
+});
+
+test('a quantity read too high is named as the quantity, and a short bill names nothing', async () => {
+  const { context, page } = await phone({ scan: { ...SCAN, total: 56.9 } });
+  try {
+    await toReview(page);
+    assert.match(await page.locator('#suspect-note').innerText(), /^Breadsticks: Check the quantity/);
+  } finally { await context.close(); }
+  const short = await phone({ scan: { ...SCAN, total: 70 } });
+  try {
+    await toReview(short.page);
+    await short.page.getByTestId('receipt-check').waitFor();
+    assert.equal(await short.page.locator('#suspect-note, [data-suspect]').count(), 0);
+  } finally { await short.context.close(); }
+});
+
+test('what a guest owes shows items, tax and tip on their own lines', async () => {
+  const { context, page } = await phone({ hostSession: HOST_SESSION });
+  try {
+    await claimAsBob(page);
+    const lines = page.getByTestId('share-lines');
+    await lines.waitFor({ timeout: 15000 });
+    const text = (await lines.innerText()).replace(/\s+/g, ' ');
+    assert.match(text, /Items \$41\.45 Tax \$2\.84 Tip \$0\.00/);
+  } finally { await context.close(); }
+});
+
+test('Finish: sent, then confirmed, then short after claiming more', async () => {
+  const bob = (over) => ({
+    ...HOST_SESSION,
+    host_payment_info: { method: 'venmo', handle: '@kai' },
+    participants: HOST_SESSION.participants.map((p) => (p.name === 'Bob' ? { ...p, ...over } : p)),
+  });
+  const cases = [
+    [{ payment_status: 'pending_verification' }, /Sent \$44\.29 to @kai on Venmo[\s\S]*@kai confirms it when the money arrives\./, false],
+    [{ payment_status: 'paid', paid_amount: 44.29 }, /Paid\. You're all done[\s\S]*@kai confirmed your \$44\.29\./, true],
+    [{ payment_status: 'paid', paid_amount: 40 }, /\$4\.29 still to send[\s\S]*You paid \$40\.00\. Your share is now \$44\.29\./, false],
+  ];
+  for (const [over, expected, keepLink] of cases) {
+    const { context, page } = await phone({ hostSession: bob(over) });
+    try {
+      await claimAsBob(page);
+      const finish = page.getByTestId('finish');
+      await finish.waitFor({ timeout: 15000 });
+      assert.match(await finish.innerText(), expected);
+      assert.equal(await finish.getByRole('link', { name: 'Keep this bill in your History' }).count(), keepLink ? 1 : 0);
+      assert.equal(await page.getByText('You owe', { exact: true }).count(), 0, 'nothing is owed on the Finish card');
+    } finally { await context.close(); }
+  }
+});
+
+test('the host can nudge everyone who has not paid, with the link back to the bill', async () => {
+  const { context, page } = await phone({ hostSession: HOST_SESSION });
+  try {
+    await openReceipt(page);
+    await page.evaluate(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d); }; });
+    // Alice has said she sent it (the host's move is to confirm); Bob has not.
+    await page.getByTestId('nudge').click();
+    const [shared] = await page.evaluate(() => window.__shared);
+    assert.equal(shared.text, 'Still to pay for Olive Garden: Bob $40.00');
+    assert.match(shared.url, /\/claim\?id=sess_test_1$/);
+    assert.match(await page.getByTestId('nudge').innerText(), /Nudge Bob/);
   } finally { await context.close(); }
 });
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
-import { CheckCircle2, Clock, Users, Receipt, QrCode, PartyPopper, Share2 } from "lucide-react";
+import { CheckCircle2, Clock, Users, Receipt, QrCode, PartyPopper, Share2, BellRing } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ import ReceiptDetailSkeleton from "@/components/ReceiptDetailSkeleton";
 import { useMutationOptimistic } from "@/hooks/useMutationOptimistic";
 import { getHostKey } from "@/lib/hostKey";
 import { useLiveSplit } from "@/hooks/useLiveSplit";
-import { sessionPath } from '@/lib/sessionLinks';
+import { sessionPath, claimUrl } from '@/lib/sessionLinks';
 
 import { settlementSummary, sessionStatusLabel } from '../../shared/settlement.js';
 import { t } from "../../shared/i18n.js";
@@ -192,6 +192,31 @@ export default function ReceiptDetail() {
   const collected = money.collected;
   const billTotal = money.total;
   const shortfall = money.remaining;
+
+  // Who has not even said they sent it. "Sent, waiting for you" is the host's
+  // move (confirm it), not theirs, so they are not nudged.
+  const unpaid = participants.filter(p => p.payment_status !== "paid" && p.payment_status !== "pending_verification" && (p.amount_owed || 0) > 0);
+
+  /**
+   * Step 5 for the host: one message for the table's group chat listing who
+   * still has to pay and how much, with the link back to the bill. BillTap
+   * has no one's phone number and sends nothing itself; the host's own share
+   * sheet does, so it reaches whoever they choose.
+   */
+  const nudgeUnpaid = async () => {
+    const who = unpaid.map(p => `${p.name} $${(p.amount_owed || 0).toFixed(2)}`).join(", ");
+    const text = t("Still to pay for {title}: {who}", { title: session.title || t("Receipt"), who });
+    const url = claimUrl(window.location.origin, sessionId);
+    if (navigator.share) {
+      try { await navigator.share({ text, url }); return; } catch (e) { if (e?.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      toast({ description: t("Copied — paste it in your group chat.") });
+    } catch {
+      toast({ description: t("Could not copy. Share the bill's QR code instead.") });
+    }
+  };
 
   const getName = (pid) => {
     const p = participants.find(x => x.participant_id === pid);
@@ -400,6 +425,16 @@ export default function ReceiptDetail() {
           <div className="px-5 pt-4 pb-2">
             <h2 className="text-lg font-semibold text-foreground">{t("Who owes what")}</h2>
           </div>
+          {isHost && unpaid.length > 0 && (
+            <div className="px-5 pb-3">
+              <Button variant="outline" onClick={nudgeUnpaid} className="w-full h-12 rounded-xl font-semibold" data-testid="nudge">
+                <BellRing className="w-4 h-4 mr-2" aria-hidden="true" />
+                {unpaid.length === 1
+                  ? t("Nudge {name}", { name: unpaid[0].name })
+                  : t("Nudge the {n} who haven't paid", { n: unpaid.length })}
+              </Button>
+            </div>
+          )}
           <div className="px-5 pb-5 space-y-3">
             {participants.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-4">{t("No one has joined yet. Share the QR code!")}</p>

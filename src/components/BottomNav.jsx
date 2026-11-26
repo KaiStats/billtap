@@ -1,22 +1,29 @@
 import { memo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronRight, Home, PieChart, Plus, ReceiptText, ScanLine, UserCircle, Users } from "lucide-react";
+import { ChevronRight, History, Plus, ReceiptText, ScanLine, UserCircle, Users, Wallet } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
 import { CARD_STYLE, Sheet } from "@/components/groups/ui";
 import { t } from "../../shared/i18n.js";
 
 /**
- * One app: Home holds groups and bills together, so there is no Groups tab
- * (past meal splits are under "All bills" on Home).
- * The middle button asks what you are adding instead of assuming a scan.
+ * The diner app's five tabs, in the BillTap 2.0 words (approved by Kai,
+ * 26 Nov 2026). Only the labels changed: every route is the one it was, so
+ * saved links and the installed app keep working.
+ *
+ * - Groups (/home): groups, running balances, the bills on this phone.
+ * - Settle up (/people): everyone you share money with, and where you stand.
+ * - Split: asks what you are adding instead of assuming a scan.
+ * - History (/dashboard): past bills, with Spending (/spending) as its second
+ *   half — one tab, two segments (HistorySegments).
+ * - Account (/profile).
  */
 // Functions, not constants: built at render, after the language has loaded.
 const navItems = () => [
-  { label: t("Home"), icon: Home, path: "/home" },
-  { label: t("People"), icon: Users, path: "/people" },
-  { label: t("Add"), icon: Plus, path: "#add", highlight: true },
-  { label: t("Spending"), icon: PieChart, path: "/spending" },
-  { label: t("Profile"), icon: UserCircle, path: "/profile" },
+  { label: t("Groups"), icon: Users, path: "/home" },
+  { label: t("Settle up"), icon: Wallet, path: "/people" },
+  { label: t("Split"), icon: Plus, path: "#add", highlight: true },
+  { label: t("History"), icon: History, path: "/dashboard", also: ["Spending"] },
+  { label: t("Account"), icon: UserCircle, path: "/profile" },
 ];
 
 const addOptions = () => [
@@ -49,9 +56,9 @@ const BottomNav = memo(function BottomNav() {
       className="glass fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-x-0 border-b-0"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {navItems().map(({ label, icon: Icon, path, highlight }) => {
+      {navItems().map(({ label, icon: Icon, path, highlight, also = [] }) => {
         const tabKey = getTabForPath(path);
-        const isActive = activeTab === tabKey;
+        const isActive = activeTab === tabKey || also.includes(activeTab);
         if (highlight) {
           return (
             <button key={path} onClick={() => setAdding(true)} aria-label={label} aria-haspopup="dialog" className="press flex flex-col items-center justify-center flex-1 py-2 min-h-[44px]">
