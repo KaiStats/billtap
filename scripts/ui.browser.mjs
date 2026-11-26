@@ -3231,3 +3231,174 @@ test('the split screen fits a 360px phone at the 16px base, without the page zoo
     assert.ok(pay.x + pay.width <= 360, `Pay runs to ${pay.x + pay.width}px on a 360px screen`);
   } finally { await context.close(); }
 });
+
+// ── The owner dashboard (BillTap 2.0) ───────────────────────────────────────
+//
+// Until phase 2 nothing in the suite signed in, so the owner side — the screen
+// a paying restaurant lives on — had no browser test at all. These sign in by
+// planting a session where supabase-js keeps it (sb-<ref>-auth-token; the test
+// build's URL is uitest.supabase.co) and answer the dashboard's calls with one
+// restaurant's data. Phase 3 rebuilds this page's layout, and these are what
+// say it still does the same job afterwards.
+
+const OWNER_NOW = Date.now();
+const hoursAgo = (h) => new Date(OWNER_NOW - h * 3600e3).toISOString();
+const OWNER_RESTAURANT = {
+  id: 'r_test_1', name: 'Mariposa', slug: 'mariposa', plan: 'active', modules: ['guest_recovery', 'finance'],
+  service_style: 'table', rating_threshold: 3, google_review_url: 'https://g.page/r/mariposa/review',
+  alert_email: 'owner@example.com', alert_phone: '', google_review_count: 212, google_rating: 4.4,
+};
+const OWNER_RATINGS = [
+  { id: 'rt1', stars: 2, comment: 'Waited 25 minutes for the check.', issue: 'slow_service', created_at: hoursAgo(1), recovery_status: null, guest_email: 'dana@example.com' },
+  { id: 'rt2', stars: 1, comment: 'Enchiladas came out cold.', issue: 'food_quality', created_at: hoursAgo(5), recovery_status: 'handling', recovery_claimed_at: hoursAgo(4.8) },
+  { id: 'rt3', stars: 5, comment: '', issue: null, created_at: hoursAgo(30), routed_to_google: true },
+];
+const OWNER_FINANCE = {
+  snapshots: [{ id: 's1', month: '2026-10', revenue: 182000, food_cost: 52000, beverage_cost: 9000, labor_cost: 58000, net_income: 14560, covers: 7400 }],
+  uploads: [], insights: null, targets: [], time_zone: 'America/Los_Angeles',
+};
+
+async function owner({ restaurant = OWNER_RESTAURANT, ratings = OWNER_RATINGS, width = 390 } = {}) {
+  const mobile = width < 600;
+  const context = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const user = { id: 'u_owner', aud: 'authenticated', role: 'authenticated', email: 'owner@example.com', app_metadata: { provider: 'email' }, user_metadata: {} };
+  const session = {
+    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, exp: 4102444800, role: 'authenticated', aud: 'authenticated' })}.sig`,
+    token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'refresh', user,
+  };
+  await context.addInitScript((v) => { try { localStorage.setItem('sb-uitest-auth-token', v); } catch { /* storage off */ } }, JSON.stringify(session));
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const calls = [];
+  const send = (route, data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+  await page.route('**/auth/v1/**', (r) => (r.request().url().includes('/user') ? send(r, user) : send(r, session)));
+  await page.route('**/rest/v1/**', (r) => send(r, []));
+  await page.route('**/api/**', (r) => {
+    const name = new URL(r.request().url()).pathname.split('/').pop();
+    let body = {}; try { body = r.request().postDataJSON() || {}; } catch { /* no body */ }
+    calls.push({ name, body });
+    switch (name) {
+      case 'getRestaurantDashboardData': return send(r, { restaurant, ratings, contacts: [{ id: 'c1', name: 'Dana', email: 'dana@example.com', visits: 2, first_seen: hoursAgo(900), last_seen: hoursAgo(1) }] });
+      case 'getFinanceData': return send(r, OWNER_FINANCE);
+      case 'getRestaurantReport': return send(r, { report: null });
+      case 'getRoomsSummary': return send(r, { rooms: [], totals: null, paying: true });
+      case 'listMyRooms': return send(r, { rooms: [] });
+      case 'updateGuestRecovery': {
+        const at = new Date().toISOString();
+        return send(r, { ok: true, recovery_status: body.status, recovery_claimed_at: at, recovery_updated_at: at });
+      }
+      default: return send(r, {});
+    }
+  });
+  return { context, page, errors, calls };
+}
+
+test('a signed-in owner gets their dashboard, on the light theme', async () => {
+  const { context, page, errors } = await owner();
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Mariposa', level: 1 }).waitFor({ timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
+    for (const tab of ['Overview', 'Guest Recovery', 'Finances']) await page.getByRole('tab', { name: tab }).waitFor();
+    assert.equal(await page.evaluate(() => window.innerWidth), 390, 'nothing wider than the phone');
+    assert.equal(await page.getByText('Spending', { exact: true }).count(), 0, 'no diner tabs on the owner side');
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+});
+
+test('an alert link opens the dashboard on the guest it was about, even with Finances switched on', async () => {
+  // The alert email and text link to /restaurant-dashboard?rating=<id>. Links
+  // already sent keep working through every redesign, so this pins it.
+  const { context, page } = await owner();
+  try {
+    // This restaurant has Financial Intelligence, so the page has tabs and
+    // opens on Overview — the case where the link used to land on revenue
+    // tiles with the guest's card hidden. No tap: the link alone must do it.
+    await page.goto(`${base}/restaurant-dashboard?rating=rt2`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'Guest Recovery', selected: true }).waitFor({ timeout: 15000 });
+    const card = page.locator('#rating-rt2');
+    await card.waitFor({ timeout: 8000 });
+    await page.waitForFunction(() => {
+      const r = document.getElementById('rating-rt2')?.getBoundingClientRect();
+      return r && r.top < window.innerHeight && r.bottom > 0;
+    }, null, { timeout: 5000 });
+    assert.match(await card.innerText(), /Enchiladas came out cold/);
+    const first = await page.locator('[id^="rating-"]').first().getAttribute('id');
+    assert.equal(first, 'rating-rt2', 'the paged-about guest is listed first');
+  } finally { await context.close(); }
+});
+
+test('a manager picks up an unhappy guest and records how it ended', async () => {
+  const { context, page, calls } = await owner();
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'Guest Recovery' }).click({ timeout: 15000 });
+    const card = page.locator('#rating-rt1');
+    await card.getByRole('img', { name: '2 of 5 stars' }).waitFor({ timeout: 8000 });
+    assert.equal(await card.locator('[data-status]').getAttribute('data-status'), 'open');
+    assert.equal(await card.locator('[data-status]').innerText(), 'Not picked up');
+    await card.getByRole('button', { name: /handling it/ }).click();
+    await card.locator('[data-status="handling"]').getByText(/Being handled · picked up/).waitFor({ timeout: 8000 });
+    await card.getByRole('button', { name: 'Recovered', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#rating-rt1 [aria-pressed="true"]')?.textContent === 'Recovered', null, { timeout: 8000 });
+    // Each state reads differently, not one green for every status.
+    const looks = await card.locator('[data-status="recovered"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+    const other = await page.locator('#rating-rt2 [data-status="handling"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.notEqual(looks, other);
+    const sent = calls.filter((c) => c.name === 'updateGuestRecovery').map((c) => c.body);
+    assert.deepEqual(sent, [{ rating_id: 'rt1', status: 'handling' }, { rating_id: 'rt1', status: 'recovered' }]);
+  } finally { await context.close(); }
+});
+
+test('the Finances tab shows the last confirmed month, prime cost included', async () => {
+  const { context, page } = await owner({ width: 1280 });
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'Overview' }).waitFor({ timeout: 15000 });
+    // (52,000 + 9,000 + 58,000) / 182,000 = 65.4%
+    await page.getByText('65.4%').first().waitFor({ timeout: 8000 });
+    await page.getByText('$182,000').first().waitFor();
+  } finally { await context.close(); }
+});
+
+test('without Financial Intelligence an alert link still lands on the guest (no tabs at all)', async () => {
+  const { context, page } = await owner({ restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] } });
+  try {
+    await page.goto(`${base}/restaurant-dashboard?rating=rt2`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#rating-rt2').waitFor({ timeout: 15000 });
+    assert.equal(await page.getByRole('tab').count(), 0);
+    await page.waitForFunction(() => {
+      const r = document.getElementById('rating-rt2')?.getBoundingClientRect();
+      return r && r.top < window.innerHeight && r.bottom > 0;
+    }, null, { timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('owner numbers are coloured by what they mean, from the theme', async () => {
+  // StatTile takes tone="good" / "bad", never a hex; this checks the tones land
+  // on the theme's AA text colours (index.css .bright).
+  const { context, page } = await owner({ restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] } });
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    const colourOf = (label) => page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::div[1]')
+      .evaluate((el) => getComputedStyle(el).color);
+    await page.getByText('Paged you', { exact: true }).waitFor({ timeout: 15000 });
+    assert.equal(await colourOf('Paged you'), 'rgb(201, 59, 48)', 'bad = --error-text #c93b30');
+    assert.equal(await colourOf('Went to Google'), 'rgb(23, 132, 73)', 'good = --money-owed #178449');
+    assert.equal(await colourOf('Average rating'), 'rgb(138, 90, 0)', 'brand = --notice-text #8a5a00');
+  } finally { await context.close(); }
+});
+
+test('a restaurant with no unhappy guests yet sees what will appear, not a blank', async () => {
+  const { context, page } = await owner({
+    restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] },
+    ratings: [{ id: 'ok1', stars: 5, comment: '', issue: null, created_at: hoursAgo(2), routed_to_google: true }],
+  });
+  try {
+    await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
+    await page.getByText(/Nothing yet\. Low ratings land here the moment they happen/).waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[id^="rating-"]').count(), 0);
+  } finally { await context.close(); }
+});

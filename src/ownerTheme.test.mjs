@@ -25,6 +25,11 @@ const OWNER_APP = [
   'src/components/FinanceModule.jsx',
   'src/components/RestaurantReport.jsx',
   'src/pages/NewDemo.jsx',
+  // BillTap 2.0 phase 2: the shared owner components.
+  'src/components/owner/StatTile.jsx',
+  'src/components/owner/StatusChip.jsx',
+  'src/components/owner/IssueCard.jsx',
+  'src/components/owner/EmptyState.jsx',
 ];
 const DARK_ONLY = [
   [/rgba\(\s*255\s*,\s*255\s*,\s*255/, 'white at an opacity (text or panel written for navy)'],
