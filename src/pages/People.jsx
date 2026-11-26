@@ -58,7 +58,7 @@ export default function People() {
     <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-5">
       <Seo title={t("People · BillTap")} description="Everyone you share expenses with, and where you stand." path="/people" noindex />
       <header>
-        <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">{t("People")}</h1>
+        <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">{t("Settle up")}</h1>
         <p className="text-muted-foreground text-sm mt-1">{t("Everyone you share costs with, across all your groups.")}</p>
       </header>
 

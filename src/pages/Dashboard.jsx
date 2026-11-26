@@ -13,6 +13,7 @@ import DashboardSkeleton from "@/components/DashboardSkeleton";
 import { sessionPath } from '@/lib/sessionLinks';
 import { isSyncOn, setSyncOn, syncHistory } from '@/lib/historySync';
 import { dateLocale, t } from "../../shared/i18n.js";
+import HistorySegments from "@/components/HistorySegments";
 
 const statusConfig = {
   waiting:   { label: t("Waiting"),     cls: "bg-amber-500/15 text-amber-400 border border-amber-500/20" },
@@ -218,6 +219,8 @@ export default function Dashboard() {
       {!loading && (
         <ListLayout onRefresh={fetchSessions}>
           <div ref={scrollRef} onScroll={onScroll} className="max-w-4xl mx-auto px-5 space-y-5 pb-28 pt-5">
+
+            <HistorySegments current="bills" />
 
             {/* Page header */}
             <div className="flex items-center justify-between pt-1">

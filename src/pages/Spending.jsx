@@ -21,6 +21,7 @@ import { monthLabel } from "@/components/groups/ActivityTab";
 import { formatCents, localDate, toCents } from "../../shared/group-ledger.js";
 import { monthRange, overBudget, yourSpending } from "../../shared/spending.js";
 import { t } from "../../shared/i18n.js";
+import HistorySegments from "@/components/HistorySegments";
 
 const BUDGETS = "billtap-budgets";
 /** The bright theme's category colours (src/index.css), one per category. */
@@ -95,6 +96,7 @@ export default function Spending() {
   return (
     <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-5">
       <Seo title={t("Spending · BillTap")} description="Your share of everything you split, by month and category." path="/spending" noindex />
+      <HistorySegments current="spending" />
       <header>
         <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">{t("Spending")}</h1>
         <p className="text-muted-foreground text-sm mt-1">{t("Your share of everything you split. Not what you fronted for others.")}</p>

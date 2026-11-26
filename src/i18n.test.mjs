@@ -23,7 +23,7 @@ export const CONSUMER_FILES = [
   'src/components/AppHeader.jsx', 'src/components/BottomNav.jsx', 'src/components/CustomSplitConfig.jsx',
   'src/components/DesktopWarningModal.jsx', 'src/components/ErrorNotice.jsx', 'src/components/Illustration.jsx',
   'src/components/ListLayout.jsx', 'src/components/PullToRefresh.jsx', 'src/components/SplitModeSelector.jsx',
-  'src/components/TipSelector.jsx',
+  'src/components/TipSelector.jsx', 'src/components/HistorySegments.jsx',
   ...readdirSync(new URL('src/components/groups/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/groups/${f}`),
   "src/components/LanguageSwitch.jsx",
   ...['AddExpense', 'Claim', 'Dashboard', 'Group', 'Home', 'NewReceipt', 'People', 'Profile', 'ReceiptDetail', 'Reminders', 'SessionHost', 'Spending'].map((n) => `src/pages/${n}.jsx`),

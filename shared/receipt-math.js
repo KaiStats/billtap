@@ -109,3 +109,37 @@ export function reconcileReceipt({ items, tax, scannedTip, printedTotal }) {
     difference,
   };
 }
+
+/**
+ * Which line most likely makes the bill disagree with the receipt, if one
+ * line explains it exactly.
+ *
+ * Only two misreads are named, because only these can be read off the gap
+ * alone:
+ *  - a line read twice, or one that is not on the receipt: the lines add up
+ *    to MORE than the receipt by exactly that line's amount;
+ *  - a quantity misread upwards ("2×" for one): MORE by exactly one unit.
+ * When the lines add up to LESS, something is missing, and a missing line
+ * cannot be pointed at.
+ *
+ * Returns the index only when exactly one line fits. Two lines of the same
+ * price both fit, and guessing between them would send the host to fix the
+ * wrong one, so then it says nothing and the plain warning stands.
+ *
+ * @param {Array<{price?: any, quantity?: any}>} items
+ * @param {number} difference  calculated − printed, from reconcileReceipt
+ * @returns {{ index: number, reason: 'extra' | 'quantity' } | null}
+ */
+export function suspectLine(items, difference) {
+  const gap = round(Number(difference) || 0);
+  if (!(gap > 0.05) || !Array.isArray(items)) return null;
+  const fits = [];
+  items.forEach((item, index) => {
+    const price = Number(item?.price) || 0;
+    const qty = Number(item?.quantity) || 1;
+    if (price <= 0) return;
+    if (Math.abs(round(price * qty) - gap) <= 0.01) fits.push({ index, reason: 'extra' });
+    else if (qty > 1 && Math.abs(round(price) - gap) <= 0.01) fits.push({ index, reason: 'quantity' });
+  });
+  return fits.length === 1 ? fits[0] : null;
+}

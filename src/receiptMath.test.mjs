@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { validateReceiptParse, parseConfidence, reconcileReceipt } from '../shared/receipt-math.js';
+import { validateReceiptParse, parseConfidence, reconcileReceipt, suspectLine } from '../shared/receipt-math.js';
 
 test('a receipt whose numbers agree is valid', () => {
   const out = validateReceiptParse({
@@ -125,4 +125,24 @@ test('a receipt with no printed total cannot be checked, and says so', () => {
 test('cents are exact: no floating-point residue in the gap', () => {
   const r = reconcileReceipt({ items: [{ price: 0.1 }, { price: 0.2 }], tax: 0, scannedTip: 0, printedTotal: 1 });
   assert.equal(r.difference, -0.7);
+});
+
+// ── suspectLine: point at the one line that explains the gap ────────────────
+
+test('a line read twice is named when the bill is over by exactly that line', () => {
+  const items = [{ price: 12.5 }, { price: 8 }, { price: 8.75 }];
+  assert.deepEqual(suspectLine(items, 8.75), { index: 2, reason: 'extra' });
+});
+
+test('a quantity read too high is named when the bill is over by one unit', () => {
+  const items = [{ price: 4.5, quantity: 2 }, { price: 11 }];
+  assert.deepEqual(suspectLine(items, 4.5), { index: 0, reason: 'quantity' });
+});
+
+test('two lines that both fit, a short bill, or no gap name nothing', () => {
+  assert.equal(suspectLine([{ price: 6 }, { price: 6 }], 6), null, 'ambiguous: never guess');
+  assert.equal(suspectLine([{ price: 6 }], -6), null, 'a missing line cannot be pointed at');
+  assert.equal(suspectLine([{ price: 6 }], 0.03), null, 'inside the rounding the check already forgives');
+  assert.equal(suspectLine([{ price: 6 }], 7), null);
+  assert.equal(suspectLine(null, 6), null);
 });

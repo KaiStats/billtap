@@ -17,7 +17,7 @@ import { rememberSplit } from "@/lib/splitHistory";
 import { startScanTimer } from "@/lib/scanTiming";
 import ErrorNotice from "@/components/ErrorNotice";
 import { logClientError } from "@/lib/clientLog";
-import { validateReceiptParse, parseConfidence, reconcileReceipt } from "../../shared/receipt-math";
+import { validateReceiptParse, parseConfidence, reconcileReceipt, suspectLine } from "../../shared/receipt-math";
 import { sessionPath } from '@/lib/sessionLinks';
 import { turnstileHeaders } from "@/lib/turnstile";
 import { t } from "../../shared/i18n.js";
@@ -35,16 +35,59 @@ const isDesktop = !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
 /** One line of the receipt: what it was on the left, what it cost on the right. */
 /** @param {{ label?: any, amount?: any, muted?: any, [key: string]: any }} props */
-function MoneyRow({ label, amount, muted }) {
+function MoneyRow({ label, amount, muted, flag = null }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-1.5">
-      <span className={`text-[15px] leading-snug ${muted ? "text-muted-foreground" : "text-foreground"}`}>
-        {label}
-      </span>
-      <span className="mono font-semibold text-[15px] text-foreground tabular-nums shrink-0">
-        ${amount.toFixed(2)}
-      </span>
+    <div className={flag ? "-mx-2 px-2 py-1 my-0.5 rounded-xl bg-warning-muted" : ""} data-suspect={flag ? "" : undefined}>
+      <div className="flex items-baseline justify-between gap-4 py-1.5">
+        <span className={`text-[15px] leading-snug ${muted ? "text-muted-foreground" : "text-foreground"}`}>
+          {label}
+        </span>
+        <span className="mono font-semibold text-[15px] text-foreground tabular-nums shrink-0">
+          ${amount.toFixed(2)}
+        </span>
+      </div>
+      {flag && <p className="pb-1 text-xs font-semibold text-warning-muted-foreground">{flag}</p>}
     </div>
+  );
+}
+
+/**
+ * The photo the host just took, next to the lines read from it, so checking
+ * the bill is looking from one to the other instead of from memory. Beside
+ * the receipt card on a wide screen; above it, as a strip, on a phone. Either
+ * way a tap opens the whole photo.
+ */
+function ReceiptPhoto({ url }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  return (
+    <>
+      <button
+        type="button"
+        data-no-constraint
+        onClick={() => setOpen(true)}
+        aria-label={t("See the whole receipt photo")}
+        className="block w-full rounded-2xl overflow-hidden text-left sm:sticky sm:top-4"
+        style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}
+      >
+        <img src={url} alt="" className="w-full h-36 sm:h-auto sm:max-h-[60vh] object-cover object-top sm:object-contain" />
+        <span className="block px-3 py-2 text-xs font-semibold text-muted-foreground">{t("Your photo · tap to see it all")}</span>
+      </button>
+      {open && (
+        <div role="dialog" aria-modal="true" aria-label={t("Receipt photo")} className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4"
+          onClick={() => setOpen(false)}>
+          <button type="button" onClick={() => setOpen(false)} aria-label={t("Close")} className="self-end w-12 h-12 flex items-center justify-center rounded-full text-white">
+            <X className="w-6 h-6" aria-hidden="true" />
+          </button>
+          <img src={url} alt={t("Receipt")} className="flex-1 min-h-0 w-full object-contain" />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -569,6 +612,11 @@ export default function NewReceipt() {
   // An itemized bill that does not add up to the receipt would leave someone
   // short or overcharged, so the host must look before the table is invited.
   const needsAcceptance = mismatch && !gapAccepted && splitMode === "itemized";
+  // The one line that explains the gap exactly, if there is one.
+  const suspect = mismatch ? suspectLine(items, check.difference) : null;
+  const suspectNote = suspect && (suspect.reason === "quantity"
+    ? t("Check the quantity: the bill is over by exactly one of these.")
+    : t("Check this line: the bill is over by exactly this amount."));
   const pageUrl = `${window.location.origin}/new-receipt`;
 
   return (
@@ -890,9 +938,11 @@ export default function NewReceipt() {
               </div>
             )}
 
-            {/* The receipt, shown as a receipt */}
+            {/* The receipt, shown as a receipt, beside the photo it was read from */}
+            <div className={imageUrl ? "space-y-4 sm:space-y-0 sm:grid sm:grid-cols-[minmax(0,1fr)_200px] sm:gap-4 sm:items-start" : ""}>
+            {imageUrl && <div className="sm:order-2"><ReceiptPhoto url={imageUrl} /></div>}
             <div
-              className="rounded-2xl overflow-hidden"
+              className="rounded-2xl overflow-hidden sm:order-1"
               style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
             >
               <div className="px-5 pt-5 pb-1">
@@ -938,12 +988,17 @@ export default function NewReceipt() {
                             of side padding via input[type="number"] — an attribute
                             selector, which outranks a px-* utility. Hence extra width
                             rather than less padding. */}
-                        <Input type="number" inputMode="decimal" value={item.price} onChange={e => updateItem(i, "price", parseFloat(e.target.value) || 0)} placeholder={t("Price")} aria-label={t("Item {value} price", { value: i + 1 })} className="w-28 shrink-0 rounded-xl text-sm text-right tabular-nums" />
+                        <Input type="number" inputMode="decimal" value={item.price} onChange={e => updateItem(i, "price", parseFloat(e.target.value) || 0)} placeholder={t("Price")} aria-label={t("Item {value} price", { value: i + 1 })} aria-describedby={suspect?.index === i ? "suspect-note" : undefined} className={`w-28 shrink-0 rounded-xl text-sm text-right tabular-nums ${suspect?.index === i ? "ring-2 ring-warning" : ""}`} />
                         <button onClick={() => removeItem(i)} aria-label={(item.name ? t("Remove {name}", { name: item.name }) : t("Remove item {n}", { n: i + 1 }))} className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors rounded-lg">
                           <X className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     ))}
+                    {suspect && (
+                      <p id="suspect-note" className="text-xs font-semibold text-warning-muted-foreground">
+                        {items[suspect.index]?.name ? `${items[suspect.index].name}: ` : ""}{suspectNote}
+                      </p>
+                    )}
                     <Button variant="outline" onClick={addItem} className="w-full rounded-xl h-11">
                       <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />{" "}{t("Add an item")}
                     </Button>
@@ -959,6 +1014,7 @@ export default function NewReceipt() {
                         <MoneyRow
                           label={(item.quantity || 1) > 1 ? `${item.quantity}× ${item.name}` : item.name}
                           amount={item.price * (item.quantity || 1)}
+                          flag={suspect?.index === i ? suspectNote : null}
                         />
                       </li>
                     ))}
@@ -997,6 +1053,7 @@ export default function NewReceipt() {
                   </p>
                 )}
               </div>
+            </div>
             </div>
 
             <button

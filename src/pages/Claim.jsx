@@ -1250,15 +1250,27 @@ export default function Claim() {
         style={{ background: 'hsl(var(--card) / 0.96)', backdropFilter: 'blur(20px)', borderTop: '1px solid hsl(var(--foreground) / 0.1)', paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       >
         <div className="max-w-lg mx-auto space-y-3">
-          {splitMode === "itemized" ? (
+          {paymentSent ? (
+            <FinishCard
+              awaitingHost={awaitingHost}
+              share={myShare}
+              paid={meParticipant?.paid_amount}
+              payInfo={session.host_payment_info}
+            />
+          ) : splitMode === "itemized" ? (
             myMyClaimed.length > 0 ? (
               <div className="flex justify-between items-center">
                 <div>
                   <div className="font-bold text-foreground text-sm">{t("You owe")}</div>
-                  {/* Never make a guest guess how the total was built. */}
-                  <div className="text-xs text-foreground/60 mono tabular-nums">
-                    {t("Items ${value} · Tax ${value2} · Tip ${value3}", { value: breakdown.items.toFixed(2), value2: breakdown.tax.toFixed(2), value3: breakdown.tip.toFixed(2) })}
-                  </div>
+                  {/* Never make a guest guess how the total was built: items, tax
+                      and tip each on their own line (BillTap 2.0, step 4). The
+                      tip is the one the host chose for the table; BillTap adds
+                      none of its own. */}
+                  <ShareLines rows={[
+                    [t("Items"), breakdown.items],
+                    [t("Tax"), breakdown.tax],
+                    [t("Tip"), breakdown.tip],
+                  ]} />
                   <div className="text-[11px] text-foreground/40">
                     {t("Tax and tip from the receipt, shared by what you ordered ({value}%)", { value: Math.round(breakdown.pct * 100) })}
                   </div>
@@ -1289,6 +1301,15 @@ export default function Claim() {
                     ? t("{amount} ÷ {n}, tax & tip included", { amount: `$${(session.total_amount || 0).toFixed(2)}`, n: participants.length })
                     : t("Custom amount set by your host")}
                 </div>
+                {/* What the whole bill's tax and tip were, when the receipt
+                    said. An even split typed in by hand has neither recorded,
+                    and a "$0.00" there would claim there was none. */}
+                {splitMode === "even" && ((session.tax || 0) > 0 || (session.tip || 0) > 0) && (
+                  <ShareLines rows={[
+                    ...((session.tax || 0) > 0 ? [[t("Tax on the bill"), session.tax]] : []),
+                    ...((session.tip || 0) > 0 ? [[t("Tip on the bill"), session.tip]] : []),
+                  ]} />
+                )}
               </div>
               <div className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</div>
             </div>
@@ -1440,6 +1461,74 @@ export default function Claim() {
           sessionId={sessionId}
           onDismiss={() => setShowRating(false)}
         />
+      )}
+    </div>
+  );
+}
+
+/** Money lines, one per row, label left and amount right. */
+function ShareLines({ rows }) {
+  return (
+    <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-4 text-xs text-foreground/70 w-max" data-testid="share-lines">
+      {rows.map(([label, amount]) => (
+        <div key={label} className="contents">
+          <dt>{label}</dt>
+          <dd className="mono tabular-nums text-right">${Number(amount || 0).toFixed(2)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Step 5, Finish (BillTap 2.0 spec): what this guest's part of the bill came
+ * to once they have paid. Replaces "You owe" — there is nothing owed to show
+ * — with what happened and what is left:
+ *
+ *  - sent, not yet confirmed: who it went to and on what, and that the host
+ *    confirms it. "Sent $17.89 to @kai on Venmo."
+ *  - confirmed and the share still matches: done.
+ *  - confirmed, but the share grew after (they claimed more): what is still
+ *    to send. The host's screen already says so; now the guest's does too.
+ *
+ * The only place a guest is pointed at keeping the bill, and only once it is
+ * paid. The link goes to History, which already lists the bills on this phone
+ * and offers an account to keep them; this screen itself never asks whether
+ * anyone is signed in (src/auth.test.mjs: no guest screen branches on it).
+ */
+function FinishCard({ awaitingHost, share, paid, payInfo }) {
+  const handle = payInfo?.handle;
+  const app = payInfo?.method ? methodName(payInfo.method) : null;
+  const sent = Number.isFinite(Number(paid)) && paid !== null && paid !== undefined ? Number(paid) : share;
+  const left = Math.round((share - sent) * 100) / 100;
+
+  let title, line;
+  if (awaitingHost) {
+    title = handle && app
+      ? t("Sent ${amount} to {handle} on {app}", { amount: sent.toFixed(2), handle, app })
+      : t("You marked ${amount} as sent", { amount: sent.toFixed(2) });
+    line = handle
+      ? t("{handle} confirms it when the money arrives.", { handle })
+      : t("Your host confirms it when the money arrives.");
+  } else if (left > 0.01) {
+    title = t("${value} still to send", { value: left.toFixed(2) });
+    line = t("You paid ${paid}. Your share is now ${share}.", { paid: sent.toFixed(2), share: share.toFixed(2) });
+  } else {
+    title = t("Paid. You're all done");
+    line = handle
+      ? t("{handle} confirmed your ${amount}.", { handle, amount: sent.toFixed(2) })
+      : t("Your host confirmed your ${amount}.", { amount: sent.toFixed(2) });
+  }
+
+  return (
+    <div data-testid="finish" role="status" className="rounded-2xl p-4"
+      style={{ background: left > 0.01 && !awaitingHost ? "hsl(var(--warning-muted))" : "hsl(var(--success-muted))" }}>
+      <p className={`text-base font-bold ${left > 0.01 && !awaitingHost ? "text-warning-muted-foreground" : "text-success-muted-foreground"}`}>{title}</p>
+      <p className="text-sm text-foreground/80 mt-0.5">{line}</p>
+      {!awaitingHost && left <= 0.01 && (
+        <a href="/dashboard" className="inline-block mt-2 text-sm font-semibold underline underline-offset-2 text-foreground">
+          {t("Keep this bill in your History")}
+        </a>
       )}
     </div>
   );
