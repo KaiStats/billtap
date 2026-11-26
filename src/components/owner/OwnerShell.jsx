@@ -58,6 +58,7 @@ export default function OwnerShell({ name, subline = null, current, children, sw
       <Link
         key={s.id}
         to={s.path}
+        onClick={() => setMore(false)}
         aria-current={active ? "page" : undefined}
         className={compact
           ? "flex flex-col items-center justify-center gap-1 flex-1 py-2 text-[12px] font-semibold rounded-xl"

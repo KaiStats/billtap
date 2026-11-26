@@ -3445,7 +3445,7 @@ test('on a phone, More holds the other four sections and closes when one is pick
     for (const name of ['Financial Intelligence', 'Reports', 'Team & Locations', 'Settings']) await sheet.getByRole('link', { name }).waitFor();
     await sheet.getByRole('link', { name: 'Settings' }).click();
     await page.waitForURL(/\/restaurant-dashboard\/settings$/);
-    assert.equal(await page.getByRole('dialog', { name: 'More sections' }).count(), 0);
+    await sheet.waitFor({ state: 'detached', timeout: 5000 });
     assert.equal(await bar.getByRole('button', { name: 'More' }).getAttribute('aria-expanded'), 'false');
   } finally { await context.close(); }
 });
