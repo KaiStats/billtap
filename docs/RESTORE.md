@@ -62,11 +62,26 @@ for example a document that has to be produced later.
 | FinancialUpload | `financial_uploads` |
 | MonthlySnapshot | `monthly_snapshots` |
 | CombinedInsight | `combined_insights` |
+| Group | `groups` |
+| GroupEntry | `group_entries` |
+| GroupSave | `group_saves` |
+| GroupReminderSub | `group_reminder_subs` |
+| GroupEntryEvent | `group_entry_events` |
+| GroupPushSub | `group_push_subs` |
+| SplitSave | `split_saves` |
 
 The last three are Financial Intelligence (migration 0028). They were in the
 nightly backup but missing from this table and from step 6, so a restore that
 followed this file brought back every restaurant without its confirmed
 figures. Corrected in the post-audit verification (November 2026).
+
+The last seven are Groups and saved bills (migrations 0034–0038). The nightly
+backup started copying them when Groups shipped, but this table and step 6 were
+not updated, so a restore that followed this file brought back no group ledgers,
+reminder opt-ins or saved bills. Corrected in the second post-audit check
+(20 November 2026). `worker/restore-doc.test.mjs` now fails the build when an
+entity in `ENTITIES` (`worker/routes/nightly-backup.js`) is missing from
+step 6, so the two cannot drift apart again.
 
 Not backed up, by design: `error_log` (operational, pruned at 90 days by
 the retention job) and `daily_budget` (today's spend counters; a restore starts the
@@ -163,8 +178,14 @@ fallback is to remap `owner_id` / `user_id` by email before step 6.
 
 In this order, so foreign keys resolve: Restaurant, Profile, Session, Receipt,
 GuestRating, GuestContact, RestaurantLead, Waitlist, AuditLog, FinancialUpload,
-MonthlySnapshot, CombinedInsight. Upserts on the primary key, so a failed run
-can be repeated.
+MonthlySnapshot, CombinedInsight, Group, GroupEntry, GroupSave,
+GroupReminderSub, GroupEntryEvent, GroupPushSub, SplitSave. Upserts on the
+primary key, so a failed run can be repeated.
+
+The Groups tables come after Auth users (step 5), because `groups.created_by_id`,
+`group_saves.user_id` and `split_saves.user_id` point at them. Group goes before
+everything that points at it, and GroupEntry before GroupEntryEvent, which
+points at both.
 
 Restaurant goes in twice. A room (migration 0030) points at its parent through
 `parent_restaurant_id`, and the backup is ordered newest first, so with more
@@ -205,6 +226,13 @@ restore AuditLog audit_log
 restore FinancialUpload financial_uploads
 restore MonthlySnapshot monthly_snapshots
 restore CombinedInsight combined_insights
+restore Group groups
+restore GroupEntry group_entries
+restore GroupSave group_saves
+restore GroupReminderSub group_reminder_subs
+restore GroupEntryEvent group_entry_events
+restore GroupPushSub group_push_subs
+restore SplitSave split_saves
 ```
 
 `financial_uploads.storage_key` will point at files that are not in the
@@ -215,7 +243,8 @@ download.
 ## 7. Verify
 
 - Row counts in the scratch project match the manifest's `entities` counts,
-  all twelve tables plus Auth users.
+  all nineteen tables plus Auth users.
+- A restored group opens from its view link with its entries and balances.
 - A restaurant with Finance switched on shows its confirmed months.
 - Point a local build at the scratch project (`VITE_SUPABASE_URL`,
   `VITE_SUPABASE_ANON_KEY`), sign in as a restored owner, and open the
