@@ -455,9 +455,12 @@ export default function ReceiptDetail() {
                   className="p-4 rounded-xl space-y-3"
                   style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--foreground) / 0.05)' }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-semibold text-foreground truncate">{p.name}</div>
+                  {/* Wraps instead of squeezing: with large text (200%, phase 6
+                      sweep) the badge pushed the name and amount down to a few
+                      pixels wide. Now the badge drops under them. */}
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 basis-32">
+                      <div className="font-semibold text-foreground break-words">{p.name}</div>
                       <div className="mono text-primary font-semibold text-xl mt-0.5 tabular-nums">
                         ${(settled ? (p.paid_amount ?? owes) : owes).toFixed(2)}
                       </div>
@@ -486,7 +489,8 @@ export default function ReceiptDetail() {
                       <Button
                         variant="outline"
                         onClick={() => undoPaid(p.participant_id)}
-                        className="w-full h-11 text-sm rounded-xl"
+                        data-no-constraint
+                        className="w-full h-auto min-h-11 py-2 whitespace-normal text-sm rounded-xl"
                       >
                         {t("Undo — {name} has not paid", { name: p.name })}
                       </Button>
@@ -494,7 +498,8 @@ export default function ReceiptDetail() {
                       <Button
                         onClick={() => confirmPaid(p.participant_id)}
                         aria-label={t("Got ${amount} from {name} — confirm this payment", { amount: owes.toFixed(2), name: p.name })}
-                        className="w-full h-12 text-sm font-bold bg-success hover:bg-success/90 text-white rounded-xl"
+                        data-no-constraint
+                        className="w-full h-auto min-h-12 py-2 whitespace-normal text-sm font-bold bg-success hover:bg-success/90 text-white rounded-xl"
                       >
                         <CheckCircle2 className="w-4 h-4 mr-2" aria-hidden="true" />
                         {t("Got ${value} from {name}", { value: owes.toFixed(2), name: p.name })}

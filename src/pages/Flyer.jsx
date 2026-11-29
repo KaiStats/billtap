@@ -203,7 +203,7 @@ export default function Flyer() {
               <p style={{ fontSize: 14, fontWeight: 900, lineHeight: 1.15 }}>SEE BILLTAP WORKING IN YOUR RESTAURANT</p>
               <p style={{ background: INK, color: "#fff", borderRadius: 999, fontSize: 11, fontWeight: 700, padding: "4px 8px", marginTop: 6 }}>LIVE DEMO IN UNDER 2 MINUTES</p>
               <div style={{ background: "#fff", borderRadius: 10, padding: 8, marginTop: 8, display: "inline-block" }}>
-                <QRCodeSVG value={URL} size={110} />
+                <QRCodeSVG value={URL} size={110} title="QR code that opens billtap.app/restaurants" />
                 <p style={{ fontSize: 10.5, fontWeight: 700, marginTop: 4 }}>billtap.app/restaurants</p>
               </div>
               <p style={{ fontSize: 13, fontWeight: 900, marginTop: 6, display: "flex", gap: 4, justifyContent: "center", alignItems: "center" }}>SCAN TO SEE IT LIVE <ArrowRight size={14} /></p>

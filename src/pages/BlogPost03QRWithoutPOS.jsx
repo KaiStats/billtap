@@ -88,7 +88,7 @@ export default function BlogPost03QRWithoutPOS() {
         <div className="mt-14 pt-8" style={{ borderTop: "1px solid rgba(20,24,31,.12)" }}>
           <p style={{ color: "rgba(20,24,31,.66)", fontSize: ".875rem" }}>
             BillTap is $149/month after a 30-day free trial. No contract, cancel anytime.{" "}
-            <Link to="/restaurants" style={{ color: GOLD }} className="hover:underline">
+            <Link to="/restaurants" style={{ color: GOLD }} className="underline underline-offset-2">
               See how it works →
             </Link>
           </p>

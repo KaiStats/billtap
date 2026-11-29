@@ -451,7 +451,7 @@ function SessionHostComponent() {
           {/* QR Code */}
           <div className="flex flex-col items-center gap-3">
             <div className="bg-white p-4 rounded-2xl shadow-xl" role="img" aria-label={t("QR code to join: {title}", { title: session.title })}>
-              <QRCodeSVG value={claimUrl} size={200} fgColor="#0a1120" level="H" includeMargin={false} />
+              <QRCodeSVG value={claimUrl} size={200} fgColor="#0a1120" level="H" includeMargin={false} title={t("QR code that opens this bill")} />
             </div>
             <p className="text-foreground/60 font-medium text-sm text-center">{t("Have everyone scan this 📱")}</p>
           </div>

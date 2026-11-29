@@ -503,7 +503,7 @@ export default function FrontPage() {
               <h2 className="m-0 max-w-[620px] font-bold tracking-[-0.04em] leading-[1.04]" style={{ ...OUTFIT, fontSize: "clamp(32px, 3.6vw, 48px)" }}>What Splitwise charges for, free</h2>
               <p className="m-0 max-w-[380px] text-[17px] leading-relaxed text-[#4A5060]">The free plans side by side. No ads and no countdown before you save.</p>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Splitwise free plan compared with BillTap free (scrolls sideways)">
               <table className="w-full border-separate border-spacing-y-2 text-[15px] min-w-[520px]">
                 <caption className="sr-only">Splitwise free plan compared with BillTap free</caption>
                 <thead>

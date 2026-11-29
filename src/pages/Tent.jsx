@@ -21,7 +21,7 @@ function Panel({ name, url, rate }) {
     <div className="tent-panel">
       <p className="tent-eyebrow">{name}</p>
       <h1 className="tent-title">{rate ? "How was everything?" : "Split the check your way"}</h1>
-      <div className="tent-qr"><QRCodeSVG value={url} size={210} level="M" /></div>
+      <div className="tent-qr"><QRCodeSVG value={url} size={210} level="M" title="QR code: scan to split the check" /></div>
       <p className="tent-step">
         {rate ? "Scan with your camera · tap the stars" : "Scan with your camera · claim what you ordered · pay your share"}
       </p>

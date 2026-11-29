@@ -919,7 +919,7 @@ export default function RestaurantDashboard() {
             </p>
           ) : (
             <div className="mt-4 rounded-xl overflow-hidden" style={{ border: "1px solid var(--card-edge)" }}>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Your guest list (scrolls sideways)">
                 <table className="w-full text-sm">
                   <thead>
                     <tr style={{ background: "var(--card-fill)" }}>
@@ -1059,7 +1059,7 @@ export default function RestaurantDashboard() {
               {codes.map(({ key, url, label, where }) => (
                 <div key={key} className="flex items-start gap-5">
                   <div className="p-3 rounded-xl bg-white shrink-0">
-                    <QRCodeSVG value={url} size={112} level="M" />
+                    <QRCodeSVG value={url} size={112} level="M" title={`QR code: ${label}`} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold">{label}</p>

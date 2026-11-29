@@ -1271,7 +1271,7 @@ export default function Claim() {
                     [t("Tax"), breakdown.tax],
                     [t("Tip"), breakdown.tip],
                   ]} />
-                  <div className="text-[11px] text-foreground/40">
+                  <div className="text-xs text-foreground/70">
                     {t("Tax and tip from the receipt, shared by what you ordered ({value}%)", { value: Math.round(breakdown.pct * 100) })}
                   </div>
                   {/*

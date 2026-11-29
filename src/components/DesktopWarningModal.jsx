@@ -29,7 +29,7 @@ export default function DesktopWarningModal({ url, onDismiss }) {
             />
           </div>
         </div>
-        <p className="mono text-xs text-muted-foreground/70 break-all">{url}</p>
+        <p className="mono text-xs text-muted-foreground break-all">{url}</p>
         <button
           onClick={onDismiss}
           className="mt-4 block w-full text-primary text-sm underline hover:opacity-80 bg-transparent border-0 cursor-pointer"

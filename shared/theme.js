@@ -70,13 +70,22 @@ const BRIGHT_EXACT = new Set([
 /** Consumer path prefixes. */
 const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/', '/restaurant-dashboard/', '/tent/'];
 
+/**
+ * 29 Nov 2026, BillTap 2.0 phase 6: every page users reach is on the lists
+ * above, so an unlisted path is a 404 or a redirect on its way somewhere
+ * bright — and those are bright too ("light only", Kai, 20 Nov). The one page
+ * left dark is the internal icon generator, which nobody outside sees.
+ */
+const DARK_EXACT = new Set(['/icon-generator']);
+
 /** @returns {'bright' | 'dark'} */
 export function themeForPath(pathname) {
   const raw = String(pathname || '/');
   const path = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw;
   if (BRIGHT_EXACT.has(path)) return 'bright';
   if (BRIGHT_PREFIXES.some((p) => path.startsWith(p))) return 'bright';
-  return 'dark';
+  if (DARK_EXACT.has(path)) return 'dark';
+  return 'bright';
 }
 
 /** The browser chrome colour (address bar, PWA status bar) for each theme. */

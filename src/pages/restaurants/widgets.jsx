@@ -187,7 +187,7 @@ export function DemoLoop() {
   return (
     <div className="grid md:grid-cols-[260px_1fr] gap-8 items-center">
       <div className="mx-auto w-[240px] rounded-[2.2rem] p-3" style={{ background: "#1a1a1d", border: "1px solid var(--card-edge)" }}>
-        <div className={`rounded-[1.7rem] h-[380px] p-5 flex flex-col justify-center text-center ${i === 3 ? "rst-ink" : ""}`} style={{ background: i === 3 ? "#2a1214" : "#f5f5f4", color: i === 3 ? "#fff" : INK, transition: "background .4s" }}>
+        <div className={`rounded-[1.7rem] min-h-[380px] p-5 flex flex-col justify-center text-center ${i === 3 ? "rst-ink" : ""}`} style={{ background: i === 3 ? "#2a1214" : "#f5f5f4", color: i === 3 ? "#fff" : INK, transition: "background .4s" }}>
           <motion.div key={i} initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
             <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: i === 3 ? "var(--error-text)" : "#5c3a05" }}>{step.label}</p>
             <p className="mt-3 text-xl font-bold leading-tight">{step.title}</p>

@@ -3367,6 +3367,62 @@ test('the other restaurant pages and the prints are on the light theme', async (
   } finally { await context.close(); }
 });
 
+// ── BillTap 2.0 phase 6: the sweep's fixes ───────────────────────────────────
+
+test('a 404 is on the light theme, says what happened, and leads home', async () => {
+  const { context, page } = await phone();
+  try {
+    await page.goto(`${base}/no-such-page`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Page not found', level: 1 }).waitFor({ timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
+    assert.equal(await page.getByRole('link', { name: 'Go to BillTap' }).getAttribute('href'), '/');
+  } finally { await context.close(); }
+});
+
+test('with text at 200%, the host still sees who owes what, and the owner app does not scroll sideways', async () => {
+  // WCAG 1.4.4. The badge used to squeeze the name and amount to a few pixels.
+  const { context, page } = await phone({ hostSession: HOST_SESSION });
+  try {
+    await openReceipt(page);
+    await page.addStyleTag({ content: 'html{font-size:32px !important}' });
+    const bob = page.getByText('Bob', { exact: true }).first();
+    await bob.waitFor();
+    const box = await bob.boundingBox();
+    assert.ok(box.width > 40, `Bob's name is ${box.width}px wide`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  } finally { await context.close(); }
+
+  // One long word in a stat tile used to widen the whole Guest Recovery page.
+  const own = await owner({ width: 1280 });
+  try {
+    await own.page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
+    await own.page.locator('#rating-rt1').waitFor({ timeout: 15000 });
+    await own.page.addStyleTag({ content: 'html{font-size:32px !important}' });
+    await own.page.waitForTimeout(300);
+    assert.equal(await own.page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)), 1280);
+  } finally { await own.context.close(); }
+});
+
+test('every QR code has a text alternative, and tables that scroll sideways can be reached by keyboard', async () => {
+  const own = await owner({ width: 1280 });
+  try {
+    await own.page.goto(`${base}/restaurant-dashboard/settings`, { waitUntil: 'domcontentloaded' });
+    await own.page.locator('svg title').first().waitFor({ state: 'attached', timeout: 15000 });
+    const untitled = await own.page.evaluate(() => [...document.querySelectorAll('svg')].filter((svg) => svg.querySelector('path[d^="M0 0h"], path[fill]') && svg.getAttribute('height') === '112' && !svg.querySelector('title')).length);
+    assert.equal(untitled, 0, 'a QR code on Settings with nothing to read out');
+  } finally { await own.context.close(); }
+  const { context, page } = await phone();
+  try {
+    await page.goto(`${base}/privacy`, { waitUntil: 'domcontentloaded' });
+    const regions = page.locator('.overflow-x-auto');
+    await regions.first().waitFor({ timeout: 15000 });
+    for (const r of await regions.all()) {
+      assert.equal(await r.getAttribute('tabindex'), '0');
+      assert.ok(await r.getAttribute('aria-label'), 'named, so a screen reader says what it is');
+    }
+  } finally { await context.close(); }
+});
+
 test('consumer screens use a 16px base on a phone; the restaurant side is unchanged', async () => {
   // The fluid clamp sat on its 14px floor below 800px wide, so body text was
   // 14px, text-sm 12.25px and text-xs 10.5px on every phone.

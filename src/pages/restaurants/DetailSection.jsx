@@ -244,7 +244,7 @@ export default function DetailSection() {
                 <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>Scan to split</p>
                 <div className="mt-4 p-2.5 rounded-xl" style={{ background: "#fff" }}>
                   {/* A real code, pointing at this page — scannable off the screen. */}
-                  <QRCodeSVG value="https://billtap.app/restaurants" size={96} level="M" fgColor="#0b0b0d" />
+                  <QRCodeSVG value="https://billtap.app/restaurants" size={96} level="M" fgColor="#0b0b0d" title="QR code that opens billtap.app/restaurants" />
                 </div>
                 <p className="mt-4 font-display text-[1.05rem] leading-tight" style={{ color: "var(--text-primary)" }}>
                   {SAMPLE_RESTAURANT}
