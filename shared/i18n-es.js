@@ -17,6 +17,7 @@ export const ES = {
   "History": "Historial",
   "Account": "Cuenta",
   "Past bills": "Cuentas pasadas",
+  "QR code that opens this bill": "Código QR que abre esta cuenta",
   "Sent ${amount} to {handle} on {app}": "Enviaste ${amount} a {handle} por {app}",
   "You marked ${amount} as sent": "Marcaste ${amount} como enviado",
   "{handle} confirms it when the money arrives.": "{handle} lo confirma cuando llegue el dinero.",

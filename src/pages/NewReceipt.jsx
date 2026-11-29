@@ -639,7 +639,7 @@ export default function NewReceipt() {
             {step === 1 ? t("Take a photo of the receipt") : t("Check it looks right, then share the code")}
           </p>
           {/* Step indicator */}
-          <div className="flex gap-4 mt-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 mt-4">
             {[t("Take a photo"), t("Check it")].map((s, i) => (
               <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-foreground" : step > i + 1 ? "text-emerald-400" : "text-foreground/30"}`}>
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-emerald-600 text-white" : "bg-foreground/10 text-foreground/30"}`}>{i + 1}</div>

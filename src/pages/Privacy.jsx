@@ -137,7 +137,7 @@ const Privacy = () => (
 
         <Section title="1. Information We Collect">
           <p>We collect the following categories of personal information:</p>
-          <div className="overflow-x-auto mt-2">
+          <div className="overflow-x-auto mt-2" tabIndex={0} role="region" aria-label="Information we collect (scrolls sideways)">
             <table className="w-full text-sm border border-border rounded-lg overflow-hidden">
               <TableHead cols={["Category", "Examples", "Collected?"]} />
               <tbody className="divide-y divide-border">
@@ -171,7 +171,7 @@ const Privacy = () => (
 
         <Section title="3. Data Retention">
           <p>We apply the following retention schedule:</p>
-          <div className="overflow-x-auto mt-2">
+          <div className="overflow-x-auto mt-2" tabIndex={0} role="region" aria-label="Data retention schedule (scrolls sideways)">
             <table className="w-full text-sm border border-border rounded-lg overflow-hidden">
               <TableHead cols={["Data Type", "Retention Period", "What Happens After"]} />
               <tbody className="divide-y divide-border">

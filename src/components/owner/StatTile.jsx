@@ -32,7 +32,10 @@ const TONE = {
 export default function StatTile({ label, value, hint, tone = "neutral", size = "lg" }) {
   return (
     <div
-      className={`${size === "lg" ? "p-5" : "p-4"} rounded-2xl`}
+      // min-w-0 + break-words: with text at 200% one long word ("Returning")
+      // was wider than a grid column, the tile could not shrink below it, and
+      // the whole page scrolled sideways (BillTap 2.0 phase 6 sweep).
+      className={`${size === "lg" ? "p-5" : "p-4"} rounded-2xl min-w-0 break-words`}
       style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}
     >
       <div className={`${size === "lg" ? "text-3xl" : "text-2xl"} font-black tabular-nums`} style={{ color: TONE[tone] || TONE.neutral }}>

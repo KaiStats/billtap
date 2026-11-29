@@ -260,7 +260,7 @@ function DemoCard({ demo, highlight = false, onExtend, extending = false }) {
           dark-on-dark scans from nothing, and this one is scanned by a stranger's
           phone across a table in restaurant lighting. */}
       <div className="mt-4 inline-block p-3 rounded-2xl" style={{ background: "#fff" }}>
-        <QRCodeSVG value={demo.url} size={highlight ? 232 : 148} level="M" fgColor="#0a0e1a" />
+        <QRCodeSVG value={demo.url} size={highlight ? 232 : 148} level="M" fgColor="#0a0e1a" title="QR code for the demo table" />
       </div>
 
       {/* The URL as large tappable text, for when the QR does not scan — which

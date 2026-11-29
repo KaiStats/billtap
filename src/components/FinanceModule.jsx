@@ -124,7 +124,7 @@ function Trend({ snapshots, targets }) {
   const showTable = rows.filter((r) => r.confirmed).length >= 2;
   if (!showTable && !ly) return null;
   return (
-    <section className="mt-6 p-5 rounded-2xl overflow-x-auto" style={card}>
+    <section className="mt-6 p-5 rounded-2xl overflow-x-auto" style={card} tabIndex={0} aria-label={showTable ? "Last six months" : "Compared with last year"}>
       <h3 className="font-bold">{showTable ? "Last six months" : "Compared with last year"}</h3>
       {showTable && (<>
       <p className="text-xs mt-1" style={muted}>Months you haven&apos;t confirmed show as —.{targets && Object.keys(targets).length ? " Green is on your target, red is off it." : ""}</p>
@@ -525,7 +525,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
           onSaved={() => { setReview(null); load(); }} />
       )}
 
-      <section className="p-5 rounded-2xl overflow-x-auto" style={card}>
+      <section className="p-5 rounded-2xl overflow-x-auto" style={card} tabIndex={0} aria-label="Confirmed months">
         <h3 className="font-bold">Confirmed months</h3>
         {data.snapshots.length === 0 ? (
           <p className="mt-2 text-sm" style={muted}>Nothing confirmed yet.</p>

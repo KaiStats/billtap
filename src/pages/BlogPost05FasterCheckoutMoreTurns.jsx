@@ -65,7 +65,7 @@ export default function BlogPost05FasterCheckoutMoreTurns() {
       </p>
       <p style={P}>
         We built that arithmetic into a{" "}
-        <Link to="/restaurants#turns" style={{ color: GOLD }} className="hover:underline">calculator</Link>{" "}
+        <Link to="/restaurants#turns" style={{ color: GOLD }} className="underline underline-offset-2">calculator</Link>{" "}
         so you don&apos;t have to do it on a napkin. It uses your numbers, not ours — we
         haven&apos;t timed your room, and anyone who quotes you a turn-time figure without
         timing it is guessing.
@@ -90,7 +90,7 @@ export default function BlogPost05FasterCheckoutMoreTurns() {
         <div className="mt-14 pt-8" style={{ borderTop: "1px solid rgba(20,24,31,.12)" }}>
           <p style={{ color: "rgba(20,24,31,.66)", fontSize: ".875rem" }}>
             BillTap is $149/month after a 30-day free trial. No contract, cancel anytime.{" "}
-            <Link to="/restaurants#turns" style={{ color: GOLD }} className="hover:underline">
+            <Link to="/restaurants#turns" style={{ color: GOLD }} className="underline underline-offset-2">
               Run the calculator →
             </Link>
           </p>
