@@ -229,6 +229,8 @@ Real and demo sessions by month:
    flow have not been exercised by a real customer on the current code. The
    suites in §4 are the only evidence that they work end to end.
 
+> **Update 29 Nov 2026: done, as option B.** Migration `0041_metrics_exclude_demo_taps` (PR #99) was applied to production on 21 Nov with Kai's approval. After applying it, `metrics.split_funnel` showed only the real August weeks, and the grants were unchanged. Option A was not needed.
+
 **Proposed fix, not applied (it changes the sales demo):**
 
 - **Option A (code):** in `src/pages/TableEntry.jsx` `startRating()`, send
@@ -260,7 +262,7 @@ which is the true number.
 | File | For |
 |---|---|
 | `src/pages/TableEntry.jsx` | Zero-join metric, option A (§5) |
-| new `supabase/migrations/0041_*.sql` | Zero-join metric, option B (§5) |
+| new `supabase/migrations/0041_*.sql` | Zero-join metric, option B (§5). **Done 21 Nov (PR #99, applied to production).** |
 | `worker/routes/create-pro-checkout.js` | Optional: check the monthly price live like yearly, so a wrong `STRIPE_PRO_PRICE_ID` is caught (C2) |
 
 ---
@@ -271,7 +273,7 @@ which is the true number.
 2. **Owner: C7.** Re-enable the three cron monitors, add `monthly-report`, and add an alert rule for warning-level `alarm:*` issues. Until then, every alarm in this report reaches Sentry and stops there (N2).
 3. **Owner: C1.** Provider spend caps (Gemini, Anthropic, Twilio): the one control that cannot be bypassed.
 4. **Review and merge this branch.** Documentation and a test only; nothing to deploy for it to take effect.
-5. **Owner: decide the zero-join fix** (§5, A or B), so the funnel stops counting demos as splits.
+5. ~~**Owner: decide the zero-join fix**~~ Done 21 Nov: option B, migration 0041 (§5).
 6. **Owner: C6 + C8.** Add the R2 lifecycle rule; rehearse a restore with the corrected `RESTORE.md`.
 7. **Owner: C2 + C3.** Confirm both Pro price ids; archive the three stray prices, keeping `price_1U4qlp…`.
 8. **Owner: C4, C9, C10, C11, C12** as time allows.
@@ -287,7 +289,7 @@ Nothing below has been done.
 - Setting the GitHub variable `VITE_TURNSTILE_SITE_KEY` and redeploying.
 - Sentry: re-enabling cron monitors, adding the `monthly-report` monitor, and alert rules.
 - Archiving Stripe prices (C3). **No live price is to be edited.**
-- Any migration on production Supabase (zero-join option B), and `supabase migration repair` for 0026 (C12).
+- Any migration on production Supabase (zero-join option B: since applied, 21 Nov, with approval), and `supabase migration repair` for 0026 (C12).
 - Deleting plaintext backup objects from R2 after C5.
 - R2 lifecycle rule, GitHub branch protection, provider spend caps, Supabase Pro and leaked-password protection.
 - A restore into anything other than a scratch project.
