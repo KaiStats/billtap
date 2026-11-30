@@ -458,7 +458,6 @@ export const ES = {
   "Expand ↓": "Separar ↓",
   "🔒 Guest Mode": "🔒 Modo invitado",
   "You're claiming items from this bill. Only the host can add or edit items.": "Estás eligiendo artículos de esta cuenta. Solo el anfitrión puede agregar o editar artículos.",
-  "In this split:": "En esta división:",
   "Confirmed by the host": "Confirmado por el anfitrión",
   "Sent — waiting for the host to confirm": "Enviado: esperando a que el anfitrión confirme",
   "Even Split": "Partes iguales",
@@ -1056,4 +1055,15 @@ export const ES = {
   "{name} (you)": "{name} (tú)",
   "{from} to {to}": "del {from} al {to}",
   "{amount} at {rate}": "{amount} a {rate}",
+
+  // BillTap 2.0 design pass: the diner flow (scan, claim, settle)
+  "{names} and {n} more": "{names} y {n} más",
+  "At the table": "En la mesa",
+  "At the table · {n}": "En la mesa · {n}",
+  "Finding every dish, the tax and the tip": "Buscando cada plato, el impuesto y la propina",
+  "Whole receipt in the frame": "Todo el recibo dentro del marco",
+  "Flat, in good light": "Plano y con buena luz",
+  "Still owed to you": "Todavía te deben",
+  "Waiting on {names}": "Esperando a {names}",
+  "${amount} of it says it's on the way — check it arrived.": "${amount} de eso dice que ya va en camino — revisa que haya llegado.",
 };

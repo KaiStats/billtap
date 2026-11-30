@@ -26,6 +26,7 @@ export const CONSUMER_FILES = [
   'src/components/TipSelector.jsx', 'src/components/HistorySegments.jsx',
   ...readdirSync(new URL('src/components/groups/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/groups/${f}`),
   "src/components/LanguageSwitch.jsx",
+  ...readdirSync(new URL('src/components/diner/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/diner/${f}`),
   ...['AddExpense', 'Claim', 'Dashboard', 'Group', 'Home', 'NewReceipt', 'People', 'Profile', 'ReceiptDetail', 'Reminders', 'SessionHost', 'Spending'].map((n) => `src/pages/${n}.jsx`),
 ];
 /** Shared modules whose words reach the screen. */
