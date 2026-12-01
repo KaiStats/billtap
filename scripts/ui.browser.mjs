@@ -3599,6 +3599,35 @@ async function owner({ restaurant = OWNER_RESTAURANT, ratings = OWNER_RATINGS, w
   return { context, page, errors, calls };
 }
 
+test('/profile shows the profile to a signed-in user, and the old /Profile link still lands there', async () => {
+  // From 20 Nov to 1 Dec 2026 /profile rendered nothing: React Router matches
+  // case-insensitively, the legacy "/Profile" redirect was declared first, and
+  // /profile redirected to itself. Signed-in users had no way to sign out or
+  // delete their account. Nothing opened /profile in a test.
+  const { context, page, errors } = await owner();
+  try {
+    await page.goto(`${base}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Sign out' }).first().waitFor({ timeout: 15000 });
+    await page.getByText('owner@example.com').waitFor();
+    assert.match(new URL(page.url()).pathname, /^\/profile$/);
+    await page.goto(`${base}/Profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Sign out' }).first().waitFor({ timeout: 15000 });
+    assert.equal(new URL(page.url()).pathname, '/profile');
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+});
+
+test('/profile sends a signed-out visitor to sign in, not to a blank page', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.route('**/auth/v1/**', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  try {
+    await page.goto(`${base}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.waitForURL(/\/login/, { timeout: 15000 });
+  } finally { await context.close(); }
+});
+
 test('a signed-in owner gets their dashboard, on the light theme', async () => {
   const { context, page, errors } = await owner();
   try {

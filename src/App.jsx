@@ -429,17 +429,23 @@ const AuthenticatedApp = () => {
             <Route path="/reset-password" element={<Navigate to="/login" replace />} />
 
             {/* Legacy capitalized redirects */}
-            <Route path="/About" element={<Navigate to="/about" replace />} />
-            <Route path="/Blog" element={<Navigate to="/blog" replace />} />
-            <Route path="/Changelog" element={<Navigate to="/changelog" replace />} />
-            <Route path="/Claim" element={<Navigate to="/claim" replace />} />
-            <Route path="/Restaurants" element={<Navigate to="/restaurants" replace />} />
-            <Route path="/Home" element={<Navigate to="/home" replace />} />
-            <Route path="/NewReceipt" element={<Navigate to="/new-receipt" replace />} />
-            <Route path="/Dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/SessionHost" element={<Navigate to="/session-host" replace />} />
-            <Route path="/ReceiptDetail" element={<Navigate to="/receipt-detail" replace />} />
-            <Route path="/Profile" element={<Navigate to="/profile" replace />} />
+            {/* caseSensitive: React Router matches paths case-insensitively by
+                default, so "/Profile" also matched "/profile". The real /profile
+                is declared after this block, so from 20 Nov to 1 Dec 2026 the
+                redirect won: /profile redirected to itself and rendered nothing,
+                signed in or out — no sign-out, language or delete-account
+                screen. These only ever meant the capitalised links. */}
+            <Route caseSensitive path="/About" element={<Navigate to="/about" replace />} />
+            <Route caseSensitive path="/Blog" element={<Navigate to="/blog" replace />} />
+            <Route caseSensitive path="/Changelog" element={<Navigate to="/changelog" replace />} />
+            <Route caseSensitive path="/Claim" element={<Navigate to="/claim" replace />} />
+            <Route caseSensitive path="/Restaurants" element={<Navigate to="/restaurants" replace />} />
+            <Route caseSensitive path="/Home" element={<Navigate to="/home" replace />} />
+            <Route caseSensitive path="/NewReceipt" element={<Navigate to="/new-receipt" replace />} />
+            <Route caseSensitive path="/Dashboard" element={<Navigate to="/dashboard" replace />} />
+            <Route caseSensitive path="/SessionHost" element={<Navigate to="/session-host" replace />} />
+            <Route caseSensitive path="/ReceiptDetail" element={<Navigate to="/receipt-detail" replace />} />
+            <Route caseSensitive path="/Profile" element={<Navigate to="/profile" replace />} />
 
             {/* Protected host routes */}
             <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
