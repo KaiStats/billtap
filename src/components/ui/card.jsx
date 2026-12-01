@@ -5,7 +5,11 @@ import { cn } from "@/lib/utils"
 const Card = React.forwardRef(/** @param {React.HTMLAttributes<HTMLDivElement>} props */({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("rounded-2xl border border-border/70 bg-card text-card-foreground shadow-card", className)}
+    // The BillTap 2.0 surface: the same fill, edge and shadow the hand-built
+    // cards on every screen use (index.css .bright: --card-fill, --card-edge,
+    // --card-shadow), so a <Card> and a hand-built card sit side by side
+    // without looking like two products.
+    className={cn("rounded-2xl border border-card-edge bg-card-fill text-card-foreground shadow-surface", className)}
     {...props} />
 ))
 Card.displayName = "Card"
@@ -29,7 +33,7 @@ CardTitle.displayName = "CardTitle"
 const CardDescription = React.forwardRef(/** @param {React.HTMLAttributes<HTMLDivElement>} props */({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-sm text-ink-2", className)}
     {...props} />
 ))
 CardDescription.displayName = "CardDescription"

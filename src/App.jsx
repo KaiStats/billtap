@@ -59,6 +59,8 @@ const RestaurantDashboard = lazy(() => import('@/pages/RestaurantDashboard'));
 const Login       = lazyPage(() => import('@/pages/Login'));
 const Register    = lazy(() => import('@/pages/Register'));
 const IconGenerator = lazy(() => import('@/pages/IconGenerator'));
+// The BillTap 2.0 kit on one page. Internal and noindex, like /icon-generator.
+const DesignSystem = lazy(() => import('@/pages/DesignSystem'));
 const Privacy     = lazyPage(() => import('@/pages/Privacy'));
 const Terms       = lazyPage(() => import('@/pages/Terms'));
 const Security    = lazyPage(() => import('@/pages/Security'));
@@ -304,6 +306,7 @@ const AuthenticatedApp = () => {
             <Route path="/terms" element={<Terms />} />
             <Route path="/security" element={<Security />} />
             <Route path="/icon-generator" element={<IconGenerator />} />
+            <Route path="/design-system" element={<DesignSystem />} />
             <Route path="/about" element={<About />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/podium-alternative" element={<BlogPost01PodiumAlternative />} />

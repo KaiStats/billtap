@@ -22,6 +22,13 @@ const badgeVariants = cva(
           "border-transparent bg-warning-muted text-warning-muted-foreground",
         info:
           "border-transparent bg-info-muted text-info-muted-foreground",
+        // The four states every status in BillTap reduces to. Each tint is a
+        // *-muted pair built to pass 4.5:1; the words carry the meaning and
+        // the colour only repeats it (WCAG 1.4.1).
+        danger:
+          "border-transparent bg-danger-muted text-danger-muted-foreground",
+        neutral:
+          "border-transparent bg-secondary text-secondary-foreground",
         outline: "border-border text-foreground",
       },
     },

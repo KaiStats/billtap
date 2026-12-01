@@ -5,18 +5,25 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-200 ease-out-expo active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-200 ease-out-expo active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none aria-busy:cursor-progress disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 select-none",
   {
     variants: {
       variant: {
-        // Teal is the action colour. Deep-navy label on teal is the AA-safe,
-        // premium-fintech pairing; the glow gives the press something to land on.
+        // Gold is the action colour (BillTap 2.0): ink label on gold is 8.3:1,
+        // and the gold glow gives the press something to land on.
         default:
           "bg-primary text-primary-foreground shadow-glow hover:brightness-110",
         brand:
           "bg-primary text-primary-foreground shadow-glow hover:brightness-110",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:brightness-110",
+        // "Got $21.40 from Kim": money confirmed as arrived. Leaf green with
+        // white words (4.9:1), the colour the screens already used by hand.
+        success:
+          "bg-success text-white shadow-xs hover:brightness-110",
+        // A quiet action on a busy card: tinted, no border, no glow.
+        subtle:
+          "bg-secondary text-secondary-foreground hover:bg-accent",
         outline:
           "border border-border bg-transparent text-foreground hover:bg-accent hover:border-primary/40",
         secondary:

@@ -127,6 +127,31 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
+  /*
+   * ── BillTap 2.0 semantic tokens, as classes (Phase 1 design system) ──────
+   *
+   * The screens already speak in these meanings — ~700 inline
+   * `style={{ color: "var(--text-secondary)" }}` and friends. Naming them here
+   * lets the same meaning be a class (`text-ink-2`, `text-owed`,
+   * `bg-card-fill border-card-edge`) as each screen is redone, without
+   * changing a single colour: every one resolves to the variable the theme
+   * block (.bright) already defines. docs/THEME.md has the table.
+   */
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-ink-3: var(--text-tertiary);
+  --color-ink-placeholder: var(--text-placeholder);
+  --color-owed: var(--money-owed);
+  --color-owe: var(--money-owe);
+  --color-notice-ink: var(--notice-text);
+  --color-error-ink: var(--error-text);
+  --color-link: var(--link-color);
+  --color-card-fill: var(--card-fill);
+  --color-card-edge: var(--card-edge);
+  --color-panel-fill: var(--panel-fill);
+  --color-panel-edge: var(--panel-edge);
+  --shadow-surface: var(--card-shadow);
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -479,11 +504,16 @@
 }
 
 @utility skeleton {
-  /* Premium loading skeleton — a light sweep across a raised navy base, rather
-     than a flat opacity pulse. Reduced motion falls back to a still surface. */
+  /* Loading skeleton — a light sweep across a tinted base, rather than a flat
+     opacity pulse. Reduced motion falls back to a still surface.
+
+     The base was --surface-raised, chosen when every page was navy. On the
+     2.0 light theme that is pure white, so skeletons were white blocks on
+     white cards and paper: the loading state was a blank screen. --secondary
+     is the warm tint the rest of the light UI uses for quiet fills. */
   position: relative;
   overflow: hidden;
-  background: hsl(var(--surface-raised));
+  background: hsl(var(--secondary));
   &::after {
     content: '';
     position: absolute;
