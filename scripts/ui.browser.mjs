@@ -3736,3 +3736,73 @@ test('Live Activity lists every rating newest first, and the Overview says how t
     await page.getByText('Show as a table').waitFor();
   } finally { await context.close(); }
 });
+
+// ── BillTap 2.0 design system (Phase 1) ─────────────────────────────────────
+//
+// The brief's money rule, held in a browser: an action is never shown as done
+// before the server answers. ConfirmDialog is the shared component every
+// "Undo payment?" / "Delete group?" will use, so it is tested once here, on the
+// internal /design-system page, against a stand-in server call that takes
+// 1.2 seconds and can be told to refuse.
+
+test('ConfirmDialog stays open and busy until the server answers, then closes', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/design-system`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Undo a payment' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.waitFor({ timeout: 15000 });
+    // Focus starts on the safe answer.
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Keep it');
+    await dialog.getByRole('button', { name: 'Undo payment' }).click();
+    // Mid-request: still open, action busy, Cancel unavailable, Escape ignored.
+    const action = page.getByTestId('confirm-dialog-action');
+    assert.equal(await action.getAttribute('aria-busy'), 'true');
+    assert.ok(await dialog.getByRole('button', { name: 'Keep it' }).isDisabled());
+    await page.keyboard.press('Escape');
+    assert.ok(await dialog.isVisible(), 'Escape closed the dialog mid-request');
+    // Answered: closes, and only now is the result shown.
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    await page.getByText('Confirmed by the (sample) server.').waitFor();
+  } finally { await context.close(); }
+});
+
+test('ConfirmDialog keeps a refused action on screen with the reason, and can be cancelled', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/design-system`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Same, but the server refuses' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Undo payment' }).click();
+    await dialog.getByText('The server said no. Nothing was changed.').waitFor({ timeout: 5000 });
+    assert.ok(await dialog.isVisible(), 'a refused action closed the dialog as if it had worked');
+    assert.equal(await page.getByText('Confirmed by the (sample) server.').count(), 0);
+    await dialog.getByRole('button', { name: 'Keep it' }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+  } finally { await context.close(); }
+});
+
+test('Tabs and the dropdown menu work from the keyboard', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/design-system`, { waitUntil: 'domcontentloaded' });
+    const open = page.getByRole('tab', { name: 'Open · 3' });
+    await open.focus();
+    // Radix moves focus on the next tick, and a tab activates when it gets
+    // focus, so wait for the selection rather than reading it on the same one.
+    await page.keyboard.press('ArrowRight');
+    await page.locator('[role="tab"][aria-selected="true"]', { hasText: 'Handling · 1' }).waitFor({ timeout: 3000 });
+    await page.getByText('One guest is being looked after.').waitFor();
+
+    const trigger = page.getByRole('button', { name: 'More actions for this guest' });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Mark recovered' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('menu').waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'More actions for this guest', 'focus did not return to the trigger');
+  } finally { await context.close(); }
+});
