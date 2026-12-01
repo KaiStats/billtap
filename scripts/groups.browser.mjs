@@ -24,6 +24,7 @@ import { chromium } from 'playwright';
 import { chromiumPath } from './chromium-path.mjs';
 import { fakeDb } from './fake-postgrest.mjs';
 import { HANDLERS } from '../worker/routes/functions.js';
+import { localDate } from '../shared/group-ledger.js';
 
 const DIST = resolve(import.meta.dirname, '../dist');
 const SHOTS = process.env.GROUPS_SCREENSHOTS || '';
@@ -534,10 +535,15 @@ test('Spending: your share, not what you fronted; the long view is Pro', async (
   try {
     const g = await (await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Flat', kind: 'home', members: ['Kai', 'Sam', 'Ana'] } })).json();
     const ids = g.group.members.map((m) => m.id);
-    const add = (description, amount, payer, category) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description, amount, paid_by: payer, category, split: { mode: 'equal', members: ids } } } });
+    // Dated the way the app dates them: the phone's calendar (ExpenseSheet,
+    // Group.jsx payments and billToGroup all send occurred_on). Left undated,
+    // the Worker falls back to UTC, and after 4pm Pacific these landed on
+    // tomorrow and this test failed every evening.
+    const today = localDate();
+    const add = (description, amount, payer, category) => HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, entry: { description, amount, paid_by: payer, category, occurred_on: today, split: { mode: 'equal', members: ids } } } });
     await add('Internet', '90', ids[0], 'utilities'); // Kai fronted $90; Kai's share $30
     await add('Groceries', '60', ids[1], 'groceries'); // Sam paid; Kai's share $20
-    await HANDLERS.reportGroupPayment({ env: ENV, request: new Request(`${base}/api/fn/reportGroupPayment`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, payment: { from: ids[0], to: ids[1], amount: '20' } } });
+    await HANDLERS.reportGroupPayment({ env: ENV, request: new Request(`${base}/api/fn/reportGroupPayment`, { method: 'POST' }), body: { group_id: g.group.id, edit_key: g.edit_key, payment: { from: ids[0], to: ids[1], amount: '20', occurred_on: today } } });
     await page.goto(`${base}/g/${g.group.id}#k=${g.edit_key}`);
     await page.getByRole('button', { name: 'Kai' }).click();
     await page.getByText(/Kai · not you\?/).waitFor();
