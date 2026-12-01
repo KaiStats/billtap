@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
-import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck } from "lucide-react";
+import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +22,8 @@ import { rememberHandoff, readHandoff, clearHandoff, methodName } from "@/lib/pa
 import { paymentLinks, MEMO_TYPED_BY_HAND } from "../../shared/payment-apps.js";
 import { t } from "../../shared/i18n.js";
 import LanguageSwitch from "@/components/LanguageSwitch";
+import AvatarStack from "@/components/diner/AvatarStack";
+import WhoIsJoining from "@/components/diner/WhoIsJoining";
 import { tx } from "@/lib/tx";
 
 // The diner's way into a running tab with this table (one app: a meal split
@@ -800,7 +802,7 @@ export default function Claim() {
   );
 
   const getName = (pid) => {
-    if (pid === myId) return "You";
+    if (pid === myId) return t("You");
     const p = participants.find(x => x.participant_id === pid);
     return p ? p.name : "Someone";
   };
@@ -865,6 +867,13 @@ export default function Claim() {
             )}
           </div>
 
+          {/* The table, before the dishes: who is here, what each owes so
+              far, and whose money is in. Was a row of chips under the last
+              item, where nobody scrolled to it. */}
+          {(participants || []).length > 1 && (
+            <WhoIsJoining participants={participants} myId={myId} />
+          )}
+
           {/* Search + Claim All toolbar */}
           <div className="flex gap-2 items-center pb-1">
             {items.length >= 8 && (
@@ -918,7 +927,6 @@ export default function Claim() {
             const lockedBySettled = sharedByOthers && claimed.some(
               pid => (participants || []).find(p => p.participant_id === pid)?.payment_status === "paid",
             );
-            const claimerInitial = claimed.length > 0 ? ((participants || []).find(p => p.participant_id === claimed[0])?.name?.[0] || "?") : "";
 
             /*
              * The Expand control sits beside the claim button, not inside it. It
@@ -970,25 +978,35 @@ export default function Claim() {
                 }
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                  {/* min-w-0 down this chain lets a long list of names truncate
+                      instead of pushing the price off the card and widening
+                      the page on a phone. */}
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                       isMine ? "bg-primary border-primary" : sharedByOthers ? "bg-foreground/10 border-foreground/20" : "border-foreground/20"
                     }`}>
                       {isMine && <Check className="animate-pop w-3.5 h-3.5 text-primary-foreground" aria-hidden="true" />}
-                      {sharedByOthers && <span className="text-xs font-bold text-foreground/70">{claimerInitial}</span>}
+                      {/* Someone else is on it: the faces below say who, so the
+                          circle says what a tap does — join them. */}
+                      {sharedByOthers && !lockedBySettled && <Plus className="w-3.5 h-3.5 text-foreground/70" aria-hidden="true" />}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className={`font-semibold text-sm ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>
                         {item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}
                       </div>
+                      {/* Who is on this dish: their faces, then their names.
+                          The faces are for a glance across the table; the
+                          names are what a diner actually reads. The stack is
+                          aria-hidden here because the names follow in text. */}
                       {claimed.length > 0 && (
-                        <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                          {claimed.map(pid => (
-                            <span key={pid} className={`text-xs px-1.5 py-0.5 rounded-full ${pid === myId ? "bg-brand/20 text-brand-muted-foreground" : "bg-foreground/5 text-foreground/70"}`}>
-                              👤 {getName(pid)}
-                            </span>
-                          ))}
-                          {claimed.length > 1 && <span className="text-xs text-foreground/70">÷{claimed.length}</span>}
+                        <div className="flex items-center gap-1.5 mt-1 min-w-0" data-testid="claimers">
+                          <span aria-hidden="true" className="inline-flex shrink-0">
+                            <AvatarStack people={claimed.map(pid => ({ id: pid, name: (participants || []).find(p => p.participant_id === pid)?.name || getName(pid) }))} size={22} max={4} />
+                          </span>
+                          <span className="text-xs text-foreground/70 truncate">
+                            {claimed.map(getName).join(", ")}
+                            {claimed.length > 1 && <span className="tabular-nums"> · ÷{claimed.length}</span>}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -1043,27 +1061,6 @@ export default function Claim() {
             </div>
           )}
 
-          {/* Participants */}
-          {(participants || []).length > 1 && (
-            <div className="pt-2">
-              <p className="text-xs text-muted-foreground font-medium mb-2">{t("In this split:")}</p>
-              <div className="flex gap-2 flex-wrap">
-                {participants.map(p => (
-                  <div key={p.participant_id} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${p.participant_id === myId ? "bg-brand/20 text-brand-muted-foreground border border-brand/30" : "bg-foreground/5 text-foreground/70 border border-foreground/10"}`}>
-                    <div className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] bg-current opacity-60">{(p.name || "?")[0].toUpperCase()}</div>
-                    {p.participant_id === myId ? t("You") : p.name}
-                    {/* Two different facts, so two different marks. One tick
-                        used to mean either, which left the table unable to tell
-                        who the host had actually confirmed from who had merely
-                        tapped the button — and the hourglass is exactly the
-                        state that still needs checking. */}
-                    {p.payment_status === "paid" && <span title={t("Confirmed by the host")}> ✓</span>}
-                    {p.payment_status === "pending_verification" && <span title={t("Sent — waiting for the host to confirm")}> ⏳</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -1086,6 +1083,13 @@ export default function Claim() {
               <p className="mono text-4xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</p>
             </div>
           </div>
+          {/* The same table row an itemized split opens with, so an even
+              split shows who is in it and whose money has arrived too. */}
+          {participants.length > 1 && (
+            <div className="mt-4">
+              <WhoIsJoining participants={participants} myId={myId} />
+            </div>
+          )}
         </div>
       )}
 
@@ -1287,7 +1291,7 @@ export default function Claim() {
                     </div>
                   )}
                 </div>
-                <div className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</div>
+                <div key={myShare.toFixed(2)} className="mono text-3xl font-semibold tabular-nums text-primary animate-value-tick">${myShare.toFixed(2)}</div>
               </div>
             ) : (
               <p className="text-center text-foreground/40 text-sm">{t("Tap items above to claim them")}</p>
@@ -1311,7 +1315,7 @@ export default function Claim() {
                   ]} />
                 )}
               </div>
-              <div className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</div>
+              <div key={myShare.toFixed(2)} className="mono text-3xl font-semibold tabular-nums text-primary animate-value-tick">${myShare.toFixed(2)}</div>
             </div>
           )}
           {handoff && !alreadyPaid ? (

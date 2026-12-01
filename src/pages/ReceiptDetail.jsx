@@ -6,6 +6,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import AppHeader from "@/components/AppHeader";
+import { Avatar } from "@/components/groups/ui";
+import AvatarStack from "@/components/diner/AvatarStack";
 import ReceiptDetailSkeleton from "@/components/ReceiptDetailSkeleton";
 import { useMutationOptimistic } from "@/hooks/useMutationOptimistic";
 import { getHostKey } from "@/lib/hostKey";
@@ -223,6 +225,13 @@ export default function ReceiptDetail() {
     return p ? p.name : "?";
   };
 
+  // The host's headline: what is still out there, and whose it is. The same
+  // two buckets the money breakdown below calls "Sent, check it arrived" and
+  // "Not paid yet", added together — so the big number and the small ones
+  // can never disagree.
+  const stillOut = Math.round((money.unpaid + money.waiting) * 100) / 100;
+  const stillOwing = participants.filter(p => p.payment_status !== "paid" && (p.amount_owed || 0) > 0);
+
   const rightAction = isHost ? (
     <button
       onClick={() => navigate(sessionPath('/session-host', sessionId))}
@@ -266,6 +275,33 @@ export default function ReceiptDetail() {
                 <Share2 className="w-4 h-4 mr-2" aria-hidden="true" />
                 {t("Share BillTap with friends")}
               </Button>
+            </div>
+          )}
+
+          {/*
+            "You're owed" first, the way every money app opens: one number the
+            host is carrying, and the faces of who it is waiting on. Host only —
+            a guest looking at the bill is not owed anything.
+          */}
+          {isHost && stillOut > 0.009 && (
+            <div className="mb-5 rounded-2xl p-5" data-testid="still-owed" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)', boxShadow: 'var(--card-shadow)' }}>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("Still owed to you")}</p>
+              <div className="mt-1 flex items-end justify-between gap-3 flex-wrap">
+                <p key={stillOut.toFixed(2)} className="mono text-4xl font-semibold tabular-nums text-foreground animate-value-tick">${stillOut.toFixed(2)}</p>
+                {stillOwing.length > 0 && (
+                  <AvatarStack
+                    people={stillOwing.map(p => ({ id: p.participant_id, name: p.name }))}
+                    size={32}
+                    max={5}
+                    label={t("Waiting on {names}", { names: stillOwing.map(p => p.name).join(", ") })}
+                  />
+                )}
+              </div>
+              {money.waiting > 0.009 && (
+                <p className="mt-2 text-sm" style={{ color: 'var(--notice-text)' }}>
+                  {t("${amount} of it says it's on the way — check it arrived.", { amount: money.waiting.toFixed(2) })}
+                </p>
+              )}
             </div>
           )}
 
@@ -389,13 +425,14 @@ export default function ReceiptDetail() {
                 const claimed = item.claimed_by || [];
                 return (
                   <div key={i} className="flex justify-between text-sm items-start py-1">
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-foreground font-medium">{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
                       {claimed.length > 0 && (
-                        <div className="flex gap-1 mt-0.5 flex-wrap">
-                          {claimed.map(pid => (
-                            <span key={pid} className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">👤 {getName(pid)}</span>
-                          ))}
+                        <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                          <span aria-hidden="true" className="inline-flex shrink-0">
+                            <AvatarStack people={claimed.map(pid => ({ id: pid, name: getName(pid) }))} size={20} max={4} />
+                          </span>
+                          <span className="text-xs text-muted-foreground truncate">{claimed.map(getName).join(", ")}</span>
                         </div>
                       )}
                     </div>
@@ -459,7 +496,9 @@ export default function ReceiptDetail() {
                       sweep) the badge pushed the name and amount down to a few
                       pixels wide. Now the badge drops under them. */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 basis-32">
+                    <div className="min-w-0 flex-1 basis-44 flex items-start gap-3">
+                      <Avatar id={p.participant_id} name={p.name} size={40} />
+                      <div className="min-w-0 flex-1">
                       <div className="font-semibold text-foreground break-words">{p.name}</div>
                       <div className="mono text-primary font-semibold text-xl mt-0.5 tabular-nums">
                         ${(settled ? (p.paid_amount ?? owes) : owes).toFixed(2)}
@@ -469,6 +508,7 @@ export default function ReceiptDetail() {
                           {t("Claimed ${value} more after paying — still owes it.", { value: drift.toFixed(2) })}
                         </p>
                       )}
+                      </div>
                     </div>
                     <Badge className={state.cls}>
                       {settled

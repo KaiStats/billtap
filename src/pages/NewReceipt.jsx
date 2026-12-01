@@ -700,18 +700,19 @@ export default function NewReceipt() {
         {/* Scanning animation overlay */}
         {(uploading || parsing) && imageUrl && (
           <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(8px)' }}>
-            <div className="relative w-full max-w-xs rounded-2xl overflow-hidden" style={{ maxHeight: 300 }}>
-              <img src={imageUrl} alt={t("Receipt being scanned")} className="w-full object-cover rounded-2xl opacity-60" style={{ maxHeight: 300 }} />
-              {/* Animated scan line */}
-              <div
-                className="absolute left-0 right-0 h-0.5"
-                style={{
-                  background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)',
-                  animation: 'scanline 1.8s ease-in-out infinite',
-                  top: '0%',
-                }}
-              />
-              <style>{`@keyframes scanline { 0%{top:0%} 50%{top:95%} 100%{top:0%} }`}</style>
+            {/* The photo inside the same gold frame the pick screen showed,
+                with a bar sweeping it and a light passing over it while it is
+                read. CSS only (src/index.css, "Diner flow motion"); all of it
+                holds still under reduced motion. */}
+            <div className="viewfinder rounded-2xl p-3 w-full max-w-xs shadow-lg">
+              <div className="scan-beam relative rounded-xl overflow-hidden bg-white" style={{ maxHeight: 300 }}>
+                <img src={imageUrl} alt={t("Receipt being scanned")} className="w-full object-cover opacity-80" style={{ maxHeight: 300 }} />
+                <div
+                  aria-hidden="true"
+                  className="animate-scanline absolute left-0 right-0 h-0.5"
+                  style={{ background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)', boxShadow: '0 0 12px hsl(var(--primary) / 0.8)' }}
+                />
+              </div>
             </div>
             <div className="mt-6 text-center space-y-2">
               <p className="text-foreground font-bold text-lg">{uploading ? t("Uploading receipt…") : t("Reading your receipt…")}</p>
@@ -719,12 +720,13 @@ export default function NewReceipt() {
                 {[0, 1, 2].map(i => (
                   <div
                     key={i}
-                    className="w-1.5 h-1.5 rounded-full bg-primary"
-                    style={{ animation: `dotpulse 1.2s cubic-bezier(0.23,1,0.32,1) ${i * 0.2}s infinite` }}
+                    aria-hidden="true"
+                    className="animate-dotpulse w-1.5 h-1.5 rounded-full bg-primary"
+                    style={{ animationDelay: `${i * 0.2}s` }}
                   />
                 ))}
               </div>
-              <style>{`@keyframes dotpulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }`}</style>
+              <p className="text-sm text-muted-foreground">{t("Finding every dish, the tax and the tip")}</p>
             </div>
           </div>
         )}
@@ -778,29 +780,38 @@ export default function NewReceipt() {
               onDrop={handleDrop}
               onDragOver={(e) => e.preventDefault()}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && document.getElementById("file-input").click()}
-              className="border-2 border-dashed border-brand/30 rounded-2xl p-10 text-center cursor-pointer hover:border-brand/60 transition-colors bg-brand/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
+              // The camera app's "line it up here" frame: gold corners on
+              // white, instead of a dashed upload box. Same button, same input.
+              className="viewfinder group rounded-2xl p-3 text-center cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => document.getElementById("file-input").click()}
             >
               {imageUrl ? (
                 <img src={imageUrl} alt={t("Receipt")} loading="lazy" decoding="async" className="max-h-64 mx-auto rounded-xl object-contain" />
               ) : (
-                <>
+                <div className="flex flex-col items-center justify-center px-6 py-10 min-h-56">
                   {/* A phone has no drag and drop and no click. Same input either
                       way; iOS and Android offer camera or library from it. */}
+                  <span className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-glow transition-transform duration-200 ease-out-expo group-active:scale-95 mb-4">
+                    {touch
+                      ? <Camera className="w-7 h-7" aria-hidden="true" />
+                      : <Upload className="w-7 h-7" aria-hidden="true" />}
+                  </span>
                   {touch ? (
                     <>
-                      <Camera className="w-12 h-12 mx-auto text-brand mb-3" aria-hidden="true" />
-                      <p className="text-foreground font-semibold">{t("Tap to take a photo")}</p>
+                      <p className="text-foreground font-semibold text-lg">{t("Tap to take a photo")}</p>
                       <p className="text-muted-foreground text-sm mt-1">{t("Or choose one from your photos. We read it right away.")}</p>
                     </>
                   ) : (
                     <>
-                      <Upload className="w-12 h-12 mx-auto text-brand/50 mb-3" aria-hidden="true" />
-                      <p className="text-foreground font-semibold">{t("Drop receipt photo here or click to upload")}</p>
+                      <p className="text-foreground font-semibold text-lg">{t("Drop receipt photo here or click to upload")}</p>
                       <p className="text-muted-foreground text-sm mt-1">{t("JPG, PNG, HEIC supported")}</p>
                     </>
                   )}
-                </>
+                  <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-medium text-foreground/70">
+                    <li className="rounded-full px-3 py-1 bg-secondary">{t("Whole receipt in the frame")}</li>
+                    <li className="rounded-full px-3 py-1 bg-secondary">{t("Flat, in good light")}</li>
+                  </ul>
+                </div>
               )}
             </div>
             <input id="file-input" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} aria-label={t("Upload receipt image")} />

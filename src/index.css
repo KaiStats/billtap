@@ -315,6 +315,91 @@
   }
 }
 
+/*
+ * ── Diner flow motion (BillTap 2.0 design pass, Dec 2026) ───────────────────
+ *
+ * Effects in the spirit of Magic UI's "border beam" and "number ticker",
+ * written here in CSS instead of installed. The diner path (/claim,
+ * /new-receipt, /receipt-detail) is deliberately free of framer-motion — see
+ * AnimatedPage in src/App.jsx — and src/dinerMotion.test.mjs keeps it that way.
+ * Every one stops dead under prefers-reduced-motion, leaving the final state.
+ */
+@utility animate-scanline {
+  /* The bar that sweeps the receipt while it is read. */
+  animation: scanline 1.8s var(--ease-in-out, ease-in-out) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+    top: 50% !important;
+  }
+}
+
+@utility animate-dotpulse {
+  animation: dotpulse 1.2s var(--ease-out) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@utility animate-value-tick {
+  /* A money figure that just changed: the new number rises into place. The
+     text is the final value from the first frame, so nothing reading the page
+     (a screen reader, a test, a screenshot) ever sees an in-between number. */
+  animation: value-tick 0.32s var(--ease-out) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@utility scan-beam {
+  /* A soft gold light that travels the receipt frame while it is read. */
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, hsl(var(--primary) / 0.28) 50%, transparent 65%);
+    transform: translateX(-140%);
+    animation: sheen 2.4s var(--ease-in-out, ease-in-out) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after { animation: none !important; opacity: 0 !important; }
+  }
+}
+
+@utility viewfinder {
+  /*
+   * Four gold corner brackets, the "line it up here" frame a camera app draws.
+   * Drawn with eight gradients on the element itself, so it costs no markup
+   * and no images, and scales with whatever box it is put on.
+   */
+  --vf-len: 28px;
+  --vf-w: 4px;
+  --vf-c: hsl(var(--primary));
+  background:
+    linear-gradient(var(--vf-c), var(--vf-c)) top left / var(--vf-len) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) top left / var(--vf-w) var(--vf-len) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) top right / var(--vf-len) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) top right / var(--vf-w) var(--vf-len) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / var(--vf-len) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / var(--vf-w) var(--vf-len) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / var(--vf-len) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / var(--vf-w) var(--vf-len) no-repeat;
+  /* Set after the shorthand so the box is never see-through, whatever order
+     a bg-* class lands in. */
+  background-color: hsl(var(--card));
+}
+
 @utility reveal {
   /* Scroll reveal target. Progressive enhancement via the `scripting` media
      feature: the hidden start applies only where JS actually runs to un-hide it
@@ -1245,6 +1330,18 @@
     100% { box-shadow: 0 0 0 0 hsl(165 100% 45% / 0); }
   }
   @keyframes skeleton-sweep { 100% { transform: translateX(100%); } }
+  @keyframes scanline {
+    0%, 100% { top: 2%; }
+    50%      { top: 96%; }
+  }
+  @keyframes dotpulse {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50%      { opacity: 1;   transform: scale(1); }
+  }
+  @keyframes value-tick {
+    from { opacity: 0.35; transform: translateY(6px); }
+    to   { opacity: 1;    transform: translateY(0); }
+  }
 }
 
 /* ── Page transitions ────────────────────────────────────────────────────────
