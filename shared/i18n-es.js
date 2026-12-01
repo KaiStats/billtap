@@ -791,7 +791,6 @@ export const ES = {
   "Add your Venmo, Cash App, Zelle or PayPal so everyone knows where to send it.": "Agrega tu Venmo, Cash App, Zelle o PayPal para que todos sepan a dónde enviarlo.",
   "Add →": "Agregar →",
   "QR code to join: {title}": "Código QR para unirse: {title}",
-  "Have everyone scan this 📱": "Que todos escaneen esto 📱",
   "Copied!": "¡Copiado!",
   "Copy": "Copiar",
   "Waiting for guests…": "Esperando invitados…",
@@ -1048,7 +1047,6 @@ export const ES = {
   "Stop reminders": "Detener recordatorios",
   "Split our bill with BillTap": "Dividamos la cuenta con BillTap",
   "Pick Venmo, Cash App, Zelle or PayPal.": "Elige Venmo, Cash App, Zelle o PayPal.",
-  "🎉 Everyone paid!": "🎉 ¡Todos pagaron!",
   "Paid ✓": "Pagado ✓",
   "Language": "Idioma",
   "Ask": "Preguntar",
@@ -1066,4 +1064,9 @@ export const ES = {
   "Still owed to you": "Todavía te deben",
   "Waiting on {names}": "Esperando a {names}",
   "${amount} of it says it's on the way — check it arrived.": "${amount} de eso dice que ya va en camino — revisa que haya llegado.",
+
+  // BillTap 2.0 Phase 2A: the host flow
+  "Have everyone at the table scan this": "Que todos en la mesa escaneen esto",
+  "Collected": "Cobrado",
+  "Everyone paid!": "¡Todos pagaron!",
 };

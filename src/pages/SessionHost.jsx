@@ -7,6 +7,8 @@ import { settlementSummary } from "../../shared/settlement.js";
 import { QRCodeSVG } from "qrcode.react";
 import confetti from "canvas-confetti";
 import { Copy, Check, Users, ArrowRight, MessageSquare, Mail, Share2, DollarSign, Settings } from "lucide-react";
+import AvatarStack from "@/components/diner/AvatarStack";
+import Money from "@/components/ui/money";
 import { tableFairness } from '@/lib/fairness';
 import { shareCardLines, drawShareCard, shareCardImage } from '@/lib/shareCard';
 import { Button } from "@/components/ui/button";
@@ -317,17 +319,20 @@ function SessionHostComponent() {
       <div className="relative z-10 max-w-sm w-full space-y-5">
         {/* Header */}
         <div className="text-center">
-          <div className="text-4xl mb-2">🎉</div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">{t("Your bill is ready!")}</h1>
-          <p className="text-foreground/60 mt-1 text-sm">{session.title} ·{' '}
-            <span className="mono text-foreground font-bold tabular-nums">${(session.total_amount || 0).toFixed(2)}</span>
+          {/* BillTap 2.0: a gold seal, not a party emoji — this is the screen
+              held up to a whole table, and it should read as done-and-correct. */}
+          <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow" aria-hidden="true">
+            <Check className="size-6" strokeWidth={3} />
+          </span>
+          <h1 className="text-2xl font-black text-ink tracking-tight">{t("Your bill is ready!")}</h1>
+          <p className="text-ink-2 mt-1 text-sm">{session.title} ·{' '}
+            <Money value={session.total_amount || 0} size="sm" className="font-bold" />
           </p>
         </div>
 
         {/* Main card */}
         <div
-          className="rounded-3xl p-6 space-y-5"
-          style={{ background: 'var(--panel-fill)', backdropFilter: 'blur(20px)', border: '1px solid var(--panel-edge)', boxShadow: 'var(--card-shadow)' }}
+          className="rounded-3xl p-6 space-y-5 bg-card-fill border border-card-edge shadow-surface"
         >
           {/* Payment Setup Modal */}
           {showPaymentSetup && (
@@ -432,19 +437,18 @@ function SessionHostComponent() {
             <button
               type="button"
               onClick={() => setShowPaymentSetup(true)}
-              className="w-full text-left rounded-2xl p-4 flex items-start gap-3 transition active:scale-[0.99]"
-              style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)" }}
+              className="w-full text-left rounded-2xl p-4 flex items-start gap-3 transition active:scale-[0.99] bg-warning-muted border border-notice-ink/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <DollarSign className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+              <DollarSign className="w-5 h-5 shrink-0 mt-0.5 text-notice-ink" aria-hidden="true" />
               <span className="flex-1 min-w-0">
-                <span className="block font-semibold text-sm text-foreground">
+                <span className="block font-semibold text-sm text-ink">
                   {t("Guests can't pay you yet")}
                 </span>
-                <span className="block text-xs mt-1 text-foreground/60">
+                <span className="block text-xs mt-1 text-ink-2">
                   {t("Add your Venmo, Cash App, Zelle or PayPal so everyone knows where to send it.")}
                 </span>
               </span>
-              <span className="text-xs font-semibold shrink-0 mt-0.5" style={{ color: "var(--notice-text)" }}>{t("Add →")}</span>
+              <span className="text-xs font-semibold shrink-0 mt-0.5 text-notice-ink">{t("Add →")}</span>
             </button>
           )}
 
@@ -453,41 +457,33 @@ function SessionHostComponent() {
             <div className="bg-white p-4 rounded-2xl shadow-xl" role="img" aria-label={t("QR code to join: {title}", { title: session.title })}>
               <QRCodeSVG value={claimUrl} size={200} fgColor="#0a1120" level="H" includeMargin={false} title={t("QR code that opens this bill")} />
             </div>
-            <p className="text-foreground/60 font-medium text-sm text-center">{t("Have everyone scan this 📱")}</p>
+            <p className="text-ink-2 font-medium text-sm text-center">{t("Have everyone at the table scan this")}</p>
           </div>
 
           {/* Link */}
-          <div
-            className="flex gap-2 items-center rounded-xl p-3"
-            style={{ background: 'hsl(var(--foreground) / 0.06)', border: '1px solid hsl(var(--foreground) / 0.1)' }}
-          >
-            <span className="text-xs text-foreground/50 font-mono flex-1 truncate">{claimUrl}</span>
-            <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-7 px-3 border-foreground/20 text-foreground hover:bg-foreground/10">
+          <div className="flex gap-2 items-center rounded-xl py-2 pl-3 pr-2 bg-secondary border border-card-edge">
+            <span className="text-xs text-ink-2 font-mono flex-1 truncate">{claimUrl}</span>
+            <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-9 px-3 bg-card">
               {copied
-                ? <><Check className="w-3 h-3 text-emerald-400 mr-1" aria-hidden="true" /><span className="text-xs text-emerald-400">{t("Copied!")}</span></>
-                : <><Copy className="w-3 h-3 mr-1" aria-hidden="true" /><span className="text-xs">{t("Copy")}</span></>}
+                ? <><Check className="w-3.5 h-3.5 text-owed" aria-hidden="true" /><span className="text-xs text-owed">{t("Copied!")}</span></>
+                : <><Copy className="w-3.5 h-3.5" aria-hidden="true" /><span className="text-xs">{t("Copy")}</span></>}
             </Button>
           </div>
 
           {/* Live Participants */}
-          <div
-            className="flex items-center justify-between rounded-xl p-3"
-            style={{ background: 'hsl(var(--primary) / 0.15)', border: '1px solid hsl(var(--primary) / 0.25)' }}
-          >
-            <div className="flex items-center gap-2 text-foreground/80 font-semibold text-sm">
-              <Users className="w-4 h-4" aria-hidden="true" />
-              {participants.length === 0 ? t("Waiting for guests…") : t("{length} joined", { length: participants.length })}
+          {/* Who is here: the same faces, in the same colours, the diners see
+              on their own claim screens (AvatarStack hashes the participant id). */}
+          <div className="flex items-center justify-between gap-3 rounded-xl p-3 bg-card-fill border border-card-edge">
+            <div className="flex items-center gap-2 text-ink font-semibold text-sm min-w-0">
+              <Users className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
+              <span className="truncate">{participants.length === 0 ? t("Waiting for guests…") : t("{length} joined", { length: participants.length })}</span>
             </div>
-            <div className="flex gap-1">
-              {participants.slice(0, 6).map((p, i) => (
-                <div key={i} aria-label={p.name || t("Guest")} className="w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold shadow-xs ring-2 ring-background">
-                  {(p.name || "?")[0].toUpperCase()}
-                </div>
-              ))}
-              {participants.length > 6 && (
-                <div className="w-7 h-7 bg-foreground/10 text-foreground/60 rounded-full flex items-center justify-center text-xs">+{participants.length - 6}</div>
-              )}
-            </div>
+            <AvatarStack
+              people={participants.map((p, i) => ({ id: p.participant_id || `guest-${i}`, name: p.name || t("Guest") }))}
+              size={30}
+              max={6}
+              className="shrink-0"
+            />
           </div>
 
           {/*
@@ -553,60 +549,64 @@ function SessionHostComponent() {
             </div>
           )}
 
-          {/* Payment Progress */}
+          {/* Payment Progress
+
+              BillTap 2.0: one figure first — the money that is back — then the
+              head count, then a bar in two parts: confirmed (green) and "says
+              they sent it" (gold, still the host's to check). Every number is
+              settlementSummary's, the same one the bill screen shows, so the two
+              screens can never disagree. Text is ink-2/ink-3 (≥5.7:1); it was
+              foreground at 40–60% opacity, nine axe contrast failures on white. */}
           {participants.length > 0 && (() => {
             const paidCount = participants.filter(p => p.payment_status === "paid").length;
             const awaitingCount = participants.filter(p => p.payment_status === "pending_verification").length;
             const pct = Math.round((paidCount / participants.length) * 100);
+            const sentPct = Math.round((awaitingCount / participants.length) * 100);
             const allDone = paidCount === participants.length;
             const waitingForLast = paidCount === participants.length - 1 && participants.length > 1;
+            const money = settlementSummary(session);
+            const collectedTone = allDone ? "owed" : "default";
             return (
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className={allDone ? "text-emerald-400" : "text-foreground/60"}>
-                    {allDone
-                      ? t("🎉 Everyone paid!")
-                      : awaitingCount > 0
-                        ? t("{paidCount} of {length} confirmed · {awaitingCount} to check", { paidCount, length: participants.length, awaitingCount })
-                        : t("{paidCount} of {length} confirmed", { paidCount, length: participants.length })}
-                  </span>
-                  <span className={allDone ? "text-emerald-400" : "text-foreground/40"}>{pct}%</span>
+              <div className="space-y-3 rounded-2xl p-4 bg-secondary/60 border border-card-edge">
+                <div className="flex items-end justify-between gap-3" data-testid="host-money">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">{t("Collected")}</p>
+                    <p className="text-sm text-ink-2 mt-0.5">
+                      {tx("{collected} of {total} back", {
+                        collected: <Money key="c" value={money.collected} size="lg" tone={collectedTone} tick />,
+                        total: <Money key="t" value={money.total} size="sm" className="font-medium text-ink-2" />,
+                      })}
+                    </p>
+                  </div>
+                  <span className={`mono text-sm font-semibold tabular-nums ${allDone ? "text-owed" : "text-ink-3"}`}>{pct}%</span>
                 </div>
-                {/* The same money summary the bill screen shows, so the host
-                    sees dollars here too, not just a head count. */}
-                {(() => {
-                  const money = settlementSummary(session);
-                  return (
-                    <div className="text-xs text-foreground/50 flex flex-wrap gap-x-3 gap-y-0.5" data-testid="host-money">
-                      <span>
-                        {tx("{collected} of {total} back", { collected: <span className="mono text-foreground font-semibold tabular-nums">${money.collected.toFixed(2)}</span>, total: <span className="mono tabular-nums">${money.total.toFixed(2)}</span> })}
-                      </span>
-                      {money.waiting > 0 && (
-                        <span className="text-amber-300">{t("${amount} sent, check it", { amount: money.waiting.toFixed(2) })}</span>
-                      )}
-                      {money.unclaimed > 0.01 && (
-                        <span className="text-red-300">{t("${amount} unclaimed", { amount: money.unclaimed.toFixed(2) })}</span>
-                      )}
-                    </div>
-                  );
-                })()}
+
                 <div
                   role="progressbar"
                   aria-valuenow={paidCount}
                   aria-valuemin={0}
                   aria-valuemax={participants.length}
                   aria-label={t("{paidCount} of {length} payments confirmed", { paidCount, length: participants.length })}
-                  className="w-full bg-foreground/10 rounded-full h-2.5 overflow-hidden"
+                  className="flex w-full h-2.5 rounded-full overflow-hidden bg-card"
                 >
-                  <div
-                    className={`h-2.5 rounded-full transition-all duration-700 ${waitingForLast ? "animate-pulse" : ""}`}
-                    style={{
-                      width: `${pct}%`,
-                      background: allDone
-                        ? 'linear-gradient(90deg, var(--money-owed), color-mix(in srgb, var(--money-owed) 70%, white))'
-                        : 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))',
-                    }}
-                  />
+                  <div className={`h-full bg-owed transition-[width] duration-700 ease-out-expo ${waitingForLast ? "animate-pulse motion-reduce:animate-none" : ""}`} style={{ width: `${pct}%` }} />
+                  {sentPct > 0 && <div className="h-full bg-primary transition-[width] duration-700 ease-out-expo" style={{ width: `${sentPct}%` }} />}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  <span className={`font-semibold ${allDone ? "text-owed" : "text-ink-2"}`}>
+                    {allDone
+                      ? t("Everyone paid!")
+                      : awaitingCount > 0
+                        ? t("{paidCount} of {length} confirmed · {awaitingCount} to check", { paidCount, length: participants.length, awaitingCount })
+                        : t("{paidCount} of {length} confirmed", { paidCount, length: participants.length })}
+                  </span>
+                  {money.waiting > 0 && (
+                    <span className="text-notice-ink font-medium">{t("${amount} sent, check it", { amount: money.waiting.toFixed(2) })}</span>
+                  )}
+                  {money.unclaimed > 0.01 && (
+                    <span className="text-error-ink font-medium">{t("${amount} unclaimed", { amount: money.unclaimed.toFixed(2) })}</span>
+                  )}
                 </div>
               </div>
             );
@@ -614,27 +614,23 @@ function SessionHostComponent() {
 
           {/* Items claimed progress */}
           {session.status === "claiming" && totalItems > 0 && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs text-foreground/50">
-                <span>{t("Items claimed")}</span><span>{claimedItems}/{totalItems}</span>
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs font-medium text-ink-2">
+                <span>{t("Items claimed")}</span><span className="mono tabular-nums">{claimedItems}/{totalItems}</span>
               </div>
-              <div role="progressbar" aria-valuenow={claimedItems} aria-valuemin={0} aria-valuemax={totalItems} aria-label={t("Items claimed")} className="w-full bg-foreground/10 rounded-full h-2">
-                <div className="h-2 rounded-full transition-all" style={{ width: `${(claimedItems / totalItems) * 100}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
+              <div role="progressbar" aria-valuenow={claimedItems} aria-valuemin={0} aria-valuemax={totalItems} aria-label={t("Items claimed")} className="w-full bg-secondary rounded-full h-2 overflow-hidden">
+                <div className="h-2 rounded-full bg-primary transition-[width] duration-500 ease-out-expo" style={{ width: `${(claimedItems / totalItems) * 100}%` }} />
               </div>
             </div>
           )}
 
           {/* All paid celebration banner */}
           {allPaidCelebrated && (
-            <div
-              className="rounded-2xl p-4 text-center space-y-3"
-              style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.15), hsl(var(--success) / 0.1))', border: '1px solid hsl(var(--primary) / 0.3)' }}
-            >
-              <p className="text-emerald-300 font-black text-lg">{t("🎉 Everyone's paid! Enjoy your meal!")}</p>
+            <div className="rounded-2xl p-4 text-center space-y-3 bg-success-muted border border-owed/25">
+              <p className="text-owed font-black text-lg">{t("🎉 Everyone's paid! Enjoy your meal!")}</p>
               <button
                 onClick={() => setShowSummaryCard(true)}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-foreground transition-all active:scale-95"
-                style={{ background: 'hsl(var(--primary) / 0.25)', border: '1px solid hsl(var(--primary) / 0.4)' }}
+                className="px-4 py-2 rounded-xl text-sm font-bold text-ink bg-card border border-card-edge transition-all active:scale-95"
               >
                 {t("Share Split Summary ↗")}
               </button>
@@ -685,7 +681,7 @@ function SessionHostComponent() {
                     ].map(({ label, value }) => (
                       <div key={label} className="rounded-xl p-3" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
                         <div className="mono text-foreground font-semibold text-lg tabular-nums">{value}</div>
-                        <div className="text-foreground/40 text-xs">{label}</div>
+                        <div className="text-ink-3 text-xs">{label}</div>
                       </div>
                     ))}
                   </div>
@@ -703,7 +699,7 @@ function SessionHostComponent() {
                       <div className="mono font-black text-xl tabular-nums" style={{ color: 'var(--money-owed)' }}>
                         ${fairness.moved.toFixed(2)}
                       </div>
-                      <div className="text-foreground/50 text-xs mt-0.5">
+                      <div className="text-ink-2 text-xs mt-0.5">
                         {fairness.spared === 1 ? t("went back to the 1 person who ordered less") : t("went back to the {n} people who ordered less", { n: fairness.spared })}
                       </div>
                     </div>
@@ -716,7 +712,7 @@ function SessionHostComponent() {
                     >
                       {t("Share Summary")}
                     </button>
-                    <button onClick={() => setShowSummaryCard(false)} className="h-12 px-4 rounded-xl font-bold text-foreground/50 text-sm" style={{ background: 'hsl(var(--foreground) / 0.05)' }}>
+                    <button onClick={() => setShowSummaryCard(false)} className="h-12 px-4 rounded-xl font-bold text-ink-2 text-sm bg-secondary">
                       {t("Close")}
                     </button>
                   </div>
@@ -727,14 +723,14 @@ function SessionHostComponent() {
 
           {/* Share Options */}
           <div>
-            <p className="text-center text-xs text-foreground/40 mb-3">{t("Or share via")}</p>
+            <p className="text-center text-xs text-ink-3 mb-3">{t("Or share via")}</p>
             <div className="flex gap-2 justify-center">
               {[
                 { label: t("Text"),  icon: MessageSquare, onClick: shareViaText },
                 { label: t("Email"), icon: Mail,          onClick: shareViaEmail },
                 { label: t("More"),  icon: Share2,        onClick: shareNative },
               ].map(({ label, icon: Icon, onClick }) => (
-                <button key={label} onClick={onClick} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-foreground/70 hover:text-foreground transition-colors" style={{ background: 'hsl(var(--foreground) / 0.06)', border: '1px solid hsl(var(--foreground) / 0.1)' }}>
+                <button key={label} onClick={onClick} className="flex-1 flex items-center justify-center gap-1.5 min-h-11 rounded-xl text-xs font-semibold text-ink-2 hover:text-ink bg-secondary border border-card-edge transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {label}
                 </button>
               ))}
