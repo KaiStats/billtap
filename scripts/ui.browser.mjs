@@ -3047,7 +3047,7 @@ test('a host who already set a handle is not nagged', async () => {
   const { context, page } = await phone({ hostSession: paid });
   try {
     await page.goto(`${base}/session-host?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
-    await page.getByText(/Have everyone scan this/i).waitFor({ timeout: 15000 });
+    await page.getByText(/Have everyone at the table scan this/i).waitFor({ timeout: 15000 });
     assert.equal(await page.getByText(/Guests can't pay you yet/i).count(), 0);
   } finally { await context.close(); }
 });

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
-import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode } from "lucide-react";
+import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -641,10 +641,10 @@ export default function NewReceipt() {
           {/* Step indicator */}
           <div className="flex flex-wrap gap-x-4 gap-y-2 mt-4">
             {[t("Take a photo"), t("Check it")].map((s, i) => (
-              <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-foreground" : step > i + 1 ? "text-emerald-400" : "text-foreground/30"}`}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-emerald-600 text-white" : "bg-foreground/10 text-foreground/30"}`}>{i + 1}</div>
+              <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-ink" : step > i + 1 ? "text-owed" : "text-ink-3"}`} aria-current={step === i + 1 ? "step" : undefined}>
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-success text-white" : "bg-secondary text-ink-3"}`}>{i + 1}</div>
                 {s}
-                {i < 1 && <span className="text-foreground/20 ml-1">›</span>}
+                {i < 1 && <span className="text-ink-3 ml-1" aria-hidden="true">›</span>}
               </div>
             ))}
           </div>
@@ -715,7 +715,7 @@ export default function NewReceipt() {
               </div>
             </div>
             <div className="mt-6 text-center space-y-2">
-              <p className="text-foreground font-bold text-lg">{uploading ? t("Uploading receipt…") : t("Reading your receipt…")}</p>
+              <p className="text-ink font-bold text-lg">{uploading ? t("Uploading receipt…") : t("Reading your receipt…")}</p>
               <div className="flex items-center justify-center gap-1.5">
                 {[0, 1, 2].map(i => (
                   <div
@@ -726,7 +726,7 @@ export default function NewReceipt() {
                   />
                 ))}
               </div>
-              <p className="text-sm text-muted-foreground">{t("Finding every dish, the tax and the tip")}</p>
+              <p className="text-sm text-ink-2">{t("Finding every dish, the tax and the tip")}</p>
             </div>
           </div>
         )}
@@ -734,30 +734,35 @@ export default function NewReceipt() {
         {step === 1 && (
           <>
           {/* Quick Even Split shortcut */}
+          {/* BillTap 2.0: a disclosure button that says it is one (aria-expanded,
+              aria-controls) with a chevron that turns, on the shared card
+              surface. The labels were foreground at 50% on gold tint (3.1:1). */}
           <button
+            type="button"
             onClick={() => setShowQuickEven(v => !v)}
-            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.99]"
-            style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}
+            aria-expanded={showQuickEven}
+            aria-controls="quick-even-panel"
+            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.99] bg-card-fill border border-card-edge shadow-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-primary shadow-glow">
               <Zap className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-foreground text-sm">{t("Skip setup → Just split evenly")}</p>
-              <p className="text-xs text-foreground/70">{t("Enter total, share QR — done in one tap")}</p>
+              <p className="font-bold text-ink text-sm">{t("Skip setup → Just split evenly")}</p>
+              <p className="text-xs text-ink-2">{t("Enter total, share QR — done in one tap")}</p>
             </div>
-            <span className="text-foreground/30 text-lg">{showQuickEven ? "▲" : "▼"}</span>
+            <ChevronDown className={`w-5 h-5 shrink-0 text-ink-3 transition-transform duration-200 ease-out-expo ${showQuickEven ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
 
           {showQuickEven && (
-            <div ref={quickEvenRef} className="rounded-2xl p-4 space-y-3" style={{ background: 'hsl(var(--primary) / 0.06)', border: '1px solid hsl(var(--primary) / 0.15)' }}>
-              <div className="space-y-2">
-                <Label htmlFor="quick-name" className="text-xs text-foreground/50">{t("Restaurant / occasion name")}</Label>
-                <Input id="quick-name" value={title} onChange={e => handleTitleChange(e.target.value)} placeholder={t("e.g. Dinner at Chipotle")} className="rounded-xl" />
+            <div id="quick-even-panel" ref={quickEvenRef} className="rounded-2xl p-4 space-y-4 bg-card-fill border border-card-edge shadow-surface">
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-name" className="text-sm font-medium text-ink-2">{t("Restaurant / occasion name")}</Label>
+                <Input id="quick-name" value={title} onChange={e => handleTitleChange(e.target.value)} placeholder={t("e.g. Dinner at Chipotle")} />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="quick-total" className="text-xs text-foreground/50">{t("Total bill amount")}</Label>
-                <Input id="quick-total" type="number" inputMode="decimal" value={quickTotal} onChange={e => setQuickTotal(e.target.value)} placeholder="$0.00" className="rounded-xl text-lg font-bold" />
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-total" className="text-sm font-medium text-ink-2">{t("Total bill amount")}</Label>
+                <Input id="quick-total" type="number" inputMode="decimal" value={quickTotal} onChange={e => setQuickTotal(e.target.value)} placeholder="$0.00" className="mono text-lg font-bold tabular-nums" />
               </div>
               <button
                 onClick={handleQuickEvenCreate}
@@ -769,10 +774,7 @@ export default function NewReceipt() {
             </div>
           )}
 
-          <div
-            className="rounded-2xl p-6 space-y-4"
-            style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
-          >
+          <div className="rounded-2xl p-6 space-y-4 bg-card-fill border border-card-edge shadow-surface">
             <div
               role="button"
               tabIndex={0}
@@ -952,17 +954,14 @@ export default function NewReceipt() {
             {/* The receipt, shown as a receipt, beside the photo it was read from */}
             <div className={imageUrl ? "space-y-4 sm:space-y-0 sm:grid sm:grid-cols-[minmax(0,1fr)_200px] sm:gap-4 sm:items-start" : ""}>
             {imageUrl && <div className="sm:order-2"><ReceiptPhoto url={imageUrl} /></div>}
-            <div
-              className="rounded-2xl overflow-hidden sm:order-1"
-              style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}
-            >
+            <div className="rounded-2xl overflow-hidden sm:order-1 bg-card-fill border border-card-edge shadow-surface">
               <div className="px-5 pt-5 pb-1">
                 {editing ? (
                   <div className="relative">
                     <Label htmlFor="bill-title" className="text-sm text-muted-foreground">{t("Where were you?")}</Label>
                     <Input id="bill-title" value={title} onChange={e => handleTitleChange(e.target.value)} className="mt-1 rounded-xl" autoComplete="off" />
                     {titleSuggestions.length > 0 && (
-                      <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl overflow-hidden" style={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--foreground) / 0.12)' }}>
+                      <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl overflow-hidden bg-popover border border-card-edge shadow-lg">
                         {titleSuggestions.map(s => (
                           <button
                             key={s}
@@ -1038,12 +1037,12 @@ export default function NewReceipt() {
               </div>
 
               {/* The money, always visible — this is the part people actually read */}
-              <div className="px-5 py-4 border-t border-foreground/10" style={{ background: 'var(--card-fill)' }}>
+              <div className="px-5 py-4 border-t border-card-edge bg-card-fill">
                 {/* A "$0.00" line is noise. Only show what was actually charged. */}
                 {!editing && tax > 0 && <MoneyRow label={t("Tax")} amount={tax} muted />}
                 {tip > 0 && <MoneyRow label={t("Tip")} amount={tip} muted />}
-                <div className="flex items-baseline justify-between gap-4 pt-3 mt-2 border-t border-foreground/10">
-                  <span className="font-bold text-foreground">{t("Total")}</span>
+                <div className="flex items-baseline justify-between gap-4 pt-3 mt-2 border-t border-card-edge">
+                  <span className="font-bold text-ink">{t("Total")}</span>
                   <span className="mono font-semibold text-3xl text-primary tabular-nums">${total.toFixed(2)}</span>
                 </div>
                 {/* Checked against the receipt on every edit. Never silently
