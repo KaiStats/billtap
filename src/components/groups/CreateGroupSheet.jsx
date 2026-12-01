@@ -118,7 +118,7 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
           </div>
           <p className="text-xs text-muted-foreground mt-2">{t("Just names. Nobody is emailed or asked to sign up — share the link with whoever wants to see it.")}</p>
         </div>
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
+        {error && <p className="text-sm font-medium text-error-ink" role="alert">{t(error)}</p>}
       </div>
     </Sheet>
   );

@@ -11,7 +11,6 @@ import { useNavigate } from "react-router";
 import { ChevronLeft, ChevronRight, Plus, ScanLine, Users } from "lucide-react";
 import { useMyGroups } from "@/lib/useMyGroups";
 import { KIND_ICON } from "@/components/groups/CreateGroupSheet";
-import { CARD_STYLE } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 import { t } from "../../shared/i18n.js";
 
@@ -33,11 +32,11 @@ export default function AddExpense() {
       </div>
 
       {groups.length === 0 ? (
-        <div className="rounded-2xl p-6 space-y-4" style={CARD_STYLE}>
+        <div className="rounded-2xl p-6 space-y-4 bg-card-fill border border-card-edge shadow-surface">
           <p className="text-foreground font-semibold">{t("Expenses live in a group.")}</p>
           <p className="text-sm text-muted-foreground">{t("Start one for your home, a trip or just the two of you. It takes a name and the names of the people in it. Nobody has to sign up.")}</p>
           <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">{t("Start a group")}</button>
-          <button type="button" onClick={() => navigate("/new-receipt")} className="press w-full h-12 rounded-xl font-semibold text-foreground flex items-center justify-center gap-2" style={CARD_STYLE}><ScanLine className="w-4 h-4" aria-hidden="true" />{" "}{t("Split one bill instead")}</button>
+          <button type="button" onClick={() => navigate("/new-receipt")} className="press w-full h-12 rounded-xl font-semibold text-foreground flex items-center justify-center gap-2 bg-card-fill border border-card-edge shadow-surface"><ScanLine className="w-4 h-4" aria-hidden="true" />{" "}{t("Split one bill instead")}</button>
         </div>
       ) : (
         <>
@@ -46,7 +45,7 @@ export default function AddExpense() {
             {groups.map((g) => {
               const Icon = KIND_ICON[g.kind] || Users;
               return (
-                <button key={g.id} type="button" onClick={() => navigate(`/g/${g.id}?add=1`)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
+                <button key={g.id} type="button" onClick={() => navigate(`/g/${g.id}?add=1`)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5 bg-card-fill border border-card-edge shadow-surface">
                   <div className={`kind-tile kind-${g.kind || "other"} w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0`}><Icon className="kind-icon w-5 h-5 text-primary" aria-hidden="true" /></div>
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-foreground truncate">{g.name || t("Group")}</span>

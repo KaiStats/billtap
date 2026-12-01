@@ -15,7 +15,7 @@ import { useState } from "react";
 import { Download, Lock, Plane, Sparkles } from "lucide-react";
 import { spendingSummary } from "../../../shared/group-ledger.js";
 import { monthLabel } from "./ActivityTab";
-import { Avatar, CARD_STYLE } from "./ui";
+import { Avatar } from "./ui";
 import { t } from "../../../shared/i18n.js";
 
 export default function InsightsTab({ group, entries, members, pro, groupPro, onExport, onUpgrade, money }) {
@@ -55,17 +55,17 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
         <ProCard onUpgrade={onUpgrade} />
       ) : (
         <>
-          <div className="rounded-2xl p-5" style={CARD_STYLE}>
+          <div className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface">
             <p className="text-sm text-muted-foreground">{trip && range === "all" ? t("The trip cost") : (range === "this" ? t("Spent this month") : range === "last" ? t("Spent last month") : t("Spent"))}</p>
             <p className="mono text-3xl font-semibold tabular-nums text-foreground">{money(s.spent)}</p>
             <p className="text-xs text-muted-foreground mt-1">{s.count === 1 ? t("1 expense · repayments not counted") : t("{n} expenses · repayments not counted", { n: s.count })}</p>
             {trip && range === "all" && s.spent > 0 && (
               <div className="grid grid-cols-2 gap-3 mt-4">
-                <div className="rounded-xl p-3" style={{ background: "hsl(var(--primary) / 0.08)" }}>
+                <div className="rounded-xl p-3 bg-primary/8">
                   <p className="text-xs text-muted-foreground flex items-center gap-1"><Plane className="w-3 h-3" aria-hidden="true" />{" "}{t("Per person")}</p>
                   <p className="mono text-lg font-semibold">{money(Math.round(s.spent / people))}</p>
                 </div>
-                <div className="rounded-xl p-3" style={{ background: "hsl(var(--primary) / 0.08)" }}>
+                <div className="rounded-xl p-3 bg-primary/8">
                   <p className="text-xs text-muted-foreground">{days === 1 ? t("Per day (1 day)") : t("Per day ({n} days)", { n: days })}</p>
                   <p className="mono text-lg font-semibold">{money(Math.round(s.spent / Math.max(1, days)))}</p>
                 </div>
@@ -74,7 +74,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
           </div>
 
           {s.byCategory.length > 0 && (
-            <section className="rounded-2xl p-5 space-y-3" style={CARD_STYLE}>
+            <section className="rounded-2xl p-5 space-y-3 bg-card-fill border border-card-edge shadow-surface">
               <h2 className="text-sm font-semibold text-foreground">{t("By category")}</h2>
               {s.byCategory.map((c) => (
                 <div key={c.id}>
@@ -85,7 +85,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
             </section>
           )}
 
-          <section className="rounded-2xl p-5 space-y-2" style={CARD_STYLE}>
+          <section className="rounded-2xl p-5 space-y-2 bg-card-fill border border-card-edge shadow-surface">
             <h2 className="text-sm font-semibold text-foreground">{t("Each person")}</h2>
             {members.filter((m) => s.byMember[m.id]?.share || s.byMember[m.id]?.paid).map((m) => (
               <div key={m.id} className="flex items-center gap-3 text-sm">
@@ -100,7 +100,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
         </>
       )}
 
-      <section className="rounded-2xl p-5 space-y-3" style={CARD_STYLE}>
+      <section className="rounded-2xl p-5 space-y-3 bg-card-fill border border-card-edge shadow-surface">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-foreground">{t("Month by month")}</h2>
           {!unlocked && <span className="text-[11px] font-bold text-primary flex items-center gap-1"><Lock className="w-3 h-3" aria-hidden="true" />{" "}{t("PRO")}</span>}
@@ -139,7 +139,7 @@ export default function InsightsTab({ group, entries, members, pro, groupPro, on
 
 function ProCard({ onUpgrade }) {
   return (
-    <div className="rounded-2xl p-5 space-y-3" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.3)" }}>
+    <div className="rounded-2xl p-5 space-y-3 bg-linear-135 from-primary/14 to-primary/2 border border-primary/30">
       <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("All-time insights are part of Pro")}</p>
       <p className="text-sm text-muted-foreground">{t("Every month's trend and all-time totals by category and person. $3.99/month or $29.99/year, and one subscription covers everyone in the groups you make.")}</p>
       <button type="button" onClick={onUpgrade} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>

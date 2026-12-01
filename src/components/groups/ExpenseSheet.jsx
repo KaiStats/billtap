@@ -332,7 +332,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
           </div>
         </div>
         {foreign && (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <div className="rounded-xl p-3 space-y-2 bg-card-fill border border-card-edge">
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground shrink-0">1 {state.currency} =</span>
               <input aria-label={t("Exchange rate")} className={`${inputBase} h-9 w-28 mono tabular-nums`} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value, rateNote: t("Your rate.") })} />
@@ -363,7 +363,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         </div>
 
         {state.several && (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--panel-fill)", border: "1px solid var(--panel-edge)" }} role="group" aria-label={t("What each person paid")}>
+          <div className="rounded-xl p-3 space-y-2 bg-panel-fill border border-panel-edge" role="group" aria-label={t("What each person paid")}>
             {active.map((m) => (
               <div key={m.id} className="flex items-center gap-3">
                 <label htmlFor={`exp-paid-${m.id}`} className="flex-1 text-sm text-foreground truncate">{m.id === me ? t("{name} (you) paid", { name: m.name }) : t("{name} paid", { name: m.name })}</label>
@@ -377,7 +377,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
                 />
               </div>
             ))}
-            <p className="text-xs font-semibold" aria-live="polite" style={{ color: payers.left === 0 && !payers.error ? "var(--money-owed)" : "var(--notice-text)" }}>
+            <p className={`text-xs font-semibold ${payers.left === 0 && !payers.error ? "text-owed" : "text-notice-ink"}`} aria-live="polite">
               {payers.left === 0 && !payers.error
                 ? t("Adds up.")
                 : payers.left > 0
@@ -507,8 +507,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
               return (
                 <div
                   key={item.key}
-                  className="rounded-xl p-3 space-y-2"
-                  style={{ background: flagged ? "hsl(var(--notice) / 0.06)" : "hsl(var(--foreground) / 0.03)", border: `1px solid ${flagged ? "hsl(var(--notice) / 0.35)" : "hsl(var(--foreground) / 0.07)"}` }}
+                  className={`rounded-xl p-3 space-y-2 border ${flagged ? "bg-notice/6 border-notice/35" : "bg-foreground/3 border-foreground/7"}`}
                 >
                   <div className="flex gap-2">
                     <input aria-label={t("Item name")} className={`${inputBase} h-10 flex-1 min-w-0`} value={item.name} placeholder={t("Item")} onChange={(e) => updateItem(idx, { name: e.target.value, flags: [] })} />
@@ -561,13 +560,13 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         )}
 
         {preview && "owed" in preview && state.mode !== "equal" && (
-          <div className="rounded-xl p-3 text-sm space-y-1" style={{ background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.2)" }}>
+          <div className="rounded-xl p-3 text-sm space-y-1 bg-primary/6 border border-primary/20">
             {Object.entries(preview.owed).map(([id, c]) => (
               <div key={id} className="flex justify-between"><span className="text-muted-foreground">{nameOf(id)}</span><span className="mono tabular-nums text-foreground">{money(c)}</span></div>
             ))}
           </div>
         )}
-        {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
+        {error && <p className="text-sm font-medium text-error-ink" role="alert">{t(error)}</p>}
       </form>
     </Sheet>
   );

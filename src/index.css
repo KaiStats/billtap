@@ -143,6 +143,7 @@
   --color-ink-placeholder: var(--text-placeholder);
   --color-owed: var(--money-owed);
   --color-owe: var(--money-owe);
+  --color-notice: hsl(var(--notice));
   --color-notice-ink: var(--notice-text);
   --color-error-ink: var(--error-text);
   --color-link: var(--link-color);

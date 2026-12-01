@@ -34,7 +34,7 @@ import ActivityTab from "@/components/groups/ActivityTab";
 import InsightsTab from "@/components/groups/InsightsTab";
 import AskTab from "@/components/groups/AskTab";
 import RemindersCard from "@/components/groups/RemindersCard";
-import { Avatar, CARD_STYLE, inputBase, shareOrCopy } from "@/components/groups/ui";
+import { Avatar, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 import { t } from "../../shared/i18n.js";
 
@@ -377,7 +377,7 @@ export default function Group() {
     <div className="max-w-2xl mx-auto px-5 pb-32 pt-4 space-y-5">
       <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
       {(offline || queued > 0) && (
-        <p role="status" className="rounded-xl px-4 py-2 text-sm" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)", color: "var(--notice-text)" }}>
+        <p role="status" className="rounded-xl px-4 py-2 text-sm bg-notice/10 border border-notice/35 text-notice-ink">
           {offline ? t("No connection. Showing what this phone last saw. ") : ""}
           {queued > 0 ? (queued === 1 ? t("1 change waiting to send.") : t("{n} changes waiting to send.", { n: queued })) : ""}
         </p>
@@ -407,7 +407,7 @@ export default function Group() {
 
       {/* Back from a payment app: did it go through? */}
       {handoffValid && (
-        <div className="rounded-2xl p-4 space-y-3" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.4)" }} role="status">
+        <div className="rounded-2xl p-4 space-y-3 bg-notice/10 border border-notice/40" role="status">
           <p className="font-semibold text-foreground">
             {t("Did your {name} payment of {amount} to {name2} go through?", { name: methodName(handoff.method), amount: money(handoff.cents), name2: nameOf(handoff.to) })}
           </p>
@@ -421,7 +421,7 @@ export default function Group() {
 
       {/* Who are you? */}
       {!meValid ? (
-        <div className="rounded-2xl p-4 space-y-3" style={CARD_STYLE}>
+        <div className="rounded-2xl p-4 space-y-3 bg-card-fill border border-card-edge shadow-surface">
           <p className="font-semibold text-foreground">{t("Which one are you?")}</p>
           <p className="text-xs text-muted-foreground -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
           <div className="flex flex-wrap gap-2">
@@ -461,14 +461,14 @@ export default function Group() {
           </form>
         </div>
       ) : (
-        <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.12), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.25)" }}>
-          <p className="text-sm text-muted-foreground">
+        <div className="rounded-2xl p-5 bg-linear-135 from-primary/12 to-primary/2 border border-primary/25">
+          <p className="text-sm text-ink-2">
             {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>{t("not you?")}</button>
           </p>
           <p className="mt-1 text-2xl font-black tracking-tight">
-            {myBal === 0 && <span className="text-foreground">{t("You're all settled up")}</span>}
-            {myBal > 0 && <span style={{ color: "var(--money-owed)" }}>{t("You're owed")}{" "}<span className="mono">{money(myBal)}</span></span>}
-            {myBal < 0 && <span style={{ color: "var(--money-owe)" }}>{t("You owe")}{" "}<span className="mono">{money(-myBal)}</span></span>}
+            {myBal === 0 && <span className="text-ink">{t("You're all settled up")}</span>}
+            {myBal > 0 && <span className="text-owed">{t("You're owed")}{" "}<span className="mono">{money(myBal)}</span></span>}
+            {myBal < 0 && <span className="text-owe">{t("You owe")}{" "}<span className="mono">{money(-myBal)}</span></span>}
           </p>
           {myBal < 0 && !canEdit && (
             <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Pay now")}</button>
@@ -514,10 +514,19 @@ export default function Group() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-xl" style={{ background: "hsl(var(--foreground) / 0.04)" }} role="tablist">
+      <div className="flex gap-1 p-1 rounded-xl bg-foreground/4" role="tablist">
         {[["balances", t("Balances")], ["activity", t("Activity")], ["insights", t("Insights")], ["ask", t("Ask")]].map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press flex-1 h-9 rounded-lg text-sm font-semibold transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {label}{key === "balances" && pending.length > 0 && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "hsl(var(--notice))" }} aria-label={t("{length} waiting", { length: pending.length })} />}
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press relative flex-1 min-w-0 h-9 px-1 rounded-lg text-sm font-semibold whitespace-nowrap transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            {label}
+            {/* The dot is for the eye (dark on the selected gold tab, where a
+                gold dot vanished); the count is for a screen reader, which never
+                read the old aria-label on a plain span. */}
+            {key === "balances" && pending.length > 0 && (
+              <>
+                <span className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${tab === key ? "bg-primary-foreground" : "bg-notice"}`} aria-hidden="true" />
+                <span className="sr-only">{" "}({t("{length} waiting", { length: pending.length })})</span>
+              </>
+            )}
           </button>
         ))}
       </div>
