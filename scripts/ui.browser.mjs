@@ -2502,6 +2502,29 @@ test('a demo table page tells crawlers to stay away', async () => {
   } finally { await context.close(); }
 });
 
+test('a Spanish phone at a table reads Spanish, stars and all', async () => {
+  // The table pages and the rating sheet were never wrapped for translation:
+  // a guest who scanned the code on a Spanish phone read "You're at", "Start
+  // the split" and five stars named "1 star"…"5 stars" (found 1 Dec 2026).
+  const { context, page } = await phone({
+    restaurant: { id: 'r_es', name: 'Mariposa', slug: 'mariposa', google_review_url: 'https://g.page/r/x/review', rating_threshold: 3, demo: false },
+  });
+  try {
+    await page.goto(`${base}/privacy`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('billtap-lang', 'es'));
+    await page.goto(`${base}/r/mariposa`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Mariposa' }).waitFor({ timeout: 15000 });
+    await page.getByText('Estás en', { exact: true }).waitFor();
+    await page.getByRole('button', { name: /Empezar a dividir/ }).waitFor();
+    assert.equal(await page.getByText("You're at", { exact: true }).count(), 0);
+    await page.goto(`${base}/r/mariposa/rate`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: '1 estrella', exact: true }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: '2 estrellas', exact: true }).click();
+    await page.getByRole('heading', { name: '¿Qué salió mal?' }).waitFor({ timeout: 10000 });
+    await page.getByRole('button', { name: 'Servicio lento' }).waitFor();
+  } finally { await context.close(); }
+});
+
 test("a real restaurant's table page stays indexable", async () => {
   // Theirs, and there is no reason to hide it.
   const { context, page } = await phone({
@@ -3608,8 +3631,17 @@ test('/profile shows the profile to a signed-in user, and the old /Profile link 
   try {
     await page.goto(`${base}/profile`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Sign out' }).first().waitFor({ timeout: 15000 });
-    await page.getByText('owner@example.com').waitFor();
+    // An email-link account has no name: the email is the heading, never "You"
+    // (it read user.full_name, which a Supabase user never has).
+    await page.getByRole('heading', { name: 'owner@example.com', level: 1 }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'You', exact: true }).count(), 0);
     assert.match(new URL(page.url()).pathname, /^\/profile$/);
+    // Sign out asks first, in a real dialog that Escape closes.
+    await page.getByRole('button', { name: 'Sign out' }).last().click();
+    const dialog = page.getByRole('alertdialog', { name: 'Sign out of BillTap?' });
+    await dialog.waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
     await page.goto(`${base}/Profile`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Sign out' }).first().waitFor({ timeout: 15000 });
     assert.equal(new URL(page.url()).pathname, '/profile');

@@ -4,6 +4,8 @@ import { invoke } from "@/api/functions";
 import { accessToken } from "@/lib/supabase";
 import { listSplits } from "@/lib/splitHistory";
 import { useAuth } from "@/lib/AuthContext";
+import { displayName } from "@/lib/userName";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +17,7 @@ import { tx } from "@/lib/tx";
 
 export default function Profile() {
   const { user, logout } = useAuth();
+  const name = displayName(user);
 
   /**
    * The restaurant this operator owns, if they own one.
@@ -113,13 +116,9 @@ export default function Profile() {
    * local storage for the same reason, so the split is still confirmable
    * afterwards.
    */
-  const handleForceLogout = () => {
-    logout();
-  };
+  const handleForceLogout = () => logout();
 
-  const handleLogout = () => {
-    logout();
-  };
+  const handleLogout = () => logout();
 
   const handleDeleteAccount = async () => {
     if (confirmText !== "DELETE") return;
@@ -179,7 +178,7 @@ export default function Profile() {
           <button
             onClick={handleLogoutClick}
             aria-label={t("Sign out")}
-            className="p-2 rounded-xl text-foreground/40 hover:text-destructive hover:bg-danger-muted transition-colors"
+            className="p-2.5 rounded-xl text-ink-3 hover:text-destructive hover:bg-danger-muted transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <LogOut className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -187,20 +186,19 @@ export default function Profile() {
       />
 
       {/* Hero Header */}
-      <div
-        className="relative overflow-hidden px-5 pt-8 pb-8"
-        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)' }}
-      >
-        <div className="absolute inset-0 pointer-events-none">
-          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '40vw', height: '40vw', maxWidth: 220, maxHeight: 220, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.28) 0%, transparent 70%)', filter: 'blur(40px)' }} />
+      <div className="relative overflow-hidden px-5 pt-8 pb-8 bg-linear-165 from-background to-card">
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+          <div className="absolute -top-[20%] -right-[10%] size-[40vw] max-w-55 max-h-55 rounded-full bg-radial from-primary/28 to-transparent to-70% blur-[40px]" />
         </div>
         <div className="relative z-10 max-w-lg mx-auto flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shrink-0 shadow-glow">
             <User className="w-8 h-8 text-primary-foreground" aria-hidden="true" />
           </div>
-          <div>
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{user?.full_name || t("You")}</h1>
-            <p className="text-foreground/50 text-sm mt-0.5">{user?.email}</p>
+          {/* The name Google sent, else the email as the heading: this said
+              "You" for everyone, because it read a field Supabase never sets. */}
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black text-ink tracking-tight break-words">{name || user?.email || t("You")}</h1>
+            {name && user?.email && <p className="text-ink-2 text-sm mt-0.5 break-all">{user.email}</p>}
           </div>
         </div>
       </div>
@@ -212,13 +210,12 @@ export default function Profile() {
         {myRestaurant && (
           <Link
             to="/restaurant-dashboard"
-            className="w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left transition-all"
-            style={{ background: 'hsl(var(--notice) / 0.1)', border: '1px solid hsl(var(--notice) / 0.3)', color: 'var(--notice-text)' }}
+            className="w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left transition-colors bg-notice/10 border border-notice/30 text-notice-ink hover:bg-notice/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Store className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">
               <span className="block truncate">{myRestaurant.name || t("Your restaurant")}</span>
-              <span className="block text-xs font-normal" style={{ color: 'var(--notice-text)', opacity: 0.75 }}>
+              <span className="block text-xs font-normal text-notice-ink">
                 {t("Owner dashboard — settings, ratings, guest list")}
               </span>
             </span>
@@ -231,8 +228,7 @@ export default function Profile() {
             <button
               onClick={openProBilling}
               disabled={billing === "opening"}
-              className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left text-foreground transition-all disabled:opacity-60"
-              style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--foreground) / 0.1)' }}
+              className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left text-ink transition-all disabled:opacity-60 bg-card-fill border border-card-edge shadow-surface"
             >
               <CreditCard className="w-5 h-5 shrink-0 text-primary" aria-hidden="true" />
               <span className="flex-1 min-w-0">
@@ -260,23 +256,17 @@ export default function Profile() {
         {/* Sign Out Button */}
         <button
           onClick={handleLogoutClick}
-          className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-destructive transition-all text-left"
-          style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--destructive) / 0.2)' }}
-          onMouseEnter={e => e.currentTarget.style.border = '1px solid hsl(var(--destructive) / 0.4)'}
-          onMouseLeave={e => e.currentTarget.style.border = '1px solid hsl(var(--destructive) / 0.2)'}
+          className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-destructive transition-colors text-left bg-card-fill border border-destructive/20 hover:border-destructive/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <LogOut className="w-5 h-5" aria-hidden="true" />
-          {t("Sign Out")}
+          {t("Sign out")}
         </button>
 
         {/* Danger Zone */}
-        <div
-          className="rounded-2xl p-5 space-y-4"
-          style={{ background: 'var(--card-fill)', border: '1px solid hsl(var(--destructive) / 0.15)' }}
-        >
+        <div className="rounded-2xl p-5 space-y-4 bg-card-fill border border-destructive/15">
           <div className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-            <span className="font-bold text-lg">{t("Danger Zone")}</span>
+            <h2 className="font-bold text-lg">{t("Danger zone")}</h2>
           </div>
 
           {!showDeleteConfirm ? (
@@ -285,7 +275,7 @@ export default function Profile() {
               className="w-full flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl bg-danger-muted text-danger-muted-foreground hover:bg-destructive/20 active:bg-destructive/30 transition-colors font-medium"
             >
               <Trash2 className="w-5 h-5" aria-hidden="true" />
-              {t("Delete Account")}
+              {t("Delete account")}
             </button>
           ) : (
             <div className="space-y-4">
@@ -331,7 +321,7 @@ export default function Profile() {
                   className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold disabled:opacity-40"
                   aria-label={t("Confirm account deletion")}
                 >
-                  {deleting ? t("Deleting…") : t("Delete Account")}
+                  {deleting ? t("Deleting…") : t("Delete account")}
                 </Button>
               </div>
             </div>
@@ -339,55 +329,33 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Active Session Warning Dialog */}
-      {activeSessionWarning && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-4 pb-8">
-          <div className="bg-card rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-warning-muted flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 text-warning" aria-hidden="true" />
-              </div>
-              <div>
-                <div className="font-bold text-foreground">{t("Active split in progress")}</div>
-                <div className="text-sm text-muted-foreground">
-                  {activeSessions.length > 1
-                    ? t("You're hosting {n} bill splits that are still being paid. Signing out won't end them — the splits stay open and this phone can still confirm payments.", { n: activeSessions.length })
-                    : t("You're hosting a bill split that is still being paid. Signing out won't end it — the split stays open and this phone can still confirm payments.")}
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-3 pt-1">
-              <Button variant="outline" onClick={() => setActiveSessionWarning(false)} className="flex-1 h-11 rounded-xl">{t("Stay")}</Button>
-              <Button onClick={handleForceLogout} className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold">
-                {t("End & Sign Out")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Both were hand-built overlays: no dialog role, focus left behind on
+          the page, Escape did nothing. ConfirmDialog is Radix's AlertDialog.
+          And the hosting one's button said "End & Sign Out" under a sentence
+          saying signing out does NOT end the split; it only signs out. */}
+      <ConfirmDialog
+        open={activeSessionWarning}
+        onOpenChange={setActiveSessionWarning}
+        title={t("Active split in progress")}
+        description={activeSessions.length > 1
+          ? t("You're hosting {n} bill splits that are still being paid. Signing out won't end them — the splits stay open and this phone can still confirm payments.", { n: activeSessions.length })
+          : t("You're hosting a bill split that is still being paid. Signing out won't end it — the split stays open and this phone can still confirm payments.")}
+        cancelLabel={t("Stay")}
+        confirmLabel={t("Sign out anyway")}
+        tone="destructive"
+        onConfirm={handleForceLogout}
+      />
 
-      {/* Sign Out Confirmation Dialog */}
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-4 pb-8">
-          <div className="bg-card rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-danger-muted flex items-center justify-center shrink-0">
-                <LogOut className="w-5 h-5 text-destructive" aria-hidden="true" />
-              </div>
-              <div>
-                <div className="font-bold text-foreground">{t("Sign out of BillTap?")}</div>
-                <div className="text-sm text-muted-foreground">{t("You can sign back in anytime.")}</div>
-              </div>
-            </div>
-            <div className="flex gap-3 pt-1">
-              <Button variant="outline" onClick={() => setShowLogoutConfirm(false)} className="flex-1 h-11 rounded-xl">{t("Cancel")}</Button>
-              <Button onClick={handleLogout} className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold">
-                {t("Sign Out")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showLogoutConfirm}
+        onOpenChange={setShowLogoutConfirm}
+        title={t("Sign out of BillTap?")}
+        description={t("You can sign back in anytime.")}
+        cancelLabel={t("Cancel")}
+        confirmLabel={t("Sign out")}
+        tone="destructive"
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

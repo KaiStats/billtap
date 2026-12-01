@@ -256,7 +256,7 @@ export default function Dashboard() {
                       {syncBusy ? t("Saving…") : t("Keep my history")}
                     </button>
                   ) : (
-                    <button type="button" onClick={() => navigate("/login?redirect=" + encodeURIComponent("/dashboard"))} className="press mt-3 min-h-10 py-2 px-4 rounded-xl border border-card-edge bg-card text-ink text-sm font-semibold text-left">
+                    <button type="button" onClick={() => navigate("/login?redirect=" + encodeURIComponent("/dashboard"))} className="press mt-3 py-2 px-4 rounded-xl border border-card-edge bg-card text-ink text-sm font-semibold text-left">
                       {t("Sign in to keep it (email or Google, free)")}
                     </button>
                   )}

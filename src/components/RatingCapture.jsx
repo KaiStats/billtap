@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { ISSUES } from "../../shared/guest-recovery.js";
 import { Star, Loader2, Check, ExternalLink } from "lucide-react";
 import { invoke } from "@/api/functions";
+import { t } from "../../shared/i18n.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,6 +41,23 @@ async function fireRatingAlert(ratingId) {
     }
   }
 }
+
+/**
+ * The guest's words for each issue. shared/guest-recovery.js keeps the English
+ * the owner dashboard shows; the guest picking one may be reading Spanish.
+ * A function, not a table: t() must run after the language has loaded.
+ *
+ * @param {string} id
+ */
+const issueLabel = (id) => ({
+  slow_service: t("Slow service"),
+  food_quality: t("Food quality or temperature"),
+  order_wrong: t("Order wrong or missing"),
+  staff: t("Staff interaction"),
+  cleanliness: t("Cleanliness"),
+  billing: t("Bill or payment"),
+  other: t("Something else"),
+})[id];
 
 /**
  * Shown once a guest marks their share paid.
@@ -343,7 +361,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
 
   return (
     <div className={wrap} style={{ background: "rgba(4,8,16,.72)", backdropFilter: "blur(6px)" }}>
-      <div className={sheet} style={sheetStyle} role="dialog" aria-modal="true" aria-label="Rate your visit">
+      <div className={sheet} style={sheetStyle} role="dialog" aria-modal="true" aria-label={t("Rate your visit")}>
 
         {/*
           The guest who already answered does not get asked again, not even for
@@ -356,19 +374,19 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
           get for it is a screen that ignored them. Better to show the work.
         */}
         {phase === "rate" && initialStars ? (
-          <div className="py-10 flex items-center justify-center gap-2 text-sm" style={{ color: "hsl(var(--foreground) / .55)" }}>
+          <div className="py-10 flex items-center justify-center gap-2 text-sm text-ink-2">
             <Loader2 className="w-4 h-4 animate-spin" />
-            Thanks — one moment
+            {t("Thanks — one moment")}
           </div>
         ) : null}
 
         {phase === "rate" && !initialStars && (
           <>
             <h2 className="text-xl font-black text-foreground text-center">
-              How was {restaurant.name}?
+              {t("How was {name}?", { name: restaurant.name })}
             </h2>
-            <p className="mt-2 text-sm text-center" style={{ color: "hsl(var(--foreground) / .7)" }}>
-              Takes one tap.
+            <p className="mt-2 text-sm text-center text-ink-2">
+              {t("Takes one tap.")}
             </p>
             <div className="mt-7 flex justify-center gap-2" onMouseLeave={() => setHover(0)}>
               {[1, 2, 3, 4, 5].map((n) => (
@@ -377,25 +395,21 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                   onClick={() => pickStars(n)}
                   onMouseEnter={() => setHover(n)}
                   disabled={busy}
-                  aria-label={`${n} star${n > 1 ? "s" : ""}`}
+                  aria-label={n === 1 ? t("1 star") : t("{n} stars", { n })}
                   className="p-1.5 transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
                 >
                   <Star
-                    className="w-9 h-9"
-                    style={{
-                      color: (hover || stars) >= n ? "#f0b429" : "hsl(var(--foreground) / .5)",
-                      fill: (hover || stars) >= n ? "#f0b429" : "transparent",
-                    }}
+                    className={`w-9 h-9 ${(hover || stars) >= n ? "text-primary fill-primary" : "text-foreground/50 fill-transparent"}`}
+                    aria-hidden="true"
                   />
                 </button>
               ))}
             </div>
             <button
               onClick={onDismiss}
-              className="mt-7 w-full text-sm py-2"
-              style={{ color: "hsl(var(--foreground) / .7)" }}
+              className="mt-7 w-full text-sm py-2 text-ink-2"
             >
-              Skip
+              {t("Skip")}
             </button>
           </>
         )}
@@ -411,49 +425,42 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
         {phase === "feedback" && (
           <>
             <h2 className="text-xl font-black text-foreground text-center">
-              What went wrong?
+              {t("What went wrong?")}
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .7)" }}>
-              This reaches the manager right now, while you're still here — so
-              they have a chance to put it right tonight.
+            <p className="mt-2.5 text-sm text-center leading-relaxed text-ink-2">
+              {t("This reaches the manager right now, while you're still here — so they have a chance to put it right tonight.")}
             </p>
 
             {/* One tap for the kind of problem, so the monthly report can say
                 which complaint keeps coming back. Optional: the words below
                 are still the record that matters. */}
-            <div className="mt-5 flex flex-wrap gap-2 justify-center" role="group" aria-label="What kind of problem">
+            <div className="mt-5 flex flex-wrap gap-2 justify-center" role="group" aria-label={t("What kind of problem")}>
               {ISSUES.map((i) => (
                 <button key={i.id} type="button" aria-pressed={issue === i.id}
                   onClick={() => setIssue(issue === i.id ? "" : i.id)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold"
-                  style={issue === i.id
-                    ? { background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }
-                    : { background: "hsl(var(--foreground) / .06)", color: "hsl(var(--foreground) / .8)", border: "1px solid hsl(var(--foreground) / .14)" }}>
-                  {i.label}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${issue === i.id ? "bg-primary text-primary-foreground border-primary" : "bg-foreground/6 text-ink border-foreground/14"}`}>
+                  {issueLabel(i.id) || i.label}
                 </button>
               ))}
             </div>
             <textarea
               rows={4} value={comment} onChange={(e) => setComment(e.target.value)}
-              placeholder="What happened?"
-              className="mt-5 w-full rounded-xl px-4 py-3 text-foreground text-sm resize-none"
-              style={{ background: "hsl(var(--foreground) / .05)", border: "1px solid hsl(var(--foreground) / .12)" }}
+              placeholder={t("What happened?")}
+              className="mt-5 w-full rounded-xl px-4 py-3 text-foreground text-sm resize-none bg-foreground/5 border border-foreground/12"
             />
             <input
               type="email" inputMode="email" autoComplete="email"
-              placeholder="Email, if you'd like a reply"
+              placeholder={t("Email, if you'd like a reply")}
               value={email} onChange={(e) => setEmail(e.target.value)}
-              className="mt-3 w-full rounded-xl px-4 py-3 text-foreground text-sm"
-              style={{ background: "hsl(var(--foreground) / .05)", border: "1px solid hsl(var(--foreground) / .12)" }}
+              className="mt-3 w-full rounded-xl px-4 py-3 text-foreground text-sm bg-foreground/5 border border-foreground/12"
             />
 
             <button
               onClick={sendPrivate} disabled={busy}
-              className="mt-4 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60"
-              style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
+              className="mt-4 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-primary-foreground"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-              Send to the manager
+              {t("Send to the manager")}
             </button>
             {/*
               Skipping lands on the review screen too. A guest who does not feel
@@ -463,10 +470,9 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             */}
             <button
               onClick={() => setPhase("review")} disabled={busy}
-              className="mt-3 w-full text-sm py-2 disabled:opacity-40"
-              style={{ color: "hsl(var(--foreground) / .7)" }}
+              className="mt-3 w-full text-sm py-2 disabled:opacity-40 text-ink-2"
             >
-              Skip
+              {t("Skip")}
             </button>
           </>
         )}
@@ -483,53 +489,47 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
                   key={n}
-                  className="w-6 h-6"
-                  style={{
-                    color: n <= stars ? "#f0b429" : "hsl(var(--foreground) / .18)",
-                    fill: n <= stars ? "#f0b429" : "transparent",
-                  }}
+                  className={`w-6 h-6 ${n <= stars ? "text-primary fill-primary" : "text-foreground/18 fill-transparent"}`}
                 />
               ))}
             </div>
             <h2 className="text-xl font-black text-foreground text-center">
-              {flagged ? "Thanks for telling us." : "That means a lot."}
+              {flagged ? t("Thanks for telling us.") : t("That means a lot.")}
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed" style={{ color: "hsl(var(--foreground) / .7)" }}>
+            <p className="mt-2.5 text-sm text-center leading-relaxed text-ink-2">
               {flagged
-                ? "If you want to post about tonight publicly, here's our Google listing — it's the same link every guest gets, and what you write there is yours."
-                : "Would you put that on Google? It takes about fifteen seconds and it's the single biggest thing you can do for a place like ours."}
+                ? t("If you want to post about tonight publicly, here's our Google listing — it's the same link every guest gets, and what you write there is yours.")
+                : t("Would you put that on Google? It takes about fifteen seconds and it's the single biggest thing you can do for a place like ours.")}
             </p>
 
             {!sentFeedback && (
               <input
                 type="email" inputMode="email" autoComplete="email"
-                placeholder={`Offers from ${restaurant.name || "us"} (optional)`}
+                placeholder={restaurant.name ? t("Offers from {name} (optional)", { name: restaurant.name }) : t("Offers from us (optional)")}
                 aria-describedby="offers-note"
                 value={offersEmail} onChange={(e) => setOffersEmail(e.target.value)}
-                className="mt-6 w-full rounded-xl px-4 py-3 text-foreground text-sm"
-                style={{ background: "hsl(var(--foreground) / .05)", border: "1px solid hsl(var(--foreground) / .12)" }}
+                className="mt-6 w-full rounded-xl px-4 py-3 text-foreground text-sm bg-foreground/5 border border-foreground/12"
               />
             )}
             {!sentFeedback && (
-              <p id="offers-note" className="mt-1.5 text-[11px] text-center" style={{ color: "hsl(var(--foreground) / .7)" }}>
-                Only if you want them. Not needed to leave a review, and never needed to pay.
+              <p id="offers-note" className="mt-1.5 text-[11px] text-center text-ink-2">
+                {t("Only if you want them. Not needed to leave a review, and never needed to pay.")}
               </p>
             )}
 
             <button
               onClick={goToGoogle}
               disabled={!restaurant.google_review_url}
-              className="mt-4 w-full h-13 py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60"
-              style={{ background: "#f0b429", color: "#1a1200" }}
+              className="mt-4 w-full h-13 py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-primary-foreground"
             >
               <ExternalLink className="w-4 h-4" />
-              Review us on Google
+              {t("Review us on Google")}
             </button>
             {/* Saving the offers email does not depend on reviewing: a guest
                 who typed it and skipped Google still gets what they asked for. */}
             <button onClick={() => { if (!sentFeedback) void saveContact({ marketing: true }); onDismiss?.(); }}
-              className="mt-3 w-full text-sm py-2" style={{ color: "hsl(var(--foreground) / .7)" }}>
-              {flagged ? "No thanks" : "Maybe later"}
+              className="mt-3 w-full text-sm py-2 text-ink-2">
+              {flagged ? t("No thanks") : t("Maybe later")}
             </button>
           </>
         )}
@@ -537,21 +537,19 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
         {phase === "done" && (
           <div className="py-6 text-center">
             <div
-              className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-5"
-              style={{ background: "hsl(var(--primary) / .12)", border: "1px solid hsl(var(--primary) / .3)" }}
+              className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-5 bg-primary/12 border border-primary/30"
             >
-              <Check className="w-7 h-7" style={{ color: "var(--money-owed)" }} />
+              <Check className="w-7 h-7 text-owed" />
             </div>
-            <h2 className="text-xl font-black text-foreground">Thank you.</h2>
-            <p className="mt-2 text-sm" style={{ color: "hsl(var(--foreground) / .7)" }}>
-              Enjoy the rest of your night.
+            <h2 className="text-xl font-black text-foreground">{t("Thank you.")}</h2>
+            <p className="mt-2 text-sm text-ink-2">
+              {t("Enjoy the rest of your night.")}
             </p>
             <button
               onClick={onDismiss}
-              className="mt-6 w-full py-3.5 rounded-2xl font-bold"
-              style={{ background: "hsl(var(--foreground) / .07)", color: "hsl(var(--foreground))" }}
+              className="mt-6 w-full py-3.5 rounded-2xl font-bold bg-foreground/7 text-foreground"
             >
-              Done
+              {t("Done")}
             </button>
           </div>
         )}

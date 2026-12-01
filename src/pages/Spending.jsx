@@ -20,7 +20,8 @@ import { Chip, inputBase } from "@/components/groups/ui";
 import { monthLabel } from "@/components/groups/ActivityTab";
 import { formatCents, localDate, toCents } from "../../shared/group-ledger.js";
 import { monthRange, overBudget, yourSpending } from "../../shared/spending.js";
-import { t } from "../../shared/i18n.js";
+import { formatDayRange } from "@/lib/dateRange";
+import { t, dateLocale } from "../../shared/i18n.js";
 import HistorySegments from "@/components/HistorySegments";
 
 const BUDGETS = "billtap-budgets";
@@ -118,7 +119,7 @@ export default function Spending() {
       {overview.loading ? (
         <div className="h-32 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />
       ) : locked ? (
-        <section className="rounded-2xl p-5 space-y-3" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.02))", border: "1px solid hsl(var(--primary) / 0.3)" }}>
+        <section className="rounded-2xl p-5 space-y-3 bg-linear-135 from-primary/14 to-primary/2 border border-primary/30">
           <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("The long view is part of Pro")}</p>
           <p className="text-sm text-muted-foreground">{t("Twelve months and all time, month by month, monthly budgets per category, and a download of everything. $3.99/month or $29.99/year. This month and last month stay free.")}</p>
           <button type="button" onClick={() => navigate("/#pricing")} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>
@@ -131,15 +132,15 @@ export default function Spending() {
       ) : (
         <>
           <section className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface" aria-label={t("Total")}>
-            <p className="text-xs text-muted-foreground">{range.label}{range.from ? ` · ${t("{from} to {to}", { from: range.from, to: range.to })}` : ""}</p>
+            <p className="text-xs text-muted-foreground">{range.label}{range.from ? ` · ${formatDayRange(range.from, range.to, dateLocale())}` : ""}</p>
             <p className="mono text-3xl font-semibold tabular-nums text-foreground mt-1">{money(data.total)}</p>
             <p className="text-sm text-muted-foreground">{data.count === 1 ? t("1 expense") : t("{n} expenses", { n: data.count })}</p>
           </section>
 
           {over.length > 0 && (
-            <section className="rounded-2xl p-4 space-y-1" style={{ background: "hsl(var(--notice) / 0.1)", border: "1px solid hsl(var(--notice) / 0.35)" }} aria-label={t("Over budget")}>
+            <section className="rounded-2xl p-4 space-y-1 bg-notice/10 border border-notice/35" aria-label={t("Over budget")}>
               {over.map((c) => (
-                <p key={c.id} className="text-sm" style={{ color: "var(--notice-text)" }}>{t("{label}: {amount} this month, {amount2} over your {amount3} budget", { label: c.label, amount: money(c.cents), amount2: money(c.over), amount3: money(c.budget) })}</p>
+                <p key={c.id} className="text-sm text-notice-ink">{t("{label}: {amount} this month, {amount2} over your {amount3} budget", { label: c.label, amount: money(c.cents), amount2: money(c.over), amount3: money(c.budget) })}</p>
               ))}
             </section>
           )}
