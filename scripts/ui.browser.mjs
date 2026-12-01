@@ -1410,7 +1410,7 @@ test('the history is drawn from the cache before the network answers', async () 
     await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' });
 
     await page.getByText('Cached Diner').waitFor({ timeout: 10000 });
-    assert.match(await page.locator('body').innerText(), /2\/3 paid/);
+    assert.match(await page.locator('body').innerText(), /2 of 3 paid/);
   } finally { await context.close(); }
 });
 
@@ -1512,6 +1512,49 @@ test('a guest sees what they owe, not a column they cannot read', async () => {
     await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' });
     await page.getByText('You owe').waitFor({ timeout: 15000 });
     await page.getByText('$23.50').first().waitFor({ timeout: 10000 });
+  } finally { await context.close(); }
+});
+
+test('Bills keeps what you owe apart from what you are owed', async () => {
+  // Found 1 Dec 2026: the cards summed every unpaid share whatever your part in
+  // the bill, so a guest who had hosted one dinner saw their friends' $46.45
+  // added to their own $12.05 under "You owe", and money collected as host
+  // under "You paid".
+  const { context, page, errors } = await phone({ hostSession: null });
+  const ME = 'p_1700000000009_zzz';
+  const SESSIONS = {
+    sess_host_a: { id: 'sess_host_a', title: 'Olive Garden', total_amount: 70.55, status: 'claiming', split_mode: 'even', participants: [
+      { participant_id: 'p_a', name: 'Kim', amount_owed: 24.10, payment_status: 'paid', paid_amount: 24.10 },
+      { participant_id: 'p_b', name: 'Dev', amount_owed: 23.20, payment_status: 'pending_verification' },
+      { participant_id: 'p_c', name: 'Hana', amount_owed: 23.25, payment_status: 'unpaid' }] },
+    sess_guest_b: { id: 'sess_guest_b', title: 'Taco night', total_amount: 48.2, status: 'claiming', participants: [
+      { participant_id: 'p_x', name: 'Ana', payment_status: 'paid' },
+      { participant_id: ME, name: 'You', amount_owed: 12.05, payment_status: 'unpaid' }] },
+  };
+  for (const fn of ['getSessionAsHost', 'getSplitStatus']) {
+    await page.route(`**/api/fn/${fn}`, async (route) => {
+      const { session_id: id } = JSON.parse(route.request().postData() || '{}');
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ session: SESSIONS[id] }) });
+    });
+  }
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate((ME) => {
+      localStorage.setItem('billtap_participant_id', ME);
+      localStorage.setItem('billtap-hostkey-sess_host_a', 'hk_a');
+      localStorage.setItem('billtap-split-history', JSON.stringify([
+        { id: 'sess_host_a', title: 'Olive Garden', total: 70.55, role: 'host', participants: 3, paid: 1, created_at: Date.now() },
+        { id: 'sess_guest_b', title: 'Taco night', total: 48.2, role: 'guest', participants: 2, paid: 1, created_at: Date.now() - 1000 },
+      ]));
+    }, ME);
+    await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' });
+    const tile = (label) => page.locator('div.rounded-2xl', { has: page.getByText(label, { exact: true }) }).first();
+    // Unpaid plus sent-but-unconfirmed on the bill you hosted; your own share on the one you joined.
+    await tile("You're owed").getByText('$46.45').waitFor({ timeout: 15000 });
+    await tile('You owe').getByText('$12.05').waitFor();
+    assert.equal(await page.getByText('$58.50').count(), 0, 'the two are never added together');
+    assert.equal(await page.getByText('You paid', { exact: true }).count(), 0);
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
   } finally { await context.close(); }
 });
 
