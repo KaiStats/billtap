@@ -36,6 +36,7 @@ import { t } from "../../shared/i18n.js";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import { tx } from "@/lib/tx";
 import Money from "@/components/ui/money";
+import { firstName as firstNameOf } from "@/lib/userName";
 import SplitStatusBadge from "@/components/diner/SplitStatusBadge";
 
 const PERKS = [
@@ -84,7 +85,7 @@ export default function Home() {
   const tab = computeTab(listSplits());
   const activity = recentActivity(overview.loaded, 8);
   const results = query.trim() ? searchGroups(overview.loaded, query, 30) : null;
-  const firstName = user?.full_name ? user.full_name.split(" ")[0] : null;
+  const firstName = firstNameOf(user);
   const empty = groups.length === 0 && splits.length === 0;
 
   return (
