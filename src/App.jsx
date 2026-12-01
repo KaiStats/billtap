@@ -15,6 +15,7 @@ import { useScrollBehavior } from '@/hooks/useScrollBehavior';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { handleDeepLink } from '@/lib/deepLinking';
 import { lazyPage, endSnapshotBoot } from '@/lib/lazyPage';
+import { t } from "../shared/i18n.js";
 
 /*
  * ── The shadcn chunk, kept off the entry ──────────────────────────────────
@@ -288,10 +289,10 @@ const AuthenticatedApp = () => {
       */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:font-semibold"
-        style={{ background: '#00c896', color: '#0a0e1a' }}
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:font-semibold bg-primary text-primary-foreground shadow-glow"
       >
-        Skip to main content
+        {/* Was hard-coded English in the pre-2.0 mint-on-navy colours. */}
+        {t("Skip to main content")}
       </a>
       <main id="main-content" tabIndex={-1} className="w-full">
       <Suspense fallback={<PageLoader />}>

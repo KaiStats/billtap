@@ -10,7 +10,7 @@
  */
 import { Bookmark, BookmarkCheck, Eye, Link2, MessageSquare, Settings } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { CARD_STYLE, Sheet } from "./ui";
+import { Sheet } from "./ui";
 import { t } from "../../../shared/i18n.js";
 
 export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit, onShare, isAuthenticated, saved, onSave, onSignIn }) {
@@ -18,7 +18,7 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
   return (
     <Sheet open={open} onClose={onClose} title={t("Invite people")}>
       <div className="space-y-4">
-        <div className="rounded-xl p-4 flex gap-4 items-center" style={CARD_STYLE}>
+        <div className="rounded-xl p-4 flex gap-4 items-center bg-card-fill border border-card-edge shadow-surface">
           <div className="bg-white p-2 rounded-lg shrink-0">
             <QRCodeSVG value={viewUrl} size={104} level="M" aria-label={t("QR code for the group's view link")} />
           </div>
@@ -28,7 +28,7 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
           </div>
         </div>
 
-        <div className="rounded-xl p-4 space-y-2" style={CARD_STYLE}>
+        <div className="rounded-xl p-4 space-y-2 bg-card-fill border border-card-edge shadow-surface">
           <p className="font-semibold text-foreground flex items-center gap-2"><Eye className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("View link")}</p>
           <p className="text-sm text-muted-foreground">{t("Balances and pay links for anyone. They can say they've paid, but can't change anything else.")}</p>
           <div className="grid grid-cols-2 gap-2">
@@ -38,14 +38,14 @@ export default function ShareSheet({ open, onClose, group, viewUrl, canShareEdit
         </div>
 
         {canShareEdit && (
-          <div className="rounded-xl p-4 space-y-2" style={CARD_STYLE}>
+          <div className="rounded-xl p-4 space-y-2 bg-card-fill border border-card-edge shadow-surface">
             <p className="font-semibold text-foreground flex items-center gap-2"><Settings className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("Edit link")}</p>
             <p className="text-sm text-muted-foreground">{t("For people who should add expenses and confirm payments too, like a roommate or partner. Share it only with them.")}</p>
             <button type="button" onClick={() => onShare("edit")} className="press w-full h-11 rounded-xl border border-border font-semibold flex items-center justify-center gap-2 hover:bg-foreground/5"><Link2 className="w-4 h-4" aria-hidden="true" />{" "}{t("Share edit link")}</button>
           </div>
         )}
 
-        <div className="rounded-xl p-4 space-y-2" style={CARD_STYLE}>
+        <div className="rounded-xl p-4 space-y-2 bg-card-fill border border-card-edge shadow-surface">
           <p className="font-semibold text-foreground flex items-center gap-2">
             {saved ? <BookmarkCheck className="w-4 h-4 text-primary" aria-hidden="true" /> : <Bookmark className="w-4 h-4 text-primary" aria-hidden="true" />}
             {t("Keep it on every device")}

@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { formatCents, localDate, nextDate } from "../../../shared/group-ledger.js";
 import { matchesQuery } from "../../../shared/search.js";
-import { CARD_STYLE, inputBase } from "./ui";
+import { inputBase } from "./ui";
 import { dateLocale, t } from "../../../shared/i18n.js";
 
 const CATEGORY_ICON = {
@@ -44,7 +44,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{t("Repeating")}</h2>
           {rules.map((r) => (
-            <div key={r.id} className="rounded-2xl p-4 flex items-center gap-3" style={CARD_STYLE}>
+            <div key={r.id} className="rounded-2xl p-4 flex items-center gap-3 bg-card-fill border border-card-edge shadow-surface">
               <Repeat className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-foreground truncate">{r.template?.description}</p>
@@ -66,7 +66,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
       {byMonth.map(([month, list]) => (
         <section key={month} className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{monthLabel(month)}</h2>
-          <div className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
+          <div className="rounded-2xl divide-y divide-foreground/5 bg-card-fill border border-card-edge shadow-surface">
             {list.map((e) => {
               const Icon = e.type === "payment" ? Wallet : (CATEGORY_ICON[e.category] || Receipt);
               const payers = Object.keys(e.paid || {});
@@ -98,7 +98,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                       net === 0 && !myShare ? <span className="text-xs text-muted-foreground">{t("not involved")}</span> : (
                         <>
                           <p className="text-[11px] text-muted-foreground">{net >= 0 ? t("you lent") : t("you owe")}</p>
-                          <p className="mono tabular-nums text-sm font-semibold" style={{ color: net >= 0 ? "var(--money-owed)" : "var(--money-owe)" }}>{money(Math.abs(net))}</p>
+                          <p className={`mono tabular-nums text-sm font-semibold ${net >= 0 ? "text-owed" : "text-owe"}`}>{money(Math.abs(net))}</p>
                         </>
                       )
                     ) : (

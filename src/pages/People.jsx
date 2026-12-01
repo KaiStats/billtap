@@ -17,7 +17,7 @@ import { rememberGroup } from "@/lib/groupStore";
 import { useMyGroups } from "@/lib/useMyGroups";
 import { useGroupsOverview } from "@/lib/useGroupsOverview";
 import Seo from "@/components/Seo";
-import { Avatar, CARD_STYLE, FieldLabel, Sheet, inputClass } from "@/components/groups/ui";
+import { Avatar, FieldLabel, Sheet, inputClass } from "@/components/groups/ui";
 import { formatCents } from "../../shared/group-ledger.js";
 import { memberRef, pairGroupFor, peopleFrom } from "../../shared/people.js";
 import { t } from "../../shared/i18n.js";
@@ -65,7 +65,7 @@ export default function People() {
       {overview.loading ? (
         <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />
       ) : people.length === 0 ? (
-        <div className="rounded-2xl p-6 space-y-3" style={CARD_STYLE}>
+        <div className="rounded-2xl p-6 space-y-3 bg-card-fill border border-card-edge shadow-surface">
           <p className="font-semibold text-foreground">{t("Nobody here yet")}</p>
           <p className="text-sm text-muted-foreground">{unknown ? t("People show up once you are in a group with them and have said which member you are.") : t("People show up once you are in a group with them.")}</p>
           <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">{t("Start a group")}</button>
@@ -77,7 +77,7 @@ export default function People() {
             const owed = Object.values(p.net).some((c) => c > 0);
             return (
               <li key={p.key}>
-                <button type="button" onClick={() => setOpenKey(p.key)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
+                <button type="button" onClick={() => setOpenKey(p.key)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5 bg-card-fill border border-card-edge shadow-surface">
                   <Avatar id={p.members[0]?.memberId || p.key} name={p.name} size={44} />
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-foreground truncate">{p.name}</span>
@@ -164,7 +164,7 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
         <p className="text-lg font-semibold text-foreground">{netText(person.net)}</p>
 
         {person.lines.length > 0 && (
-          <section aria-label={t("By group")} className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE}>
+          <section aria-label={t("By group")} className="rounded-2xl divide-y divide-foreground/5 bg-card-fill border border-card-edge shadow-surface">
             {person.lines.map((l) => (
               <button key={l.key} type="button" onClick={() => { onClose(); navigate(`/g/${l.group.id}`); }} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
                 <span className="flex-1 min-w-0">
@@ -182,7 +182,7 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
         <section aria-label={t("Groups together")} className="space-y-2">
           <FieldLabel>{person.members.length === 1 ? t("In 1 group with you") : t("In {n} groups with you", { n: person.members.length })}</FieldLabel>
           {person.members.map((m) => (
-            <div key={memberRef(m.groupId, m.memberId)} className="flex items-center gap-3 rounded-xl px-3 py-2" style={CARD_STYLE}>
+            <div key={memberRef(m.groupId, m.memberId)} className="flex items-center gap-3 rounded-xl px-3 py-2 bg-card-fill border border-card-edge shadow-surface">
               <Users className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               <span className="flex-1 text-sm text-foreground truncate">{m.groupName}</span>
               {person.members.length > 1 && (

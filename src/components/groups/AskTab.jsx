@@ -7,7 +7,7 @@ import { useState } from "react";
 import { MessageCircleQuestion, Send } from "lucide-react";
 import { ask, suggestions } from "../../../shared/group-ask.js";
 import { localDate } from "../../../shared/group-ledger.js";
-import { CARD_STYLE, inputBase } from "./ui";
+import { inputBase } from "./ui";
 import { t } from "../../../shared/i18n.js";
 
 export default function AskTab({ group, entries, me }) {
@@ -53,7 +53,7 @@ export default function AskTab({ group, entries, me }) {
       )}
 
       {answers.map((a, i) => (
-        <div key={`${a.q}-${i}`} className="rounded-2xl p-4 space-y-2" style={CARD_STYLE}>
+        <div key={`${a.q}-${i}`} className="rounded-2xl p-4 space-y-2 bg-card-fill border border-card-edge shadow-surface">
           <p className="text-xs text-muted-foreground">{a.q}</p>
           <p className="font-semibold text-foreground">{a.answer}</p>
           {a.lines?.length > 0 && (

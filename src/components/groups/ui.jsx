@@ -11,8 +11,12 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { t } from "../../../shared/i18n.js";
 
-/** A card's surface. Theme-owned (src/index.css): a faint lift on navy, a white card with a soft shadow on paper. */
-export const CARD_STYLE = { background: "var(--card-fill)", border: "1px solid var(--card-edge)", boxShadow: "var(--card-shadow)" };
+/**
+ * A card's surface, as classes: theme-owned tokens (src/index.css, docs/THEME.md).
+ * Replaces the CARD_STYLE inline object (BillTap 2.0 Phase 2D), which every
+ * group screen spread onto its cards.
+ */
+export const CARD = "bg-card-fill border border-card-edge shadow-surface";
 
 /** @param {{ open: boolean, onClose: () => void, title: string, children?: any, footer?: any }} props */
 export function Sheet({ open, onClose, title, children, footer }) {

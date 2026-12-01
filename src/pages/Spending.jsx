@@ -16,7 +16,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useMyGroups } from "@/lib/useMyGroups";
 import { useGroupsOverview } from "@/lib/useGroupsOverview";
 import Seo from "@/components/Seo";
-import { CARD_STYLE, Chip, inputBase } from "@/components/groups/ui";
+import { Chip, inputBase } from "@/components/groups/ui";
 import { monthLabel } from "@/components/groups/ActivityTab";
 import { formatCents, localDate, toCents } from "../../shared/group-ledger.js";
 import { monthRange, overBudget, yourSpending } from "../../shared/spending.js";
@@ -124,13 +124,13 @@ export default function Spending() {
           <button type="button" onClick={() => navigate("/#pricing")} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>
         </section>
       ) : !data ? (
-        <section className="rounded-2xl p-6" style={CARD_STYLE}>
+        <section className="rounded-2xl p-6 bg-card-fill border border-card-edge shadow-surface">
           <p className="font-semibold text-foreground">{t("Nothing in {value}", { value: range.label.toLowerCase() })}</p>
           <p className="text-sm text-muted-foreground mt-1">{t("Expenses you share in a group show up here as your share of each.")}</p>
         </section>
       ) : (
         <>
-          <section className="rounded-2xl p-5" style={CARD_STYLE} aria-label={t("Total")}>
+          <section className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface" aria-label={t("Total")}>
             <p className="text-xs text-muted-foreground">{range.label}{range.from ? ` · ${t("{from} to {to}", { from: range.from, to: range.to })}` : ""}</p>
             <p className="mono text-3xl font-semibold tabular-nums text-foreground mt-1">{money(data.total)}</p>
             <p className="text-sm text-muted-foreground">{data.count === 1 ? t("1 expense") : t("{n} expenses", { n: data.count })}</p>
@@ -144,7 +144,7 @@ export default function Spending() {
             </section>
           )}
 
-          <section className="rounded-2xl p-5 space-y-3" style={CARD_STYLE} aria-label={t("By category")}>
+          <section className="rounded-2xl p-5 space-y-3 bg-card-fill border border-card-edge shadow-surface" aria-label={t("By category")}>
             <h2 className="text-sm font-semibold text-foreground">{t("By category")}</h2>
             {data.byCategory.map((c) => (
               <div key={c.id}>
@@ -154,7 +154,7 @@ export default function Spending() {
             ))}
           </section>
 
-          <section className="rounded-2xl divide-y divide-foreground/5" style={CARD_STYLE} aria-label={t("By group")}>
+          <section className="rounded-2xl divide-y divide-foreground/5 bg-card-fill border border-card-edge shadow-surface" aria-label={t("By group")}>
             <h2 className="text-sm font-semibold text-foreground px-5 pt-4 pb-2">{t("By group")}</h2>
             {data.byGroup.map((g) => (
               <button key={g.id} type="button" disabled={g.id === "splits"} onClick={() => navigate(g.id === "splits" ? "/dashboard" : `/g/${g.id}`)} className="press w-full text-left flex items-center justify-between px-5 py-3 hover:bg-foreground/5">
@@ -165,7 +165,7 @@ export default function Spending() {
           </section>
 
           {range.pro && data.byMonth.length > 0 && (
-            <section className="rounded-2xl p-5 space-y-3" style={CARD_STYLE} aria-label={t("Month by month")}>
+            <section className="rounded-2xl p-5 space-y-3 bg-card-fill border border-card-edge shadow-surface" aria-label={t("Month by month")}>
               <h2 className="text-sm font-semibold text-foreground">{t("Month by month")}</h2>
               <div className="flex items-end gap-1.5 h-32">
                 {data.byMonth.slice(-12).map((m) => (
@@ -181,7 +181,7 @@ export default function Spending() {
       )}
 
       {pro && data && (
-        <section className="rounded-2xl p-5 space-y-3" style={CARD_STYLE} aria-label={t("Monthly budgets")}>
+        <section className="rounded-2xl p-5 space-y-3 bg-card-fill border border-card-edge shadow-surface" aria-label={t("Monthly budgets")}>
           <h2 className="text-sm font-semibold text-foreground">{t("Monthly budgets ({cur})", { cur: cur })}</h2>
           <p className="text-xs text-muted-foreground">{t("Set a limit for your share in a category. You'll see a note here when this month goes over. Kept on this phone.")}</p>
           {data.byCategory.map((c) => (

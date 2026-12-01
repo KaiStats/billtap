@@ -140,7 +140,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
           {entry.note && <p className="text-sm text-foreground mt-2">{entry.note}</p>}
         </div>
 
-        <section aria-label={t("Who paid and who owes")} className="rounded-xl divide-y divide-foreground/5" style={{ background: "var(--panel-fill)", border: "1px solid var(--panel-edge)" }}>
+        <section aria-label={t("Who paid and who owes")} className="rounded-xl divide-y divide-foreground/5 bg-panel-fill border border-panel-edge">
           {isPayment ? (
             <p className="px-4 py-3 text-sm text-foreground">{t("{name} paid {name2}", { name: payers.map(([id]) => nameOf(id)).join(" & "), name2: shares.map(([id]) => nameOf(id)).join(" & ") })}</p>
           ) : (
@@ -149,7 +149,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
                 <div key={`p-${id}`} className="flex items-center gap-3 px-4 py-2.5">
                   <Avatar id={id} name={nameOf(id)} size={28} />
                   <span className="flex-1 text-sm text-foreground">{id === me ? t("{name} (you) paid", { name: nameOf(id) }) : t("{name} paid", { name: nameOf(id) })}</span>
-                  <span className="mono tabular-nums text-sm font-semibold" style={{ color: "var(--money-owed)" }}>{money(c)}</span>
+                  <span className="mono tabular-nums text-sm font-semibold text-owed">{money(c)}</span>
                 </div>
               ))}
               {shares.map(([id, c]) => (
@@ -185,7 +185,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
                 )}
               </div>
             )}
-            {photo.error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{photo.error}</p>}
+            {photo.error && <p className="text-sm text-error-ink" role="alert">{photo.error}</p>}
           </section>
         )}
 
@@ -237,7 +237,7 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
           ) : (
             <p className="text-xs text-muted-foreground">{t("Tap your name at the top of the group to comment.")}</p>
           )}
-          {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
+          {error && <p className="text-sm text-error-ink" role="alert">{t(error)}</p>}
         </section>
       </div>
     </Sheet>

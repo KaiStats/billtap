@@ -9,6 +9,7 @@
 export const ES = {
   // Navigation and shared components
   "Go back": "Volver",
+  "Skip to main content": "Saltar al contenido principal",
   "Home": "Inicio",
   "People": "Personas",
   "Add": "Agregar",
@@ -1027,6 +1028,7 @@ export const ES = {
   "1 person": "1 persona",
   "{n} people": "{n} personas",
   "Balances": "Saldos",
+  "By %": "Por %",
   "Insights": "Resumen",
   "Stopped repeating": "Ya no se repite",
   "Saved": "Guardado",

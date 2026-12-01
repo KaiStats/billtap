@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChevronRight, House, ReceiptText, ScanLine, UserCircle, Users, Wallet } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
-import { CARD_STYLE, Sheet } from "@/components/groups/ui";
+import { Sheet } from "@/components/groups/ui";
 import { t } from "../../shared/i18n.js";
 
 /**
@@ -88,7 +88,7 @@ const BottomNav = memo(function BottomNav() {
       <Sheet open={adding} onClose={() => setAdding(false)} title={t("What are you adding?")}>
         <div className="space-y-2">
           {addOptions().map(({ icon: Icon, label, hint, path }) => (
-            <button key={path} type="button" onClick={() => { setAdding(false); navigate(path); }} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5" style={CARD_STYLE}>
+            <button key={path} type="button" onClick={() => { setAdding(false); navigate(path); }} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:bg-foreground/5 bg-card-fill border border-card-edge shadow-surface">
               <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" aria-hidden="true" /></span>
               <span className="flex-1 min-w-0">
                 <span className="block font-bold text-foreground">{label}</span>

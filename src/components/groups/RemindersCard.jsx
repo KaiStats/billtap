@@ -13,7 +13,7 @@ import { WEEKDAYS } from "../../../shared/group-reminders.js";
 import { formatCents } from "../../../shared/group-ledger.js";
 import { invoke } from "@/api/functions";
 import { turnstileHeaders } from "@/lib/turnstile";
-import { CARD_STYLE, inputBase } from "./ui";
+import { inputBase } from "./ui";
 import { t, weekdayName } from "../../../shared/i18n.js";
 
 /**
@@ -36,7 +36,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
 
   if (state.mine === "on") {
     return (
-      <div className="rounded-2xl p-4 flex items-start gap-3" style={CARD_STYLE} role="status">
+      <div className="rounded-2xl p-4 flex items-start gap-3 bg-card-fill border border-card-edge shadow-surface" role="status">
         <BellRing className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
           <p className="font-semibold text-foreground">{t("Weekly reminders are on")}</p>
@@ -48,7 +48,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
 
   if (state.mine === "pending") {
     return (
-      <div className="rounded-2xl p-4 flex items-start gap-3" style={CARD_STYLE} role="status">
+      <div className="rounded-2xl p-4 flex items-start gap-3 bg-card-fill border border-card-edge shadow-surface" role="status">
         <MailCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
           <p className="font-semibold text-foreground">{t("Check your inbox")}</p>
@@ -76,7 +76,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
   };
 
   return (
-    <form className="rounded-2xl p-4 space-y-3" style={CARD_STYLE} onSubmit={submit}>
+    <form className="rounded-2xl p-4 space-y-3 bg-card-fill border border-card-edge shadow-surface" onSubmit={submit}>
       <div className="flex items-start gap-3">
         <Bell className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
@@ -100,7 +100,7 @@ export default function RemindersCard({ groupId, me, policy, currency, state, on
           {busy ? t("Sending…") : t("Remind me")}
         </button>
       </div>
-      {error && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
+      {error && <p className="text-sm text-error-ink" role="alert">{t(error)}</p>}
     </form>
   );
 }

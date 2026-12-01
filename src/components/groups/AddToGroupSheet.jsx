@@ -109,7 +109,7 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
       {done ? (
         <div className="space-y-4">
           <p className="text-sm text-foreground">{t("Added. The bill is now part of that group's running balance, and anyone who already paid you at the table is marked as paid.")}</p>
-          <div className="rounded-xl p-4 space-y-3" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <div className="rounded-xl p-4 space-y-3 bg-card-fill border border-card-edge">
             <p className="font-semibold text-foreground text-sm">{t("Invite the table")}</p>
             <p className="text-xs text-muted-foreground">{t("They see what they owe and can pay from the link. No app and no account, and anyone not on the list can add their own name.")}</p>
             <div className="grid grid-cols-2 gap-2">
@@ -150,7 +150,7 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
             <input id="atg-host" className={inputClass} value={hostName} maxLength={40} onChange={(e) => setHostName(e.target.value)} />
           </div>
           <p className="text-xs text-muted-foreground">{diners.length ? t("Diners: {names}. Anyone not already in the group is added by name.", { names: diners.join(", ") }) : t("Nobody has joined this bill yet.")}</p>
-          {error && <p className="text-sm font-medium" style={{ color: "var(--error-text)" }} role="alert">{t(error)}</p>}
+          {error && <p className="text-sm font-medium text-error-ink" role="alert">{t(error)}</p>}
         </div>
       )}
     </Sheet>
