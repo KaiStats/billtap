@@ -554,7 +554,57 @@ export default {
  * The handler proper. Split out so the boundary above is one unmissable line
  * rather than an indentation change across four hundred lines of routing.
  */
+/**
+ * /assets/* — Vite's content-hashed bundles — with a real 404 for a missing one.
+ *
+ * ── What happened (1 Dec 2026) ─────────────────────────────────────────────
+ *
+ * /assets/* used to skip the Worker (run_worker_first "!/assets/*") to save an
+ * invocation per file. With not_found_handling "single-page-application", a
+ * request for a bundle that did not exist came back as index.html with a 200,
+ * and public/_headers gives every /assets/* response
+ * "Cache-Control: public, max-age=31536000, immutable". During a deploy, a
+ * page from the new version can ask for a new bundle from an edge still
+ * serving the old one, for a few seconds. One such request cached the SPA shell
+ * at Cloudflare's edge as /assets/ActivityTab-D3JrCEMl.js for a year, and the
+ * service worker cached it on phones forever. Every page importing that file
+ * (the restaurant table page, every group, Spending) showed "Something went
+ * wrong" until the cache was purged.
+ *
+ * Now: a real file passes through untouched, with its own headers. The SPA
+ * shell can never answer for /assets/*: it becomes a 404 marked no-store, so
+ * neither the edge nor a phone keeps it and the next request, after the
+ * rollout settles, gets the real file. One Worker invocation per bundle is the
+ * price; an outage that outlives the deploy by a year is the alternative.
+ *
+ * @param {Request} request
+ * @param {any} env
+ */
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+async function serveHashedAsset(request, env) {
+  const response = await env.ASSETS.fetch(request);
+  const type = response.headers.get('content-type') || '';
+  if (response.status === 200 && !type.includes('text/html')) {
+    // Set here, not only in public/_headers: Cloudflare's docs do not promise
+    // that _headers rules reach a response the Worker returns, and a bundle
+    // without its year-long header is re-downloaded on every visit.
+    const out = new Response(response.body, response);
+    out.headers.set('Cache-Control', IMMUTABLE);
+    return out;
+  }
+  return new Response('Not found', {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 async function serve(request, env, ctx, outerId) {
+    // Hashed bundles first: they need nothing below, not even the environment
+    // check, and a page that cannot load its code is the worst outcome here.
+    const assetPath = new URL(request.url).pathname;
+    if (assetPath.startsWith('/assets/')) return serveHashedAsset(request, env);
+
     // Before anything else: is this deployment allowed to touch the database it
     // has been handed? A non-production environment carrying production's app
     // id stops here rather than serving, because the alternative is a developer

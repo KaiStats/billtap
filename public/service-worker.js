@@ -41,7 +41,10 @@
 
 // v5: the precache list changed, and every v4 cache in the wild is an empty
 // one left behind by an install that could never finish.
-const VERSION = 'v5';
+// v6 (1 Dec 2026): v5 caches in the wild can hold the SPA shell stored under a
+// bundle's name (see isCacheable). A new version deletes every v5 cache on
+// activate, so each phone heals on its next visit.
+const VERSION = 'v6';
 const PRECACHE = `billtap-precache-${VERSION}`;
 const RUNTIME = `billtap-runtime-${VERSION}`;
 const CURRENT = new Set([PRECACHE, RUNTIME]);
@@ -109,9 +112,39 @@ function isStatic(url) {
   return /\.(js|css|png|jpe?g|webp|svg|ico|woff2?|ttf)$/.test(url.pathname);
 }
 
-/** Only complete, same-origin, successful responses go in a cache. */
-function isCacheable(response) {
-  return Boolean(response) && response.status === 200 && response.type !== 'opaque';
+/**
+ * What a static file's response must say it is. A script that comes back as
+ * HTML is the SPA shell answering for a file that was not there.
+ */
+const EXPECTED_TYPE = [
+  [/\.js$/, /javascript/],
+  [/\.css$/, /css/],
+  [/\.(woff2?|ttf)$/, /font|octet-stream/],
+];
+
+/** True when `response` is plainly not the kind of file `url` names. */
+function isWrongType(url, response) {
+  const type = (response && response.headers.get('content-type')) || '';
+  const rule = EXPECTED_TYPE.find(([path]) => path.test(url.pathname));
+  return Boolean(rule) && !rule[1].test(type);
+}
+
+/**
+ * Only complete, same-origin, successful responses of the right type go in a
+ * cache.
+ *
+ * Status alone was the whole check, and the SPA shell is a 200: on 1 Dec 2026
+ * a bundle requested mid-deploy came back as index.html, cache-first stored it
+ * under /assets/ActivityTab-….js, and every page importing it crashed on that
+ * phone from then on. A response whose type does not match its name is never
+ * stored.
+ *
+ * @param {Response} response
+ * @param {URL} [url]
+ */
+function isCacheable(response, url) {
+  if (!response || response.status !== 200 || response.type === 'opaque') return false;
+  return !(url && isWrongType(url, response));
 }
 
 async function trim(cache) {
@@ -121,7 +154,7 @@ async function trim(cache) {
 }
 
 async function store(request, response) {
-  if (!isCacheable(response)) return;
+  if (!isCacheable(response, new URL(request.url))) return;
   const cache = await caches.open(RUNTIME);
   await cache.put(request, response);
   await trim(cache);
@@ -145,7 +178,15 @@ async function offline() {
  */
 async function cached(request) {
   const runtime = await caches.open(RUNTIME);
-  return (await runtime.match(request)) || caches.match(request);
+  const hit = (await runtime.match(request)) || (await caches.match(request));
+  // A copy whose type does not match its name (stored before isCacheable
+  // checked types) is not a hit. Drop it and let the caller ask the network,
+  // so a phone heals on its next load rather than waiting for a new version.
+  if (hit && isWrongType(new URL(request.url), hit)) {
+    await runtime.delete(request).catch(() => {});
+    return undefined;
+  }
+  return hit;
 }
 
 /** Cache-first. Correct only where the URL changes with the content. */

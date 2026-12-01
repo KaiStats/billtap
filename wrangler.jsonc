@@ -418,8 +418,9 @@
     // Only ever exclude static files and directories. Excluding a page route
     // would silently disable its redirect, 404 and headers — the test checks
     // for that too. The tradeoff of excluding them: a missing file under these
-    // paths now returns the SPA shell with a 200 rather than a 404. Crawlers do
-    // not index hashed bundles, so that is an acceptable trade.
+    // paths returns the SPA shell with a 200 rather than a 404. That is NOT
+    // acceptable for /assets/* (see below); for icons, images, video and fonts
+    // the worst case is one broken image or font, not a page that cannot load.
     //
     // The two root-level scripts are named individually for the same reason the
     // directories are. They are not page routes — nothing redirects to them,
@@ -428,9 +429,16 @@
     // loads both on *every* page view, so leaving them in was two billable
     // Worker invocations per view, sat in front of the two files whose entire
     // job is to load quickly and get out of the way.
+    //
+    // /assets/* is NOT excluded any more (1 Dec 2026). Excluded, a missing
+    // bundle came back as the SPA shell with a 200 and the year-long
+    // `immutable` header from public/_headers; one such response, during a
+    // deploy's rollout, poisoned Cloudflare's edge and every phone's service
+    // worker and took down the table pages, groups and Spending. The Worker
+    // now answers a missing bundle with a no-store 404 (serveHashedAsset in
+    // worker/index.js). worker/index.test.mjs keeps it that way.
     "run_worker_first": [
       "/*",
-      "!/assets/*",
       "!/icons/*",
       "!/img/*",
       "!/video/*",
