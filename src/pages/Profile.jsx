@@ -174,7 +174,7 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background pb-28">
       <AppHeader
-        title={t("Account")}
+        title={t("Profile")}
         rightAction={
           <button
             onClick={handleLogoutClick}

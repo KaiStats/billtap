@@ -1,29 +1,32 @@
 import { memo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronRight, History, Plus, ReceiptText, ScanLine, UserCircle, Users, Wallet } from "lucide-react";
+import { ChevronRight, House, ReceiptText, ScanLine, UserCircle, Users, Wallet } from "lucide-react";
 import { useTabNav, getTabForPath } from "@/lib/TabNavigationContext";
 import { CARD_STYLE, Sheet } from "@/components/groups/ui";
 import { t } from "../../shared/i18n.js";
 
 /**
- * The diner app's five tabs, in the BillTap 2.0 words (approved by Kai,
- * 26 Nov 2026). Only the labels changed: every route is the one it was, so
- * saved links and the installed app keep working.
+ * The diner app's five tabs, in the master brief's words (Kai, 1 Dec 2026),
+ * with one change he chose: the brief's "Activity" is "Settle up", because
+ * that is the screen the tab opens. Every tab's name is its page's name.
+ * Only the labels changed: every route is the one it was, so saved links and
+ * the installed app keep working.
  *
- * - Groups (/home): groups, running balances, the bills on this phone.
- * - Settle up (/people): everyone you share money with, and where you stand.
- * - Split: asks what you are adding instead of assuming a scan.
- * - History (/dashboard): past bills, with Spending (/spending) as its second
+ * - Home (/home): groups, running balances, the bills on this phone.
+ * - Bills (/dashboard): past bills, with Spending (/spending) as its second
  *   half — one tab, two segments (HistorySegments).
- * - Account (/profile).
+ * - Scan: scanning comes first, but it still asks what you are adding, so an
+ *   expense or a new group is one tap from any tab (groups.browser pins it).
+ * - Settle up (/people): everyone you share money with, and where you stand.
+ * - Profile (/profile).
  */
 // Functions, not constants: built at render, after the language has loaded.
 const navItems = () => [
-  { label: t("Groups"), icon: Users, path: "/home" },
+  { label: t("Home"), icon: House, path: "/home" },
+  { label: t("Bills"), icon: ReceiptText, path: "/dashboard", also: ["Spending"] },
+  { label: t("Scan"), icon: ScanLine, path: "#add", highlight: true },
   { label: t("Settle up"), icon: Wallet, path: "/people" },
-  { label: t("Split"), icon: Plus, path: "#add", highlight: true },
-  { label: t("History"), icon: History, path: "/dashboard", also: ["Spending"] },
-  { label: t("Account"), icon: UserCircle, path: "/profile" },
+  { label: t("Profile"), icon: UserCircle, path: "/profile" },
 ];
 
 const addOptions = () => [

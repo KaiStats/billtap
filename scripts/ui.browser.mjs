@@ -3151,7 +3151,7 @@ test('a guest is not shown an Add Item button that does nothing', async () => {
 });
 
 test('a guest who starts the split from a table code does not get the app tabs', async () => {
-  // The app's tabs (Groups, Settle up, History, Account) are somebody else's
+  // The app's tabs (Home, Bills, Settle up, Profile) are somebody else's
   // app to a diner who scanned a table tent. Someone opening the scanner from
   // the app keeps them.
   const { context, page } = await phone({ restaurant: RESTAURANT });
@@ -3163,7 +3163,7 @@ test('a guest who starts the split from a table code does not get the app tabs',
     assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 0, 'the tab bar is hidden');
 
     await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'History' }).waitFor({ timeout: 10000 });
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Bills', exact: true }).waitFor({ timeout: 10000 });
   } finally { await context.close(); }
 });
 
@@ -3182,22 +3182,22 @@ async function claimAsBob(page) {
   }
 }
 
-test('the tabs read Groups, Settle up, Split, History, Account; History holds past bills and spending', async () => {
+test('the tabs read Home, Bills, Scan, Settle up, Profile; Bills holds past bills and spending', async () => {
   const { context, page, errors } = await phone();
   try {
     await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' });
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    for (const name of ['Groups', 'Settle up', 'Split', 'History', 'Account']) await nav.getByRole('button', { name, exact: true }).waitFor({ timeout: 15000 });
-    assert.equal(await nav.getByRole('button', { name: 'History' }).getAttribute('aria-current'), 'page');
-    const halves = page.getByRole('navigation', { name: 'History' });
+    for (const name of ['Home', 'Bills', 'Scan', 'Settle up', 'Profile']) await nav.getByRole('button', { name, exact: true }).waitFor({ timeout: 15000 });
+    assert.equal(await nav.getByRole('button', { name: 'Bills', exact: true }).getAttribute('aria-current'), 'page');
+    const halves = page.getByRole('navigation', { name: 'Bills', exact: true });
     assert.equal(await halves.getByRole('button', { name: 'Past bills' }).getAttribute('aria-current'), 'page');
 
     const depth = await page.evaluate(() => history.length);
     await halves.getByRole('button', { name: 'Spending' }).click();
     await page.waitForURL(/\/spending$/);
     await page.getByRole('heading', { name: 'Spending', exact: true }).waitFor();
-    assert.equal(await nav.getByRole('button', { name: 'History' }).getAttribute('aria-current'), 'page', 'Spending is still the History tab');
-    assert.equal(await page.evaluate(() => history.length), depth, 'switching halves replaces, so Back leaves History');
+    assert.equal(await nav.getByRole('button', { name: 'Bills', exact: true }).getAttribute('aria-current'), 'page', 'Spending is still the Bills tab');
+    assert.equal(await page.evaluate(() => history.length), depth, 'switching halves replaces, so Back leaves Bills');
 
     await page.goto(`${base}/people`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Settle up', exact: true }).waitFor();
