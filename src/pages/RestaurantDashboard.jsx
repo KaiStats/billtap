@@ -855,7 +855,11 @@ export default function RestaurantDashboard() {
 
       </>) : (
         <LockedSection title="Guest Recovery isn't on your plan">
-          <p>Guest Recovery pages you the moment a guest rates you low, so you can fix it before they leave and keep it off Google.</p>
+          {/* Was "…and keep it off Google". Promising to keep reviews off Google is
+              the review suppression the FTC rule and Google's policy prohibit,
+              and it is not what the product does: every guest is offered the
+              same Google link (RatingCapture). The value is the second chance. */}
+          <p>Guest Recovery pages you the moment a guest rates you low, so you can make it right while they&apos;re still at the table.</p>
           <p className="mt-2">Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll add it, or pick a plan under <Link to="/restaurant-dashboard/settings" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Settings</Link>.</p>
         </LockedSection>
       ))}
