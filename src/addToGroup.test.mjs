@@ -37,3 +37,47 @@ test('the expense remembers which split it came from, so Spending counts the mea
   const unlinked = billToEntries({ ...session, id: undefined }, members, 'm_host');
   assert.ok(!('split_id' in unlinked.expense));
 });
+
+/**
+ * The evening-dinner date bug. Entries went up with no date and the Worker
+ * used UTC "today", so a dinner added at 6:30pm Pacific on 30 Nov was filed
+ * on 1 Dec — and fell out of November on /spending. The date is now set on
+ * the phone, from when the split happened.
+ *
+ * Run in a child process pinned to Pacific time, because the bug only exists
+ * when local and UTC calendars disagree; in a UTC process (CI) the old code
+ * would have passed this too.
+ */
+import { execFileSync } from 'node:child_process';
+
+test('a bill added to a group is dated by the diner\'s calendar, not UTC', () => {
+  const script = `
+    import { billToEntries } from './src/lib/billToGroup.js';
+    import { normalizeEntry } from './shared/group-ledger.js';
+    const members = [{ id: 'm_host', name: 'Kai' }, { id: 'm_ana', name: 'Ana' }];
+    const session = {
+      id: 'sess_evening', title: 'Dinner', total_amount: 60,
+      created_date: '2026-12-01T02:30:00.000Z', // 6:30pm Mon 30 Nov in Las Vegas
+      participants: [
+        { name: 'Kai', amount_owed: 30 },
+        { name: 'Ana', amount_owed: 30, payment_status: 'paid', paid_amount: 30 },
+      ],
+    };
+    const { expense, payments } = billToEntries(session, members, 'm_host', new Date('2026-12-01T16:00:00.000Z'));
+    const stored = normalizeEntry(expense, members.map((m) => m.id), { currency: 'USD' });
+    console.log(JSON.stringify({ expense: expense.occurred_on, payment: payments[0]?.occurred_on, stored: stored.entry?.occurred_on }));
+  `;
+  const run = (tz) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    cwd: new URL('..', import.meta.url), env: { ...process.env, TZ: tz }, encoding: 'utf8',
+  }).trim());
+
+  // Las Vegas: the meal was on the 30th, the next morning notwithstanding.
+  assert.deepEqual(run('America/Los_Angeles'), { expense: '2026-11-30', payment: '2026-11-30', stored: '2026-11-30' });
+  // The same split read on a phone in Tokyo is the 1st, there. Local, not fixed.
+  assert.deepEqual(run('Asia/Tokyo'), { expense: '2026-12-01', payment: '2026-12-01', stored: '2026-12-01' });
+});
+
+test('a split with no timestamp is dated today, locally', () => {
+  const { expense } = billToEntries({ total_amount: 10, participants: [{ name: 'Kai', amount_owed: 10 }] }, members, 'm_host', new Date(2026, 10, 30, 19, 0));
+  assert.equal(expense.occurred_on, '2026-11-30');
+});
