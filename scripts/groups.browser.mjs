@@ -227,7 +227,7 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await page.goto(`${base}/groups`);
     await page.waitForURL(/\/home$/);
     await page.getByRole('heading', { name: 'Your groups' }).waitFor();
-    await page.getByRole('button', { name: 'Split', exact: true }).click();
+    await page.getByRole('button', { name: 'Scan', exact: true }).click();
     await page.getByRole('button', { name: /Add an expense/ }).click();
     await page.waitForURL(/\/g\/g_/);
     await page.getByLabel('What for').waitFor();
@@ -656,7 +656,7 @@ test('En español: a phone set to Spanish sees Spanish everywhere, asks in Spani
       await noEnglish(path);
       await shot(page, `43-es${path.replace('/', '-')}`);
     }
-    for (const label of ['Grupos', 'Saldar cuentas', 'División', 'Historial', 'Cuenta']) await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: label, exact: true }).waitFor();
+    for (const label of ['Inicio', 'Cuentas', 'Escanear', 'Saldar cuentas', 'Perfil']) await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: label, exact: true }).waitFor();
 
     // Back to English from Home, and it sticks.
     await page.goto(`${base}/home`);
