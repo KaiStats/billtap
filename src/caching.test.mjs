@@ -48,6 +48,23 @@ class FakeCache {
   }
 }
 
+/**
+ * Labels a fake response the way the real server would, unless the test set a
+ * type itself. The worker refuses to cache a .js that is not JavaScript (the
+ * 1 Dec 2026 outage), so an untyped fake would look like that failure.
+ */
+const TYPES = { js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+function typed(url, response) {
+  const ext = new URL(url).pathname.split('.').pop();
+  if (!response || !TYPES[ext] || response.headers.get('content-type')?.match(/javascript|css|font/)) {
+    return response;
+  }
+  if (response.headers.get('content-type')?.includes('text/html')) return response;
+  const headers = new Headers(response.headers);
+  headers.set('content-type', TYPES[ext]);
+  return new Response(response.body, { status: response.status, headers });
+}
+
 function makeEnvironment({ network }) {
   const caches = {
     store: new Map(),
@@ -83,7 +100,7 @@ function makeEnvironment({ network }) {
 
   const fetchStub = async (request) => {
     fetches.push(abs(request));
-    return network(abs(request));
+    return typed(abs(request), await network(abs(request)));
   };
 
   new Function('self', 'caches', 'fetch', 'Response', 'URL', swSource)(
@@ -544,4 +561,47 @@ test('a push shows the message and opens only a group inside the app', async () 
   assert.equal(env.shown[1].data.url, '/home', 'a link out of the app is never followed');
   await env.dispatch('notificationclick', { notification: { close() {}, data: { url: '/g/g_abcdefghijkl' } } });
   assert.deepEqual(env.opened, ['/g/g_abcdefghijkl']);
+});
+
+// ── 1 Dec 2026: the SPA shell cached under a bundle's name ──────────────────
+
+const shell = () =>
+  new Response('<!doctype html><html>shell</html>', {
+    status: 200,
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+  });
+
+test('a bundle that comes back as HTML is never cached', async () => {
+  // Mid-deploy, an edge still on the old version answered a new bundle's URL
+  // with index.html and a 200. Cache-first stored it, and every page that
+  // imported that file crashed on that phone until the cache was cleared.
+  let answer = shell;
+  const env = await boot(async () => answer());
+  await env.get('/assets/ActivityTab-D3JrCEMl.js');
+  const runtime = [...env.caches.store.entries()].find(([n]) => n.includes('runtime'))?.[1];
+  assert.ok(!runtime?.entries.has(`${ORIGIN}/assets/ActivityTab-D3JrCEMl.js`), 'HTML was cached as a script');
+
+  // Once the rollout settles the real file arrives, and that one is cached.
+  answer = () => new Response('export default 1');
+  const real = await env.get('/assets/ActivityTab-D3JrCEMl.js');
+  assert.equal(await real.text(), 'export default 1');
+});
+
+test('a phone already holding HTML under a bundle name heals on the next load', async () => {
+  const env = await boot(async () => new Response('export default 1'));
+  const version = swSource.match(/const VERSION = '(v\d+)'/)[1];
+  const runtime = await env.caches.open(`billtap-runtime-${version}`);
+  // What a v5 cache in the wild can hold today.
+  await runtime.put(`${ORIGIN}/assets/ActivityTab-D3JrCEMl.js`, shell());
+
+  const res = await env.get('/assets/ActivityTab-D3JrCEMl.js');
+  assert.equal(await res.text(), 'export default 1', 'the poisoned copy was served');
+  const kept = await runtime.match(`${ORIGIN}/assets/ActivityTab-D3JrCEMl.js`);
+  assert.match(kept.headers.get('content-type'), /javascript/);
+});
+
+test('the cache version moved past v5, so every v5 cache is dropped', () => {
+  // v5 caches can hold the poisoned copy; a new name deletes them on activate.
+  const version = swSource.match(/const VERSION = '(v\d+)'/)?.[1];
+  assert.ok(version && Number(version.slice(1)) >= 6, `VERSION is ${version}`);
 });

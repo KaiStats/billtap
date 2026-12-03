@@ -722,3 +722,45 @@ test('a card read with the wrong case still reaches the right page', async () =>
     assert.equal(res.headers.get('location'), 'https://billtap.app/r/test-kitchen', path);
   }
 });
+
+/**
+ * A missing hashed bundle must never come back as the SPA shell.
+ *
+ * 1 Dec 2026: during a deploy's rollout a page asked for a new bundle from an
+ * edge still on the old version, got index.html with a 200 and the year-long
+ * `immutable` header that public/_headers gives /assets/*, and Cloudflare and
+ * the service worker kept it. The table pages, groups and Spending crashed
+ * until the cache was purged.
+ */
+test('a missing /assets/ bundle is a no-store 404, never the SPA shell', async () => {
+  const res = await get('/assets/ActivityTab-D3JrCEMl.js');
+  assert.equal(res.status, 404);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.ok(!(res.headers.get('content-type') || '').includes('text/html'));
+  assert.ok(!(await res.text()).includes('<html'));
+});
+
+test('a real /assets/ bundle passes through untouched', async () => {
+  const res = await get('/assets/app-abc123.js');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /javascript/);
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+});
+
+test('a missing bundle does not depend on the environment check', async () => {
+  // Static files answer even when the deployment is misconfigured: a page that
+  // cannot load its code is worse than an API that refuses.
+  const broken = { ...env, BASE44_APP_ID: undefined, PRODUCTION_APP_ID: undefined, ENVIRONMENT: undefined };
+  assert.equal((await get('/assets/app-abc123.js', broken)).status, 200);
+});
+
+test('wrangler.jsonc sends /assets/* through the Worker', () => {
+  const { assets } = readJsonc(join(ROOT, 'wrangler.jsonc'));
+  const rwf = assets.run_worker_first;
+  if (rwf === true) return;
+  assert.ok(
+    !rwf.includes('!/assets/*'),
+    '"!/assets/*" skips the Worker, and a missing bundle then comes back as the SPA ' +
+      'shell with a 200 and a year-long immutable cache header (the 1 Dec 2026 outage).',
+  );
+});

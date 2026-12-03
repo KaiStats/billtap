@@ -7,6 +7,14 @@ import '@/index.css'
 import { registerServiceWorker } from '@/lib/registerServiceWorker'
 import { ENVIRONMENT, DATABASE_REF } from '@/lib/environment'
 import { loadLanguage } from '@/lib/language'
+import { installChunkRecovery } from '@/lib/chunkRecovery'
+
+// Before anything lazy can load: see src/lib/chunkRecovery.js.
+try {
+  installChunkRecovery(window, window.sessionStorage)
+} catch {
+  // sessionStorage can throw on access in some private modes; recovery is optional.
+}
 
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
