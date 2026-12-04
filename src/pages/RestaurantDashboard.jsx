@@ -439,14 +439,10 @@ export default function RestaurantDashboard() {
     setSaving(false);
   };
 
-
-  const field = "w-full rounded-xl px-4 py-3 text-foreground text-sm";
-  const fieldStyle = { background: "var(--card-fill)", border: "1px solid hsl(var(--input))" };
-
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "hsl(var(--background))" }}>
-        <Loader2 className="w-6 h-6 animate-spin" style={{ color: "var(--notice-text)" }} />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-6 h-6 animate-spin text-notice-ink" />
       </div>
     );
   }

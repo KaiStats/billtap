@@ -36,7 +36,7 @@ export default function TrendChart({ points, min = 0, max = 5, format = (v) => v
 
   return (
     <figure className="m-0">
-      <figcaption className="text-sm" style={{ color: "var(--text-secondary)" }}>{summary}</figcaption>
+      <figcaption className="text-sm text-ink-2">{summary}</figcaption>
       {shown.length >= 2 && (
         <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full h-auto" role="img" aria-label={`${title}. ${summary}`}>
           {ticks.map((t) => (
@@ -56,10 +56,10 @@ export default function TrendChart({ points, min = 0, max = 5, format = (v) => v
       )}
       {shown.length > 0 && (
         <details className="mt-2">
-          <summary className="text-xs font-semibold cursor-pointer" style={{ color: "var(--link-color)" }}>Show as a table</summary>
+          <summary className="text-xs font-semibold cursor-pointer text-link">Show as a table</summary>
           <table className="mt-2 w-full text-sm">
             <thead>
-              <tr style={{ color: "var(--text-tertiary)" }}>
+              <tr className="text-ink-3">
                 <th className="text-left font-semibold py-1">Week of</th>
                 <th className="text-right font-semibold py-1">{title}{unit ? ` (${unit})` : ""}</th>
                 <th className="text-right font-semibold py-1">Ratings</th>
@@ -67,7 +67,7 @@ export default function TrendChart({ points, min = 0, max = 5, format = (v) => v
             </thead>
             <tbody>
               {points.map((p) => (
-                <tr key={p.label} style={{ borderTop: "1px solid var(--card-edge)" }}>
+                <tr className="border-t border-card-edge" key={p.label}>
                   <td className="py-1">{p.label}</td>
                   <td className="py-1 text-right tabular-nums">{p.value === null || p.value === undefined ? "—" : format(p.value)}</td>
                   <td className="py-1 text-right tabular-nums">{p.count}</td>
