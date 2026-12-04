@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Star } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Mail, Star } from "lucide-react";
 import { NOTE_MAX, OUTCOMES, issueLabel, outcomeLabel } from "../../../shared/guest-recovery.js";
 import { formatWhen } from "@/lib/ownerTime";
 import StatusChip from "./StatusChip.jsx";
@@ -7,123 +7,157 @@ import StatusChip from "./StatusChip.jsx";
 /**
  * One unhappy guest, and what the manager does about it.
  *
- * Lifted out of RestaurantDashboard.jsx unchanged in what it does: the stars
- * and time, the issue they picked, their comment, where recovery stands, the
- * "I'm handling it" tap and the five outcomes, and the reply link when they
- * left an email. It is its own component because BillTap 2.0 shows it in three
- * places — the Overview's attention panel, the Guest Recovery list, and the
- * issue detail an alert link opens — and three copies would drift.
+ * Shown in three places: the Overview's "Needs you now", the Guest Recovery
+ * list, and the live preview on /restaurants. Three copies would drift.
  *
  * The id stays `rating-<id>`: the alert email and text link to
  * /restaurant-dashboard?rating=<id>, and the dashboard scrolls to that id.
  *
- * White with a red edge rather than a red tint: the issue label and the
- * outcome sit on it, and on a tint they fell under 4.5:1. `focused` (the guest
- * an alert link was about) gets the gold edge.
+ * Phase 3D redesign (Dec 2026), read top to bottom the way a manager does
+ * mid-shift: how bad (stars, the problem, when), where (table, server, check),
+ * what they said (their words, as a quote), then one obvious next step.
+ *   - Not picked up: a full-width "I'm handling it". The outcomes sit below it
+ *     under "What happened?", because "Guest had left" is often the first and
+ *     only thing to record.
+ *   - `settled` (handled before this page opened; RecoverySection decides): the
+ *     outcomes fold behind "Change outcome", so a list of finished guests reads
+ *     as a log, not a wall of buttons.
+ *   - Notes open on demand; the history is always shown.
+ *
+ * White with a red edge while someone still needs to act, a quiet edge once
+ * it is settled, gold for the guest an alert link was about (`focused`).
  *
  * `ticket` is where they sat — table, server, check number, total — from the
- * split the rating came from (getRestaurantDashboardData's `tickets`). The
- * alert already said it; now the card does too. Absent for a rating that did
- * not come from a split, and then the line is simply not drawn.
+ * split the rating came from. Absent for a rating that did not come from a
+ * split, and then the line is simply not drawn.
  *
- * `events` is what happened to it, oldest first (migration 0042): each status
- * the manager set and each note they wrote. `onAddNote` saves a note and
- * resolves to { ok } or { ok: false, error }; the note joins the list only
- * once the server has it, and on a failure the text stays in the box.
+ * `events` is what happened to it, oldest first (migration 0042). `onAddNote`
+ * saves a note and resolves to { ok } or { ok: false, error }; the note joins
+ * the list only once the server has it, and on a failure the text stays.
  *
  * @param {{ rating: any, ticket?: { table?: string|null, server?: string|null,
  *   number?: string|null, total?: string|null }, focused?: boolean, busy?: boolean,
+ *   settled?: boolean,
  *   onSetStatus: (ratingId: string, status: string) => void,
  *   events?: Array<{ id?: string|null, kind: string, status?: string, note?: string, created_at?: number|null }>,
  *   onAddNote?: (ratingId: string, note: string) => Promise<{ ok: boolean, error?: string }> }} props
  */
-export default function IssueCard({ rating: r, ticket = null, focused = false, busy = false, onSetStatus, events = [], onAddNote }) {
+export default function IssueCard({ rating: r, ticket = null, focused = false, busy = false, settled = false, onSetStatus, events = [], onAddNote }) {
+  const [showOutcomes, setShowOutcomes] = useState(!settled);
   const where = ticket
     ? [ticket.table && `Table ${ticket.table}`, ticket.server && `Server ${ticket.server}`,
        ticket.number && `Check #${ticket.number}`, ticket.total && `$${ticket.total}`].filter(Boolean).join(" · ")
     : "";
+  const edge = focused
+    ? "border-2 border-primary"
+    : settled ? "border border-card-edge" : "border border-destructive/35";
+  const outcomesId = `outcomes-${r.id}`;
+
   return (
-    <div
-      id={`rating-${r.id}`}
-      className="p-4 rounded-xl"
-      style={{
-        background: "var(--card-fill)",
-        border: focused ? "2px solid #f0b429" : "1px solid hsl(var(--destructive) / .35)",
-      }}
-    >
-      <div className="flex items-center gap-2">
+    <article id={`rating-${r.id}`} className={`p-4 sm:p-5 rounded-2xl bg-card-fill shadow-surface ${edge}`}>
+      <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
         <span className="flex items-center gap-0.5" role="img" aria-label={`${r.stars} of 5 stars`}>
           {Array.from({ length: 5 }).map((_, i) => (
             <Star
               key={i}
-              className={`w-3.5 h-3.5 ${i < r.stars ? "stroke-primary fill-primary" : "text-ink-placeholder fill-transparent"}`}
+              className={`w-4 h-4 ${i < r.stars ? "stroke-primary fill-primary" : "text-ink-placeholder fill-transparent"}`}
               aria-hidden="true"
             />
           ))}
         </span>
-        <span className="text-xs ml-1 text-ink-3">
-          {formatWhen(r.created_at)}
-        </span>
+        {r.issue && (
+          <span className="text-xs font-bold uppercase tracking-wide text-error-ink">{issueLabel(r.issue)}</span>
+        )}
+        <span className="ml-auto text-xs text-ink-3 whitespace-nowrap">{formatWhen(r.created_at)}</span>
       </div>
-      {where && (
-        <p className="mt-1.5 text-sm font-semibold text-ink" data-ticket>{where}</p>
-      )}
-      {r.issue && (
-        <p className="mt-2 text-xs font-bold uppercase tracking-wide text-error-ink">
-          {issueLabel(r.issue)}
-        </p>
-      )}
-      {r.comment && <p className="mt-2 text-sm text-ink-2">{r.comment}</p>}
 
-      {/* Guest recovery: claim it, then record what happened. */}
-      <div className="mt-3 pt-3 border-t border-card-edge">
-        <StatusChip status={r.recovery_status} claimedAt={r.recovery_claimed_at} />
-        <div className="mt-2 flex flex-wrap gap-2">
-          {!r.recovery_status && (
+      {where && <p className="mt-2 text-sm font-semibold text-ink" data-ticket>{where}</p>}
+      {r.comment && (
+        <blockquote className="mt-3 pl-3 border-l-2 border-card-edge text-base text-ink break-words">
+          {r.comment}
+        </blockquote>
+      )}
+
+      {/* Claim it, then record what happened. */}
+      <div className="mt-4 pt-4 border-t border-card-edge">
+        <div className="flex items-center gap-2 flex-wrap">
+          <StatusChip status={r.recovery_status} claimedAt={r.recovery_claimed_at} />
+          {settled && (
             <button
               type="button"
-              onClick={() => onSetStatus(r.id, "handling")}
-              disabled={busy}
-              className="px-3 py-1.5 rounded-full text-xs font-bold disabled:opacity-50 bg-primary text-ink"
+              onClick={() => setShowOutcomes((v) => !v)}
+              aria-expanded={showOutcomes}
+              aria-controls={outcomesId}
+              className="ml-auto text-sm font-semibold text-link underline-offset-2 hover:underline"
             >
-              I&apos;m handling it
+              {showOutcomes ? "Done" : "Change outcome"}
             </button>
           )}
-          {OUTCOMES.map((o) => (
-            <button
-              type="button"
-              key={o.id}
-              onClick={() => onSetStatus(r.id, o.id)}
-              disabled={busy}
-              aria-pressed={r.recovery_status === o.id}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold disabled:opacity-50"
-              style={r.recovery_status === o.id
-                ? { background: "var(--money-owed)", color: "#ffffff" }
-                : { background: "hsl(var(--secondary))", color: "var(--text-secondary)" }}
-            >
-              {o.label}
-            </button>
-          ))}
         </div>
+
+        {!r.recovery_status && (
+          <button
+            type="button"
+            onClick={() => onSetStatus(r.id, "handling")}
+            disabled={busy}
+            className="mt-3 w-full sm:w-auto sm:px-10 py-3 rounded-xl text-base font-bold disabled:opacity-50 bg-primary text-ink"
+          >
+            I&apos;m handling it
+          </button>
+        )}
+
+        {showOutcomes && (
+          <div id={outcomesId} className="mt-3">
+            <p className="text-xs font-semibold text-ink-3">What happened?</p>
+            <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {OUTCOMES.map((o) => {
+                const on = r.recovery_status === o.id;
+                return (
+                  <button
+                    type="button"
+                    key={o.id}
+                    onClick={() => onSetStatus(r.id, o.id)}
+                    disabled={busy}
+                    aria-pressed={on}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold border disabled:opacity-50 ${on
+                      ? "bg-ink text-card-fill border-ink"
+                      : "bg-card-fill text-ink-2 border-card-edge hover:border-ink-3"}`}
+                  >
+                    {on && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
+
       {(events.length > 0 || onAddNote) && (
         <RecoveryHistory ratingId={r.id} events={events} onAddNote={onAddNote} />
       )}
       {r.guest_email && (
-        <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold text-owed">
+        <a href={`mailto:${r.guest_email}`} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-owed break-all">
+          <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
           Reply to {r.guest_email}
         </a>
       )}
-    </div>
+    </article>
   );
 }
 
-/** What happened to this guest, and a box to add to it. */
+/** What happened to this guest, and a note box that opens on demand. */
 function RecoveryHistory({ ratingId, events, onAddNote }) {
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const box = useRef(/** @type {HTMLTextAreaElement|null} */ (null));
   const boxId = `note-${ratingId}`;
+
+  useEffect(() => {
+    if (open) box.current?.focus();
+  }, [open]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -133,16 +167,20 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
     setError("");
     const result = await onAddNote(ratingId, note);
     setSaving(false);
-    if (result?.ok) setText("");
-    else setError(result?.error || "Couldn't save the note. Try again.");
+    if (result?.ok) {
+      setText("");
+      setOpen(false);
+    } else {
+      setError(result?.error || "Couldn't save the note. Try again.");
+    }
   };
 
   return (
-    <div className="mt-3 pt-3 border-t border-card-edge" data-recovery-history>
+    <div className="mt-4 pt-4 border-t border-card-edge" data-recovery-history>
       {events.length > 0 && (
         <>
           <h4 className="text-xs font-bold uppercase tracking-wide text-ink-3">History</h4>
-          <ol className="mt-2 space-y-2">
+          <ol className="mt-2 space-y-3">
             {events.map((ev, i) => (
               <li key={ev.id || i} className="text-sm" data-event={ev.kind}>
                 <span className="block text-xs text-ink-3">{formatWhen(ev.created_at)}</span>
@@ -154,26 +192,48 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
           </ol>
         </>
       )}
-      {onAddNote && (
-        <form onSubmit={submit} className={events.length > 0 ? "mt-3" : ""}>
-          <label htmlFor={boxId} className="block text-xs font-semibold text-ink-2">Add a note</label>
+      {onAddNote && !open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-controls={`${boxId}-form`}
+          aria-expanded="false"
+          className={`${events.length > 0 ? "mt-3 " : ""}text-sm font-semibold text-link underline-offset-2 hover:underline`}
+        >
+          Add a note
+        </button>
+      )}
+      {onAddNote && open && (
+        <form id={`${boxId}-form`} onSubmit={submit} className={events.length > 0 ? "mt-3" : ""}>
+          <label htmlFor={boxId} className="block text-xs font-semibold text-ink-2">Your note</label>
           <textarea
+            ref={box}
             id={boxId}
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={NOTE_MAX}
-            rows={2}
+            rows={3}
             placeholder="What you offered, what they said"
-            className="mt-1 w-full rounded-xl px-3 py-2 text-sm text-ink bg-card-fill border border-card-edge"
+            className="mt-1 w-full rounded-xl px-3 py-2 text-sm text-ink bg-card-fill border border-input"
           />
           {error && <p role="alert" className="mt-1 text-sm text-error-ink">{error}</p>}
-          <button
-            type="submit"
-            disabled={saving || !text.trim()}
-            className="mt-2 px-4 py-2 rounded-full text-sm font-semibold bg-secondary text-ink disabled:opacity-50"
-          >
-            {saving ? "Saving…" : "Save note"}
-          </button>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={saving || !text.trim()}
+              className="px-4 py-2 rounded-xl text-sm font-bold bg-primary text-ink disabled:opacity-50"
+            >
+              {saving ? "Saving…" : "Save note"}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setOpen(false); setError(""); }}
+              disabled={saving}
+              className="px-4 py-2 rounded-xl text-sm font-semibold text-ink-2"
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       )}
     </div>
