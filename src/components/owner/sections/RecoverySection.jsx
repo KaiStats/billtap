@@ -7,7 +7,7 @@ import { whenMs } from "@/lib/ownerTrend";
 import LockedSection from "./LockedSection";
 
 /** Guest Recovery: who rated you low, and what happened next. */
-export default function RecoverySection({ recoveryOn, stats, tickets, focusRating, recoveryBusy, setRecovery }) {
+export default function RecoverySection({ recoveryOn, stats, tickets, focusRating, recoveryBusy, setRecovery, events = {}, addNote }) {
   return recoveryOn ? (<>
         {/* Needs attention */}
         <section className="mt-8">
@@ -47,7 +47,8 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
                     <p className="mb-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--notice-text)" }}>From your alert</p>
                   )}
                   <IssueCard rating={r} ticket={tickets[r.id]} focused={r.id === focusRating}
-                    busy={recoveryBusy === r.id} onSetStatus={setRecovery} />
+                    busy={recoveryBusy === r.id} onSetStatus={setRecovery}
+                    events={events[r.id]} onAddNote={addNote} />
                 </div>
               ))}
             </div>

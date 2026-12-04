@@ -17,7 +17,7 @@ import FinanceLocked from "./FinanceLocked";
 /** Overview: the numbers, who needs you now, the trend, today, and the money. */
 export default function OverviewSection({
   restaurant, ratings, contacts, tickets, stats, plan, billing, startCheckout, openPortal,
-  recoveryOn, financeOn, financeTrial, startFinanceTrial, recoveryBusy, setRecovery,
+  recoveryOn, financeOn, financeTrial, startFinanceTrial, recoveryBusy, setRecovery, events = {}, addNote,
 }) {
   // The Overview's trend and its "today" line.
   const trend = useMemo(() => weeklyAverage(ratings, 8), [ratings]);
@@ -168,7 +168,8 @@ export default function OverviewSection({
               <div className="mt-4 space-y-3">
                 {openLow.slice(0, 3).map((r) => (
                   <IssueCard key={r.id} rating={r} ticket={tickets[r.id]}
-                    busy={recoveryBusy === r.id} onSetStatus={setRecovery} />
+                    busy={recoveryBusy === r.id} onSetStatus={setRecovery}
+                    events={events[r.id]} onAddNote={addNote} />
                 ))}
                 {openLow.length > 3 && (
                   <p className="text-sm" style={{ color: "var(--text-secondary)" }}>

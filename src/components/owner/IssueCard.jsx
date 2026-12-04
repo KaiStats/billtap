@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Star } from "lucide-react";
-import { OUTCOMES, issueLabel } from "../../../shared/guest-recovery.js";
+import { NOTE_MAX, OUTCOMES, issueLabel, outcomeLabel } from "../../../shared/guest-recovery.js";
+import { formatWhen } from "@/lib/ownerTime";
 import StatusChip from "./StatusChip.jsx";
 
 /**
@@ -25,11 +26,18 @@ import StatusChip from "./StatusChip.jsx";
  * alert already said it; now the card does too. Absent for a rating that did
  * not come from a split, and then the line is simply not drawn.
  *
+ * `events` is what happened to it, oldest first (migration 0042): each status
+ * the manager set and each note they wrote. `onAddNote` saves a note and
+ * resolves to { ok } or { ok: false, error }; the note joins the list only
+ * once the server has it, and on a failure the text stays in the box.
+ *
  * @param {{ rating: any, ticket?: { table?: string|null, server?: string|null,
  *   number?: string|null, total?: string|null }, focused?: boolean, busy?: boolean,
- *   onSetStatus: (ratingId: string, status: string) => void }} props
+ *   onSetStatus: (ratingId: string, status: string) => void,
+ *   events?: Array<{ id?: string|null, kind: string, status?: string, note?: string, created_at?: number|null }>,
+ *   onAddNote?: (ratingId: string, note: string) => Promise<{ ok: boolean, error?: string }> }} props
  */
-export default function IssueCard({ rating: r, ticket = null, focused = false, busy = false, onSetStatus }) {
+export default function IssueCard({ rating: r, ticket = null, focused = false, busy = false, onSetStatus, events = [], onAddNote }) {
   const where = ticket
     ? [ticket.table && `Table ${ticket.table}`, ticket.server && `Server ${ticket.server}`,
        ticket.number && `Check #${ticket.number}`, ticket.total && `$${ticket.total}`].filter(Boolean).join(" · ")
@@ -55,7 +63,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
           ))}
         </span>
         <span className="text-xs ml-1" style={{ color: "var(--text-tertiary)" }}>
-          {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
+          {formatWhen(r.created_at)}
         </span>
       </div>
       {where && (
@@ -100,10 +108,75 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
           ))}
         </div>
       </div>
+      {(events.length > 0 || onAddNote) && (
+        <RecoveryHistory ratingId={r.id} events={events} onAddNote={onAddNote} />
+      )}
       {r.guest_email && (
         <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold" style={{ color: "var(--money-owed)" }}>
           Reply to {r.guest_email}
         </a>
+      )}
+    </div>
+  );
+}
+
+/** What happened to this guest, and a box to add to it. */
+function RecoveryHistory({ ratingId, events, onAddNote }) {
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const boxId = `note-${ratingId}`;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const note = text.trim();
+    if (!note || saving || !onAddNote) return;
+    setSaving(true);
+    setError("");
+    const result = await onAddNote(ratingId, note);
+    setSaving(false);
+    if (result?.ok) setText("");
+    else setError(result?.error || "Couldn't save the note. Try again.");
+  };
+
+  return (
+    <div className="mt-3 pt-3 border-t border-card-edge" data-recovery-history>
+      {events.length > 0 && (
+        <>
+          <h4 className="text-xs font-bold uppercase tracking-wide text-ink-3">History</h4>
+          <ol className="mt-2 space-y-2">
+            {events.map((ev, i) => (
+              <li key={ev.id || i} className="text-sm" data-event={ev.kind}>
+                <span className="block text-xs text-ink-3">{formatWhen(ev.created_at)}</span>
+                {ev.kind === "note"
+                  ? <span className="block whitespace-pre-wrap break-words text-ink">{ev.note}</span>
+                  : <span className="block text-ink-2">Marked <strong className="text-ink">{outcomeLabel(ev.status)}</strong></span>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {onAddNote && (
+        <form onSubmit={submit} className={events.length > 0 ? "mt-3" : ""}>
+          <label htmlFor={boxId} className="block text-xs font-semibold text-ink-2">Add a note</label>
+          <textarea
+            id={boxId}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={NOTE_MAX}
+            rows={2}
+            placeholder="What you offered, what they said"
+            className="mt-1 w-full rounded-xl px-3 py-2 text-sm text-ink bg-card-fill border border-card-edge"
+          />
+          {error && <p role="alert" className="mt-1 text-sm text-error-ink">{error}</p>}
+          <button
+            type="submit"
+            disabled={saving || !text.trim()}
+            className="mt-2 px-4 py-2 rounded-full text-sm font-semibold bg-secondary text-ink disabled:opacity-50"
+          >
+            {saving ? "Saving…" : "Save note"}
+          </button>
+        </form>
       )}
     </div>
   );

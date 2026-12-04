@@ -3585,7 +3585,7 @@ const OWNER_FINANCE = {
   uploads: [], insights: null, targets: [], time_zone: 'America/Los_Angeles',
 };
 
-async function owner({ restaurant = OWNER_RESTAURANT, ratings = OWNER_RATINGS, width = 390 } = {}) {
+async function owner({ restaurant = OWNER_RESTAURANT, ratings = OWNER_RATINGS, width = 390, events, noteGate } = {}) {
   const mobile = width < 600;
   const context = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -3607,20 +3607,74 @@ async function owner({ restaurant = OWNER_RESTAURANT, ratings = OWNER_RATINGS, w
     let body = {}; try { body = r.request().postDataJSON() || {}; } catch { /* no body */ }
     calls.push({ name, body });
     switch (name) {
-      case 'getRestaurantDashboardData': return send(r, { restaurant, ratings, tickets: OWNER_TICKETS, contacts: [{ id: 'c1', name: 'Dana', email: 'dana@example.com', visits: 2, first_seen: hoursAgo(900), last_seen: hoursAgo(1) }] });
+      case 'getRestaurantDashboardData': return send(r, { restaurant, ratings, tickets: OWNER_TICKETS, contacts: [{ id: 'c1', name: 'Dana', email: 'dana@example.com', visits: 2, first_seen: hoursAgo(900), last_seen: hoursAgo(1) }], ...(events ? { recovery_events: events } : {}) });
       case 'getFinanceData': return send(r, OWNER_FINANCE);
       case 'getRestaurantReport': return send(r, { report: null });
       case 'getRoomsSummary': return send(r, { rooms: [], totals: null, paying: true });
       case 'listMyRooms': return send(r, { rooms: [] });
       case 'updateGuestRecovery': {
         const at = new Date().toISOString();
-        return send(r, { ok: true, recovery_status: body.status, recovery_claimed_at: at, recovery_updated_at: at });
+        if (body.note !== undefined) {
+          // The test holds the answer until it has looked at the card mid-save.
+          return Promise.resolve(noteGate ? noteGate() : null).then(() => (body.note === 'FAIL'
+            ? send(r, { error: "Couldn't save the note. Nothing was changed. Try again in a moment." }, 503)
+            : send(r, { ok: true, rating_id: body.rating_id, recovery_status: null, events: [{ id: 'evn', kind: 'note', note: body.note, created_at: Date.now() }] })));
+        }
+        return send(r, { ok: true, recovery_status: body.status, recovery_claimed_at: at, recovery_updated_at: at,
+          events: [{ id: `ev_${body.status}`, kind: 'status', status: body.status, created_at: Date.now() }] });
       }
       default: return send(r, {});
     }
   });
   return { context, page, errors, calls };
 }
+
+test('a recovery note joins the history only once saved, and a failed one keeps its text', async () => {
+  // Migration 0042. The covering manager acts on what the card says, so a
+  // note must never look saved before the server has it.
+  let release;
+  const gate = () => new Promise((ok) => { release = ok; });
+  const { context, page, errors, calls } = await owner({
+    width: 1280,
+    noteGate: gate,
+    // A minute ago, so it reads "Today" — or "Yesterday" in the minute after
+    // midnight, which is right too; the assertion below takes either.
+    events: { rt2: [{ id: 'e1', kind: 'status', status: 'handling', created_at: Date.now() - 60e3 }] },
+  });
+  try {
+    await page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
+    const card = page.locator('#rating-rt2');
+    await card.getByText('History').waitFor({ timeout: 15000 });
+    await card.locator('[data-event="status"]').getByText(/^(Today|Yesterday), \d{1,2}:\d{2}/).waitFor();
+    assert.equal(await card.locator('[data-event="status"]').count(), 1);
+
+    const box = card.getByLabel('Add a note');
+    const save = card.getByRole('button', { name: 'Save note' });
+    assert.equal(await save.isDisabled(), true, 'nothing to save yet');
+    await box.fill('Comped dessert. Guest happy.');
+    await save.click();
+    await card.getByRole('button', { name: 'Saving…' }).waitFor();
+    assert.equal(await card.locator('[data-event="note"]').count(), 0, 'not shown before the server answers');
+    release();
+    await card.locator('[data-event="note"]').getByText('Comped dessert. Guest happy.').waitFor();
+    assert.equal(await box.inputValue(), '');
+    const sent = calls.filter((c) => c.name === 'updateGuestRecovery').pop();
+    assert.deepEqual(sent.body, { rating_id: 'rt2', note: 'Comped dessert. Guest happy.' });
+
+    // A refusal: the reason is shown, the text stays, nothing joins the list.
+    await box.fill('FAIL');
+    await save.click();
+    release();
+    await card.getByRole('alert').getByText(/Nothing was changed/).waitFor();
+    assert.equal(await box.inputValue(), 'FAIL');
+    assert.equal(await card.locator('[data-event="note"]').count(), 1);
+
+    // Setting an outcome adds it to the history the server returned.
+    await card.getByRole('button', { name: 'Recovered', exact: true }).click();
+    await card.locator('[data-event="status"]').nth(1).getByText('Recovered', { exact: true }).waitFor();
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+});
 
 test('/profile shows the profile to a signed-in user, and the old /Profile link still lands there', async () => {
   // From 20 Nov to 1 Dec 2026 /profile rendered nothing: React Router matches

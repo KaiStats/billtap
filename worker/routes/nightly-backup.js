@@ -106,6 +106,10 @@ export const ENTITIES = [
   'GroupReminderSub',
   'GroupEntryEvent',
   'GroupPushSub',
+  // Guest Recovery notes and status history (migration 0042). What a manager
+  // wrote about a guest has nothing else to rebuild it from. Can name a guest,
+  // like the rating it belongs to.
+  'GuestRecoveryEvent',
   // Bill history people chose to keep (migration 0036). It outlives the
   // splits it points at, so there is nothing to rebuild it from.
   'SplitSave',

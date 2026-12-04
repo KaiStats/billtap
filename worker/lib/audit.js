@@ -56,6 +56,13 @@ export const ACTIONS = {
   PAYMENT_UNCONFIRMED: 'payment.unconfirmed',
   GUESTS_EXPORTED: 'guests.exported',
   RATING_SUBMITTED: 'rating.submitted',
+  /**
+   * A manager changed where a low rating stands, or wrote a note about it
+   * (migration 0042). "Who marked this guest recovered?" is a question asked
+   * after the fact. A note's text is never copied here: it can name a guest.
+   */
+  RECOVERY_UPDATED: 'recovery.updated',
+  RECOVERY_NOTE_ADDED: 'recovery.note_added',
   BILLING_CHECKOUT: 'billing.checkout_started',
   BILLING_ACTIVATED: 'billing.activated',
   // "Why is our QR pointing somewhere else" and "who changed where our alerts

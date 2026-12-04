@@ -68,6 +68,7 @@ for example a document that has to be produced later.
 | GroupReminderSub | `group_reminder_subs` |
 | GroupEntryEvent | `group_entry_events` |
 | GroupPushSub | `group_push_subs` |
+| GuestRecoveryEvent | `guest_recovery_events` |
 | SplitSave | `split_saves` |
 
 The last three are Financial Intelligence (migration 0028). They were in the
@@ -179,8 +180,11 @@ fallback is to remap `owner_id` / `user_id` by email before step 6.
 In this order, so foreign keys resolve: Restaurant, Profile, Session, Receipt,
 GuestRating, GuestContact, RestaurantLead, Waitlist, AuditLog, FinancialUpload,
 MonthlySnapshot, CombinedInsight, Group, GroupEntry, GroupSave,
-GroupReminderSub, GroupEntryEvent, GroupPushSub, SplitSave. Upserts on the
-primary key, so a failed run can be repeated.
+GroupReminderSub, GroupEntryEvent, GroupPushSub, GuestRecoveryEvent, SplitSave.
+Upserts on the primary key, so a failed run can be repeated.
+
+GuestRecoveryEvent (migration 0042) points at Restaurant and GuestRating, so
+it goes after both.
 
 The Groups tables come after Auth users (step 5), because `groups.created_by_id`,
 `group_saves.user_id` and `split_saves.user_id` point at them. Group goes before
@@ -232,6 +236,7 @@ restore GroupSave group_saves
 restore GroupReminderSub group_reminder_subs
 restore GroupEntryEvent group_entry_events
 restore GroupPushSub group_push_subs
+restore GuestRecoveryEvent guest_recovery_events
 restore SplitSave split_saves
 ```
 

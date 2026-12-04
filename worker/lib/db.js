@@ -75,6 +75,8 @@ const TABLES = {
   GroupReminderSub: 'group_reminder_subs',
   GroupEntryEvent: 'group_entry_events',
   GroupPushSub: 'group_push_subs',
+  /** Guest Recovery notes and status history, append-only — migration 0042. */
+  GuestRecoveryEvent: 'guest_recovery_events',
   /** Bill history a signed-in guest chose to keep — migration 0036. */
   SplitSave: 'split_saves',
 };
