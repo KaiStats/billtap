@@ -1,7 +1,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { AlertTriangle, Link2, Loader2, Save, TrendingUp } from "lucide-react";
 import BillingCard from "./BillingCard";
-import { GOLD, field, fieldStyle } from "../ownerStyles";
+import { field } from "../ownerStyles";
 
 /** Settings: billing, the two codes, and the restaurant's settings form. */
 export default function SettingsSection({
@@ -71,11 +71,11 @@ export default function SettingsSection({
             Where each one goes is in `codes` above, and it is the half an
             operator gets wrong on their own.
           */}
-          <div className="p-6 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <div className="p-6 rounded-2xl bg-card-fill border border-card-edge">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <Link2 className="w-4 h-4" style={{ color: "var(--notice-text)" }} /> Your codes
+              <Link2 className="w-4 h-4 text-notice-ink" /> Your codes
             </h2>
-            <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-2 text-sm text-ink-2">
               {counter
                 ? "You take the money first, so the rating code is the one that matters. Print it big."
                 : "The tent goes on the tables. The rating code is for anything a guest carries out."}
@@ -89,17 +89,15 @@ export default function SettingsSection({
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold">{label}</p>
-                    <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--text-tertiary)" }}>{where}</p>
-                    <p className="mt-2 text-xs break-all" style={{ color: "var(--text-secondary)" }}>{url}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-3">{where}</p>
+                    <p className="mt-2 text-xs break-all text-ink-2">{url}</p>
                     <button
                       onClick={() => navigator.clipboard?.writeText(url)}
-                      className="mt-3 text-sm font-semibold px-4 py-2 rounded-full"
-                      style={{ background: "hsl(var(--secondary))" }}>
+                      className="mt-3 text-sm font-semibold px-4 py-2 rounded-full bg-secondary">
                       Copy link
                     </button>
                     <a href={`/tent/${restaurant.slug}${key === "rating" ? "?rate=1" : ""}`} target="_blank" rel="noreferrer"
-                      className="mt-3 ml-2 inline-block text-sm font-semibold px-4 py-2 rounded-full"
-                      style={{ background: GOLD, color: "var(--text-primary)" }}>
+                      className="mt-3 ml-2 inline-block text-sm font-semibold px-4 py-2 rounded-full bg-primary text-ink">
                       Print table tent
                     </a>
                   </div>
@@ -108,9 +106,9 @@ export default function SettingsSection({
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <div className="p-6 rounded-2xl bg-card-fill border border-card-edge">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" style={{ color: "var(--money-owed)" }} /> Settings
+              <TrendingUp className="w-4 h-4 text-owed" /> Settings
             </h2>
             <div className="mt-5 space-y-4">
               {/*
@@ -126,15 +124,15 @@ export default function SettingsSection({
                 being a switch anybody can lose reviews by getting wrong.
               */}
               <div>
-                <label htmlFor="ss" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="ss" className="block text-xs mb-2 text-ink-2">
                   How do guests pay?
                 </label>
-                <select id="ss" className={field} style={fieldStyle} value={form.service_style}
+                <select id="ss" className={field} value={form.service_style}
                   onChange={(e) => setForm({ ...form, service_style: e.target.value })}>
-                  <option value="table" style={{ background: "hsl(var(--background))" }}>We bring the check at the end</option>
-                  <option value="counter" style={{ background: "hsl(var(--background))" }}>They pay at the counter first</option>
+                  <option className="bg-background" value="table">We bring the check at the end</option>
+                  <option className="bg-background" value="counter">They pay at the counter first</option>
                 </select>
-                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
+                <p className="mt-1.5 text-xs text-ink-3">
                   Sets which screen a plain scan of your link opens on. Pay-first rooms
                   get the stars straight away — there is no check to split, and asking at
                   the register would be asking about a meal nobody has eaten yet.
@@ -142,13 +140,13 @@ export default function SettingsSection({
               </div>
 
               <div>
-                <label htmlFor="g" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="g" className="block text-xs mb-2 text-ink-2">
                   Google review link
                 </label>
-                <input id="g" className={field} style={fieldStyle} value={form.google_review_url}
+                <input id="g" className={field} value={form.google_review_url}
                   onChange={(e) => setForm({ ...form, google_review_url: e.target.value })}
                   placeholder="https://g.page/r/.../review" />
-                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
+                <p className="mt-1.5 text-xs text-ink-3">
                   Happy guests go straight here. Without it, the handoff button stays disabled.
                 </p>
               </div>
@@ -164,26 +162,26 @@ export default function SettingsSection({
               */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="grc" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
+                  <label htmlFor="grc" className="block text-xs mb-2 text-ink-2">
                     Google reviews today
                   </label>
-                  <input id="grc" className={field} style={fieldStyle} type="number" inputMode="numeric"
+                  <input id="grc" className={field} type="number" inputMode="numeric"
                     min="0" step="1"
                     value={form.google_review_count}
                     onChange={(e) => setForm({ ...form, google_review_count: e.target.value })}
                     placeholder="89" />
                 </div>
                 <div>
-                  <label htmlFor="grs" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
+                  <label htmlFor="grs" className="block text-xs mb-2 text-ink-2">
                     Star average
                   </label>
-                  <input id="grs" className={field} style={fieldStyle} type="number" inputMode="decimal"
+                  <input id="grs" className={field} type="number" inputMode="decimal"
                     min="0" max="5" step="0.1"
                     value={form.google_rating}
                     onChange={(e) => setForm({ ...form, google_rating: e.target.value })}
                     placeholder="4.1" />
                 </div>
-                <p className="col-span-2 -mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>
+                <p className="col-span-2 -mt-1 text-xs text-ink-3">
                   Open your Google listing and copy what it says. The first time you save these
                   we remember them as your starting point, so the panel above can show what
                   BillTap actually earned you. Update them whenever you like.
@@ -191,29 +189,29 @@ export default function SettingsSection({
               </div>
 
               <div>
-                <label htmlFor="a" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>Alert email</label>
-                <input id="a" className={field} style={fieldStyle} type="email" value={form.alert_email}
+                <label htmlFor="a" className="block text-xs mb-2 text-ink-2">Alert email</label>
+                <input id="a" className={field} type="email" value={form.alert_email}
                   onChange={(e) => setForm({ ...form, alert_email: e.target.value })} />
               </div>
               <div>
-                <label htmlFor="p" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="p" className="block text-xs mb-2 text-ink-2">
                   Alert phone (text messages)
                 </label>
-                <input id="p" className={field} style={fieldStyle} type="tel" inputMode="tel"
+                <input id="p" className={field} type="tel" inputMode="tel"
                   value={form.alert_phone} placeholder="(702) 555-0134"
                   onChange={(e) => setForm({ ...form, alert_phone: e.target.value })} />
-                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
+                <p className="mt-1.5 text-xs text-ink-3">
                   Leave blank for email only.
                 </p>
               </div>
               <div>
-                <label htmlFor="t" className="block text-xs mb-2" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="t" className="block text-xs mb-2 text-ink-2">
                   Alert me at or below
                 </label>
-                <select id="t" className={field} style={fieldStyle} value={form.rating_threshold}
+                <select id="t" className={field} value={form.rating_threshold}
                   onChange={(e) => setForm({ ...form, rating_threshold: Number(e.target.value) })}>
                   {[1, 2, 3, 4].map((n) => (
-                    <option key={n} value={n} style={{ background: "hsl(var(--background))" }}>{n} star{n > 1 ? "s" : ""}</option>
+                    <option className="bg-background" key={n} value={n}>{n} star{n > 1 ? "s" : ""}</option>
                   ))}
                 </select>
                 {/*
@@ -222,32 +220,30 @@ export default function SettingsSection({
                   Google link. An operator who set it to 4 to get more alerts
                   was, without knowing, switching off four-star reviews.
                 */}
-                <p className="mt-1.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
+                <p className="mt-1.5 text-xs text-ink-3">
                   Sets when we page you, nothing else. Every guest is shown your
                   Google link either way.
                 </p>
               </div>
-              {formError && <p className="text-sm" style={{ color: "var(--error-text)" }} role="alert">{formError}</p>}
+              {formError && <p className="text-sm text-error-ink" role="alert">{formError}</p>}
               <button onClick={save} disabled={saving}
-                className="w-full py-3.5 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60"
-                style={{ background: GOLD, color: "var(--text-primary)" }}>
+                className="w-full py-3.5 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-ink">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {savedAt && !saving ? "Saved" : "Save settings"}
               </button>
 
               {/* Prove the alert reaches a phone before the restaurant relies on
                   it. Save first: it uses the saved email and phone. */}
-              <div className="pt-4" style={{ borderTop: "1px solid var(--card-edge)" }}>
+              <div className="pt-4 border-t border-card-edge">
                 <button onClick={sendTest} disabled={testAlert === "sending"}
-                  className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-60"
-                  style={{ background: "hsl(var(--secondary))", color: "var(--text-primary)" }}>
+                  className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-60 bg-secondary text-ink">
                   {testAlert === "sending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />}
                   Send a test alert
                 </button>
                 {testAlert && testAlert !== "sending" && (
                   <div className="mt-3 text-sm space-y-1" role="status">
                     {[["Email", testAlert.email], ["Text", testAlert.sms]].filter(([, r]) => r).map(([label, r]) => (
-                      <p key={label} style={{ color: r.ok ? "var(--money-owed)" : "var(--error-text)" }}>
+                      <p key={label} className={r.ok ? "text-owed" : "text-error-ink"}>
                         {r.ok
                           ? `✓ ${label} sent to ${r.to}. Check it arrived.`
                           : `✗ ${label}: ${{
@@ -264,7 +260,7 @@ export default function SettingsSection({
                       </p>
                     ))}
                     {testAlert.email?.ok && (
-                      <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
+                      <p className="text-xs text-ink-3">
                         Not in your inbox within a minute? Check Spam, and mark it &ldquo;Not spam&rdquo;.
                       </p>
                     )}

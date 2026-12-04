@@ -23,12 +23,11 @@ export default function RoomSwitcher({ currentId }) {
     window.location.reload();
   };
   return (
-    <label className="mt-2 inline-flex items-center gap-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+    <label className="mt-2 inline-flex items-center gap-2 text-sm text-ink-2">
       Room
       <select value={currentId} onChange={(e) => choose(e.target.value)}
         aria-label="Which room to show"
-        className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-        style={{ background: "var(--card-fill)", color: "var(--text-primary)", border: "1px solid hsl(var(--input))" }}>
+        className="rounded-lg px-3 py-1.5 text-sm font-semibold bg-card-fill text-ink border border-input">
         {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.main ? " (main)" : ""}</option>)}
       </select>
     </label>

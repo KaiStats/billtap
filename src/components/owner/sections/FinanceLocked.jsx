@@ -1,5 +1,4 @@
 import LockedSection from "./LockedSection";
-import { GOLD } from "../ownerStyles";
 
 /**
  * Financial Intelligence, for a restaurant whose plan does not have it: what it
@@ -15,17 +14,17 @@ export default function FinanceLocked({ restaurant, financeOn, financeTrial, sta
             style={{ background: "rgba(240,180,41,.08)", border: "1px solid rgba(240,180,41,.3)" }}>
             <p className="text-sm">
               <strong>New: Financial Intelligence.</strong>{" "}
-              <span style={{ color: "var(--text-secondary)" }}>Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
+              <span className="text-ink-2">Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
             </p>
             <button type="button" onClick={startFinanceTrial} disabled={financeTrial === "starting"}
-              className="text-sm font-semibold px-4 py-2 rounded-full" style={{ background: GOLD, color: "var(--text-primary)" }}>
+              className="text-sm font-semibold px-4 py-2 rounded-full bg-primary text-ink">
               {financeTrial === "starting" ? "Turning on…" : "Try it"}
             </button>
-            {financeTrial === "failed" && <p className="w-full text-xs" style={{ color: "var(--error-text)" }}>Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
+            {financeTrial === "failed" && <p className="w-full text-xs text-error-ink">Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
           </div>
         )}
         {!financeOn && (restaurant.plan === "active" || restaurant.plan === "past_due") && !restaurant.demo && (
-          <p className="mb-4 text-sm" style={{ color: "var(--text-secondary)" }}>
+          <p className="mb-4 text-sm text-ink-2">
             Want Financial Intelligence too? Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll move your plan over.
           </p>
         )}

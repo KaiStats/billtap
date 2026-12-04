@@ -101,17 +101,17 @@ export default function OverviewSection({
                 <div className="text-sm font-semibold text-foreground">Your Google listing since BillTap</div>
                 <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                   {lift.countDelta !== null && (
-                    <span className="text-3xl font-black" style={{ color: lift.countDelta < 0 ? "var(--error-text)" : "var(--money-owed)" }}>
+                    <span className={`text-3xl font-black ${lift.countDelta < 0 ? "text-error-ink" : "text-owed"}`}>
                       {lift.countDelta > 0 ? "+" : ""}{lift.countDelta} review{Math.abs(lift.countDelta) === 1 ? "" : "s"}
                     </span>
                   )}
                   {lift.ratingDelta !== null && lift.ratingDelta !== 0 && (
-                    <span className="text-lg font-bold" style={{ color: lift.ratingDelta < 0 ? "var(--error-text)" : "var(--money-owed)" }}>
+                    <span className={`text-lg font-bold ${lift.ratingDelta < 0 ? "text-error-ink" : "text-owed"}`}>
                       {lift.ratingDelta > 0 ? "+" : ""}{lift.ratingDelta.toFixed(1)} stars
                     </span>
                   )}
                 </div>
-                <div className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>
+                <div className="mt-1 text-xs text-ink-3">
                   {lift.countDelta !== null && <>{lift.countStart} → {lift.countNow} reviews. </>}
                   {lift.ratingDelta !== null && <>{lift.ratingStart?.toFixed(1)} → {lift.ratingNow?.toFixed(1)} stars. </>}
                 </div>
@@ -156,9 +156,9 @@ export default function OverviewSection({
           <section className="mt-10">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4" aria-hidden="true" style={{ color: "var(--error-text)" }} /> Needs you now
+                <AlertTriangle className="w-4 h-4 text-error-ink" aria-hidden="true" /> Needs you now
               </h2>
-              <Link to="/restaurant-dashboard/recovery" className="text-sm font-semibold underline" style={{ color: "var(--link-color)" }}>
+              <Link to="/restaurant-dashboard/recovery" className="text-sm font-semibold underline text-link">
                 All of Guest Recovery
               </Link>
             </div>
@@ -172,8 +172,8 @@ export default function OverviewSection({
                     events={events[r.id]} onAddNote={addNote} />
                 ))}
                 {openLow.length > 3 && (
-                  <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                    {openLow.length - 3} more waiting in <Link to="/restaurant-dashboard/recovery" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Guest Recovery</Link>.
+                  <p className="text-sm text-ink-2">
+                    {openLow.length - 3} more waiting in <Link to="/restaurant-dashboard/recovery" className="underline font-semibold text-link">Guest Recovery</Link>.
                   </p>
                 )}
               </div>
@@ -183,20 +183,20 @@ export default function OverviewSection({
 
         {/* How guests feel, and what happened today */}
         <section className="mt-10 grid lg:grid-cols-2 gap-6">
-          <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <div className="p-5 rounded-2xl bg-card-fill border border-card-edge">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" aria-hidden="true" style={{ color: "var(--notice-text)" }} /> How guests feel
+              <TrendingUp className="w-4 h-4 text-notice-ink" aria-hidden="true" /> How guests feel
             </h2>
             <div className="mt-3">
               <TrendChart points={trend} title="Average rating" unit="stars" summary={trendSummary(trend)} />
             </div>
           </div>
-          <div className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+          <div className="p-5 rounded-2xl bg-card-fill border border-card-edge">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="text-lg font-bold">Today</h2>
-              <Link to="/restaurant-dashboard/activity" className="text-sm font-semibold underline" style={{ color: "var(--link-color)" }}>Live Activity</Link>
+              <Link to="/restaurant-dashboard/activity" className="text-sm font-semibold underline text-link">Live Activity</Link>
             </div>
-            <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-1 text-sm text-ink-2">
               {today.n === 0 ? "No ratings yet today." : `${today.n} rating${today.n === 1 ? "" : "s"} today: ${today.low} paged you, ${today.google} went to Google.`}
             </p>
             <ActivityList ratings={latest.slice(0, 5)} tickets={tickets} threshold={restaurant.rating_threshold ?? 3} compact />

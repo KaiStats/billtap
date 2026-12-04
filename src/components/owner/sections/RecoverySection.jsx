@@ -12,7 +12,7 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
         {/* Needs attention */}
         <section className="mt-8">
           <h2 className="text-lg font-bold flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" style={{ color: "var(--error-text)" }} /> Needs attention
+            <AlertTriangle className="w-4 h-4 text-error-ink" /> Needs attention
           </h2>
           {stats.low.length > 0 && (
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -44,7 +44,7 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
                 .slice(0, 12).map((r) => (
                 <div key={r.id}>
                   {r.id === focusRating && (
-                    <p className="mb-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--notice-text)" }}>From your alert</p>
+                    <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-notice-ink">From your alert</p>
                   )}
                   <IssueCard rating={r} ticket={tickets[r.id]} focused={r.id === focusRating}
                     busy={recoveryBusy === r.id} onSetStatus={setRecovery}
@@ -62,7 +62,7 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
               and it is not what the product does: every guest is offered the
               same Google link (RatingCapture). The value is the second chance. */}
           <p>Guest Recovery pages you the moment a guest rates you low, so you can make it right while they&apos;re still at the table.</p>
-          <p className="mt-2">Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll add it, or pick a plan under <Link to="/restaurant-dashboard/settings" className="underline font-semibold" style={{ color: "var(--link-color)" }}>Settings</Link>.</p>
+          <p className="mt-2">Email <a href="mailto:hello@billtap.app" className="underline">hello@billtap.app</a> and we&apos;ll add it, or pick a plan under <Link to="/restaurant-dashboard/settings" className="underline font-semibold text-link">Settings</Link>.</p>
         </LockedSection>
   );
 }

@@ -56,28 +56,27 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
           {Array.from({ length: 5 }).map((_, i) => (
             <Star
               key={i}
-              className="w-3.5 h-3.5"
+              className={`w-3.5 h-3.5 ${i < r.stars ? "stroke-primary fill-primary" : "text-ink-placeholder fill-transparent"}`}
               aria-hidden="true"
-              style={{ color: i < r.stars ? "#f0b429" : "var(--text-placeholder)", fill: i < r.stars ? "#f0b429" : "transparent" }}
             />
           ))}
         </span>
-        <span className="text-xs ml-1" style={{ color: "var(--text-tertiary)" }}>
+        <span className="text-xs ml-1 text-ink-3">
           {formatWhen(r.created_at)}
         </span>
       </div>
       {where && (
-        <p className="mt-1.5 text-sm font-semibold" data-ticket style={{ color: "var(--text-primary)" }}>{where}</p>
+        <p className="mt-1.5 text-sm font-semibold text-ink" data-ticket>{where}</p>
       )}
       {r.issue && (
-        <p className="mt-2 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--error-text)" }}>
+        <p className="mt-2 text-xs font-bold uppercase tracking-wide text-error-ink">
           {issueLabel(r.issue)}
         </p>
       )}
-      {r.comment && <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>{r.comment}</p>}
+      {r.comment && <p className="mt-2 text-sm text-ink-2">{r.comment}</p>}
 
       {/* Guest recovery: claim it, then record what happened. */}
-      <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--card-edge)" }}>
+      <div className="mt-3 pt-3 border-t border-card-edge">
         <StatusChip status={r.recovery_status} claimedAt={r.recovery_claimed_at} />
         <div className="mt-2 flex flex-wrap gap-2">
           {!r.recovery_status && (
@@ -85,8 +84,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
               type="button"
               onClick={() => onSetStatus(r.id, "handling")}
               disabled={busy}
-              className="px-3 py-1.5 rounded-full text-xs font-bold disabled:opacity-50"
-              style={{ background: "#f0b429", color: "var(--text-primary)" }}
+              className="px-3 py-1.5 rounded-full text-xs font-bold disabled:opacity-50 bg-primary text-ink"
             >
               I&apos;m handling it
             </button>
@@ -112,7 +110,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
         <RecoveryHistory ratingId={r.id} events={events} onAddNote={onAddNote} />
       )}
       {r.guest_email && (
-        <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold" style={{ color: "var(--money-owed)" }}>
+        <a href={`mailto:${r.guest_email}`} className="mt-2 inline-block text-sm font-semibold text-owed">
           Reply to {r.guest_email}
         </a>
       )}
