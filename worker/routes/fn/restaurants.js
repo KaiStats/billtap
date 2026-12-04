@@ -7,7 +7,7 @@
  * and re-exports what it exported before.
  */
 import { isEntitled } from '../../../shared/entitlement.js';
-import { isIssue, isRecoveryStatus } from '../../../shared/guest-recovery.js';
+import { NOTES_PER_RATING, NOTE_MAX, cleanNote, isIssue, isRecoveryStatus } from '../../../shared/guest-recovery.js';
 import { buildRestaurantReport } from '../../../shared/restaurant-report.js';
 import { ACTIONS } from '../../lib/audit.js';
 import { consumeDailyBudget } from '../../lib/budget.js';
@@ -544,6 +544,7 @@ export const RESTAURANT_HANDLERS = {
     });
 
     const tickets = await ticketsForUnhappyGuests(svc, restaurant, ratings.rows);
+    const recoveryEvents = await recoveryHistory(svc, restaurant.id);
 
     return json({
       restaurant_id: restaurant.id,
@@ -560,6 +561,10 @@ export const RESTAURANT_HANDLERS = {
       restaurant: ownerView(restaurant),
       ratings: ratings.rows,
       contacts: contacts.rows,
+      // What happened to each low rating, oldest first, keyed by rating id
+      // (migration 0042). Only present when there is some, so a restaurant
+      // with none, or a database without 0042, gets the response it got before.
+      ...(recoveryEvents ? { recovery_events: recoveryEvents } : {}),
       // Only present when a list actually hit the ceiling, so the ordinary
       // response is byte-for-byte what it was. A client that ignores this is no
       // worse off than before; one that reads it can stop claiming a number is
@@ -609,21 +614,41 @@ export const RESTAURANT_HANDLERS = {
   },
 
   /**
-   * The manager's side of a low rating: "I'm handling it", then what happened.
+   * The manager's side of a low rating: "I'm handling it", what happened, and
+   * notes about it.
    *
    * Owner-only, and the restaurant comes from the signed-in user, never the
    * caller — a rating id alone must not let anyone mark another restaurant's
    * guests as recovered. The claim time is kept from the first tap, so moving
    * from 'handling' to an outcome does not rewrite when somebody picked it up.
+   *
+   * Body: { rating_id, status?, note? }, at least one of the two. Since 0042
+   * each change is also appended to guest_recovery_events, so the card can show
+   * what happened when, and each goes in the audit log.
+   *
+   * A note is written first and must land: if it cannot be stored, nothing is
+   * changed and the manager is told, because a note that looked saved and was
+   * not is the one a covering manager acts on. The status's history row is the
+   * other way round — if migration 0042 has not been applied it fails, is
+   * logged, and the status still changes exactly as it did before 0042.
    */
-  async updateGuestRecovery({ env, request, body }) {
+  async updateGuestRecovery({ env, request, body, audit = NO_AUDIT }) {
     const user = await currentUser(env, request);
     if (!user) return json({ error: 'Unauthorized' }, 401);
     const { rating_id, status } = body || {};
     if (!rating_id || typeof rating_id !== 'string') {
       return json({ error: 'rating_id is required' }, 400);
     }
-    if (!isRecoveryStatus(status)) return json({ error: 'Unknown recovery status' }, 400);
+    const hasStatus = status !== undefined && status !== null;
+    if (hasStatus && !isRecoveryStatus(status)) return json({ error: 'Unknown recovery status' }, 400);
+    const rawNote = body?.note;
+    const hasNote = rawNote !== undefined && rawNote !== null;
+    const note = hasNote ? cleanNote(rawNote) : null;
+    if (hasNote && !note) return json({ error: 'Write something in the note first.' }, 400);
+    if (note && note.length > NOTE_MAX) {
+      return json({ error: `Notes can be up to ${NOTE_MAX} characters. This one is ${note.length}.` }, 400);
+    }
+    if (!hasStatus && !note) return json({ error: 'Nothing to change' }, 400);
 
     const svc = serviceRole(env);
     const restaurant = await findOrAdoptRestaurant(svc, user, NO_AUDIT, request);
@@ -635,14 +660,66 @@ export const RESTAURANT_HANDLERS = {
     }
 
     const now = Date.now();
-    const patch = { recovery_status: status, recovery_updated_at: now };
-    // The pick-up time is the "I'm handling it" tap and nothing else. An
-    // outcome recorded straight away (say "Guest had left" an hour later) is not
-    // a pick-up, and stamping it would turn into an hour-long pick-up time in
-    // the median on the dashboard and in the monthly email.
-    if (status === 'handling' && !rating.recovery_claimed_at) patch.recovery_claimed_at = now;
-    await svc.entity('GuestRating').update(rating_id, patch);
-    return json({ ok: true, rating_id, ...patch, recovery_claimed_at: rating.recovery_claimed_at || patch.recovery_claimed_at || null });
+    const events = [];
+    const base = { restaurant_id: restaurant.id, rating_id, actor_user_id: user.id, created_at: now };
+
+    if (note) {
+      let stored;
+      try {
+        const existing = await svc.entity('GuestRecoveryEvent')
+          .filter({ rating_id, kind: 'note' }, { select: 'id', limit: NOTES_PER_RATING });
+        if (existing.length >= NOTES_PER_RATING) {
+          return json({ error: `This guest already has ${NOTES_PER_RATING} notes, the most one can hold.` }, 409);
+        }
+        stored = await svc.entity('GuestRecoveryEvent').create({ ...base, kind: 'note', status: null, note });
+      } catch (error) {
+        console.error(JSON.stringify({ level: 'error', job: 'guest-recovery', step: 'note', rating_id, message: error?.message }));
+        return json({ error: "Couldn't save the note. Nothing was changed. Try again in a moment." }, 503);
+      }
+      events.push(eventView(stored, { ...base, kind: 'note', note }));
+      await audit({
+        action: ACTIONS.RECOVERY_NOTE_ADDED,
+        restaurantId: restaurant.id,
+        actorUserId: user.id,
+        detail: { rating_id, note_length: note.length },
+      });
+    }
+
+    let patch = null;
+    if (hasStatus) {
+      patch = /** @type {{ recovery_status: string, recovery_updated_at: number, recovery_claimed_at?: number }} */ ({ recovery_status: status, recovery_updated_at: now });
+      // The pick-up time is the "I'm handling it" tap and nothing else. An
+      // outcome recorded straight away (say "Guest had left" an hour later) is not
+      // a pick-up, and stamping it would turn into an hour-long pick-up time in
+      // the median on the dashboard and in the monthly email.
+      if (status === 'handling' && !rating.recovery_claimed_at) patch.recovery_claimed_at = now;
+      await svc.entity('GuestRating').update(rating_id, patch);
+      try {
+        const stored = await svc.entity('GuestRecoveryEvent').create({ ...base, kind: 'status', status, note: null });
+        events.push(eventView(stored, { ...base, kind: 'status', status }));
+      } catch (error) {
+        console.error(JSON.stringify({ level: 'error', job: 'guest-recovery', step: 'status-event', rating_id, message: error?.message }));
+      }
+      await audit({
+        action: ACTIONS.RECOVERY_UPDATED,
+        restaurantId: restaurant.id,
+        actorUserId: user.id,
+        detail: { rating_id, status, previous: rating.recovery_status || null },
+      });
+    }
+
+    return json({
+      ok: true,
+      rating_id,
+      ...(patch
+        ? { ...patch, recovery_claimed_at: rating.recovery_claimed_at || patch.recovery_claimed_at || null }
+        : {
+          recovery_status: rating.recovery_status || null,
+          recovery_claimed_at: rating.recovery_claimed_at || null,
+          recovery_updated_at: rating.recovery_updated_at || null,
+        }),
+      events,
+    });
   },
 
   /**
@@ -781,6 +858,51 @@ async function ticketsForUnhappyGuests(svc, restaurant, ratings) {
       number: s.ticket_number || null,
       total: Number.isFinite(total) && total > 0 ? total.toFixed(2) : null,
     };
+  }
+  return out;
+}
+
+/**
+ * A history row as the dashboard sees it: no restaurant id, no actor id.
+ * `stored` is what the database answered; `fallback` is what was sent, for a
+ * backend that answers a create with nothing.
+ * @param {any} stored
+ * @param {any} fallback
+ */
+function eventView(stored, fallback) {
+  const row = stored && typeof stored === 'object' && stored.kind ? stored : fallback;
+  return {
+    id: row.id || null,
+    kind: row.kind,
+    ...(row.kind === 'status' ? { status: row.status } : { note: row.note }),
+    created_at: Number(row.created_at) || null,
+  };
+}
+
+/**
+ * Every recovery event this restaurant has, grouped by rating, oldest first.
+ * Null when there are none or the table is not there yet (before 0042): the
+ * dashboard then loads exactly as it did.
+ * @param {any} svc
+ * @param {string} restaurantId
+ */
+async function recoveryHistory(svc, restaurantId) {
+  let rows;
+  try {
+    rows = (await readAll(svc, 'GuestRecoveryEvent', restaurantId)).rows;
+  } catch (error) {
+    console.error(JSON.stringify({ level: 'warn', job: 'guest-recovery', step: 'history', message: error?.message }));
+    return null;
+  }
+  if (!rows.length) return null;
+  /** @type {Record<string, any[]>} */
+  const out = {};
+  for (const row of rows) {
+    if (!row?.rating_id) continue;
+    (out[row.rating_id] ||= []).push(eventView(row, row));
+  }
+  for (const list of Object.values(out)) {
+    list.sort((a, b) => (a.created_at || 0) - (b.created_at || 0) || String(a.id).localeCompare(String(b.id)));
   }
   return out;
 }

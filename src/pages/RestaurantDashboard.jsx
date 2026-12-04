@@ -53,6 +53,13 @@ export default function RestaurantDashboard() {
   });
   // Where each unhappy guest sat, from the same load (keyed by rating id).
   const [tickets, setTickets] = useState({});
+  // What happened to each low rating, oldest first, keyed by rating id
+  // (migration 0042). Empty until there is some.
+  const [events, setEvents] = useState({});
+  const addEvents = useCallback((ratingId, list) => {
+    if (!Array.isArray(list) || !list.length) return;
+    setEvents((all) => ({ ...all, [ratingId]: [...(all[ratingId] || []), ...list] }));
+  }, []);
 
   // Which of the seven sections is showing. The route decides; every section
   // reads the one load below, so moving between them fetches nothing.
@@ -85,12 +92,30 @@ export default function RestaurantDashboard() {
         setRatings((all) => all.map((r) => (r.id === ratingId
           ? { ...r, recovery_status: d.recovery_status, recovery_claimed_at: d.recovery_claimed_at, recovery_updated_at: d.recovery_updated_at }
           : r)));
+        addEvents(ratingId, d.events);
       }
     } catch {
       /* The card keeps its last state; the manager can tap again. */
     }
     setRecoveryBusy(null);
-  }, []);
+  }, [addEvents]);
+
+  /**
+   * A manager's note on a low rating. Resolves to { ok } only once the server
+   * has stored it; the card keeps the text and shows the reason otherwise.
+   */
+  const addNote = useCallback(async (ratingId, note) => {
+    try {
+      const res = await invoke("updateGuestRecovery", { rating_id: ratingId, note });
+      const d = res?.data;
+      if (!d?.ok) return { ok: false, error: d?.error };
+      addEvents(ratingId, d.events);
+      return { ok: true };
+    } catch (error) {
+      const message = /** @type {any} */ (error)?.data?.error;
+      return { ok: false, error: typeof message === "string" && message ? message : "Couldn't save the note. Check your connection and try again." };
+    }
+  }, [addEvents]);
   const handledCheckout = useRef(null);
 
   /**
@@ -126,6 +151,7 @@ export default function RestaurantDashboard() {
       setRatings(res?.data?.ratings || []);
       setContacts(res?.data?.contacts || []);
       setTickets(res?.data?.tickets || {});
+      setEvents(res?.data?.recovery_events || {});
     } catch {
       setRestaurant(null);
     }
@@ -446,11 +472,12 @@ export default function RestaurantDashboard() {
     >
       {section === "overview" && (
         <OverviewSection {...billingProps} {...financeProps} ratings={ratings} contacts={contacts} tickets={tickets}
-          stats={stats} recoveryOn={recoveryOn} recoveryBusy={recoveryBusy} setRecovery={setRecovery} />
+          stats={stats} recoveryOn={recoveryOn} recoveryBusy={recoveryBusy} setRecovery={setRecovery}
+          events={events} addNote={addNote} />
       )}
       {section === "recovery" && (
         <RecoverySection recoveryOn={recoveryOn} stats={stats} tickets={tickets} focusRating={focusRating}
-          recoveryBusy={recoveryBusy} setRecovery={setRecovery} />
+          recoveryBusy={recoveryBusy} setRecovery={setRecovery} events={events} addNote={addNote} />
       )}
       {section === "activity" && (
         <ActivitySection latest={latest} tickets={tickets} threshold={restaurant.rating_threshold ?? 3} />

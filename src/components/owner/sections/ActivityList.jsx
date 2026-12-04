@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import { whenMs } from "@/lib/ownerTrend";
+import { formatWhen } from "@/lib/ownerTime";
 import { issueLabel } from "../../../../shared/guest-recovery.js";
 
 /** Ratings as a list: stars, when, where they sat, what they said. */
@@ -19,7 +20,7 @@ export default function ActivityList({ ratings, tickets = {}, threshold = 3, com
                     style={{ color: i < r.stars ? "#f0b429" : "var(--text-placeholder)", fill: i < r.stars ? "#f0b429" : "transparent" }} />
                 ))}
               </span>
-              <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>{whenMs(r) ? new Date(whenMs(r)).toLocaleString() : ""}</span>
+              <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>{formatWhen(whenMs(r))}</span>
               {where && <span className="text-xs" style={{ color: "var(--text-secondary)" }}>{where}</span>}
               {low && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-danger-muted text-danger-muted-foreground">Alert sent</span>}
               {r.routed_to_google && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-muted text-success-muted-foreground">Sent to Google</span>}

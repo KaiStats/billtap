@@ -39,6 +39,26 @@ const STATUS_IDS = new Set(RECOVERY_STATUSES);
 
 export const isIssue = (v) => typeof v === 'string' && ISSUE_IDS.has(v);
 export const isRecoveryStatus = (v) => typeof v === 'string' && STATUS_IDS.has(v);
+
+/** A manager's note on a low rating (migration 0042 checks the same 1–1000). */
+export const NOTE_MAX = 1000;
+/** Notes one rating can hold; a guest is a conversation, not a log file. */
+export const NOTES_PER_RATING = 50;
+
+/**
+ * The note as it will be stored, or null when there is nothing to store.
+ * Control characters other than line breaks and tabs are dropped, and the
+ * whole thing is trimmed. Over NOTE_MAX is the caller's error to report, so
+ * this does not cut it short: a silently shortened note says less than the
+ * manager wrote.
+ * @param {unknown} v
+ */
+export function cleanNote(v) {
+  if (typeof v !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  const text = v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+  return text ? text : null;
+}
 export const issueLabel = (id) => ISSUES.find((i) => i.id === id)?.label || 'Not given';
 export const outcomeLabel = (id) =>
   id === 'handling' ? 'Being handled' : OUTCOMES.find((o) => o.id === id)?.label || 'Not picked up';
