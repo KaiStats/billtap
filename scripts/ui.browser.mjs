@@ -3637,13 +3637,15 @@ test('a recovery note joins the history only once saved, and a failed one keeps 
   const { context, page, errors, calls } = await owner({
     width: 1280,
     noteGate: gate,
-    events: { rt2: [{ id: 'e1', kind: 'status', status: 'handling', created_at: Date.now() - 4.8 * 3600e3 }] },
+    // A minute ago, so it reads "Today" — or "Yesterday" in the minute after
+    // midnight, which is right too; the assertion below takes either.
+    events: { rt2: [{ id: 'e1', kind: 'status', status: 'handling', created_at: Date.now() - 60e3 }] },
   });
   try {
     await page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
     const card = page.locator('#rating-rt2');
     await card.getByText('History').waitFor({ timeout: 15000 });
-    await card.getByText(/^Today, /).first().waitFor();
+    await card.locator('[data-event="status"]').getByText(/^(Today|Yesterday), \d{1,2}:\d{2}/).waitFor();
     assert.equal(await card.locator('[data-event="status"]').count(), 1);
 
     const box = card.getByLabel('Add a note');
