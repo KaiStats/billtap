@@ -3648,7 +3648,12 @@ test('a recovery note joins the history only once saved, and a failed one keeps 
     await card.locator('[data-event="status"]').getByText(/^(Today|Yesterday), \d{1,2}:\d{2}/).waitFor();
     assert.equal(await card.locator('[data-event="status"]').count(), 1);
 
-    const box = card.getByLabel('Add a note');
+    // The box opens on demand (Phase 3D), with the cursor already in it.
+    const opener = card.getByRole('button', { name: 'Add a note' });
+    await opener.click();
+    const box = card.getByLabel('Your note');
+    await box.waitFor();
+    assert.equal(await box.evaluate((el) => el === document.activeElement), true, 'focus lands in the box');
     const save = card.getByRole('button', { name: 'Save note' });
     assert.equal(await save.isDisabled(), true, 'nothing to save yet');
     await box.fill('Comped dessert. Guest happy.');
@@ -3657,11 +3662,15 @@ test('a recovery note joins the history only once saved, and a failed one keeps 
     assert.equal(await card.locator('[data-event="note"]').count(), 0, 'not shown before the server answers');
     release();
     await card.locator('[data-event="note"]').getByText('Comped dessert. Guest happy.').waitFor();
-    assert.equal(await box.inputValue(), '');
+    // Saved: the box closes, and opens empty next time.
+    await opener.waitFor();
+    assert.equal(await box.count(), 0);
     const sent = calls.filter((c) => c.name === 'updateGuestRecovery').pop();
     assert.deepEqual(sent.body, { rating_id: 'rt2', note: 'Comped dessert. Guest happy.' });
+    await opener.click();
+    assert.equal(await box.inputValue(), '');
 
-    // A refusal: the reason is shown, the text stays, nothing joins the list.
+    // A refusal: the reason is shown, the box stays open with the text, nothing joins the list.
     await box.fill('FAIL');
     await save.click();
     release();
@@ -3674,6 +3683,51 @@ test('a recovery note joins the history only once saved, and a failed one keeps 
     await card.locator('[data-event="status"]').nth(1).getByText('Recovered', { exact: true }).waitFor();
     assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
   } finally { await context.close(); }
+});
+
+test('Recovery lists who still needs you first, and a card you just resolved stays put', async () => {
+  // Phase 3D. The list leads (the seven numbers moved below it), waiting guests
+  // come before handled ones, and a handled guest's outcome buttons fold away.
+  const ratings = [
+    ...OWNER_RATINGS,
+    { id: 'rt4', stars: 2, comment: 'Wrong order.', issue: 'order_wrong', created_at: hoursAgo(0.5), recovery_status: 'recovered', recovery_claimed_at: hoursAgo(0.4) },
+  ];
+  const { context, page, errors } = await owner({ ratings });
+  try {
+    await page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#rating-rt1').waitFor({ timeout: 15000 });
+    // rt4 is the newest, but it is handled: it comes after both waiting guests.
+    const order = await page.locator('[id^="rating-"]').evaluateAll((els) => els.map((e) => e.id));
+    assert.deepEqual(order, ['rating-rt1', 'rating-rt2', 'rating-rt4']);
+    assert.equal(await page.locator('[data-waiting-count]').innerText(), '2');
+    // The list comes before the numbers.
+    const listTop = await page.locator('#rating-rt1').evaluate((el) => el.getBoundingClientRect().top);
+    const numbersTop = await page.getByRole('heading', { name: 'How recovery is going' }).evaluate((el) => el.getBoundingClientRect().top);
+    assert.ok(listTop < numbersTop);
+
+    // A handled guest: outcome buttons folded behind "Change outcome".
+    const done = page.locator('#rating-rt4');
+    assert.equal(await done.getByRole('button', { name: 'Partly recovered' }).count(), 0);
+    await done.getByRole('button', { name: 'Change outcome' }).click();
+    await done.getByRole('button', { name: 'Partly recovered' }).waitFor();
+    assert.equal(await done.getByRole('button', { name: 'Recovered', exact: true }).getAttribute('aria-pressed'), 'true');
+
+    // Resolving a waiting guest does not move the card out from under the thumb.
+    const rt1 = page.locator('#rating-rt1');
+    await rt1.getByRole('button', { name: 'Guest had left' }).click();
+    await page.waitForFunction(() => document.querySelector('#rating-rt1 [aria-pressed="true"]')?.textContent === 'Guest had left', null, { timeout: 8000 });
+    const after = await page.locator('[id^="rating-"]').evaluateAll((els) => els.map((e) => e.id));
+    assert.deepEqual(after, ['rating-rt1', 'rating-rt2', 'rating-rt4']);
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+
+  // Nobody waiting: say so, rather than an empty heading.
+  const allDone = await owner({ ratings: [ratings[3]] });
+  try {
+    await allDone.page.goto(`${base}/restaurant-dashboard/recovery`, { waitUntil: 'domcontentloaded' });
+    await allDone.page.getByText('All caught up. Nobody is waiting on you.').waitFor({ timeout: 15000 });
+    await allDone.page.getByRole('heading', { name: 'Handled' }).waitFor();
+  } finally { await allDone.context.close(); }
 });
 
 test('/profile shows the profile to a signed-in user, and the old /Profile link still lands there', async () => {
