@@ -505,17 +505,30 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
           and a guest who just typed a complaint is being told the link is
           theirs. Neither is given a different amount of friction to get to it.
         */}
+        {/* BillTap 2.0 (Figma "10 · Thank you"). A guest who wrote to the
+            manager gets the design's green check — the note is sent, and that
+            is true — and everyone else sees the stars they gave. The Google
+            button is the same gold for both: see the comment above. */}
         {phase === "review" && (
           <>
-            <div className="flex justify-center gap-1 mb-5" aria-hidden="true">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Star
-                  key={n}
-                  className={`w-6 h-6 ${n <= stars ? "text-primary fill-primary" : "text-foreground/18 fill-transparent"}`}
-                />
-              ))}
-            </div>
-            <h2 className="text-xl font-black text-foreground text-center">
+            {sentFeedback ? (
+              <div className="flex justify-center mb-5" aria-hidden="true">
+                <span className="w-16 h-16 rounded-full bg-success-muted border border-success/20 flex items-center justify-center">
+                  <Check className="w-8 h-8 text-success-muted-foreground" strokeWidth={2.25} />
+                </span>
+              </div>
+            ) : (
+              <div className="flex justify-center gap-1 mb-5" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={`w-7 h-7 ${n <= stars ? "fill-primary stroke-ink" : "fill-transparent stroke-ink-3"}`}
+                    strokeWidth={1.5}
+                  />
+                ))}
+              </div>
+            )}
+            <h2 className="font-display text-[1.75rem] leading-tight tracking-[-0.02em] font-bold text-ink text-center">
               {flagged ? t("Thanks for telling us.") : t("That means a lot.")}
             </h2>
             <p className="mt-2.5 text-sm text-center leading-relaxed text-ink-2">
@@ -530,11 +543,11 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                 placeholder={restaurant.name ? t("Offers from {name} (optional)", { name: restaurant.name }) : t("Offers from us (optional)")}
                 aria-describedby="offers-note"
                 value={offersEmail} onChange={(e) => setOffersEmail(e.target.value)}
-                className="mt-6 w-full rounded-xl px-4 py-3 text-foreground text-sm bg-foreground/5 border border-foreground/12"
+                className="mt-6 w-full h-12 rounded-xl px-4 text-ink text-base bg-card-fill border border-input placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               />
             )}
             {!sentFeedback && (
-              <p id="offers-note" className="mt-1.5 text-[11px] text-center text-ink-2">
+              <p id="offers-note" className="mt-1.5 text-xs text-center text-ink-2">
                 {t("Only if you want them. Not needed to leave a review, and never needed to pay.")}
               </p>
             )}
@@ -542,7 +555,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <button
               onClick={goToGoogle}
               disabled={!restaurant.google_review_url}
-              className="mt-4 w-full h-13 py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-primary-foreground"
+              className="mt-4 w-full h-12 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-primary-foreground shadow-surface"
             >
               <ExternalLink className="w-4 h-4" />
               {t("Review us on Google")}
@@ -550,7 +563,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             {/* Saving the offers email does not depend on reviewing: a guest
                 who typed it and skipped Google still gets what they asked for. */}
             <button onClick={() => { if (!sentFeedback) void saveContact({ marketing: true }); onDismiss?.(); }}
-              className="mt-3 w-full text-sm py-2 text-ink-2">
+              className="mt-2 w-full h-12 rounded-xl text-sm font-semibold text-ink-2 hover:bg-secondary">
               {flagged ? t("No thanks") : t("Maybe later")}
             </button>
           </>
@@ -559,17 +572,18 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
         {phase === "done" && (
           <div className="py-6 text-center">
             <div
-              className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-5 bg-primary/12 border border-primary/30"
+              className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-5 bg-success-muted border border-success/20"
+              aria-hidden="true"
             >
-              <Check className="w-7 h-7 text-owed" />
+              <Check className="w-8 h-8 text-success-muted-foreground" strokeWidth={2.25} />
             </div>
-            <h2 className="text-xl font-black text-foreground">{t("Thank you.")}</h2>
+            <h2 className="font-display text-[1.75rem] leading-tight tracking-[-0.02em] font-bold text-ink">{t("Thank you.")}</h2>
             <p className="mt-2 text-sm text-ink-2">
               {t("Enjoy the rest of your night.")}
             </p>
             <button
               onClick={onDismiss}
-              className="mt-6 w-full py-3.5 rounded-2xl font-bold bg-foreground/7 text-foreground"
+              className="mt-6 w-full h-12 rounded-xl font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary"
             >
               {t("Done")}
             </button>
