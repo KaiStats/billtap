@@ -280,11 +280,11 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
   const footer = (
     <div className="flex gap-2">
       {entry && onDelete && (
-        <button type="button" onClick={onDelete} aria-label={t("Delete expense")} className="press h-12 w-12 shrink-0 rounded-xl border border-border flex items-center justify-center text-red-400 hover:bg-red-500/10">
+        <button type="button" onClick={onDelete} aria-label={t("Delete expense")} className="press h-12 w-12 shrink-0 rounded-xl bg-card-fill border border-card-edge flex items-center justify-center text-error-ink hover:bg-danger-muted">
           <Trash2 className="w-5 h-5" aria-hidden="true" />
         </button>
       )}
-      <button type="submit" form="expense-form" disabled={saving} className="press flex-1 h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
+      <button type="submit" form="expense-form" disabled={saving} className="press flex-1 h-12 rounded-xl bg-primary text-primary-foreground font-semibold shadow-surface disabled:opacity-60">
         {saving ? t("Saving…") : entry ? t("Save changes") : t("Add expense")}
       </button>
     </div>
@@ -300,15 +300,15 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={scan.busy}
-            className="press w-full h-12 rounded-xl border border-dashed border-primary/50 text-primary font-semibold flex items-center justify-center gap-2 hover:bg-primary/5 disabled:opacity-60"
+            className="press w-full h-12 rounded-xl border border-dashed border-ink/30 bg-card-fill text-ink font-semibold flex items-center justify-center gap-2 hover:bg-secondary disabled:opacity-60"
           >
             {scan.busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
             {scan.busy ? t("Reading receipt…") : t("Scan a receipt — new photo or one you already have")}
           </button>
-          {scan.note && <p className="text-xs text-muted-foreground" role="status">{scan.note}</p>}
+          {scan.note && <p className="text-xs text-ink-2" role="status">{scan.note}</p>}
           {photo && (
-            <label className="flex items-center gap-2 text-sm text-foreground">
-              <input type="checkbox" checked={keepPhoto} onChange={(e) => setKeepPhoto(e.target.checked)} className="w-4 h-4 accent-[hsl(var(--primary))]" />
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" checked={keepPhoto} onChange={(e) => setKeepPhoto(e.target.checked)} className="w-4 h-4 accent-ink" />
               {t("Keep this photo with the expense")}
             </label>
           )}
@@ -322,7 +322,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         <div className="grid grid-cols-[1fr_7rem] gap-3">
           <div>
             <FieldLabel htmlFor="exp-amount">{t("Amount")}</FieldLabel>
-            <input id="exp-amount" className={`${inputClass} mono tabular-nums`} inputMode="decimal" value={state.amount} placeholder="0.00" onChange={(e) => set({ amount: e.target.value })} />
+            <input id="exp-amount" className={`${inputClass} mono tabular-nums text-xl! font-bold`} inputMode="decimal" value={state.amount} placeholder="0.00" onChange={(e) => set({ amount: e.target.value })} />
           </div>
           <div>
             <FieldLabel htmlFor="exp-currency">{t("Currency")}</FieldLabel>
@@ -334,12 +334,12 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         {foreign && (
           <div className="rounded-xl p-3 space-y-2 bg-card-fill border border-card-edge">
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground shrink-0">1 {state.currency} =</span>
+              <span className="text-ink-2 shrink-0">1 {state.currency} =</span>
               <input aria-label={t("Exchange rate")} className={`${inputBase} h-9 w-28 mono tabular-nums`} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value, rateNote: t("Your rate.") })} />
-              <span className="text-muted-foreground">{currency}</span>
+              <span className="text-ink-2">{currency}</span>
             </div>
-            {converted !== null && <p className="text-sm text-foreground">= <span className="mono">{formatCents(converted, { currency })}</span>{" "}{t("in the group's currency ({currency})", { currency })}</p>}
-            {state.rateNote && <p className="text-xs text-muted-foreground">{state.rateNote}</p>}
+            {converted !== null && <p className="text-sm text-ink">= <span className="mono">{formatCents(converted, { currency })}</span>{" "}{t("in the group's currency ({currency})", { currency })}</p>}
+            {state.rateNote && <p className="text-xs text-ink-2">{state.rateNote}</p>}
           </div>
         )}
 
@@ -366,7 +366,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
           <div className="rounded-xl p-3 space-y-2 bg-panel-fill border border-panel-edge" role="group" aria-label={t("What each person paid")}>
             {active.map((m) => (
               <div key={m.id} className="flex items-center gap-3">
-                <label htmlFor={`exp-paid-${m.id}`} className="flex-1 text-sm text-foreground truncate">{m.id === me ? t("{name} (you) paid", { name: m.name }) : t("{name} paid", { name: m.name })}</label>
+                <label htmlFor={`exp-paid-${m.id}`} className="flex-1 text-sm text-ink truncate">{m.id === me ? t("{name} (you) paid", { name: m.name }) : t("{name} paid", { name: m.name })}</label>
                 <input
                   id={`exp-paid-${m.id}`}
                   inputMode="decimal"
@@ -404,8 +404,8 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
           )}
         </div>
         {state.repeat && (
-          <p className="text-xs text-muted-foreground flex items-start gap-2 -mt-2">
-            <Repeat className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+          <p className="text-xs text-ink-2 flex items-start gap-2 -mt-2">
+            <Repeat className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ink-2" aria-hidden="true" />
             {({ week: t("Added automatically on the same day each week, split the same way. Stop it any time."), "2weeks": t("Added automatically every two weeks, split the same way. Stop it any time."), month: t("Added automatically on the same day each month, split the same way. Stop it any time."), year: t("Added automatically on the same day each year, split the same way. Stop it any time.") })[state.repeat]}
           </p>
         )}
@@ -420,16 +420,16 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         {state.mode === "equal" && (
           <div className="space-y-1.5">
             <div className="flex justify-end gap-3 text-xs">
-              <button type="button" className="text-primary font-semibold" onClick={() => set({ equal: active.map((m) => m.id) })}>{t("Everyone")}</button>
-              <button type="button" className="text-muted-foreground font-semibold" onClick={() => set({ equal: [] })}>{t("Nobody")}</button>
+              <button type="button" className="min-h-11 px-1 text-link font-semibold" onClick={() => set({ equal: active.map((m) => m.id) })}>{t("Everyone")}</button>
+              <button type="button" className="min-h-11 px-1 text-ink-2 font-semibold" onClick={() => set({ equal: [] })}>{t("Nobody")}</button>
             </div>
             {active.map((m) => {
               const on = state.equal.includes(m.id);
               return (
-                <label key={m.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-foreground/5 cursor-pointer">
-                  <input type="checkbox" className="w-5 h-5 accent-primary" checked={on} onChange={() => set({ equal: on ? state.equal.filter((x) => x !== m.id) : [...state.equal, m.id] })} />
+                <label key={m.id} className="flex items-center gap-3 px-3 min-h-14 rounded-xl bg-card-fill border border-card-edge hover:border-ink/25 cursor-pointer">
+                  <input type="checkbox" className="w-5 h-5 accent-ink" checked={on} onChange={() => set({ equal: on ? state.equal.filter((x) => x !== m.id) : [...state.equal, m.id] })} />
                   <Avatar id={m.id} name={m.name} size={28} />
-                  <span className="flex-1 min-w-0 truncate text-foreground">{m.name}</span>
+                  <span className="flex-1 min-w-0 truncate text-ink">{m.name}</span>
                   <Share preview={preview} id={m.id} money={money} />
                 </label>
               );
@@ -444,7 +444,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
               return (
                 <div key={m.id} className="flex items-center gap-3 p-1.5">
                   <Avatar id={m.id} name={m.name} size={28} />
-                  <span className="flex-1 min-w-0 text-foreground truncate">{m.name}</span>
+                  <span className="flex-1 min-w-0 text-ink truncate">{m.name}</span>
                   <div className="relative w-28 shrink-0">
                     <input
                       aria-label={`${m.name} ${state.mode === "exact" ? "amount" : "percent"}`}
@@ -454,7 +454,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
                       placeholder="0"
                       onChange={(e) => set({ [state.mode]: { ...map, [m.id]: e.target.value } })}
                     />
-                    {state.mode === "percent" && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>}
+                    {state.mode === "percent" && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-2 text-sm">%</span>}
                   </div>
                 </div>
               );
@@ -465,17 +465,17 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
 
         {state.mode === "shares" && (
           <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">{t("Give a kid half a share and a baby none. Shares can be any number.")}</p>
+            <p className="text-xs text-ink-2">{t("Give a kid half a share and a baby none. Shares can be any number.")}</p>
             {active.map((m) => {
               const v = Number(state.shares[m.id] ?? 0);
               const step = (d) => set({ shares: { ...state.shares, [m.id]: Math.max(0, Math.round((v + d) * 2) / 2) } });
               return (
                 <div key={m.id} className="flex items-center gap-3 p-1.5">
                   <Avatar id={m.id} name={m.name} size={28} />
-                  <span className="flex-1 min-w-0 text-foreground truncate">{m.name}</span>
+                  <span className="flex-1 min-w-0 text-ink truncate">{m.name}</span>
                   <Share preview={preview} id={m.id} money={money} />
                   <div className="flex items-center gap-1 shrink-0">
-                    <button type="button" aria-label={t("Fewer shares for {name}", { name: m.name })} onClick={() => step(-0.5)} className="press w-9 h-9 rounded-lg border border-border flex items-center justify-center"><Minus className="w-4 h-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label={t("Fewer shares for {name}", { name: m.name })} onClick={() => step(-0.5)} className="press w-10 h-10 rounded-xl bg-card-fill border border-card-edge text-ink flex items-center justify-center"><Minus className="w-4 h-4" aria-hidden="true" /></button>
                     <input
                       aria-label={t("{name} shares", { name: m.name })}
                       className={`${inputBase} h-9 w-14 text-center mono tabular-nums px-1`}
@@ -483,7 +483,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
                       value={state.shares[m.id] ?? 0}
                       onChange={(e) => set({ shares: { ...state.shares, [m.id]: e.target.value === "" ? 0 : e.target.value } })}
                     />
-                    <button type="button" aria-label={t("More shares for {name}", { name: m.name })} onClick={() => step(0.5)} className="press w-9 h-9 rounded-lg border border-border flex items-center justify-center"><Plus className="w-4 h-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label={t("More shares for {name}", { name: m.name })} onClick={() => step(0.5)} className="press w-10 h-10 rounded-xl bg-card-fill border border-card-edge text-ink flex items-center justify-center"><Plus className="w-4 h-4" aria-hidden="true" /></button>
                   </div>
                 </div>
               );
@@ -494,7 +494,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         {state.mode === "itemized" && (
           <div className="space-y-3">
             {state.mismatch !== 0 && (
-              <p className="text-xs text-amber-400 flex gap-2" role="alert">
+              <p className="text-xs text-notice-ink flex gap-2" role="alert">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
                 {state.mismatch > 0
                   ? t("The lines add up to {amount} more than the printed total. Check the highlighted lines.", { amount: formatCents(Math.abs(state.mismatch), { currency: state.currency }) })
@@ -507,14 +507,14 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
               return (
                 <div
                   key={item.key}
-                  className={`rounded-xl p-3 space-y-2 border ${flagged ? "bg-notice/6 border-notice/35" : "bg-foreground/3 border-foreground/7"}`}
+                  className={`rounded-xl p-3 space-y-2 border ${flagged ? "bg-warning-muted border-warning/25" : "bg-card-fill border-card-edge"}`}
                 >
                   <div className="flex gap-2">
                     <input aria-label={t("Item name")} className={`${inputBase} h-10 flex-1 min-w-0`} value={item.name} placeholder={t("Item")} onChange={(e) => updateItem(idx, { name: e.target.value, flags: [] })} />
                     <input aria-label={t("Item price")} className={`${inputBase} h-10 w-24 shrink-0 mono tabular-nums`} inputMode="decimal" value={item.price} placeholder="0.00" onChange={(e) => updateItem(idx, { price: e.target.value, flags: [] })} />
-                    <button type="button" aria-label={t("Remove item")} onClick={() => set({ items: state.items.filter((_, i) => i !== idx) })} className="press w-10 h-10 shrink-0 rounded-lg text-muted-foreground hover:text-red-400 flex items-center justify-center"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label={t("Remove item")} onClick={() => set({ items: state.items.filter((_, i) => i !== idx) })} className="press w-10 h-10 shrink-0 rounded-lg text-ink-2 hover:text-error-ink flex items-center justify-center"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
                   </div>
-                  {flagged && <p className="text-xs text-amber-400">{item.flags.map(flagText).join(" · ")}</p>}
+                  {flagged && <p className="text-xs text-notice-ink">{item.flags.map(flagText).join(" · ")}</p>}
                   <div className="flex flex-wrap gap-1.5">
                     {active.map((m) => {
                       const on = item.members.includes(m.id);
@@ -528,7 +528,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
                       <button
                         type="button"
                         onClick={() => set({ items: state.items.flatMap((x, i) => (i === idx ? splitLine(x).map((p) => ({ ...p, price: dollars(p.cents) })) : [x])) })}
-                        className="press px-3 h-9 rounded-full text-sm font-semibold text-primary border border-primary/40 flex items-center gap-1.5"
+                        className="press px-3 h-10 rounded-full text-sm font-semibold text-ink bg-card-fill border border-card-edge flex items-center gap-1.5"
                       >
                         <Scissors className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("Split into {qty}", { qty: item.qty })}
                       </button>
@@ -540,13 +540,13 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
             <button
               type="button"
               onClick={() => set({ items: [...state.items, { key: `n${Date.now()}`, name: "", price: "", members: active.map((m) => m.id), flags: [], qty: 1 }] })}
-              className="press w-full h-10 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-foreground/5 flex items-center justify-center gap-2"
+              className="press w-full h-11 rounded-xl bg-card-fill border border-card-edge text-sm font-semibold text-ink hover:bg-secondary flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("Add an item")}
             </button>
-            <p className="text-xs text-muted-foreground">{t("Shared a plate? Tap everyone who had it and it's split between them.")}</p>
+            <p className="text-xs text-ink-2">{t("Shared a plate? Tap everyone who had it and it's split between them.")}</p>
             {state.items.length > 0 && Number.isInteger(amountCents) && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-ink-2">
                 {t("Items {amount}", { amount: money(itemsTotal) })}
                 {state.extras && (state.extras.tax || state.extras.tip || state.extras.fees || state.extras.discount) ? (
                   <>{" "}{t("· tax {tax} · tip {tip}", { tax: money(state.extras.tax), tip: money(state.extras.tip) })}{state.extras.fees ? t(" · fees {fees}", { fees: money(state.extras.fees) }) : ""}{state.extras.discount ? t(" · discounts -{discount}", { discount: money(state.extras.discount) }) : ""}</>
@@ -560,9 +560,9 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
         )}
 
         {preview && "owed" in preview && state.mode !== "equal" && (
-          <div className="rounded-xl p-3 text-sm space-y-1 bg-primary/6 border border-primary/20">
+          <div className="rounded-xl p-3 text-sm space-y-1 bg-secondary border border-card-edge">
             {Object.entries(preview.owed).map(([id, c]) => (
-              <div key={id} className="flex justify-between"><span className="text-muted-foreground">{nameOf(id)}</span><span className="mono tabular-nums text-foreground">{money(c)}</span></div>
+              <div key={id} className="flex justify-between"><span className="text-ink-2">{nameOf(id)}</span><span className="mono tabular-nums text-ink">{money(c)}</span></div>
             ))}
           </div>
         )}
@@ -575,7 +575,7 @@ export default function ExpenseSheet({ open, onClose, onSave, members, me, entry
 /** One person's share in the live preview, or nothing. */
 function Share({ preview, id, money }) {
   if (!preview || !("owed" in preview) || !preview.owed[id]) return null;
-  return <span className="mono tabular-nums text-sm text-muted-foreground">{money(preview.owed[id])}</span>;
+  return <span className="mono tabular-nums text-sm text-ink-2">{money(preview.owed[id])}</span>;
 }
 
 /** "$4.00 left" / "10% left" under an exact or percent split. */
@@ -584,9 +584,9 @@ function Remaining({ state, amountCents, money }) {
     if (!Number.isInteger(amountCents)) return null;
     const sum = Object.values(state.exact).reduce((s, v) => s + (Number.isInteger(toCents(v)) ? toCents(v) : 0), 0);
     const left = amountCents - sum;
-    return <p className={`text-xs text-right ${left === 0 ? "text-primary" : "text-amber-400"}`}>{left === 0 ? t("Adds up") : `${money(Math.abs(left))} ${left > 0 ? "left" : "over"}`}</p>;
+    return <p className={`text-xs text-right ${left === 0 ? "text-success-muted-foreground" : "text-notice-ink"}`}>{left === 0 ? t("Adds up") : `${money(Math.abs(left))} ${left > 0 ? "left" : "over"}`}</p>;
   }
   const sum = Object.values(state.percent).reduce((s, v) => s + (Number(v) || 0), 0);
   const left = Math.round((100 - sum) * 100) / 100;
-  return <p className={`text-xs text-right ${left === 0 ? "text-primary" : "text-amber-400"}`}>{left === 0 ? t("Adds up to 100%") : `${Math.abs(left)}% ${left > 0 ? "left" : "over"}`}</p>;
+  return <p className={`text-xs text-right ${left === 0 ? "text-success-muted-foreground" : "text-notice-ink"}`}>{left === 0 ? t("Adds up to 100%") : `${Math.abs(left)}% ${left > 0 ? "left" : "over"}`}</p>;
 }
