@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
-import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown } from "lucide-react";
+import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -625,33 +625,49 @@ export default function NewReceipt() {
         <DesktopWarningModal url={pageUrl} onDismiss={() => setDismissedDesktopWarning(true)} />
       )}
 
-      {/* Hero Header */}
-      <div
-        className="relative overflow-hidden px-5 pt-10 pb-8"
-        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 55%, hsl(var(--background)) 100%)' }}
-      >
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div style={{ position: 'absolute', top: '-20%', right: '-10%', width: '45vw', height: '45vw', maxWidth: 280, maxHeight: 280, borderRadius: '50%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.45) 0%, transparent 70%)', filter: 'blur(45px)' }} />
-        </div>
-        <div className="relative z-10 max-w-2xl mx-auto">
-          <h1 className="text-2xl font-black text-foreground tracking-tight">{t("New Split")}</h1>
-          <p className="text-foreground/60 text-sm mt-1">
-            {step === 1 ? t("Take a photo of the receipt") : t("Check it looks right, then share the code")}
-          </p>
-          {/* Step indicator */}
-          <div className="flex flex-wrap gap-x-4 gap-y-2 mt-4">
-            {[t("Take a photo"), t("Check it")].map((s, i) => (
-              <div key={s} className={`flex items-center gap-2 text-sm font-semibold ${step === i + 1 ? "text-ink" : step > i + 1 ? "text-owed" : "text-ink-3"}`} aria-current={step === i + 1 ? "step" : undefined}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${step === i + 1 ? "bg-primary text-primary-foreground" : step > i + 1 ? "bg-success text-white" : "bg-secondary text-ink-3"}`}>{i + 1}</div>
-                {s}
-                {i < 1 && <span className="text-ink-3 ml-1" aria-hidden="true">›</span>}
-              </div>
-            ))}
+      {/*
+        BillTap 2.0 header (Figma "02 · Scan the bill" / "03 · Review the bill"):
+        a way back, what this step is, and where it sits in the two. The step
+        title replaces "New Split" because a guest from a table tent did not
+        start anything new — they were handed the check.
+
+        The back button matters most for that guest: a table-tent visit hides
+        the tab bar (BottomNav, ?from=table), so without it the only way back
+        to the restaurant's page was the browser's own button.
+      */}
+      <header className="mx-auto w-full max-w-2xl px-4 pt-6">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+            aria-label={t("Back")}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-card-edge bg-card-fill text-ink shadow-surface"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-bold leading-tight text-ink">
+              {step === 1 ? t("Scan the bill") : t("Review the bill")}
+            </h1>
+            <p className="text-sm text-ink-2">
+              {step === 1 ? t("Take a photo of the receipt") : t("Check it looks right, then share the code")}
+            </p>
           </div>
         </div>
-      </div>
+        {/* Two steps, as a short progress bar with words under it. */}
+        <ol className="mt-4 grid grid-cols-2 gap-2">
+          {[t("Take a photo"), t("Check it")].map((s, i) => (
+            <li key={s} aria-current={step === i + 1 ? "step" : undefined} className="flex flex-col gap-1.5">
+              <span aria-hidden="true" className={`h-1.5 rounded-full ${step >= i + 1 ? "bg-primary" : "bg-secondary"}`} />
+              <span className={`text-xs font-bold ${step === i + 1 ? "text-ink" : step > i + 1 ? "text-owed" : "text-ink-3"}`}>
+                {i + 1}. {s}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </header>
 
-      <div className="max-w-2xl mx-auto px-5 py-5 space-y-4">
+      <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
 
         {/*
           One place for failures, above both steps. Whichever action failed, the
@@ -733,10 +749,118 @@ export default function NewReceipt() {
 
         {step === 1 && (
           <>
-          {/* Quick Even Split shortcut */}
-          {/* BillTap 2.0: a disclosure button that says it is one (aria-expanded,
-              aria-controls) with a chevron that turns, on the shared card
-              surface. The labels were foreground at 50% on gold tint (3.1:1). */}
+          {/*
+            The frame first, the way a camera app opens: a dark panel with the
+            gold corner brackets, so the paper check is the brightest thing on
+            the screen. It is still the one button and the one input it always
+            was (#file-input, "Upload receipt photo"), so a desktop can drop a
+            file on it and a phone can tap it.
+          */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={t("Upload receipt photo")}
+            onDrop={handleDrop}
+            onDragOver={(e) => e.preventDefault()}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && document.getElementById("file-input").click()}
+            onClick={() => document.getElementById("file-input").click()}
+            className="group cursor-pointer rounded-2xl bg-ink p-4 shadow-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <div className="viewfinder rounded-xl p-3 text-center" style={{ backgroundColor: "transparent" }}>
+              {imageUrl ? (
+                <img src={imageUrl} alt={t("Receipt")} loading="lazy" decoding="async" className="mx-auto max-h-72 rounded-lg object-contain" />
+              ) : (
+                <div className="flex min-h-64 flex-col items-center justify-center px-6 py-10">
+                  <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/5 transition-transform duration-200 ease-out-expo group-active:scale-95">
+                    {touch
+                      ? <Camera className="h-7 w-7 stroke-primary" aria-hidden="true" />
+                      : <Upload className="h-7 w-7 stroke-primary" aria-hidden="true" />}
+                  </span>
+                  {/* A phone has no drag and drop and no click. Same input either
+                      way; iOS and Android offer camera or library from it. */}
+                  {touch ? (
+                    <>
+                      <p className="text-lg font-semibold text-white">{t("Tap to take a photo")}</p>
+                      <p className="mt-1 text-sm text-white/75">{t("Or choose one from your photos. We read it right away.")}</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-lg font-semibold text-white">{t("Drop receipt photo here or click to upload")}</p>
+                      <p className="mt-1 text-sm text-white/75">{t("JPG, PNG, HEIC supported")}</p>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="text-center text-sm font-semibold text-ink-2">{t("Hold the check flat, all four corners in view")}</p>
+
+          <input id="file-input" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} aria-label={t("Upload receipt image")} />
+          {/*
+            The phone's camera, straight away. `capture` skips the "camera or
+            library?" sheet that the input above opens, for the person holding
+            the paper check right now. Hidden from the accessibility tree: the
+            button below is how it is reached, and two inputs with the same job
+            would be read out twice.
+          */}
+          <input id="camera-input" type="file" accept="image/*" capture="environment" className="sr-only" onChange={handleFileChange} tabIndex={-1} aria-hidden="true" />
+
+          {/*
+            Before a photo: one gold action. On a phone it opens the camera and
+            the library is the secondary; on a desktop, which has no camera to
+            point at a check, choosing a file is the only action there is.
+            After a photo, reading starts on its own, so the gold slot belongs
+            to "Read the receipt again" — busy while it reads, and the way to
+            try again after.
+          */}
+          {imageFile ? (
+            <button
+              onClick={() => handleParseReceipt()}
+              disabled={uploading || parsing}
+              className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground shadow-surface transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {uploading ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />{" "}{t("Uploading…")}</> :
+               parsing   ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />{" "}{t("Analyzing receipt…")}</> :
+                           <><Wand2 className="h-5 w-5" aria-hidden="true" />{" "}{t("Read the receipt again")}</>}
+              {(uploading || parsing) && <span className="sr-only" role="status" aria-live="polite">{uploading ? t("Uploading receipt image") : t("Analyzing receipt with AI.")}</span>}
+            </button>
+          ) : touch ? (
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => document.getElementById("camera-input").click()}
+                className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground shadow-surface"
+              >
+                <Camera className="h-5 w-5" aria-hidden="true" />
+                {t("Take a photo of the check")}
+              </button>
+              <button
+                type="button"
+                onClick={() => document.getElementById("file-input").click()}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-card-edge bg-card-fill font-semibold text-ink shadow-surface"
+              >
+                <Upload className="h-5 w-5" aria-hidden="true" />
+                {t("Upload a photo")}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => document.getElementById("file-input").click()}
+              className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground shadow-surface"
+            >
+              <Upload className="h-5 w-5" aria-hidden="true" />
+              {t("Upload a photo")}
+            </button>
+          )}
+
+          {/*
+            The even split, for a table that does not want to itemize — and the
+            way round when reading fails (see ErrorNotice above). Kept as a
+            disclosure under the photo rather than above it: it is the second
+            choice, and its icon tile is no longer gold so the screen keeps one
+            gold action.
+          */}
           <button
             type="button"
             onClick={() => setShowQuickEven(v => !v)}
@@ -744,8 +868,8 @@ export default function NewReceipt() {
             aria-controls="quick-even-panel"
             className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.99] bg-card-fill border border-card-edge shadow-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-primary shadow-glow">
-              <Zap className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-secondary border border-card-edge">
+              <Zap className="w-5 h-5 text-notice-ink" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-ink text-sm">{t("Skip setup → Just split evenly")}</p>
@@ -767,72 +891,12 @@ export default function NewReceipt() {
               <button
                 onClick={handleQuickEvenCreate}
                 disabled={saving || !quickTotal || parseFloat(quickTotal) <= 0}
-                className="press w-full h-12 bg-primary text-primary-foreground font-bold rounded-xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none"
+                className="press w-full h-12 bg-primary text-primary-foreground font-bold rounded-xl flex items-center justify-center gap-2 shadow-surface transition hover:brightness-105 disabled:opacity-50"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Zap className="w-4 h-4" />{" "}{t("Generate QR Code →")}</>}
               </button>
             </div>
           )}
-
-          <div className="rounded-2xl p-6 space-y-4 bg-card-fill border border-card-edge shadow-surface">
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label={t("Upload receipt photo")}
-              onDrop={handleDrop}
-              onDragOver={(e) => e.preventDefault()}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && document.getElementById("file-input").click()}
-              // The camera app's "line it up here" frame: gold corners on
-              // white, instead of a dashed upload box. Same button, same input.
-              className="viewfinder group rounded-2xl p-3 text-center cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => document.getElementById("file-input").click()}
-            >
-              {imageUrl ? (
-                <img src={imageUrl} alt={t("Receipt")} loading="lazy" decoding="async" className="max-h-64 mx-auto rounded-xl object-contain" />
-              ) : (
-                <div className="flex flex-col items-center justify-center px-6 py-10 min-h-56">
-                  {/* A phone has no drag and drop and no click. Same input either
-                      way; iOS and Android offer camera or library from it. */}
-                  <span className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-glow transition-transform duration-200 ease-out-expo group-active:scale-95 mb-4">
-                    {touch
-                      ? <Camera className="w-7 h-7" aria-hidden="true" />
-                      : <Upload className="w-7 h-7" aria-hidden="true" />}
-                  </span>
-                  {touch ? (
-                    <>
-                      <p className="text-foreground font-semibold text-lg">{t("Tap to take a photo")}</p>
-                      <p className="text-muted-foreground text-sm mt-1">{t("Or choose one from your photos. We read it right away.")}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-foreground font-semibold text-lg">{t("Drop receipt photo here or click to upload")}</p>
-                      <p className="text-muted-foreground text-sm mt-1">{t("JPG, PNG, HEIC supported")}</p>
-                    </>
-                  )}
-                  <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-medium text-foreground/70">
-                    <li className="rounded-full px-3 py-1 bg-secondary">{t("Whole receipt in the frame")}</li>
-                    <li className="rounded-full px-3 py-1 bg-secondary">{t("Flat, in good light")}</li>
-                  </ul>
-                </div>
-              )}
-            </div>
-            <input id="file-input" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} aria-label={t("Upload receipt image")} />
-            {/* Reading starts on pick, so before there is a photo this was a
-                disabled gold bar with nothing to do. Now it appears once a photo
-                is chosen: busy while it reads, and the way to try again after. */}
-            {imageFile && (
-            <button
-              onClick={() => handleParseReceipt()}
-              disabled={uploading || parsing}
-              className="press w-full h-14 bg-primary text-primary-foreground font-bold text-base rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
-            >
-              {uploading ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Uploading…")}</> :
-               parsing   ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Analyzing receipt…")}</> :
-                           <><Wand2 className="w-5 h-5" aria-hidden="true" />{" "}{t("Read the receipt again")}</>}
-              {(uploading || parsing) && <span className="sr-only" role="status" aria-live="polite">{uploading ? t("Uploading receipt image") : t("Analyzing receipt with AI.")}</span>}
-            </button>
-            )}
-          </div>
           </>
         )}
 
