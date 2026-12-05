@@ -1141,23 +1141,27 @@ export default function Claim() {
 
       {/* Cash App / Zelle sheet: the memo is typed by hand, so show it */}
       {paySheetOpen && session.host_payment_info && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
+        // BillTap 2.0 (Figma "06 · Pay the host"). Still a sheet over the
+        // claim screen rather than its own page: the claim list is where a
+        // diner checks the number, and closing this puts them back on it.
+        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
           <Card
             role="dialog"
             aria-modal="true"
             aria-labelledby="pay-sheet-title"
             data-testid="pay-sheet"
-            className="w-full max-w-sm rounded-2xl"
+            className="w-full max-w-sm rounded-2xl bg-card-fill border-card-edge shadow-surface"
             onClick={e => e.stopPropagation()}
           >
-            <CardHeader className="pb-3">
-              <CardTitle id="pay-sheet-title" className="text-lg">{t("Send via {name}", { name: methodName(session.host_payment_info.method) })}</CardTitle>
+            <CardHeader className="pb-2">
+              <OwePill />
+              <CardTitle id="pay-sheet-title" className="font-display text-xl font-bold text-ink">{t("Send via {name}", { name: methodName(session.host_payment_info.method) })}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground mb-1">{t("Send to:")}</p>
-                <div className="flex items-center justify-center gap-1">
-                  <p className="text-lg font-bold text-foreground break-all">{session.host_payment_info.handle}</p>
+              <div className="rounded-xl border border-card-edge bg-secondary p-4">
+                <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1">{t("Send to:")}</p>
+                <div className="flex items-center justify-between gap-1">
+                  <p className="text-lg font-bold text-ink break-all">{session.host_payment_info.handle}</p>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1167,7 +1171,8 @@ export default function Claim() {
                     {copied === 'handle' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </Button>
                 </div>
-                <p className="mono text-3xl font-semibold tabular-nums text-primary mt-2">${myShare.toFixed(2)}</p>
+                <p className="mono text-4xl font-bold tabular-nums text-ink mt-1">${myShare.toFixed(2)}</p>
+                <ShareSentence breakdown={splitMode === "itemized" ? breakdown : null} />
               </div>
 
               {/*
@@ -1177,12 +1182,12 @@ export default function Claim() {
                 the one line that tells the host which payment this is has to
                 be visible and copyable rather than assumed.
               */}
-              <div className="rounded-xl p-3" style={{ background: 'hsl(var(--foreground) / 0.04)', border: '1px solid var(--card-edge)' }}>
-                <p className="text-xs text-muted-foreground mb-1">
+              <div className="rounded-xl p-3 border border-card-edge bg-background">
+                <p className="text-xs text-ink-2 mb-1">
                   {session.host_payment_info.method === 'cashapp' ? t("Put this in the “For” line so your host knows it's you:") : t("Put this in the memo so your host knows it's you:")}
                 </p>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold text-foreground truncate flex-1">{myPaymentNote()}</p>
+                  <p className="text-sm font-semibold text-ink truncate flex-1">{myPaymentNote()}</p>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1198,20 +1203,21 @@ export default function Claim() {
               {session.host_payment_info.method === 'cashapp' ? (
                 <Button
                   onClick={() => { copy('memo', myPaymentNote()); setPaySheetOpen(false); openPaymentApp(); }}
-                  className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12"
+                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold rounded-xl h-12"
                 >
                   {t("Copy memo & open Cash App")}
                 </Button>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground text-center">
+                  <p className="text-sm text-ink-2 text-center">
                     {t("Open your bank's app and send it with Zelle, then come back here.")}
                   </p>
-                  <Button onClick={() => { setPaySheetOpen(false); markMePaid(); }} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">
+                  <Button onClick={() => { setPaySheetOpen(false); markMePaid(); }} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold rounded-xl h-12">
                     {t("I've Sent Payment")}
                   </Button>
                 </div>
               )}
+              <p className="text-xs text-ink-2 text-center">{t("{handle} confirms it when the money arrives.", { handle: session.host_payment_info.handle })}</p>
             </CardContent>
           </Card>
         </div>
@@ -1219,31 +1225,32 @@ export default function Claim() {
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
-          <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center gap-2"><Smartphone className="w-5 h-5" />{" "}{t("Payment")}</CardTitle>
+        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
+          <Card className="w-full max-w-sm rounded-2xl bg-card-fill border-card-edge shadow-surface" onClick={e => e.stopPropagation()}>
+            <CardHeader className="pb-2">
+              <CardTitle className="font-display text-xl font-bold text-ink flex items-center gap-2"><Smartphone className="w-5 h-5 text-ink-2" aria-hidden="true" />{" "}{t("Payment")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{t("You owe")}</p>
-                <p className="mono text-3xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</p>
+              <div className="rounded-xl border border-card-edge bg-secondary p-4">
+                <OwePill />
+                <p className="mono text-4xl font-bold tabular-nums text-ink mt-2">${myShare.toFixed(2)}</p>
+                <ShareSentence breakdown={splitMode === "itemized" ? breakdown : null} />
               </div>
               {session.host_payment_info ? (
                 <>
-                  <p className="text-xs text-muted-foreground text-center">
-                    {tx("Send to {handle} via {app}", { handle: <strong className="text-foreground">{session.host_payment_info.handle}</strong>, app: methodName(session.host_payment_info.method) })}
+                  <p className="text-sm text-ink-2 text-center">
+                    {tx("Send to {handle} via {app}", { handle: <strong className="text-ink">{session.host_payment_info.handle}</strong>, app: methodName(session.host_payment_info.method) })}
                   </p>
-                  <Button onClick={markMePaid} className="w-full bg-brand hover:bg-brand/90 font-bold rounded-xl h-12">{t("✓ I've Sent Payment")}</Button>
+                  <Button onClick={markMePaid} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold rounded-xl h-12">{t("✓ I've Sent Payment")}</Button>
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-muted-foreground text-center">{t("Ask the host how they want to be paid")}</p>
+                  <p className="text-sm text-ink-2 text-center">{t("Ask the host how they want to be paid")}</p>
                   <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(t("I owe ${amount} for {title}", { amount: myShare.toFixed(2), title: session.title }))} className="flex-1">
+                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(t("I owe ${amount} for {title}", { amount: myShare.toFixed(2), title: session.title }))} className="flex-1 h-12 rounded-xl border-card-edge bg-card-fill text-ink">
                       <Copy className="w-4 h-4 mr-2" />{" "}{t("Copy Total")}
                     </Button>
-                    <Button onClick={markMePaid} className="flex-1 bg-brand hover:bg-brand/90">{t("Mark as Sent")}</Button>
+                    <Button onClick={markMePaid} className="flex-1 h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">{t("Mark as Sent")}</Button>
                   </div>
                 </>
               )}
@@ -1331,31 +1338,31 @@ export default function Claim() {
               there was no other way to say the money had gone.
             */
             <div className="space-y-2" data-testid="payment-followup">
-              <p className="text-sm text-foreground font-semibold text-center">
+              <p className="text-base text-ink font-bold text-center">
                 {t("Did your {name} payment go through?", { name: methodName(handoff.method) })}
               </p>
               {Math.abs(handoff.amount - myShare) > 0.009 && (
-                <p className="text-xs text-amber-300 text-center">
+                <p className="text-xs font-semibold text-notice-ink text-center">
                   {t("Your share is now ${value}. You opened {name} for ${amount}.", { value: myShare.toFixed(2), name: methodName(handoff.method), amount: handoff.amount.toFixed(2) })}
                 </p>
               )}
               <div className="flex gap-2">
                 <button
                   onClick={() => { clearHandoff(sessionId, myId); setHandoff(null); }}
-                  className="flex-1 h-14 rounded-2xl font-semibold text-sm bg-foreground/10 border border-foreground/15 text-foreground"
+                  className="flex-1 h-12 rounded-xl font-semibold text-sm bg-card-fill border border-card-edge text-ink"
                 >
                   {t("No, I didn't pay")}
                 </button>
                 <button
                   onClick={markMePaid}
-                  className="press flex-[1.4] h-14 rounded-2xl font-bold bg-primary text-primary-foreground shadow-glow"
+                  className="press flex-[1.4] h-12 rounded-xl font-semibold bg-primary text-primary-foreground shadow-surface"
                 >
                   {t("✓ Yes, I sent")}{" "}<span className="mono tabular-nums">${handoff.amount.toFixed(2)}</span>
                 </button>
               </div>
               <button
                 onClick={handlePaymentClick}
-                className="w-full text-xs text-foreground/70 underline underline-offset-2 py-1"
+                className="w-full text-sm font-semibold text-link underline underline-offset-2 py-1"
               >
                 {t("Open {name} again", { name: methodName(handoff.method) })}
               </button>
@@ -1381,9 +1388,11 @@ export default function Claim() {
               // Full strength only for the "sent" states. With nothing claimed the
               // button is disabled too, and it has to look it: a gold "Pay $0.00"
               // that ignores the tap reads as broken.
-              className={`press w-full h-12 font-semibold rounded-xl flex items-center justify-center gap-2 transition ${paymentSent ? "bg-success text-white shadow-none disabled:opacity-100" : "bg-primary text-primary-foreground shadow-surface hover:brightness-105 disabled:opacity-50"}`}
+              className={`press w-full h-12 font-semibold rounded-xl flex items-center justify-center gap-2 transition ${awaitingHost ? "bg-card-fill border border-card-edge text-ink-2 shadow-none disabled:opacity-100" : paymentSent ? "bg-success text-white shadow-none disabled:opacity-100" : "bg-primary text-primary-foreground shadow-surface hover:brightness-105 disabled:opacity-50"}`}
             >
-              {/* "Marked as Paid" was the same words for both states. A diner
+              {/* Waiting is a quiet card, not green: green is kept for the host's
+                  confirmation (BillTap 2.0, "never show done before it is").
+                  "Marked as Paid" was the same words for both states. A diner
                   who had merely tapped the button and one whose host had
                   actually confirmed the transfer read the identical screen. */}
               {awaitingHost ? t("✓ Sent — waiting for host") : paymentSent ? t("✓ Confirmed by host") : t("Pay ${amount}", { amount: myShare.toFixed(2) })}
@@ -1476,6 +1485,29 @@ export default function Claim() {
   );
 }
 
+/** The design's red "You owe" chip, over the amount on the pay sheets. */
+function OwePill() {
+  return (
+    <span className="inline-flex w-max items-center gap-1.5 rounded-full bg-danger-muted px-2.5 py-0.5 text-xs font-bold text-ink">
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-destructive" />{t("You owe")}
+    </span>
+  );
+}
+
+/**
+ * How the amount on a pay sheet was built, in one line under it: what the
+ * diner had, then their part of the tax and the tip. Itemized splits only; an
+ * even split's line is on the bar behind the sheet.
+ */
+function ShareSentence({ breakdown }) {
+  if (!breakdown) return null;
+  return (
+    <p className="mt-1 text-sm text-ink-2">
+      {t("Items ${items}, tax ${tax}, tip ${tip}", { items: Number(breakdown.items || 0).toFixed(2), tax: Number(breakdown.tax || 0).toFixed(2), tip: Number(breakdown.tip || 0).toFixed(2) })}
+    </p>
+  );
+}
+
 /** Money lines, one per row, label left and amount right. */
 function ShareLines({ rows }) {
   return (
@@ -1529,14 +1561,25 @@ function FinishCard({ awaitingHost, share, paid, payInfo }) {
       ? t("{handle} confirmed your ${amount}.", { handle, amount: sent.toFixed(2) })
       : t("Your host confirmed your ${amount}.", { amount: sent.toFixed(2) });
   }
+  const done = !awaitingHost && left <= 0.01;
 
   return (
-    <div data-testid="finish" role="status" className="rounded-2xl p-4"
-      style={{ background: left > 0.01 && !awaitingHost ? "hsl(var(--warning-muted))" : "hsl(var(--success-muted))" }}>
-      <p className={`text-base font-bold ${left > 0.01 && !awaitingHost ? "text-warning-muted-foreground" : "text-success-muted-foreground"}`}>{title}</p>
-      <p className="text-sm text-foreground/80 mt-0.5">{line}</p>
+    // Green only once the host has confirmed it. Sent-but-unconfirmed was
+    // green too, which read as done before anyone had seen the money; it is
+    // amber now, with a waiting dot (Figma "06 · Pay the host").
+    <div data-testid="finish" role="status" className={`rounded-2xl p-4 border ${done ? "bg-success-muted border-success/20" : "bg-warning-muted border-warning/25"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className={`flex items-center gap-2 text-base font-bold ${done ? "text-success-muted-foreground" : "text-warning-muted-foreground"}`}>
+          {done
+            ? <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+            : <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-warning" />}
+          {title}
+        </p>
+        {awaitingHost && <span className="mono font-bold tabular-nums text-ink">${sent.toFixed(2)}</span>}
+      </div>
+      <p className="text-sm text-ink-2 mt-1">{line}</p>
       {!awaitingHost && left <= 0.01 && (
-        <a href="/dashboard" className="inline-block mt-2 text-sm font-semibold underline underline-offset-2 text-foreground">
+        <a href="/dashboard" className="inline-block mt-2 text-sm font-semibold underline underline-offset-2 text-link">
           {t("Keep this bill in your History")}
         </a>
       )}
