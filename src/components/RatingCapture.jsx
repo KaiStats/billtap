@@ -436,42 +436,50 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
           while the guest is still sitting down, which is the whole reason an
           operator pays for it.
         */}
+        {/* BillTap 2.0 (Figma "09 · Low rating — tell the manager"): the
+            question in the display face, ink chips for the kind of problem,
+            and labelled boxes rather than placeholder-only ones. */}
         {phase === "feedback" && (
           <>
-            <h2 className="text-xl font-black text-foreground text-center">
+            <h2 className="font-display text-[1.75rem] leading-tight tracking-[-0.02em] font-bold text-ink">
               {t("What went wrong?")}
             </h2>
-            <p className="mt-2.5 text-sm text-center leading-relaxed text-ink-2">
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">
               {t("This reaches the manager right now, while you're still here — so they have a chance to put it right tonight.")}
             </p>
 
             {/* One tap for the kind of problem, so the monthly report can say
                 which complaint keeps coming back. Optional: the words below
                 are still the record that matters. */}
-            <div className="mt-5 flex flex-wrap gap-2 justify-center" role="group" aria-label={t("What kind of problem")}>
+            <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t("What kind of problem")}>
               {ISSUES.map((i) => (
                 <button key={i.id} type="button" aria-pressed={issue === i.id}
                   onClick={() => setIssue(issue === i.id ? "" : i.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${issue === i.id ? "bg-primary text-primary-foreground border-primary" : "bg-foreground/6 text-ink border-foreground/14"}`}>
+                  className={`inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full text-sm font-semibold border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${issue === i.id ? "bg-ink text-white border-ink" : "bg-card-fill text-ink border-card-edge hover:border-ink/30"}`}>
+                  {issue === i.id && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
                   {issueLabel(i.id) || i.label}
                 </button>
               ))}
             </div>
+            <label htmlFor="rating-comment" className="mt-5 block text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("What happened?")}</label>
             <textarea
+              id="rating-comment"
               rows={4} value={comment} onChange={(e) => setComment(e.target.value)}
               placeholder={t("What happened?")}
-              className="mt-5 w-full rounded-xl px-4 py-3 text-foreground text-sm resize-none bg-foreground/5 border border-foreground/12"
+              className="mt-1.5 w-full rounded-xl px-4 py-3 text-ink text-base resize-none bg-card-fill border border-input placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             />
+            <label htmlFor="rating-email" className="mt-4 block text-sm font-semibold text-ink">{t("Email, if you'd like a reply")}</label>
             <input
+              id="rating-email"
               type="email" inputMode="email" autoComplete="email"
-              placeholder={t("Email, if you'd like a reply")}
+              placeholder="you@example.com"
               value={email} onChange={(e) => setEmail(e.target.value)}
-              className="mt-3 w-full rounded-xl px-4 py-3 text-foreground text-sm bg-foreground/5 border border-foreground/12"
+              className="mt-1.5 w-full h-12 rounded-xl px-4 text-ink text-base bg-card-fill border border-input placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             />
 
             <button
               onClick={sendPrivate} disabled={busy}
-              className="mt-4 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-primary-foreground"
+              className="mt-5 w-full h-12 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-primary-foreground shadow-surface"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               {t("Send to the manager")}
@@ -484,7 +492,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             */}
             <button
               onClick={() => setPhase("review")} disabled={busy}
-              className="mt-3 w-full text-sm py-2 disabled:opacity-40 text-ink-2"
+              className="mt-2 w-full h-12 rounded-xl text-sm font-semibold disabled:opacity-40 text-ink-2 hover:bg-secondary"
             >
               {t("Skip")}
             </button>
