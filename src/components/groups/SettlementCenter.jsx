@@ -22,7 +22,7 @@ import { t } from "../../../shared/i18n.js";
  */
 export default function SettlementCenter({ standings, loading = false }) {
   const navigate = useNavigate();
-  if (loading) return <div className="h-24 rounded-2xl bg-foreground/5 animate-pulse" aria-busy="true" />;
+  if (loading) return <div className="h-24 rounded-2xl bg-secondary animate-pulse" aria-busy="true" />;
 
   const known = standings.filter((r) => !r.unknownMe);
   const totals = totalsByCurrency(standings);
@@ -33,46 +33,48 @@ export default function SettlementCenter({ standings, loading = false }) {
 
   return (
     <section className="space-y-3" aria-label={t("Settlement center")}>
+      {/* BillTap 2.0 (Figma "11 · Home"): what comes back to you first,
+          then what you owe, each a big number under a small label. */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl p-4 bg-card-fill border border-card-edge shadow-surface">
-          <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You owe")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-1"><ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You're owed")}</p>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
-            <p key={c} className={`mono text-xl font-semibold tabular-nums ${totals[c]?.owe ? "text-owe" : "text-muted-foreground"}`}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
+            <p key={c} className={`mono text-2xl font-bold tabular-nums mt-1 ${totals[c]?.owed ? "text-owed" : "text-ink-3"}`}>{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
           ))}
         </div>
         <div className="rounded-2xl p-4 bg-card-fill border border-card-edge shadow-surface">
-          <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You're owed")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You owe")}</p>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
-            <p key={c} className={`mono text-xl font-semibold tabular-nums ${totals[c]?.owed ? "text-owed" : "text-muted-foreground"}`}>{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
+            <p key={c} className={`mono text-2xl font-bold tabular-nums mt-1 ${totals[c]?.owe ? "text-owe" : "text-ink-3"}`}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
           ))}
         </div>
       </div>
 
       {confirm.map((r) => (
-        <button key={`c-${r.group.id}`} type="button" onClick={() => navigate(`/g/${r.group.id}`)} className="press w-full text-left rounded-2xl p-3 flex items-center gap-3 bg-notice/10 border border-notice/35">
+        <button key={`c-${r.group.id}`} type="button" onClick={() => navigate(`/g/${r.group.id}`)} className="press w-full text-left rounded-2xl p-3 flex items-center gap-3 bg-warning-muted border border-warning/25">
           <Clock className="w-4 h-4 shrink-0 text-notice-ink" aria-hidden="true" />
-          <span className="flex-1 text-sm"><span className="font-semibold">{r.toConfirm === 1 ? t("1 payment") : t("{n} payments", { n: r.toConfirm })}</span>{" "}{t("to confirm in {group}", { group: r.group.name })}</span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+          <span className="flex-1 text-sm text-ink"><span className="font-semibold">{r.toConfirm === 1 ? t("1 payment") : t("{n} payments", { n: r.toConfirm })}</span>{" "}{t("to confirm in {group}", { group: r.group.name })}</span>
+          <ChevronRight className="w-4 h-4 text-ink-2" aria-hidden="true" />
         </button>
       ))}
 
       {lines.length > 0 && (
-        <div className="rounded-2xl divide-y divide-foreground/5 bg-card-fill border border-card-edge shadow-surface">
+        <div className="rounded-2xl divide-y divide-card-edge bg-card-fill border border-card-edge shadow-surface">
           {lines.slice(0, 12).map((l) => (
-            <button key={l.key} type="button" onClick={() => navigate(`/g/${l.group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
+            <button key={l.key} type="button" onClick={() => navigate(`/g/${l.group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-secondary">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{l.text}</p>
-                <p className="text-xs text-muted-foreground truncate">{l.group.name}</p>
+                <p className="text-sm font-semibold text-ink truncate">{l.text}</p>
+                <p className="text-xs text-ink-2 truncate">{l.group.name}</p>
               </div>
               <span className={`mono tabular-nums text-sm font-semibold ${l.dir === "owe" ? "text-owe" : "text-owed"}`}>{formatCents(l.cents, { currency: l.currency })}</span>
-              <span className="text-xs font-semibold text-primary">{l.dir === "owe" ? t("Pay") : t("Remind")}</span>
+              <span className="text-xs font-semibold text-link">{l.dir === "owe" ? t("Pay") : t("Remind")}</span>
             </button>
           ))}
         </div>
       )}
-      {known.length > 0 && lines.length === 0 && <p className="text-sm text-muted-foreground rounded-xl p-4 bg-card-fill border border-card-edge shadow-surface">{t("You're square in every group. 🎉")}</p>}
+      {known.length > 0 && lines.length === 0 && <p className="text-sm text-ink-2 rounded-xl p-4 bg-card-fill border border-card-edge shadow-surface">{t("You're square in every group. 🎉")}</p>}
       {unknown.length > 0 && (
-        <p className="text-xs text-muted-foreground">{unknown.length === 1
+        <p className="text-xs text-ink-2">{unknown.length === 1
           ? t("Not counted yet: {groups}. Open it and tap your name.", { groups: unknown[0].group.name || t("a group") })
           : t("Not counted yet: {groups}. Open each and tap your name.", { groups: unknown.map((r) => r.group.name || t("a group")).join(", ") })}</p>
       )}
