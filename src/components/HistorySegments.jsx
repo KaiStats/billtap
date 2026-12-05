@@ -19,8 +19,9 @@ export default function HistorySegments({ current }) {
     { id: "spending", path: "/spending", label: t("Spending") },
   ];
   return (
-    <nav aria-label={t("Bills")} className="flex gap-1 p-1 rounded-2xl"
-      style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+    // The same segmented control as a group's tabs (BillTap 2.0): the page
+    // you are on is a white card on the tinted track, not a gold fill.
+    <nav aria-label={t("Bills")} className="flex gap-1 p-1 rounded-xl bg-secondary border border-card-edge">
       {parts.map((p) => {
         const on = p.id === current;
         return (
@@ -29,7 +30,7 @@ export default function HistorySegments({ current }) {
             type="button"
             aria-current={on ? "page" : undefined}
             onClick={() => { if (!on) navigate(p.path, { replace: true }); }}
-            className={`flex-1 rounded-xl text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`flex-1 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-card-fill text-ink shadow-surface" : "text-ink-2 hover:text-ink"}`}
           >
             {p.label}
           </button>
