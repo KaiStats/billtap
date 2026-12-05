@@ -51,8 +51,8 @@ export default function TipSelector({ subtotal, tip, onChange }) {
             aria-pressed={selectedPreset === value}
             className={`min-h-[48px] rounded-xl border-2 font-bold text-sm transition-all ${
               selectedPreset === value
-                ? "bg-brand border-brand text-brand-foreground"
-                : "bg-surface-raised border-border text-foreground hover:border-brand/40"
+                ? "bg-ink border-ink text-white"
+                : "bg-card-fill border-card-edge text-ink hover:border-ink/30"
             }`}
           >
             {label}
@@ -65,7 +65,7 @@ export default function TipSelector({ subtotal, tip, onChange }) {
         onClick={() => { setShowCustom(true); setCustomVal(tip > 0 ? tip.toFixed(2) : ""); }}
         aria-pressed={showCustom}
         className={`text-sm underline underline-offset-2 min-h-[44px] ${
-          showCustom ? "text-brand font-semibold" : "text-muted-foreground hover:text-foreground"
+          showCustom ? "text-ink font-semibold" : "text-ink-2 hover:text-ink"
         }`}
       >
         {t("Type a different amount")}
