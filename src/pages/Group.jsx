@@ -351,7 +351,7 @@ export default function Group() {
   if (loadError) {
     return (
       <div className="max-w-xl mx-auto px-5 pt-16 text-center space-y-4">
-        <h1 className="text-xl font-bold text-foreground">{t(loadError)}</h1>
+        <h1 className="font-display text-xl font-bold text-ink">{t(loadError)}</h1>
         <button type="button" onClick={() => navigate("/home")} className="press px-5 h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("Your groups")}</button>
       </div>
     );
@@ -360,10 +360,10 @@ export default function Group() {
   if (!group) {
     return (
       <div className="max-w-xl mx-auto px-5 pt-8 space-y-4" aria-busy="true">
-        <div className="h-8 w-48 rounded-lg bg-foreground/5 animate-pulse" />
-        <div className="h-28 rounded-2xl bg-foreground/5 animate-pulse" />
-        <div className="h-16 rounded-2xl bg-foreground/5 animate-pulse" />
-        <div className="h-16 rounded-2xl bg-foreground/5 animate-pulse" />
+        <div className="h-8 w-48 rounded-lg bg-secondary animate-pulse" />
+        <div className="h-28 rounded-2xl bg-secondary animate-pulse" />
+        <div className="h-16 rounded-2xl bg-secondary animate-pulse" />
+        <div className="h-16 rounded-2xl bg-secondary animate-pulse" />
       </div>
     );
   }
@@ -377,7 +377,7 @@ export default function Group() {
     <div className="max-w-2xl mx-auto px-5 pb-32 pt-4 space-y-5">
       <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
       {(offline || queued > 0) && (
-        <p role="status" className="rounded-xl px-4 py-2 text-sm bg-notice/10 border border-notice/35 text-notice-ink">
+        <p role="status" className="rounded-xl px-4 py-2 text-sm bg-warning-muted border border-warning/25 text-notice-ink">
           {offline ? t("No connection. Showing what this phone last saw. ") : ""}
           {queued > 0 ? (queued === 1 ? t("1 change waiting to send.") : t("{n} changes waiting to send.", { n: queued })) : ""}
         </p>
@@ -385,21 +385,21 @@ export default function Group() {
 
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate("/home")} aria-label={t("All groups")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+        <button type="button" onClick={() => navigate("/home")} aria-label={t("All groups")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-black text-foreground tracking-tight truncate">{group.name}</h1>
-          <p className="text-xs text-muted-foreground">
+          <h1 className="font-display text-xl font-bold text-ink tracking-tight truncate">{group.name}</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">
             {active.length === 1 ? t("1 person") : t("{n} people", { n: active.length })}{currency !== "USD" && ` · ${currency}`}
             {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" />{" "}{t("View only")}</span>}
           </p>
         </div>
-        <button type="button" onClick={() => setSheet("share")} aria-label={t("Invite people")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+        <button type="button" onClick={() => setSheet("share")} aria-label={t("Invite people")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
           <Share2 className="w-5 h-5" aria-hidden="true" />
         </button>
         {canEdit && (
-          <button type="button" onClick={() => setSheet("people")} aria-label={t("People and settings")} className="press w-10 h-10 rounded-xl flex items-center justify-center hover:bg-foreground/5">
+          <button type="button" onClick={() => setSheet("people")} aria-label={t("People and settings")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
             <Settings className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
@@ -407,14 +407,14 @@ export default function Group() {
 
       {/* Back from a payment app: did it go through? */}
       {handoffValid && (
-        <div className="rounded-2xl p-4 space-y-3 bg-notice/10 border border-notice/40" role="status">
-          <p className="font-semibold text-foreground">
+        <div className="rounded-2xl p-4 space-y-3 bg-warning-muted border border-warning/25" role="status">
+          <p className="font-semibold text-ink">
             {t("Did your {name} payment of {amount} to {name2} go through?", { name: methodName(handoff.method), amount: money(handoff.cents), name2: nameOf(handoff.to) })}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} className="press h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">{t("Yes, it did")}</button>
-            <button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">{t("No")}</button>
-            <button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} className="press h-10 rounded-lg border border-border text-sm font-semibold">{t("Open again")}</button>
+            <button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} className="press h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Yes, it did")}</button>
+            <button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} className="press h-11 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold">{t("No")}</button>
+            <button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} className="press h-11 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold">{t("Open again")}</button>
           </div>
         </div>
       )}
@@ -422,12 +422,12 @@ export default function Group() {
       {/* Who are you? */}
       {!meValid ? (
         <div className="rounded-2xl p-4 space-y-3 bg-card-fill border border-card-edge shadow-surface">
-          <p className="font-semibold text-foreground">{t("Which one are you?")}</p>
-          <p className="text-xs text-muted-foreground -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
+          <p className="font-semibold text-ink">{t("Which one are you?")}</p>
+          <p className="text-sm text-ink-2 -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
           <div className="flex flex-wrap gap-2">
             {active.map((m) => (
-              <button key={m.id} type="button" onClick={() => pickMe(m.id)} className="press flex items-center gap-2 pl-1 pr-3 h-10 rounded-full border border-border hover:border-primary/50">
-                <Avatar id={m.id} name={m.name} size={30} /> <span className="text-sm font-semibold">{m.name}</span>
+              <button key={m.id} type="button" onClick={() => pickMe(m.id)} className="press flex items-center gap-2 pl-1 pr-3 h-11 rounded-full bg-card-fill border border-card-edge hover:border-ink/30">
+                <Avatar id={m.id} name={m.name} size={30} /> <span className="text-sm font-semibold text-ink">{m.name}</span>
               </button>
             ))}
           </div>
@@ -451,27 +451,27 @@ export default function Group() {
           >
             <input
               aria-label={t("Not on the list? Your name")}
-              className={`${inputBase} h-10 flex-1 min-w-0`}
+              className={`${inputBase} h-11 flex-1 min-w-0`}
               value={joinName}
               maxLength={40}
               placeholder={t("Not on the list? Your name")}
               onChange={(e) => setJoinName(e.target.value)}
             />
-            <button type="submit" className="press h-10 px-4 shrink-0 rounded-xl border border-border text-sm font-semibold hover:bg-foreground/5">{t("Add me")}</button>
+            <button type="submit" className="press h-11 px-4 shrink-0 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold hover:bg-secondary">{t("Add me")}</button>
           </form>
         </div>
       ) : (
-        <div className="rounded-2xl p-5 bg-linear-135 from-primary/12 to-primary/2 border border-primary/25">
+        <div className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface">
           <p className="text-sm text-ink-2">
             {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>{t("not you?")}</button>
           </p>
-          <p className="mt-1 text-2xl font-black tracking-tight">
+          <p className="mt-1 font-display text-2xl font-bold tracking-tight">
             {myBal === 0 && <span className="text-ink">{t("You're all settled up")}</span>}
             {myBal > 0 && <span className="text-owed">{t("You're owed")}{" "}<span className="mono">{money(myBal)}</span></span>}
             {myBal < 0 && <span className="text-owe">{t("You owe")}{" "}<span className="mono">{money(-myBal)}</span></span>}
           </p>
           {myBal < 0 && !canEdit && (
-            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Pay now")}</button>
+            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-11 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Pay now")}</button>
           )}
         </div>
       )}
@@ -489,10 +489,10 @@ export default function Group() {
       {canEdit && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }} className="press h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow flex items-center justify-center gap-2">
+            <button type="button" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }} className="press h-12 rounded-xl bg-primary text-primary-foreground font-semibold shadow-surface flex items-center justify-center gap-2">
               <Plus className="w-5 h-5" aria-hidden="true" />{" "}{t("Add expense")}
             </button>
-            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl border border-border font-bold text-foreground flex items-center justify-center gap-2 hover:bg-foreground/5">
+            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl bg-card-fill border border-card-edge font-semibold text-ink flex items-center justify-center gap-2 hover:bg-secondary">
               <Wallet className="w-5 h-5" aria-hidden="true" />{" "}{t("Settle up")}
             </button>
           </div>
@@ -503,7 +503,7 @@ export default function Group() {
                   key={q.label}
                   type="button"
                   onClick={() => { setEditing(null); setPreset(q.preset); setSheet("expense"); }}
-                  className="press shrink-0 px-3 h-9 rounded-full text-sm font-semibold border border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                  className="press shrink-0 px-3 h-10 rounded-full text-sm font-semibold bg-card-fill border border-card-edge text-ink-2 hover:text-ink hover:border-ink/30"
                 >
                   + {q.label}
                 </button>
@@ -514,16 +514,17 @@ export default function Group() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-xl bg-foreground/4" role="tablist">
+      {/* BillTap 2.0 (Figma "12 · Group"): a segmented control. The picked
+          tab is a white card on the tinted track, not a gold fill. */}
+      <div className="flex gap-1 p-1 rounded-xl bg-secondary border border-card-edge" role="tablist">
         {[["balances", t("Balances")], ["activity", t("Activity")], ["insights", t("Insights")], ["ask", t("Ask")]].map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press relative flex-1 min-w-0 h-9 px-1 rounded-lg text-sm font-semibold whitespace-nowrap transition ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press relative flex-1 min-w-0 h-10 px-1 rounded-lg text-sm font-semibold whitespace-nowrap transition ${tab === key ? "bg-card-fill text-ink shadow-surface" : "text-ink-2 hover:text-ink"}`}>
             {label}
-            {/* The dot is for the eye (dark on the selected gold tab, where a
-                gold dot vanished); the count is for a screen reader, which never
+            {/* The dot is for the eye; the count is for a screen reader, which never
                 read the old aria-label on a plain span. */}
             {key === "balances" && pending.length > 0 && (
               <>
-                <span className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${tab === key ? "bg-primary-foreground" : "bg-notice"}`} aria-hidden="true" />
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-notice" aria-hidden="true" />
                 <span className="sr-only">{" "}({t("{length} waiting", { length: pending.length })})</span>
               </>
             )}
@@ -560,11 +561,11 @@ export default function Group() {
 
       {/* Toasts */}
       {(undo || notice) && (
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 text-sm bg-surface-raised border border-border" role="status">
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 px-4 py-3 rounded-xl flex items-center gap-4 text-sm text-white bg-ink shadow-surface" role="status">
           {undo ? (
             <>
               <span>{t("Deleted “{description}”", { description: undo.description })}</span>
-              <button type="button" className="font-bold text-primary" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>{t("Undo")}</button>
+              <button type="button" className="font-bold text-primary underline underline-offset-2" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>{t("Undo")}</button>
             </>
           ) : <span>{notice}</span>}
         </div>
