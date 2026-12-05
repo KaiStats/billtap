@@ -93,6 +93,7 @@ export default function Home() {
       <Seo title={t("Home · BillTap")} description="Split, track and settle shared expenses with roommates, partners, trips and dinners." path="/home" noindex />
       <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-6">
         <header>
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-2" aria-hidden="true">BillTap</p>
           <h1 className="font-display text-3xl font-bold text-ink tracking-tight leading-tight">
             {firstName ? t("Hi, {name}", { name: firstName }) : t("Hi there")}
           </h1>
@@ -132,8 +133,8 @@ export default function Home() {
             {groups.length > 0 && (
               <section aria-labelledby="home-groups">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 id="home-groups" className="text-lg font-semibold text-foreground">{t("Your groups")}</h2>
-                  <button type="button" onClick={() => setCreating(true)} className="press text-sm font-semibold text-primary flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("New group")}</button>
+                  <h2 id="home-groups" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Your groups")}</h2>
+                  <button type="button" onClick={() => setCreating(true)} className="press min-h-11 text-sm font-semibold text-link flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("New group")}</button>
                 </div>
                 <div className="space-y-2">
                   {groups.map((g) => {
@@ -141,22 +142,27 @@ export default function Home() {
                     const s = overview.standings.find((x) => x.group.id === g.id);
                     const net = s && !s.unknownMe ? s.owed.reduce((n, p) => n + p.cents, 0) - s.owe.reduce((n, p) => n + p.cents, 0) : null;
                     return (
-                      <button key={g.id} type="button" onClick={() => navigate(`/g/${g.id}`)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:border-primary/35 transition-colors bg-card-fill border border-card-edge shadow-surface">
+                      <button key={g.id} type="button" onClick={() => navigate(`/g/${g.id}`)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:border-ink/25 transition-colors bg-card-fill border border-card-edge shadow-surface">
                         <div className={`kind-tile kind-${g.kind || "other"} w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0`}><Icon className="kind-icon w-5 h-5 text-primary" aria-hidden="true" /></div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-foreground truncate">{g.name || t("Group")}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="font-bold text-ink truncate">{g.name || t("Group")}</p>
+                          <p className="text-sm text-ink-2">
                             {g.members ? (g.members === 1 ? t("1 person") : t("{n} people", { n: g.members })) : t("Shared group")}
                             {g.edit_key || g.creator ? "" : t(" · view only on this phone")}
                           </p>
                         </div>
-                        {net !== null && (
-                          <span className="text-right">
-                            <span className="block text-[11px] text-ink-2">{net > 0 ? t("you're owed") : net < 0 ? t("you owe") : t("settled")}</span>
-                            {net !== 0 && <span className={`mono tabular-nums text-sm font-semibold ${net > 0 ? "text-owed" : "text-owe"}`}>{formatCents(Math.abs(net), { currency: s.currency })}</span>}
+                        {net === 0 && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-2.5 py-1 text-xs font-bold text-success-muted-foreground">
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />{t("settled")}
                           </span>
                         )}
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                        {net !== null && net !== 0 && (
+                          <span className="text-right">
+                            <span className="block text-xs font-bold uppercase tracking-[0.04em] text-ink-2">{net > 0 ? t("you're owed") : t("you owe")}</span>
+                            <span className={`mono tabular-nums text-base font-bold ${net > 0 ? "text-owed" : "text-owe"}`}>{formatCents(Math.abs(net), { currency: s.currency })}</span>
+                          </span>
+                        )}
+                        <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" aria-hidden="true" />
                       </button>
                     );
                   })}
@@ -167,11 +173,11 @@ export default function Home() {
             {isPro && tab.count > 0 && (
               <section aria-labelledby="home-tab">
                 <div className="flex items-center gap-2 mb-3">
-                  <Receipt className="w-4 h-4 text-primary" aria-hidden="true" />
-                  <h2 id="home-tab" className="text-lg font-semibold text-foreground">{t("Bills still settling")}</h2>
-                  <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/15 text-primary">{t("PRO")}</span>
+                  <Receipt className="w-4 h-4 text-ink-2" aria-hidden="true" />
+                  <h2 id="home-tab" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Bills still settling")}</h2>
+                  <span className="ml-auto text-xs font-bold px-2 py-0.5 rounded-full bg-secondary text-ink">{t("PRO")}</span>
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">
+                <p className="text-sm text-ink-2 mb-2">
                   {tx(tab.count === 1 ? "1 bill · {total} in all" : "{n} bills · {total} across them", { n: tab.count, total: <Money key="t" value={tab.billsTotal} size="sm" /> })}{tab.asHost > 0 && <>{" "}{t("· you hosted {asHost}", { asHost: tab.asHost })}</>}
                 </p>
                 <div className="space-y-2">
@@ -188,35 +194,35 @@ export default function Home() {
             )}
 
             {!isPro && tab.count > 1 && (
-              <button type="button" onClick={() => navigate("/#pricing")} className="press w-full rounded-2xl p-4 text-left flex items-center gap-3 bg-primary/6 border border-primary/20">
-                <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5 text-primary" aria-hidden="true" /></div>
+              <button type="button" onClick={() => navigate("/#pricing")} className="press w-full rounded-2xl p-4 text-left flex items-center gap-3 bg-secondary border border-card-edge">
+                <div className="w-10 h-10 rounded-xl bg-card-fill border border-card-edge flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5 stroke-primary" aria-hidden="true" /></div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground text-sm">{t("You have {count} bills still settling", { count: tab.count })}</p>
+                  <p className="font-semibold text-ink text-sm">{t("You have {count} bills still settling", { count: tab.count })}</p>
                   <p className="text-xs text-ink-2 mt-0.5">{t("Keep them all in one running tab with Pro. See what's outstanding at a glance.")}</p>
                 </div>
-                <ChevronRight className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" aria-hidden="true" />
               </button>
             )}
 
             {activity.length > 0 && (
               <div className="relative">
-                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input type="search" aria-label={t("Search all your expenses")} placeholder={t("Search every group: tacos, Ana, $45…")} className="w-full h-11 rounded-xl pl-9 pr-3 text-base sm:text-sm text-ink placeholder:text-ink-placeholder focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring bg-card-fill border border-card-edge shadow-surface" value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
             )}
 
             {results && (
               <section aria-label={t("Search results")}>
-                <p className="text-sm text-muted-foreground mb-2">{results.length ? t("{length}{value} found", { length: results.length, value: results.length === 30 ? "+" : "" }) : t("Nothing matches “{query}”.", { query })}</p>
+                <p className="text-sm text-ink-2 mb-2">{results.length ? t("{length}{value} found", { length: results.length, value: results.length === 30 ? "+" : "" }) : t("Nothing matches “{query}”.", { query })}</p>
                 {results.length > 0 && (
                   <div className="rounded-2xl divide-y divide-card-edge overflow-hidden bg-card-fill border border-card-edge shadow-surface">
                     {results.map(({ group, entry }) => (
-                      <button key={`${group.id}:${entry.id}`} type="button" onClick={() => navigate(`/g/${group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
+                      <button key={`${group.id}:${entry.id}`} type="button" onClick={() => navigate(`/g/${group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-secondary">
                         <span className="flex-1 min-w-0">
-                          <span className="block text-sm font-semibold text-foreground truncate">{entry.type === "payment" ? t("Payment") : entry.description}</span>
-                          <span className="block text-xs text-muted-foreground truncate">{group.name} · {entry.occurred_on}</span>
+                          <span className="block text-sm font-semibold text-ink truncate">{entry.type === "payment" ? t("Payment") : entry.description}</span>
+                          <span className="block text-xs text-ink-2 truncate">{group.name} · {entry.occurred_on}</span>
                         </span>
-                        <span className="mono tabular-nums text-sm font-semibold text-foreground">{formatCents(entry.amount_cents, { currency: group.currency || "USD" })}</span>
+                        <span className="mono tabular-nums text-sm font-bold text-ink">{formatCents(entry.amount_cents, { currency: group.currency || "USD" })}</span>
                       </button>
                     ))}
                   </div>
@@ -226,22 +232,22 @@ export default function Home() {
 
             {!results && activity.length > 0 && (
               <section aria-labelledby="home-activity">
-                <h2 id="home-activity" className="text-lg font-semibold text-foreground mb-3">{t("Recent activity")}</h2>
+                <h2 id="home-activity" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-3">{t("Recent activity")}</h2>
                 <div className="rounded-2xl divide-y divide-card-edge overflow-hidden bg-card-fill border border-card-edge shadow-surface">
                   {activity.map((a) => (
-                    <button key={a.key} type="button" onClick={() => navigate(`/g/${a.groupId}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-foreground/5">
-                      <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        {a.type === "payment" ? <ArrowRightLeft className="w-4 h-4 text-primary" aria-hidden="true" /> : <Receipt className="w-4 h-4 text-primary" aria-hidden="true" />}
+                    <button key={a.key} type="button" onClick={() => navigate(`/g/${a.groupId}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-secondary">
+                      <span className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center shrink-0">
+                        {a.type === "payment" ? <ArrowRightLeft className="w-4 h-4 text-ink-2" aria-hidden="true" /> : <Receipt className="w-4 h-4 text-ink-2" aria-hidden="true" />}
                       </span>
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-semibold text-foreground truncate">
+                        <span className="block text-sm font-semibold text-ink truncate">
                           {a.type === "payment" ? t("{from} paid {to}", { from: a.who || t("Someone"), to: a.to || t("someone") }) : a.description}
                         </span>
-                        <span className="block text-xs text-muted-foreground truncate">
+                        <span className="block text-xs text-ink-2 truncate">
                           {a.type === "payment" ? (a.status === "reported" ? t("on its way · ") : "") : a.who ? t("{who} paid ·", { who: a.who }) + " " : ""}{a.groupName}
                         </span>
                       </span>
-                      <span className="mono tabular-nums text-sm font-semibold text-foreground">{formatCents(a.cents, { currency: a.currency })}</span>
+                      <span className="mono tabular-nums text-sm font-bold text-ink">{formatCents(a.cents, { currency: a.currency })}</span>
                     </button>
                   ))}
                 </div>
@@ -251,8 +257,8 @@ export default function Home() {
             {splits.length > 0 && (
               <section aria-labelledby="home-splits">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 id="home-splits" className="text-lg font-semibold text-foreground">{t("Recent bills")}</h2>
-                  <button type="button" onClick={() => navigate("/dashboard")} className="press text-sm font-semibold text-primary">{t("All bills")}</button>
+                  <h2 id="home-splits" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Recent bills")}</h2>
+                  <button type="button" onClick={() => navigate("/dashboard")} className="press min-h-11 text-sm font-semibold text-link">{t("All bills")}</button>
                 </div>
                 <div className="space-y-2">
                   {splits.slice(0, 3).map((e) => (
@@ -289,7 +295,7 @@ function QuickAction({ icon: Icon, label, onClick, primary = false }) {
     <button
       type="button"
       onClick={onClick}
-      className={`press h-20 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${primary ? "bg-primary text-primary-foreground shadow-glow" : "text-ink bg-card-fill border border-card-edge shadow-surface"}`}
+      className={`press h-20 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${primary ? "bg-primary text-primary-foreground shadow-surface" : "text-ink bg-card-fill border border-card-edge shadow-surface"}`}
     >
       <Icon className="w-5 h-5" aria-hidden="true" />
       {label}
@@ -299,7 +305,7 @@ function QuickAction({ icon: Icon, label, onClick, primary = false }) {
 
 function SplitRow({ title, detail, total, status = null, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="press w-full rounded-2xl p-4 text-left flex items-center justify-between hover:border-primary/35 transition-colors bg-card-fill border border-card-edge shadow-surface">
+    <button type="button" onClick={onClick} className="press w-full rounded-2xl p-4 text-left flex items-center justify-between hover:border-ink/25 transition-colors bg-card-fill border border-card-edge shadow-surface">
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-ink truncate">{title}</span>
         <span className="block text-sm text-ink-2 mt-0.5">{detail} · <Money value={Number(total) || 0} size="sm" /></span>
