@@ -810,29 +810,28 @@ export default function Claim() {
   return (
     <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(8rem + env(safe-area-inset-bottom))" }}>
       {/* Sticky Header */}
-      <div
-        className="sticky top-0 z-10 px-4 py-3"
-        style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)', borderBottom: '1px solid var(--card-edge)' }}
-      >
+      {/* BillTap 2.0 (Figma "05 · Claim your items"): flat paper, not a
+          gradient, so the gold of a claimed row is the only colour up here. */}
+      <div className="sticky top-0 z-10 border-b border-card-edge bg-background/95 px-4 py-3 backdrop-blur">
         <div className="max-w-lg mx-auto space-y-2">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-black text-foreground text-base">{session.title}</h1>
-              <p className="text-xs text-foreground/70">
+              <h1 className="font-display text-lg font-bold leading-tight text-ink">{session.title}</h1>
+              <p className="text-sm text-ink-2">
                 {splitMode === "itemized" ? t("Tap what you ordered 👆") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
               </p>
             </div>
             {splitMode === "itemized" && (
               <div className="text-right">
-                <div className="text-xs text-foreground/70">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
-                <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label={t("Items claimed")} className="w-24 bg-foreground/10 rounded-full h-1.5 mt-1">
-                  <div className="h-1.5 rounded-full transition-all" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%`, background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))' }} />
+                <div className="text-xs font-semibold text-ink-2">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
+                <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label={t("Items claimed")} className="w-24 bg-secondary rounded-full h-1.5 mt-1">
+                  <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%` }} />
                 </div>
               </div>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="participant-name" className="text-xs text-foreground/70 shrink-0">{t("Your name:")}</label>
+            <label htmlFor="participant-name" className="text-sm text-ink-2 shrink-0">{t("Your name:")}</label>
             <input
               id="participant-name"
               value={nameInput}
@@ -845,7 +844,7 @@ export default function Claim() {
               // min-w-0: an <input> will not shrink below its default ~20
               // characters, so at 16px the row (label + input + Español) ran
               // 28px past a 390px phone and widened the whole page.
-              className="flex-1 min-w-0 h-9 rounded-lg border border-foreground/10 bg-foreground/5 px-3 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
+              className="flex-1 min-w-0 h-9 rounded-lg border border-input bg-card-fill px-3 text-sm text-ink placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               style={{ minHeight: "44px", fontSize: "16px" }}
             />
             <LanguageSwitch compact />
@@ -863,7 +862,7 @@ export default function Claim() {
           */}
           <div className="min-h-6" role="status" aria-live="polite">
             {taken && (
-              <p className="text-sm font-medium text-amber-300">{taken}</p>
+              <p className="text-sm font-semibold text-notice-ink">{taken}</p>
             )}
           </div>
 
@@ -874,17 +873,23 @@ export default function Claim() {
             <WhoIsJoining participants={participants} myId={myId} />
           )}
 
-          {/* Search + Claim All toolbar */}
+          {/* Search + Claim All toolbar, with what is still on nobody's tab
+              (the design's "Still unclaimed" heading). Counted, not sorted
+              into its own section: a row that jumped sections on the tap
+              would move out from under the thumb that tapped it. */}
+          {unclaimedCount > 0 && items.length < 8 && (
+            <p className="text-xs font-bold uppercase tracking-[0.06em] text-owe">{t("Still unclaimed ({n})", { n: unclaimedCount })}</p>
+          )}
           <div className="flex gap-2 items-center pb-1">
             {items.length >= 8 && (
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/30 pointer-events-none" aria-hidden="true" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3 pointer-events-none" aria-hidden="true" />
                 <input
                   value={itemSearch}
                   onChange={e => setItemSearch(e.target.value)}
                   placeholder={t("Search items…")}
                   aria-label={t("Search items")}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-foreground/10 bg-foreground/5 text-sm text-foreground placeholder:text-foreground/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-brand"
+                  className="w-full h-11 pl-9 pr-3 rounded-xl border border-input bg-card-fill text-sm text-ink placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   style={{ fontSize: "16px" }}
                 />
               </div>
@@ -893,8 +898,7 @@ export default function Claim() {
               <button
                 onClick={claimAll}
                 aria-label={t("Claim all unclaimed items")}
-                className="flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-bold text-foreground whitespace-nowrap shrink-0 transition-all active:scale-95"
-                style={{ background: 'hsl(var(--primary) / 0.2)', border: '1px solid hsl(var(--primary) / 0.35)' }}
+                className="flex items-center gap-1.5 px-3 h-11 rounded-xl text-sm font-bold text-ink whitespace-nowrap shrink-0 transition-all active:scale-95 bg-card-fill border border-card-edge shadow-surface"
               >
                 <CheckCheck className="w-4 h-4" aria-hidden="true" />
                 {t("Claim All")}
@@ -958,7 +962,7 @@ export default function Claim() {
                 disabled={lockedBySettled}
                 className={`w-full text-left p-4 rounded-2xl transition-[transform,border-color,background-color] duration-200 ease-out-expo enabled:active:scale-[0.98] ${
                   isMine
-                    ? "border-2 border-primary shadow-glow"
+                    ? "border-2 border-primary bg-card-fill shadow-surface"
                     : lockedBySettled
                     // Was opacity-50 plus a strikethrough, which made the one
                     // fact this row exists to say — who paid, and for what —
@@ -966,16 +970,13 @@ export default function Claim() {
                     // through the badge and the quieter card now, not by fading.
                     // disabled:opacity-100 beats the global button:disabled fade
                     // in index.css; this row is information, not a dead control.
-                    ? "cursor-not-allowed border-2 border-transparent disabled:opacity-100"
-                    : "border-2 border-transparent hover:border-primary/30 hover:-translate-y-0.5"
+                    ? "cursor-not-allowed border-2 border-transparent bg-secondary/60 disabled:opacity-100"
+                    // Nobody's yet: the design's coral "needs a claim" tint, so
+                    // what is left is what the eye lands on.
+                    : claimed.length === 0
+                    ? "border border-destructive/25 bg-danger-muted hover:border-destructive/40"
+                    : "border border-card-edge bg-card-fill hover:border-primary/40"
                 }`}
-                style={
-                  isMine
-                    ? { background: 'hsl(var(--primary) / 0.15)' }
-                    : lockedBySettled
-                    ? { background: 'hsl(var(--foreground) / 0.03)', border: '2px solid transparent' }
-                    : { background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }
-                }
               >
                 <div className="flex items-center justify-between">
                   {/* min-w-0 down this chain lets a long list of names truncate
@@ -983,17 +984,22 @@ export default function Claim() {
                       the page on a phone. */}
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                      isMine ? "bg-primary border-primary" : sharedByOthers ? "bg-foreground/10 border-foreground/20" : "border-foreground/20"
+                      isMine ? "bg-primary border-primary" : sharedByOthers ? "bg-secondary border-ink-3/40" : "border-ink-3/50 bg-card-fill"
                     }`}>
                       {isMine && <Check className="animate-pop w-3.5 h-3.5 text-primary-foreground" aria-hidden="true" />}
                       {/* Someone else is on it: the faces below say who, so the
                           circle says what a tap does — join them. */}
-                      {sharedByOthers && !lockedBySettled && <Plus className="w-3.5 h-3.5 text-foreground/70" aria-hidden="true" />}
+                      {sharedByOthers && !lockedBySettled && <Plus className="w-3.5 h-3.5 text-ink-2" aria-hidden="true" />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className={`font-semibold text-sm ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>
+                      <div className={`font-semibold text-base ${lockedBySettled ? "text-ink-2" : "text-ink"}`}>
                         {item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}
                       </div>
+                      {claimed.length === 0 && (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-card-fill px-2 py-0.5 text-xs font-semibold text-error-ink">
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-destructive" />{t("Unclaimed")}
+                        </span>
+                      )}
                       {/* Who is on this dish: their faces, then their names.
                           The faces are for a glance across the table; the
                           names are what a diner actually reads. The stack is
@@ -1003,7 +1009,7 @@ export default function Claim() {
                           <span aria-hidden="true" className="inline-flex shrink-0">
                             <AvatarStack people={claimed.map(pid => ({ id: pid, name: (participants || []).find(p => p.participant_id === pid)?.name || getName(pid) }))} size={22} max={4} />
                           </span>
-                          <span className="text-xs text-foreground/70 truncate">
+                          <span className="text-sm text-ink-2 truncate">
                             {claimed.map(getName).join(", ")}
                             {claimed.length > 1 && <span className="tabular-nums"> · ÷{claimed.length}</span>}
                           </span>
@@ -1012,11 +1018,11 @@ export default function Claim() {
                     </div>
                   </div>
                   <div className={`text-right shrink-0 ml-2 flex flex-col items-end gap-1 ${canExpand ? "self-stretch justify-between" : ""}`}>
-                    <div className={`mono font-bold text-sm tabular-nums ${lockedBySettled ? "text-foreground/70" : "text-foreground"}`}>${itemTotal.toFixed(2)}</div>
-                    {isMine && claimed.length > 1 && <div className="mono text-xs text-primary font-semibold tabular-nums">{t("You: ${value}", { value: myCost.toFixed(2) })}</div>}
+                    <div className={`mono font-bold text-base tabular-nums ${lockedBySettled ? "text-ink-2" : "text-ink"}`}>${itemTotal.toFixed(2)}</div>
+                    {isMine && claimed.length > 1 && <div className="mono text-xs text-notice-ink font-semibold tabular-nums">{t("You: ${value}", { value: myCost.toFixed(2) })}</div>}
                     {/* The offer, before the tap: what this costs if you join. */}
                     {sharedByOthers && !lockedBySettled && (
-                      <div className="mono text-xs text-primary font-semibold tabular-nums">{t("Share: ${value}", { value: costIfJoined.toFixed(2) })}</div>
+                      <div className="mono text-xs text-notice-ink font-semibold tabular-nums">{t("Share: ${value}", { value: costIfJoined.toFixed(2) })}</div>
                     )}
                     {lockedBySettled && (
                       <div className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-success-muted text-success-muted-foreground">
@@ -1036,7 +1042,7 @@ export default function Claim() {
                   onClick={() => expandItem(item.id)}
                   // Exempt from the desktop 40px cap so it stays the stand-in's height.
                   data-no-constraint
-                  className="absolute text-xs font-semibold text-primary hover:text-primary/80 transition-colors py-1"
+                  className="absolute text-xs font-semibold text-link hover:underline transition-colors py-1"
                   style={{ right: edge, bottom: edge }}
                   aria-label={t("Expand {name} into {quantity} individual items", { name: item.name, quantity: item.quantity })}
                 >
@@ -1055,7 +1061,7 @@ export default function Claim() {
 
           {/* Guest-only notice */}
           {qrToken && (
-            <div className="mt-4 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs space-y-1">
+            <div className="mt-4 p-3 rounded-xl bg-info-muted border border-info/20 text-info-muted-foreground text-sm space-y-1">
               <p className="font-semibold">{t("🔒 Guest Mode")}</p>
               <p>{t("You're claiming items from this bill. Only the host can add or edit items.")}</p>
             </div>
@@ -1067,9 +1073,9 @@ export default function Claim() {
       {/* Even/Custom Split Info */}
       {splitMode !== "itemized" && (
         <div className="max-w-lg mx-auto px-4 py-6">
-          <div className="rounded-2xl p-6 text-center" style={{ background: 'var(--card-fill)', border: '1px solid var(--card-edge)' }}>
+          <div className="rounded-2xl p-6 text-center bg-card-fill border border-card-edge shadow-surface">
             <div className="text-5xl mb-4">{splitMode === "even" ? "⚖️" : "📊"}</div>
-            <h2 className="text-xl font-bold text-foreground mb-2">
+            <h2 className="font-display text-xl font-bold text-ink mb-2">
               {splitMode === "even" ? t("Even Split") : t("Custom Split")}
             </h2>
             <p className="text-muted-foreground text-sm">
@@ -1078,9 +1084,9 @@ export default function Claim() {
                 : t("Your share has been set by the host.")
               }
             </p>
-            <div className="mt-6 p-4 rounded-xl" style={{ background: 'hsl(var(--primary) / 0.1)', border: '1px solid hsl(var(--primary) / 0.3)' }}>
-              <p className="text-xs text-foreground/50 mb-1">{t("Your share")}</p>
-              <p className="mono text-4xl font-semibold tabular-nums text-primary">${myShare.toFixed(2)}</p>
+            <div className="mt-6 p-4 rounded-xl bg-secondary border border-card-edge">
+              <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1">{t("Your share")}</p>
+              <p className="mono text-4xl font-bold tabular-nums text-ink">${myShare.toFixed(2)}</p>
             </div>
           </div>
           {/* The same table row an itemized split opens with, so an even
@@ -1250,8 +1256,8 @@ export default function Claim() {
       <div
         role="region"
         aria-label={t("Your bill summary")}
-        className="fixed bottom-0 left-0 right-0 shadow-2xl p-4"
-        style={{ background: 'hsl(var(--card) / 0.96)', backdropFilter: 'blur(20px)', borderTop: '1px solid hsl(var(--foreground) / 0.1)', paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+        className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill/95 backdrop-blur shadow-surface"
+        style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       >
         <div className="max-w-lg mx-auto space-y-3">
           {paymentSent ? (
@@ -1265,7 +1271,7 @@ export default function Claim() {
             myMyClaimed.length > 0 ? (
               <div className="flex justify-between items-center">
                 <div>
-                  <div className="font-bold text-foreground text-sm">{t("You owe")}</div>
+                  <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("You owe")}</div>
                   {/* Never make a guest guess how the total was built: items, tax
                       and tip each on their own line (BillTap 2.0, step 4). The
                       tip is the one the host chose for the table; BillTap adds
@@ -1275,7 +1281,7 @@ export default function Claim() {
                     [t("Tax"), breakdown.tax],
                     [t("Tip"), breakdown.tip],
                   ]} />
-                  <div className="text-xs text-foreground/70">
+                  <div className="text-xs text-ink-2">
                     {t("Tax and tip from the receipt, shared by what you ordered ({value}%)", { value: Math.round(breakdown.pct * 100) })}
                   </div>
                   {/*
@@ -1291,16 +1297,16 @@ export default function Claim() {
                     </div>
                   )}
                 </div>
-                <div key={myShare.toFixed(2)} className="mono text-3xl font-semibold tabular-nums text-primary animate-value-tick">${myShare.toFixed(2)}</div>
+                <div key={myShare.toFixed(2)} className="mono text-3xl font-bold tabular-nums text-ink animate-value-tick">${myShare.toFixed(2)}</div>
               </div>
             ) : (
-              <p className="text-center text-foreground/40 text-sm">{t("Tap items above to claim them")}</p>
+              <p className="text-center text-ink-2 text-sm">{t("Tap items above to claim them")}</p>
             )
           ) : (
             <div className="flex justify-between items-center">
               <div>
-                <div className="font-bold text-foreground text-sm">{t("You owe")}</div>
-                <div className="text-xs text-foreground/50">
+                <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("You owe")}</div>
+                <div className="text-xs text-ink-2">
                   {splitMode === "even"
                     ? t("{amount} ÷ {n}, tax & tip included", { amount: `$${(session.total_amount || 0).toFixed(2)}`, n: participants.length })
                     : t("Custom amount set by your host")}
@@ -1315,7 +1321,7 @@ export default function Claim() {
                   ]} />
                 )}
               </div>
-              <div key={myShare.toFixed(2)} className="mono text-3xl font-semibold tabular-nums text-primary animate-value-tick">${myShare.toFixed(2)}</div>
+              <div key={myShare.toFixed(2)} className="mono text-3xl font-bold tabular-nums text-ink animate-value-tick">${myShare.toFixed(2)}</div>
             </div>
           )}
           {handoff && !alreadyPaid ? (
@@ -1359,7 +1365,7 @@ export default function Claim() {
               onClick={handlePaymentClick}
               disabled={splitMode === "itemized" && myMyClaimed.length === 0}
               aria-label={t("Pay ${amount} via {name}", { amount: myShare.toFixed(2), name: methodName(session.host_payment_info.method) })}
-              className="press w-full h-14 bg-primary text-primary-foreground font-bold rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none"
+              className="press w-full h-12 bg-primary text-primary-foreground font-semibold rounded-xl flex items-center justify-center gap-2 shadow-surface transition hover:brightness-105 disabled:opacity-50"
             >
               {t("Pay")}{" "}<span className="mono tabular-nums">${myShare.toFixed(2)}</span> <ExternalLink className="w-4 h-4" />
             </button>
@@ -1375,7 +1381,7 @@ export default function Claim() {
               // Full strength only for the "sent" states. With nothing claimed the
               // button is disabled too, and it has to look it: a gold "Pay $0.00"
               // that ignores the tap reads as broken.
-              className={`press w-full h-14 font-bold rounded-2xl flex items-center justify-center gap-2 transition ${paymentSent ? "bg-success text-white shadow-none disabled:opacity-100" : "bg-primary text-primary-foreground shadow-glow hover:brightness-110 disabled:opacity-50 disabled:shadow-none"}`}
+              className={`press w-full h-12 font-semibold rounded-xl flex items-center justify-center gap-2 transition ${paymentSent ? "bg-success text-white shadow-none disabled:opacity-100" : "bg-primary text-primary-foreground shadow-surface hover:brightness-105 disabled:opacity-50"}`}
             >
               {/* "Marked as Paid" was the same words for both states. A diner
                   who had merely tapped the button and one whose host had
@@ -1473,7 +1479,7 @@ export default function Claim() {
 /** Money lines, one per row, label left and amount right. */
 function ShareLines({ rows }) {
   return (
-    <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-4 text-xs text-foreground/70 w-max" data-testid="share-lines">
+    <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-4 text-xs text-ink-2 w-max" data-testid="share-lines">
       {rows.map(([label, amount]) => (
         <div key={label} className="contents">
           <dt>{label}</dt>

@@ -1088,6 +1088,8 @@ export const ES = {
   "Everyone taps what they had": "Cada quien toca lo que pidió",
   "Shared plates split between everyone who had them": "Los platos compartidos se dividen entre quienes los comieron",
   "Pay your share": "Paga tu parte",
+  "Unclaimed": "Sin reclamar",
+  "Still unclaimed ({n})": "Sin reclamar ({n})",
   "They open it with their phone camera. No app needed.": "La abren con la cámara del teléfono. Sin app.",
   "Scan the bill": "Escanea la cuenta",
   "Review the bill": "Revisa la cuenta",
