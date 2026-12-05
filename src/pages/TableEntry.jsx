@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
-import { Loader2, Camera, Users, Star } from "lucide-react";
+import { Loader2, Camera, Users, Star, ScanLine, Hand, Wallet } from "lucide-react";
 import { invoke } from "@/api/functions";
 import Seo from "@/components/Seo";
 import RatingCapture from "@/components/RatingCapture";
@@ -274,7 +274,7 @@ export default function TableEntry({ rateFirst = false }) {
   const ratingFirst = rateFirst || restaurant.service_style === "counter";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-ink">
       {/*
         A demo page is never indexed.
 
@@ -363,13 +363,34 @@ export default function TableEntry({ rateFirst = false }) {
             : {}),
         }]}
       />
-      <div className="w-full max-w-sm text-center">
-        <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-6 bg-primary">
-          <span className="font-black text-2xl text-primary-foreground">B</span>
-        </div>
+      {/*
+        ── BillTap 2.0 layout ─────────────────────────────────────────────────
 
-        <p className="text-xs uppercase tracking-[0.2em] text-notice-ink">{t("You're at")}</p>
-        <h1 className="mt-2 text-3xl font-black">{restaurant.name}</h1>
+        One phone-width column in three bands, the way the design file lays it
+        out (Figma "01 · Table landing"): who you are with at the top, what this
+        card does in the middle, and the actions at the bottom where a thumb
+        already is. The restaurant's name stays the page's one heading — it is
+        what the guest scanned, and every link preview and test names the page
+        by it.
+
+        No table number. The printed code is /r/<slug>, so this page does not
+        know which table it is on, and the design's "table 12" would be a number
+        made up for the guest to trust.
+      */}
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-8 px-4 py-6">
+        <header className="flex items-center gap-3">
+          {/* A monogram, not a logo: the restaurant row has no image to show. */}
+          <div
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-card-edge bg-card-fill font-display text-lg font-extrabold text-ink shadow-surface"
+          >
+            {restaurant.name.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-3">{t("You're at")}</p>
+            <h1 className="truncate font-display text-xl font-bold leading-tight text-ink">{restaurant.name}</h1>
+          </div>
+        </header>
 
         {ratingFirst ? (
           /*
@@ -394,66 +415,68 @@ export default function TableEntry({ rateFirst = false }) {
             first the operator hears of it is a review that is already public.
           */
           <>
-            {ratedStars ? (
-              <div className="mt-8" role="status">
-                <p className="text-lg font-black">{t("Thanks — {name} got it.", { name: restaurant.name })}</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                  {t("Your {ratedStars}-star rating is in.", { ratedStars: ratedStars })}
-                </p>
-                <button
-                  onClick={() => setRatedStars(0)}
-                  className="mt-4 text-sm py-2 underline underline-offset-4 text-ink-2"
-                >
-                  {t("Rate another visit")}
-                </button>
-              </div>
-            ) : (
-            <>
-            <p className="mt-4 text-sm leading-relaxed text-ink-2">
-              {t("How was it? One tap — no app, no account.")}
-            </p>
+            <main className="flex flex-col gap-6">
+              {ratedStars ? (
+                <div role="status" className="rounded-2xl border border-card-edge bg-card-fill p-6 text-center shadow-surface">
+                  <p className="font-display text-2xl font-bold text-ink">{t("Thanks — {name} got it.", { name: restaurant.name })}</p>
+                  <p className="mt-2 text-base text-ink-2">
+                    {t("Your {ratedStars}-star rating is in.", { ratedStars: ratedStars })}
+                  </p>
+                  <button
+                    onClick={() => setRatedStars(0)}
+                    className="mt-4 min-h-12 px-4 text-sm font-semibold text-link underline underline-offset-4"
+                  >
+                    {t("Rate another visit")}
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-card-edge bg-card-fill p-6 text-center shadow-surface">
+                  <p className="text-base text-ink-2">{t("How was it? One tap — no app, no account.")}</p>
+                  <div className="mt-5 flex justify-center gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        onClick={() => startRating(n)}
+                        disabled={ratingBusy}
+                        aria-label={n === 1 ? t("1 star") : t("{n} stars", { n })}
+                        className="flex h-14 w-14 items-center justify-center rounded-xl transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
+                      >
+                        <Star
+                          className={`h-10 w-10 ${pickedStars >= n ? "fill-primary stroke-ink" : "fill-transparent stroke-ink-3"}`}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  {ratingBusy ? (
+                    <div className="mt-4 flex items-center justify-center gap-2 text-sm text-ink-2">
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      {t("One moment")}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </main>
 
-            <div className="mt-8 flex justify-center gap-1.5">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => startRating(n)}
-                  disabled={ratingBusy}
-                  aria-label={n === 1 ? t("1 star") : t("{n} stars", { n })}
-                  className="p-2 transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
-                >
-                  <Star
-                    className={`w-10 h-10 ${pickedStars >= n ? "text-primary fill-primary" : "text-foreground/50 fill-transparent"}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              ))}
-            </div>
-
-            {ratingBusy ? (
-              <div className="mt-5 flex items-center justify-center gap-2 text-sm text-ink-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {t("One moment")}
-              </div>
-            ) : null}
-            </>
-            )}
-
-            {/*
-              Kept, and kept small. Somebody at a counter did pay already — but
-              one of them paid for four people, and chasing three friends for
-              money afterwards is the same problem this app was built for,
-              arriving at a different point in the meal. It is nobody's first
-              reason for scanning a cup, so it does not get to be the first
-              thing on the screen.
-            */}
-            <button
-              onClick={() => navigate("/new-receipt?from=table")}
-              className="mt-8 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 bg-foreground/7 text-foreground"
-            >
-              <Camera className="w-4 h-4" />
-              {t("Split a receipt with friends")}
-            </button>
+            <footer className="flex flex-col gap-3">
+              {/*
+                Kept, and kept small. Somebody at a counter did pay already — but
+                one of them paid for four people, and chasing three friends for
+                money afterwards is the same problem this app was built for,
+                arriving at a different point in the meal. It is nobody's first
+                reason for scanning a cup, so it does not get to be the first
+                thing on the screen.
+              */}
+              <button
+                onClick={() => navigate("/new-receipt?from=table")}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-card-edge bg-card-fill font-semibold text-ink shadow-surface"
+              >
+                <Camera className="h-5 w-5" aria-hidden="true" />
+                {t("Split a receipt with friends")}
+              </button>
+              <p className="text-center text-xs text-ink-3">{t("Powered by BillTap")}</p>
+            </footer>
           </>
         ) : (
           /*
@@ -462,49 +485,89 @@ export default function TableEntry({ rateFirst = false }) {
             can do are named now, in the order they are most often wanted.
           */
           <>
-            <p className="mt-4 text-sm leading-relaxed text-ink-2">
-              {t("Split the check, or just tell them how it went. No app, no account.")}
-            </p>
-
-            <button
-              onClick={() => navigate("/new-receipt?from=table")}
-              className="mt-9 w-full py-4 rounded-2xl font-black flex items-center justify-center gap-2 bg-primary text-primary-foreground"
-            >
-              <Camera className="w-4 h-4" />
-              {t("Start the split")}
-            </button>
-
-            <button
-              onClick={() => navigate("/claim")}
-              className="mt-3 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 bg-foreground/7 text-foreground"
-            >
-              <Users className="w-4 h-4" />
-              {t("Join a split already started")}
-            </button>
-
-            {/*
-              Shown to every guest, not only on a demo page. The reasoning is in
-              startRating above: this is the one tap that reaches the alert and the
-              Google review link, and gating it behind a completed bill split meant
-              most tables never reached either.
-            */}
-            {ratedStars ? (
-              <p className="mt-4 text-sm text-ink-2" role="status">
-                {t("Thanks — your {ratedStars}-star rating is in.", { ratedStars: ratedStars })}
-                <button onClick={() => setRatedStars(0)} className="underline underline-offset-4 text-ink-2">
-                  {t("Rate another visit")}
-                </button>
+            <main className="flex flex-col gap-6">
+              <p className="font-display text-[2rem] font-extrabold leading-[1.06] tracking-[-0.02em] text-ink [text-wrap:balance]">
+                {t("Split the check, or just tell them how it went.")}
               </p>
-            ) : (
+
+              {/*
+                How a split goes, in the three steps the guest will actually
+                take. Only what the product does: the four payment apps are the
+                four in shared/payment-apps.js, and nothing here says the
+                restaurant takes the money — the host pays the restaurant and
+                is paid back.
+              */}
+              <section aria-label={t("How it works")} className="rounded-2xl border border-card-edge bg-card-fill p-4 shadow-surface">
+                <ol className="flex flex-col gap-4">
+                  {[
+                    { Icon: ScanLine, title: t("Scan the paper check"), body: t("One person photographs it at the table") },
+                    { Icon: Hand, title: t("Everyone taps what they had"), body: t("Shared plates split between everyone who had them") },
+                    { Icon: Wallet, title: t("Pay your share"), body: t("Venmo, Cash App, Zelle or PayPal") },
+                  ].map(({ Icon, title, body }) => (
+                    <li key={title} className="flex items-center gap-3">
+                      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-card-edge bg-secondary">
+                        <Icon className="h-5 w-5 text-notice-ink" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-base text-ink">{title}</span>
+                        <span className="block text-sm text-ink-2">{body}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </main>
+
+            <footer className="flex flex-col gap-3">
               <button
-                onClick={() => startRating()}
-                disabled={ratingBusy}
-                className="mt-3 w-full py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-transparent text-notice-ink border border-primary"
+                onClick={() => navigate("/new-receipt?from=table")}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground shadow-surface active:scale-[0.99]"
               >
-                {ratingBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Star className="w-4 h-4" />}
-                {t("Rate your visit")}
+                <Camera className="h-5 w-5" aria-hidden="true" />
+                {t("Start the split")}
               </button>
-            )}
+
+              {/*
+                Shown to every guest, not only on a demo page. The reasoning is in
+                startRating above: this is the one tap that reaches the alert and the
+                Google review link, and gating it behind a completed bill split meant
+                most tables never reached either.
+
+                Secondary, not gold: the design gives each screen one gold action,
+                and on a table tent that is the split it was printed for.
+              */}
+              {ratedStars ? (
+                <p className="flex min-h-12 flex-wrap items-center justify-center gap-x-2 text-center text-sm text-ink-2" role="status">
+                  {t("Thanks — your {ratedStars}-star rating is in.", { ratedStars: ratedStars })}
+                  <button onClick={() => setRatedStars(0)} className="min-h-12 font-semibold text-link underline underline-offset-4">
+                    {t("Rate another visit")}
+                  </button>
+                </p>
+              ) : (
+                <button
+                  onClick={() => startRating()}
+                  disabled={ratingBusy}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-card-edge bg-card-fill font-semibold text-ink shadow-surface disabled:opacity-60"
+                >
+                  {ratingBusy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Star className="h-5 w-5" aria-hidden="true" />}
+                  {t("Rate your visit")}
+                </button>
+              )}
+
+              {/* The third way in, for the second phone at a table whose split already started. */}
+              <button
+                onClick={() => navigate("/claim")}
+                className="flex min-h-12 w-full items-center justify-center gap-2 text-sm font-semibold text-link"
+              >
+                <Users className="h-4 w-4" aria-hidden="true" />
+                {t("Join a split already started")}
+              </button>
+
+              <p className="text-center text-xs text-ink-3">
+                {t("No app, no account needed.")} {t("Totally optional. Rather pay the usual way? Your server can still bring the check.")}
+              </p>
+              <p className="text-center text-xs text-ink-3">{t("Powered by BillTap")}</p>
+            </footer>
           </>
         )}
 
@@ -528,15 +591,6 @@ export default function TableEntry({ rateFirst = false }) {
             onDismiss={() => { setRatingSession(null); setPickedStars(0); }}
           />
         ) : null}
-
-        {!ratingFirst && (
-          <p className="mt-6 text-xs text-ink-2">
-            {t("Totally optional. Rather pay the usual way? Your server can still bring the check.")}
-          </p>
-        )}
-        <p className="mt-7 text-xs text-ink-2">
-          {t("Powered by BillTap")}
-        </p>
       </div>
     </div>
   );
