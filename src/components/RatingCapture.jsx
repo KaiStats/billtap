@@ -360,7 +360,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
   const sheetStyle = { background: "var(--rating-sheet, #111827)", border: "1px solid var(--card-edge)" };
 
   return (
-    <div className={wrap} style={{ background: "rgba(4,8,16,.72)", backdropFilter: "blur(6px)" }}>
+    <div className={`${wrap} bg-ink/60 backdrop-blur-sm`}>
       <div className={sheet} style={sheetStyle} role="dialog" aria-modal="true" aria-label={t("Rate your visit")}>
 
         {/*
@@ -380,15 +380,28 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
           </div>
         ) : null}
 
+        {/* BillTap 2.0 (Figma "08 · Rate your visit"): the restaurant's
+            monogram, the question in the display face, and the stars on a
+            white card, drawn the way the table page draws them. Still one
+            tap: the design's comment box and "Send rating" would put a second
+            step in front of every five-star guest. The comment is asked for
+            on the low path, where it reaches the manager. */}
         {phase === "rate" && !initialStars && (
           <>
-            <h2 className="text-xl font-black text-foreground text-center">
+            {restaurant.name && (
+              <div className="flex justify-center mb-4" aria-hidden="true">
+                <span className="w-12 h-12 rounded-2xl bg-secondary border border-card-edge flex items-center justify-center font-display text-xl font-bold text-ink">
+                  {restaurant.name.trim().charAt(0).toUpperCase()}
+                </span>
+              </div>
+            )}
+            <h2 className="font-display text-[1.75rem] leading-tight tracking-[-0.02em] font-bold text-ink text-center">
               {t("How was {name}?", { name: restaurant.name })}
             </h2>
             <p className="mt-2 text-sm text-center text-ink-2">
               {t("Takes one tap.")}
             </p>
-            <div className="mt-7 flex justify-center gap-2" onMouseLeave={() => setHover(0)}>
+            <div className="mt-6 rounded-2xl border border-card-edge bg-card-fill shadow-surface px-3 py-5 flex justify-center gap-1" onMouseLeave={() => setHover(0)}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
@@ -396,10 +409,11 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                   onMouseEnter={() => setHover(n)}
                   disabled={busy}
                   aria-label={n === 1 ? t("1 star") : t("{n} stars", { n })}
-                  className="p-1.5 transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
+                  className="w-14 h-14 flex items-center justify-center rounded-xl transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Star
-                    className={`w-9 h-9 ${(hover || stars) >= n ? "text-primary fill-primary" : "text-foreground/50 fill-transparent"}`}
+                    className={`w-10 h-10 ${(hover || stars) >= n ? "fill-primary stroke-ink" : "fill-transparent stroke-ink-3"}`}
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
                 </button>
@@ -407,7 +421,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             </div>
             <button
               onClick={onDismiss}
-              className="mt-7 w-full text-sm py-2 text-ink-2"
+              className="mt-5 w-full h-12 rounded-xl text-sm font-semibold text-ink-2 hover:bg-secondary"
             >
               {t("Skip")}
             </button>
