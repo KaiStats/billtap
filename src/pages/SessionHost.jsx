@@ -6,7 +6,7 @@ import { useLiveSplit } from "@/hooks/useLiveSplit";
 import { settlementSummary } from "../../shared/settlement.js";
 import { QRCodeSVG } from "qrcode.react";
 import confetti from "canvas-confetti";
-import { Copy, Check, Users, ArrowRight, MessageSquare, Mail, Share2, DollarSign, Settings } from "lucide-react";
+import { Copy, Check, Users, ArrowRight, ArrowLeft, MessageSquare, Mail, Share2, DollarSign, Settings } from "lucide-react";
 import AvatarStack from "@/components/diner/AvatarStack";
 import Money from "@/components/ui/money";
 import { tableFairness } from '@/lib/fairness';
@@ -306,29 +306,30 @@ function SessionHostComponent() {
 
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-5 relative overflow-hidden"
-      style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 55%, hsl(var(--background)) 100%)' }}
-    >
-      {/* Glow blobs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div style={{ position:'absolute', top:'-10%', left:'-15%', width:'60vw', height:'60vw', maxWidth:400, maxHeight:400, borderRadius:'50%', background:'radial-gradient(circle, hsl(var(--primary) / 0.35) 0%, transparent 70%)', filter:'blur(60px)' }} />
-        <div style={{ position:'absolute', bottom:'-10%', right:'-15%', width:'55vw', height:'55vw', maxWidth:350, maxHeight:350, borderRadius:'50%', background:'radial-gradient(circle, hsl(var(--primary) / 0.28) 0%, transparent 70%)', filter:'blur(60px)' }} />
-      </div>
-
-      <div className="relative z-10 max-w-sm w-full space-y-5">
-        {/* Header */}
-        <div className="text-center">
-          {/* BillTap 2.0: a gold seal, not a party emoji — this is the screen
-              held up to a whole table, and it should read as done-and-correct. */}
-          <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow" aria-hidden="true">
-            <Check className="size-6" strokeWidth={3} />
-          </span>
-          <h1 className="text-2xl font-black text-ink tracking-tight">{t("Your bill is ready!")}</h1>
-          <p className="text-ink-2 mt-1 text-sm">{session.title} ·{' '}
-            <Money value={session.total_amount || 0} size="sm" className="font-bold" />
-          </p>
-        </div>
+    <div className="min-h-screen bg-background px-4 py-6">
+      <div className="mx-auto w-full max-w-sm space-y-5">
+        {/*
+          BillTap 2.0 header (Figma "04 · Invite the table"): a way back to the
+          bill, what this screen is for, and the bill it is for. The gold seal
+          and the glow behind it are gone — the QR is the thing held up to the
+          table, so it is the brightest thing here.
+        */}
+        <header className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+            aria-label={t("Back")}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-card-edge bg-card-fill text-ink shadow-surface"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-bold leading-tight text-ink">{t("Invite the table")}</h1>
+            <p className="truncate text-sm text-ink-2">{session.title} ·{' '}
+              <Money value={session.total_amount || 0} size="sm" className="font-bold" />
+            </p>
+          </div>
+        </header>
 
         {/* Main card */}
         <div
@@ -454,16 +455,17 @@ function SessionHostComponent() {
 
           {/* QR Code */}
           <div className="flex flex-col items-center gap-3">
-            <div className="bg-white p-4 rounded-2xl shadow-xl" role="img" aria-label={t("QR code to join: {title}", { title: session.title })}>
-              <QRCodeSVG value={claimUrl} size={200} fgColor="#0a1120" level="H" includeMargin={false} title={t("QR code that opens this bill")} />
+            <div className="rounded-2xl border border-card-edge bg-white p-4 shadow-surface" role="img" aria-label={t("QR code to join: {title}", { title: session.title })}>
+              <QRCodeSVG value={claimUrl} size={216} fgColor="#1e2430" level="H" includeMargin={false} title={t("QR code that opens this bill")} />
             </div>
-            <p className="text-ink-2 font-medium text-sm text-center">{t("Have everyone at the table scan this")}</p>
+            <p className="font-display text-lg font-bold text-ink text-center">{t("Have everyone at the table scan this")}</p>
+            <p className="-mt-2 text-sm text-ink-2 text-center">{t("They open it with their phone camera. No app needed.")}</p>
           </div>
 
           {/* Link */}
-          <div className="flex gap-2 items-center rounded-xl py-2 pl-3 pr-2 bg-secondary border border-card-edge">
+          <div className="flex gap-2 items-center rounded-xl py-1.5 pl-3 pr-1.5 bg-secondary border border-card-edge">
             <span className="text-xs text-ink-2 font-mono flex-1 truncate">{claimUrl}</span>
-            <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-9 px-3 bg-card">
+            <Button size="sm" variant="outline" onClick={copyLink} className="rounded-lg shrink-0 h-11 px-4 bg-card">
               {copied
                 ? <><Check className="w-3.5 h-3.5 text-owed" aria-hidden="true" /><span className="text-xs text-owed">{t("Copied!")}</span></>
                 : <><Copy className="w-3.5 h-3.5" aria-hidden="true" /><span className="text-xs">{t("Copy")}</span></>}
@@ -473,6 +475,8 @@ function SessionHostComponent() {
           {/* Live Participants */}
           {/* Who is here: the same faces, in the same colours, the diners see
               on their own claim screens (AvatarStack hashes the participant id). */}
+          <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-3">{t("At the table")}</p>
           <div className="flex items-center justify-between gap-3 rounded-xl p-3 bg-card-fill border border-card-edge">
             <div className="flex items-center gap-2 text-ink font-semibold text-sm min-w-0">
               <Users className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
@@ -484,6 +488,7 @@ function SessionHostComponent() {
               max={6}
               className="shrink-0"
             />
+          </div>
           </div>
 
           {/*
@@ -499,22 +504,19 @@ function SessionHostComponent() {
             not a consumer tier, because the restaurant already pays $149.
           */}
           {party?.full && party.tier === "free" && (
-            <div
-              className="rounded-2xl p-4 flex items-start gap-3"
-              style={{ background: "hsl(var(--primary) / .08)", border: "1px solid hsl(var(--primary) / .25)" }}
-            >
-              <Users className="w-5 h-5 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
+            <div className="rounded-2xl p-4 flex items-start gap-3 bg-warning-muted border border-warning/30">
+              <Users className="w-5 h-5 shrink-0 mt-0.5 text-notice-ink" aria-hidden="true" />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm text-foreground">
+                <p className="font-semibold text-sm text-ink">
                   {t("That's {limit} people — the table is full", { limit: party.limit })}
                 </p>
-                <p className="text-xs mt-1 text-foreground/55">
+                <p className="text-xs mt-1 text-ink-2">
                   {t("Anyone else who scans will be turned away. Pro lifts the limit for $3.99/month.")}
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate("/#pricing")}
-                  className="mt-3 px-4 py-2 rounded-xl font-semibold text-xs bg-primary text-primary-foreground"
+                  className="mt-3 min-h-11 px-4 rounded-xl font-semibold text-sm bg-ink text-white"
                 >
                   {t("See Pro")}
                 </button>
@@ -527,7 +529,7 @@ function SessionHostComponent() {
             <Button
               variant="outline"
               onClick={() => setShowSplitConfig(true)}
-              className="w-full h-12 rounded-xl border-foreground/20 text-foreground hover:bg-foreground/10"
+              className="w-full h-12 rounded-xl border-card-edge bg-card-fill text-ink hover:bg-secondary"
             >
               <Settings className="w-4 h-4 mr-2" />
               {session.split_mode === "custom" ? t("Edit Custom Split") : t("Configure Custom Split")}
@@ -645,7 +647,7 @@ function SessionHostComponent() {
             aria-label={session.status === "claiming"
               ? t("View Progress — see who has claimed and paid")
               : t("Claim My Items from the bill")}
-            className="press w-full h-14 bg-primary text-primary-foreground font-bold rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110"
+            className="press w-full h-12 bg-primary text-primary-foreground font-semibold rounded-xl flex items-center justify-center gap-2 shadow-surface transition hover:brightness-105"
           >
             {session.status === "claiming" ? t("View Progress") : t("Claim My Items")}
             <ArrowRight className="w-5 h-5" aria-hidden="true" />
