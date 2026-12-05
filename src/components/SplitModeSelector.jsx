@@ -35,7 +35,7 @@ const MODES = [
 export default function SplitModeSelector({ value, onChange }) {
   return (
     <div className="space-y-2">
-      <h3 className="font-bold text-foreground">{t("How should we split it?")}</h3>
+      <h3 className="font-display text-lg font-bold text-ink">{t("How should we split it?")}</h3>
       {MODES.map((mode) => {
         const selected = value === mode.id;
         return (
@@ -46,20 +46,20 @@ export default function SplitModeSelector({ value, onChange }) {
             aria-pressed={selected}
             className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all active:scale-[0.99] ${
               selected
-                ? "border-brand bg-brand/10"
-                : "border-foreground/10 bg-foreground/3 hover:border-brand/30"
+                ? "border-ink bg-card-fill"
+                : "border-card-edge bg-card-fill hover:border-ink/30"
             }`}
           >
             <span className="text-xl leading-none" aria-hidden="true">{mode.icon}</span>
             <span className="flex-1 min-w-0">
-              <span className="block font-semibold text-sm text-foreground">{mode.label}</span>
+              <span className="block font-semibold text-sm text-ink">{mode.label}</span>
               {selected && (
-                <span className="block text-xs text-muted-foreground mt-0.5">{mode.hint}</span>
+                <span className="block text-xs text-ink-2 mt-0.5">{mode.hint}</span>
               )}
             </span>
             {selected && (
-              <span className="w-6 h-6 rounded-full bg-brand flex items-center justify-center shrink-0">
-                <Check className="w-4 h-4 text-brand-foreground" aria-hidden="true" />
+              <span className="w-6 h-6 rounded-full bg-ink flex items-center justify-center shrink-0">
+                <Check className="w-4 h-4 text-white" aria-hidden="true" />
               </span>
             )}
           </button>
