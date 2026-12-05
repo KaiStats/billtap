@@ -35,7 +35,7 @@ const SHARED_FILES = ['shared/group-ledger.js', 'shared/group-ask.js', 'shared/s
 const parseFile = (p) => parse(read(p), { sourceType: 'module', plugins: ['jsx'] });
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 // Words that read the same in Spanish, or must not change.
-const SAME = /^(Internet|Streaming|No|BT|BillTap|BillTap Pro|Pro|PRO|Venmo|Cash App|Zelle|PayPal|CSV|QR|OK|Google|iPhone|Android|Splitwise|DELETE|Total|[\w.+-]+@[\w.-]+\.\w+|e\.g\. .*|[$€£¥%·•—–\-+=×/().,:;!?\d\s]+)$/;
+const SAME = /^(Internet|Streaming|No|BT|BillTap|BillTap Pro|Pro|PRO|Venmo|Cash App|Zelle|PayPal|CSV|QR|OK|Google|iPhone|Android|Splitwise|DELETE|Total|Subtotal|[\w.+-]+@[\w.-]+\.\w+|e\.g\. .*|[$€£¥%·•—–\-+=×/().,:;!?\d\s]+)$/;
 
 /** Every literal key passed to t(), tx() or plural() in these files. */
 function keysIn(files) {

@@ -39,10 +39,10 @@ function MoneyRow({ label, amount, muted, flag = null }) {
   return (
     <div className={flag ? "-mx-2 px-2 py-1 my-0.5 rounded-xl bg-warning-muted" : ""} data-suspect={flag ? "" : undefined}>
       <div className="flex items-baseline justify-between gap-4 py-1.5">
-        <span className={`text-[15px] leading-snug ${muted ? "text-muted-foreground" : "text-foreground"}`}>
+        <span className={`text-base leading-snug ${muted ? "text-ink-2" : "text-ink"}`}>
           {label}
         </span>
-        <span className="mono font-semibold text-[15px] text-foreground tabular-nums shrink-0">
+        <span className="mono font-semibold text-base text-ink tabular-nums shrink-0">
           ${amount.toFixed(2)}
         </span>
       </div>
@@ -904,6 +904,29 @@ export default function NewReceipt() {
           <div className="space-y-4">
 
             {/*
+              The check against the paper, first thing on the screen (Figma "03 ·
+              Review the bill"). Recomputed on every edit, never silently trusted:
+              green when the lines add up to what the receipt printed, amber with
+              both numbers when they do not. Nothing is said when the receipt
+              printed no total to compare with — there is nothing true to say.
+            */}
+            {check.status === "match" && (
+              <div className="flex items-center gap-2.5 rounded-2xl border border-success/25 bg-success-muted px-4 py-3 text-sm text-success-muted-foreground" data-testid="receipt-check">
+                <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="font-semibold">{t("Matches the {amount} printed on the receipt", { amount: `$${check.printed.toFixed(2)}` })}</span>
+              </div>
+            )}
+            {mismatch && (
+              <div className="flex items-start gap-2.5 rounded-2xl border border-warning/30 bg-warning-muted px-4 py-3 text-sm text-warning-muted-foreground" role="status" data-testid="receipt-check">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>
+                  {tx("The receipt says {printed}, but these lines add up to {calculated}", { printed: <span className="mono font-semibold tabular-nums">${check.printed.toFixed(2)}</span>, calculated: <span className="mono font-semibold tabular-nums">${check.calculated.toFixed(2)}</span> })}
+                  {" "}({check.difference > 0 ? "+" : "−"}${Math.abs(check.difference).toFixed(2)}).
+                </span>
+              </div>
+            )}
+
+            {/*
               Restaurant confirmation.
 
               Hidden once it has been answered *or* waved away — see
@@ -916,21 +939,21 @@ export default function NewReceipt() {
               path with a real photograph.
             */}
             {!restaurantSlug && title && !restaurantAsked && (
-              <div className="bg-brand/10 border border-brand/30 rounded-2xl p-4 space-y-3">
-                <p className="text-sm font-semibold text-foreground">{t("Is this {title}?", { title: title })}</p>
+              <div className="space-y-3 rounded-2xl border border-card-edge bg-card-fill p-4 shadow-surface">
+                <p className="text-base font-semibold text-ink">{t("Is this {title}?", { title: title })}</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => {
                       const match = restaurants.find(r => r.name.toLowerCase().includes(title.toLowerCase()) || title.toLowerCase().includes(r.name.toLowerCase()));
                       setRestaurantSlug(match?.slug || title.toLowerCase().replace(/\s+/g, '-'));
                     }}
-                    className="flex-1 px-3 py-2 bg-brand text-brand-foreground font-semibold text-sm rounded-xl hover:bg-brand/90 transition"
+                    className="flex-1 min-h-12 px-3 rounded-xl bg-ink text-sm font-semibold text-white transition hover:bg-ink/90"
                   >
                     {t("Yes")}
                   </button>
                   <button
                     onClick={() => { setPicking(true); setRestaurantQuery(title || ""); }}
-                    className="flex-1 px-3 py-2 border border-brand text-foreground font-semibold text-sm rounded-xl hover:bg-brand/20 transition"
+                    className="flex-1 min-h-12 px-3 rounded-xl border border-card-edge bg-card-fill text-sm font-semibold text-ink transition hover:bg-secondary"
                   >
                     {t("Find it")}
                   </button>
@@ -940,7 +963,7 @@ export default function NewReceipt() {
                     // are different answers, and only one of them was asked.
                     onClick={() => setRestaurantAsked(true)}
                     aria-label={t("Not a restaurant")}
-                    className="px-3 py-2 text-muted-foreground hover:text-foreground transition"
+                    className="min-h-12 min-w-12 rounded-xl px-3 text-ink-2 transition hover:text-ink"
                   >
                     ✕
                   </button>
@@ -957,7 +980,7 @@ export default function NewReceipt() {
                       value={restaurantQuery}
                       onChange={(e) => setRestaurantQuery(e.target.value)}
                       placeholder={t("Type a restaurant name")}
-                      className="w-full px-3 py-2 text-sm rounded-xl bg-background border border-brand/40 text-foreground focus:outline-hidden focus:border-brand"
+                      className="w-full min-h-12 px-3 text-base rounded-xl bg-background border border-input text-ink focus:outline-hidden focus:ring-2 focus:ring-ring"
                     />
                     <div className="max-h-44 overflow-y-auto space-y-1">
                       {restaurants
@@ -967,7 +990,7 @@ export default function NewReceipt() {
                           <button
                             key={r.slug}
                             onClick={() => { setRestaurantSlug(r.slug); setPicking(false); }}
-                            className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-brand/15 text-foreground transition"
+                            className="w-full min-h-11 text-left px-3 py-2 text-sm rounded-lg hover:bg-secondary text-ink transition"
                           >
                             {r.name}
                           </button>
@@ -981,13 +1004,13 @@ export default function NewReceipt() {
                           setRestaurantSlug(q.toLowerCase().replace(/\s+/g, "-"));
                           setPicking(false);
                         }}
-                        className="flex-1 px-3 py-2 text-sm font-semibold rounded-xl bg-brand text-brand-foreground hover:bg-brand/90 transition"
+                        className="flex-1 min-h-12 px-3 text-sm font-semibold rounded-xl bg-ink text-white hover:bg-ink/90 transition"
                       >
                         {t("Use \"{value}\"", { value: restaurantQuery.trim() || "\u2026" })}
                       </button>
                       <button
                         onClick={() => setPicking(false)}
-                        className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition"
+                        className="min-h-12 px-3 text-sm text-ink-2 hover:text-ink transition"
                       >
                         {t("Cancel")}
                       </button>
@@ -1041,9 +1064,10 @@ export default function NewReceipt() {
                   </div>
                 ) : (
                   <>
-                    <h2 className="text-xl font-black text-foreground truncate">{title || t("Receipt")}</h2>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      {items.length === 1 ? t("1 item") : t("{length} items", { length: items.length })}
+                    <h2 className="font-display text-xl font-bold text-ink truncate">{title || t("Receipt")}</h2>
+                    <p className="mt-1 flex items-baseline justify-between gap-3 text-xs font-bold uppercase tracking-[0.06em] text-ink-3">
+                      <span>{items.length === 1 ? t("1 item") : t("{length} items", { length: items.length })}</span>
+                      <span>{t("Subtotal")} <span className="mono tabular-nums">${subtotal.toFixed(2)}</span></span>
                     </p>
                   </>
                 )}
@@ -1101,38 +1125,22 @@ export default function NewReceipt() {
               </div>
 
               {/* The money, always visible — this is the part people actually read */}
-              <div className="px-5 py-4 border-t border-card-edge bg-card-fill">
+              <div className="px-5 py-4 border-t border-card-edge bg-secondary">
                 {/* A "$0.00" line is noise. Only show what was actually charged. */}
+                {!editing && items.length > 0 && <MoneyRow label={t("Subtotal")} amount={subtotal} muted />}
                 {!editing && tax > 0 && <MoneyRow label={t("Tax")} amount={tax} muted />}
                 {tip > 0 && <MoneyRow label={t("Tip")} amount={tip} muted />}
                 <div className="flex items-baseline justify-between gap-4 pt-3 mt-2 border-t border-card-edge">
-                  <span className="font-bold text-ink">{t("Total")}</span>
-                  <span className="mono font-semibold text-3xl text-primary tabular-nums">${total.toFixed(2)}</span>
+                  <span className="font-display text-lg font-bold text-ink">{t("Total")}</span>
+                  <span className="mono font-bold text-3xl text-ink tabular-nums">${total.toFixed(2)}</span>
                 </div>
-                {/* Checked against the receipt on every edit. Never silently
-                    trust the reading: say whether it agrees with the paper. */}
-                {check.status === "match" && (
-                  <p className="mt-2 text-xs text-success-muted-foreground flex items-center gap-1.5" data-testid="receipt-check">
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    {t("Matches the {amount} printed on the receipt", { amount: `$${check.printed.toFixed(2)}` })}
-                  </p>
-                )}
-                {mismatch && (
-                  <p className="mt-2 text-xs text-warning-muted-foreground flex items-start gap-1.5" role="status" data-testid="receipt-check">
-                    <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      {tx("The receipt says {printed}, but these lines add up to {calculated}", { printed: <span className="mono font-semibold tabular-nums">${check.printed.toFixed(2)}</span>, calculated: <span className="mono font-semibold tabular-nums">${check.calculated.toFixed(2)}</span> })}
-                      {" "}({check.difference > 0 ? "+" : "−"}${Math.abs(check.difference).toFixed(2)}).
-                    </span>
-                  </p>
-                )}
               </div>
             </div>
             </div>
 
             <button
               onClick={() => setEditing(v => !v)}
-              className="w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 font-semibold text-sm transition-all active:scale-[0.99] bg-foreground/4 border border-foreground/10 text-foreground hover:bg-foreground/8"
+              className="w-full min-h-12 rounded-xl flex items-center justify-center gap-2 font-semibold transition-all active:scale-[0.99] bg-card-fill border border-card-edge text-ink shadow-surface hover:bg-secondary"
             >
               {editing
                 ? <><Check className="w-4 h-4" aria-hidden="true" />{" "}{t("Looks good, I'm done")}</>
@@ -1140,7 +1148,7 @@ export default function NewReceipt() {
             </button>
 
             <div className="pt-1">
-              <h3 className="font-bold text-foreground mb-2">{t("Add a tip?")}</h3>
+              <h3 className="mb-2 font-display text-lg font-bold text-ink">{t("Add a tip?")}</h3>
               <TipSelector subtotal={subtotal} tip={tip} onChange={setTip} />
             </div>
 
@@ -1177,13 +1185,13 @@ export default function NewReceipt() {
             <button
               onClick={handleCreateSession}
               disabled={saving || needsAcceptance || (splitMode === "itemized" && items.length === 0)}
-              className="press w-full h-14 bg-primary text-primary-foreground font-bold text-base rounded-2xl flex items-center justify-center gap-2 shadow-glow transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+              className="press w-full h-12 bg-primary text-primary-foreground font-semibold text-base rounded-xl flex items-center justify-center gap-2 shadow-surface transition hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving
                 ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{" "}{t("Making your code…")}</>
                 : <><QrCode className="w-5 h-5" aria-hidden="true" />{" "}{t("Show the QR code")}</>}
             </button>
-            <p className="text-center text-xs text-muted-foreground">
+            <p className="text-center text-sm text-ink-2">
               {t("Everyone at the table scans it — no app, no sign-up.")}
             </p>
           </div>
