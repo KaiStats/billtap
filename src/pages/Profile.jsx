@@ -186,18 +186,17 @@ export default function Profile() {
       />
 
       {/* Hero Header */}
-      <div className="relative overflow-hidden px-5 pt-8 pb-8 bg-linear-165 from-background to-card">
-        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          <div className="absolute -top-[20%] -right-[10%] size-[40vw] max-w-55 max-h-55 rounded-full bg-radial from-primary/28 to-transparent to-70% blur-[40px]" />
-        </div>
-        <div className="relative z-10 max-w-lg mx-auto flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shrink-0 shadow-glow">
-            <User className="w-8 h-8 text-primary-foreground" aria-hidden="true" />
+      {/* BillTap 2.0 (Figma "16 · Profile"): flat paper, the name in the
+          display face, a gold initial instead of a glowing tile. */}
+      <div className="px-5 pt-6 pb-2">
+        <div className="max-w-lg mx-auto flex items-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center shrink-0 font-display text-xl font-bold text-ink" aria-hidden="true">
+            {(name || user?.email || "").trim().charAt(0).toUpperCase() || <User className="w-7 h-7 text-ink" />}
           </div>
           {/* The name Google sent, else the email as the heading: this said
               "You" for everyone, because it read a field Supabase never sets. */}
           <div className="min-w-0">
-            <h1 className="text-2xl font-black text-ink tracking-tight break-words">{name || user?.email || t("You")}</h1>
+            <h1 className="font-display text-2xl font-bold text-ink tracking-tight break-words">{name || user?.email || t("You")}</h1>
             {name && user?.email && <p className="text-ink-2 text-sm mt-0.5 break-all">{user.email}</p>}
           </div>
         </div>
@@ -210,7 +209,7 @@ export default function Profile() {
         {myRestaurant && (
           <Link
             to="/restaurant-dashboard"
-            className="w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left transition-colors bg-notice/10 border border-notice/30 text-notice-ink hover:bg-notice/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left transition-colors bg-warning-muted border border-warning/25 text-notice-ink hover:border-warning/45 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Store className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">
@@ -223,56 +222,59 @@ export default function Profile() {
           </Link>
         )}
 
+        {/* One settings card: billing, language and sign out as rows. */}
+        <div className="rounded-2xl overflow-hidden divide-y divide-card-edge bg-card-fill border border-card-edge shadow-surface">
         {isPro && (
           <div>
             <button
               onClick={openProBilling}
               disabled={billing === "opening"}
-              className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-left text-ink transition-all disabled:opacity-60 bg-card-fill border border-card-edge shadow-surface"
+              className="press w-full flex items-center gap-3 px-5 py-4 min-h-16 font-semibold text-left text-ink transition-colors hover:bg-secondary disabled:opacity-60"
             >
-              <CreditCard className="w-5 h-5 shrink-0 text-primary" aria-hidden="true" />
+              <CreditCard className="w-5 h-5 shrink-0 text-ink-2" aria-hidden="true" />
               <span className="flex-1 min-w-0">
                 <span className="block">{billing === "opening" ? t("Opening billing…") : t("Manage Pro billing or cancel")}</span>
-                <span className="block text-xs font-normal text-muted-foreground">{t("Change card, see invoices, or cancel. Handled by Stripe.")}</span>
+                <span className="block text-xs font-normal text-ink-2">{t("Change card, see invoices, or cancel. Handled by Stripe.")}</span>
               </span>
-              <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <ChevronRight className="w-5 h-5 shrink-0 text-ink-3" aria-hidden="true" />
             </button>
             {(billing === "none" || billing === "failed") && (
-              <p role="alert" className="mt-2 px-1 text-sm text-muted-foreground">
+              <p role="alert" className="px-5 pb-4 text-sm text-ink-2">
                 {billing === "none"
                   ? t("There is no card subscription on this account to manage. Questions? ")
                   : t("Couldn't open billing just now. Try again, or email ")}
-                <a href="mailto:hello@billtap.app" className="text-primary underline underline-offset-4">hello@billtap.app</a>
+                <a href="mailto:hello@billtap.app" className="text-link underline underline-offset-4">hello@billtap.app</a>
               </p>
             )}
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 px-1">
-          <span className="text-sm font-semibold text-foreground">{t("Language")}</span>
+        <div className="flex items-center justify-between gap-3 px-5 py-3 min-h-16">
+          <span className="font-semibold text-ink">{t("Language")}</span>
           <LanguageSwitch />
         </div>
 
         {/* Sign Out Button */}
         <button
           onClick={handleLogoutClick}
-          className="press w-full flex items-center gap-3 px-5 py-4 rounded-2xl font-semibold text-destructive transition-colors text-left bg-card-fill border border-destructive/20 hover:border-destructive/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="press w-full flex items-center justify-between gap-3 px-5 py-4 min-h-16 font-semibold text-ink transition-colors text-left hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <LogOut className="w-5 h-5" aria-hidden="true" />
           {t("Sign out")}
+          <LogOut className="w-5 h-5 text-ink-2" aria-hidden="true" />
         </button>
+        </div>
 
         {/* Danger Zone */}
-        <div className="rounded-2xl p-5 space-y-4 bg-card-fill border border-destructive/15">
-          <div className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-            <h2 className="font-bold text-lg">{t("Danger zone")}</h2>
+        <div className="rounded-2xl p-5 space-y-4 bg-card-fill border border-card-edge shadow-surface">
+          <div className="flex items-center gap-2 text-error-ink">
+            <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+            <h2 className="text-xs font-bold uppercase tracking-[0.06em]">{t("Danger zone")}</h2>
           </div>
 
           {!showDeleteConfirm ? (
             <button
               onClick={() => setShowDeleteConfirm(true)}
-              className="w-full flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl bg-danger-muted text-danger-muted-foreground hover:bg-destructive/20 active:bg-destructive/30 transition-colors font-medium"
+              className="w-full flex items-center justify-center gap-2 px-4 h-12 rounded-xl bg-card-fill border border-destructive/60 text-error-ink hover:bg-danger-muted transition-colors font-semibold"
             >
               <Trash2 className="w-5 h-5" aria-hidden="true" />
               {t("Delete account")}
@@ -287,8 +289,8 @@ export default function Profile() {
                   <li>{t("Payment records")}</li>
                 </ul>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {tx("Type {word} to permanently delete your account.", { word: <strong className="text-foreground">DELETE</strong> })}
+              <p className="text-sm text-ink-2">
+                {tx("Type {word} to permanently delete your account.", { word: <strong className="mono text-ink">DELETE</strong> })}
               </p>
               <Input
                 type="text"
@@ -310,7 +312,7 @@ export default function Profile() {
                 <Button
                   variant="outline"
                   onClick={() => { setShowDeleteConfirm(false); setConfirmText(""); }}
-                  className="flex-1 h-11 rounded-xl"
+                  className="flex-1 h-12 rounded-xl border-card-edge bg-card-fill text-ink"
                   aria-label={t("Cancel account deletion")}
                 >
                   {t("Cancel")}
@@ -318,7 +320,7 @@ export default function Profile() {
                 <Button
                   onClick={handleDeleteAccount}
                   disabled={confirmText !== "DELETE" || deleting}
-                  className="flex-1 h-11 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold disabled:opacity-40"
+                  className="flex-1 h-12 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-semibold disabled:opacity-40"
                   aria-label={t("Confirm account deletion")}
                 >
                   {deleting ? t("Deleting…") : t("Delete account")}
