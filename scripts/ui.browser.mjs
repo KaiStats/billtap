@@ -3863,12 +3863,16 @@ test('owner numbers are coloured by what they mean, from the theme', async () =>
   const { context, page } = await owner({ restaurant: { ...OWNER_RESTAURANT, modules: ['guest_recovery'] } });
   try {
     await page.goto(`${base}/restaurant-dashboard`, { waitUntil: 'domcontentloaded' });
-    const colourOf = (label) => page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::div[1]')
+    // BillTap 2.0 puts the label above the number, so the number is the
+    // label's next sibling (it was the one before).
+    const colourOf = (label) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::div[1]')
       .evaluate((el) => getComputedStyle(el).color);
     await page.getByText('Paged you', { exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await colourOf('Paged you'), 'rgb(201, 59, 48)', 'bad = --error-text #c93b30');
     assert.equal(await colourOf('Went to Google'), 'rgb(23, 132, 73)', 'good = --money-owed #178449');
-    assert.equal(await colourOf('Average rating'), 'rgb(138, 90, 0)', 'brand = --notice-text #8a5a00');
+    // The average is ink now (Figma "19 · Owner overview"): gold-brown text
+    // on that tile read as a warning, and nothing about a 4.6 is one.
+    assert.equal(await colourOf('Average rating'), 'rgb(30, 36, 48)', 'neutral = ink #1e2430');
   } finally { await context.close(); }
 });
 

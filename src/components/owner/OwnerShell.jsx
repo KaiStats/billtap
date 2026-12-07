@@ -60,12 +60,12 @@ export default function OwnerShell({ name, subline = null, current, children, sw
         to={s.path}
         onClick={() => setMore(false)}
         aria-current={active ? "page" : undefined}
-        className={compact
-          ? "flex flex-col items-center justify-center gap-1 flex-1 py-2 text-[12px] font-semibold rounded-xl"
-          : "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold"}
-        style={active
-          ? { background: "#f0b429", color: "var(--text-primary)" }
-          : { color: "var(--text-secondary)" }}
+        // BillTap 2.0 (Figma "19 · Owner overview"): the section you are on
+        // is a tinted pill with ink text, the same as the guest app's bottom
+        // bar, not a gold fill. Gold is for the one thing to do on the page.
+        className={`${compact
+          ? "flex flex-col items-center justify-center gap-1 flex-1 min-h-14 py-2 text-xs font-semibold rounded-xl"
+          : "flex items-center gap-3 px-3 min-h-11 py-2.5 rounded-xl text-sm font-semibold"} ${active ? "bg-secondary text-ink" : "text-ink-2 hover:text-ink hover:bg-secondary/60"}`}
       >
         <Icon className={compact ? "w-5 h-5" : "w-4 h-4 shrink-0"} aria-hidden="true" />
         <span className={compact ? "" : "flex-1"}>{compact && s.id === "recovery" ? "Recovery" : s.label}</span>
@@ -76,9 +76,10 @@ export default function OwnerShell({ name, subline = null, current, children, sw
 
   const header = (
     <div>
-      <h1 className="text-2xl lg:text-3xl font-black leading-tight">{name}</h1>
+      <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-2" aria-hidden="true">Owner</p>
+      <h1 className="font-display text-2xl lg:text-3xl font-bold tracking-[-0.02em] leading-tight text-ink">{name}</h1>
       {switcher}
-      {subline ? <p className="mt-1 text-sm text-ink-3">{subline}</p> : null}
+      {subline ? <p className="mt-1 text-sm text-ink-2">{subline}</p> : null}
     </div>
   );
 
@@ -89,7 +90,7 @@ export default function OwnerShell({ name, subline = null, current, children, sw
     <div className="min-h-screen lg:flex bg-background text-ink">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r px-4 py-8 sticky top-0 h-screen bg-card-fill border-card-edge">
-        <div className="px-3 text-xs font-bold uppercase tracking-wide text-notice-ink">BillTap for restaurants</div>
+        <div className="px-3 text-xs font-bold uppercase tracking-[0.08em] text-ink-2">BillTap for restaurants</div>
         <nav aria-label="Restaurant" className="mt-6 flex flex-col gap-1">
           {OWNER_SECTIONS.map((s) => item(s))}
         </nav>
@@ -112,8 +113,7 @@ export default function OwnerShell({ name, subline = null, current, children, sw
           onClick={() => setMore((v) => !v)}
           aria-expanded={more}
           aria-controls="owner-more"
-          className="flex flex-col items-center justify-center gap-1 flex-1 py-2 text-[12px] font-semibold rounded-xl"
-          style={moreActive ? { background: "#f0b429", color: "var(--text-primary)" } : { color: "var(--text-secondary)" }}
+          className={`flex flex-col items-center justify-center gap-1 flex-1 min-h-14 py-2 text-xs font-semibold rounded-xl ${moreActive ? "bg-secondary text-ink" : "text-ink-2 hover:text-ink"}`}
         >
           <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
           More
@@ -121,13 +121,13 @@ export default function OwnerShell({ name, subline = null, current, children, sw
       </nav>
       {more && (
         <div className="lg:hidden fixed inset-0 z-40" role="presentation">
-          <button type="button" aria-label="Close" className="absolute inset-0 w-full h-full cursor-default"
-            style={{ background: "rgba(30,36,48,.35)" }} onClick={() => setMore(false)} />
+          <button type="button" aria-label="Close"
+            className="absolute inset-0 w-full h-full cursor-default bg-ink/35" onClick={() => setMore(false)} />
           <div id="owner-more" role="dialog" aria-modal="true" aria-label="More sections"
             className="absolute inset-x-0 bottom-0 rounded-t-3xl p-4 pb-[max(env(safe-area-inset-bottom),16px)] bg-card-fill">
             <div className="flex items-center justify-between px-2 pb-2">
-              <span className="text-sm font-bold">More</span>
-              <button type="button" onClick={() => setMore(false)} aria-label="Close" className="p-2 rounded-full">
+              <span className="font-display text-base font-bold">More</span>
+              <button type="button" onClick={() => setMore(false)} aria-label="Close" className="w-11 h-11 flex items-center justify-center rounded-full bg-card-fill border border-card-edge">
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
