@@ -76,86 +76,11 @@ export default function OverviewSection({
         <BillingCard restaurant={restaurant} plan={plan} billing={billing} startCheckout={startCheckout} openPortal={openPortal} />
 
         </>)}
-        {/* Numbers */}
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatTile label="Average rating" tone="brand"
-            value={stats.n ? stats.avg.toFixed(1) : "—"}
-            hint={`${stats.n} rating${stats.n === 1 ? "" : "s"}`} />
-          <StatTile label="Went to Google" tone="good" value={stats.routed} hint="Tapped through to your listing" />
-          <StatTile label="Paged you" tone="bad" value={stats.low.length} hint="Heard before they left" />
-          <StatTile label="Guest emails" tone="info" value={contacts.length} hint="Your list" />
-        </div>
-
-        {/*
-          What actually happened to their listing.
-
-          The four numbers above are activity — how many guests rated, how many
-          tapped through. This is the outcome, and it is the one an operator
-          decides renewal on. See src/lib/reviewLift.js for why it renders
-          nothing at all rather than assuming a baseline.
-        */}
-        {lift ? (
-          <div className="mt-3 p-5 rounded-2xl" style={{ background: "hsl(var(--success) / .07)", border: "1px solid hsl(var(--success) / .2)" }}>
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div>
-                <div className="text-sm font-semibold text-foreground">Your Google listing since BillTap</div>
-                <div className="mt-2 flex items-baseline gap-3 flex-wrap">
-                  {lift.countDelta !== null && (
-                    <span className={`text-3xl font-black ${lift.countDelta < 0 ? "text-error-ink" : "text-owed"}`}>
-                      {lift.countDelta > 0 ? "+" : ""}{lift.countDelta} review{Math.abs(lift.countDelta) === 1 ? "" : "s"}
-                    </span>
-                  )}
-                  {lift.ratingDelta !== null && lift.ratingDelta !== 0 && (
-                    <span className={`text-lg font-bold ${lift.ratingDelta < 0 ? "text-error-ink" : "text-owed"}`}>
-                      {lift.ratingDelta > 0 ? "+" : ""}{lift.ratingDelta.toFixed(1)} stars
-                    </span>
-                  )}
-                </div>
-                <div className="mt-1 text-xs text-ink-3">
-                  {lift.countDelta !== null && <>{lift.countStart} → {lift.countNow} reviews. </>}
-                  {lift.ratingDelta !== null && <>{lift.ratingStart?.toFixed(1)} → {lift.ratingNow?.toFixed(1)} stars. </>}
-                </div>
-              </div>
-              {/* Stale is not hidden. A hand-typed number that nobody has
-                  refreshed in a month should say so rather than be presented
-                  as though it were live. */}
-              {lift.stale && (
-                <div className="text-xs px-3 py-1.5 rounded-full" style={{ background: "rgba(240,180,41,.15)", color: "var(--notice-text)" }}>
-                  {lift.ageDays === null ? "Update your numbers" : `${lift.ageDays} days old — update below`}
-                </div>
-              )}
-            </div>
-
-            {/*
-              Operators talk to operators.
-
-              This panel is the artifact one GM shows another, and until now it
-              could only be described from memory. Exporting it turns a happy
-              restaurant into a referral without anyone from BillTap in the
-              room — which is the only B2B channel that scales without more
-              door-knocking.
-
-              Only offered once there is something real to show: a stale or
-              flat result exported to a peer is worse than no export at all.
-            */}
-            {lift.countDelta > 0 && !lift.stale && (
-              <button
-                onClick={shareLift}
-                className="mt-4 h-10 px-4 rounded-xl font-semibold text-xs"
-                style={{ background: "hsl(var(--success) / .15)", color: "var(--money-owed)", border: "1px solid hsl(var(--success) / .3)" }}
-              >
-                Share these results
-              </button>
-            )}
-          </div>
-        ) : null}
-
-
         {/* Who needs you right now */}
         {recoveryOn && (
-          <section className="mt-10">
+          <section className="mt-8">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="text-lg font-bold flex items-center gap-2">
+              <h2 className="font-display text-xl font-bold flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-error-ink" aria-hidden="true" /> Needs you now
               </h2>
               <Link to="/restaurant-dashboard/recovery" className="text-sm font-semibold underline text-link">
@@ -181,19 +106,94 @@ export default function OverviewSection({
           </section>
         )}
 
+        {/* Numbers. After the people: the design puts "who needs you now"
+            first, because a number can wait and a guest cannot. */}
+        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <StatTile label="Average rating" tone="neutral"
+            value={stats.n ? stats.avg.toFixed(1) : "—"}
+            hint={`${stats.n} rating${stats.n === 1 ? "" : "s"}`} />
+          <StatTile label="Went to Google" tone="good" value={stats.routed} hint="Tapped through to your listing" />
+          <StatTile label="Paged you" tone="bad" value={stats.low.length} hint="Heard before they left" />
+          <StatTile label="Guest emails" tone="info" value={contacts.length} hint="Your list" />
+        </div>
+
+        {/*
+          What actually happened to their listing.
+
+          The four numbers above are activity — how many guests rated, how many
+          tapped through. This is the outcome, and it is the one an operator
+          decides renewal on. See src/lib/reviewLift.js for why it renders
+          nothing at all rather than assuming a baseline.
+        */}
+        {lift ? (
+          <div className="mt-3 p-5 rounded-2xl bg-success-muted border border-success/20">
+            <div className="flex items-start justify-between gap-4 flex-wrap">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">Your Google listing since BillTap</div>
+                <div className="mt-2 flex items-baseline gap-3 flex-wrap">
+                  {lift.countDelta !== null && (
+                    <span className={`mono text-3xl font-bold ${lift.countDelta < 0 ? "text-error-ink" : "text-owed"}`}>
+                      {lift.countDelta > 0 ? "+" : ""}{lift.countDelta} review{Math.abs(lift.countDelta) === 1 ? "" : "s"}
+                    </span>
+                  )}
+                  {lift.ratingDelta !== null && lift.ratingDelta !== 0 && (
+                    <span className={`text-lg font-bold ${lift.ratingDelta < 0 ? "text-error-ink" : "text-owed"}`}>
+                      {lift.ratingDelta > 0 ? "+" : ""}{lift.ratingDelta.toFixed(1)} stars
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 text-sm text-ink-2">
+                  {lift.countDelta !== null && <>{lift.countStart} → {lift.countNow} reviews. </>}
+                  {lift.ratingDelta !== null && <>{lift.ratingStart?.toFixed(1)} → {lift.ratingNow?.toFixed(1)} stars. </>}
+                </div>
+              </div>
+              {/* Stale is not hidden. A hand-typed number that nobody has
+                  refreshed in a month should say so rather than be presented
+                  as though it were live. */}
+              {lift.stale && (
+                <div className="text-xs font-semibold px-3 py-1.5 rounded-full bg-warning-muted text-notice-ink">
+                  {lift.ageDays === null ? "Update your numbers" : `${lift.ageDays} days old — update below`}
+                </div>
+              )}
+            </div>
+
+            {/*
+              Operators talk to operators.
+
+              This panel is the artifact one GM shows another, and until now it
+              could only be described from memory. Exporting it turns a happy
+              restaurant into a referral without anyone from BillTap in the
+              room — which is the only B2B channel that scales without more
+              door-knocking.
+
+              Only offered once there is something real to show: a stale or
+              flat result exported to a peer is worse than no export at all.
+            */}
+            {lift.countDelta > 0 && !lift.stale && (
+              <button
+                onClick={shareLift}
+                className="mt-4 h-11 px-4 rounded-xl font-semibold text-sm bg-card-fill border border-success/30 text-owed"
+              >
+                Share these results
+              </button>
+            )}
+          </div>
+        ) : null}
+
+
         {/* How guests feel, and what happened today */}
         <section className="mt-10 grid lg:grid-cols-2 gap-6">
-          <div className="p-5 rounded-2xl bg-card-fill border border-card-edge">
-            <h2 className="text-lg font-bold flex items-center gap-2">
+          <div className="p-5 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
+            <h2 className="font-display text-lg font-bold flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-notice-ink" aria-hidden="true" /> How guests feel
             </h2>
             <div className="mt-3">
               <TrendChart points={trend} title="Average rating" unit="stars" summary={trendSummary(trend)} />
             </div>
           </div>
-          <div className="p-5 rounded-2xl bg-card-fill border border-card-edge">
+          <div className="p-5 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="text-lg font-bold">Today</h2>
+              <h2 className="font-display text-lg font-bold">Today</h2>
               <Link to="/restaurant-dashboard/activity" className="text-sm font-semibold underline text-link">Live Activity</Link>
             </div>
             <p className="mt-1 text-sm text-ink-2">
