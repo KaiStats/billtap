@@ -22,8 +22,8 @@ const LOOK = {
   recovered: "bg-success-muted text-success-muted-foreground",
   partial: "bg-success-muted text-success-muted-foreground",
   follow_up: "bg-info-muted text-info-muted-foreground",
-  not_recovered: "bg-secondary text-foreground",
-  guest_left: "bg-secondary text-foreground",
+  not_recovered: "bg-secondary text-ink",
+  guest_left: "bg-secondary text-ink",
 };
 
 /** @param {{ status?: string | null, claimedAt?: string | null }} props */

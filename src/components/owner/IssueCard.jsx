@@ -50,7 +50,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
     : "";
   const edge = focused
     ? "border-2 border-primary"
-    : settled ? "border border-card-edge" : "border border-destructive/35";
+    : settled ? "border border-card-edge" : "border border-destructive/60";
   const outcomesId = `outcomes-${r.id}`;
 
   return (
@@ -60,20 +60,21 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
           {Array.from({ length: 5 }).map((_, i) => (
             <Star
               key={i}
-              className={`w-4 h-4 ${i < r.stars ? "stroke-primary fill-primary" : "text-ink-placeholder fill-transparent"}`}
+              className={`w-4 h-4 ${i < r.stars ? "fill-primary stroke-ink" : "fill-transparent stroke-ink-3"}`}
+              strokeWidth={1.5}
               aria-hidden="true"
             />
           ))}
         </span>
         {r.issue && (
-          <span className="text-xs font-bold uppercase tracking-wide text-error-ink">{issueLabel(r.issue)}</span>
+          <span className="text-sm font-bold text-ink">{issueLabel(r.issue)}</span>
         )}
-        <span className="ml-auto text-xs text-ink-3 whitespace-nowrap">{formatWhen(r.created_at)}</span>
+        <span className="ml-auto mono text-xs text-ink-2 whitespace-nowrap">{formatWhen(r.created_at)}</span>
       </div>
 
-      {where && <p className="mt-2 text-sm font-semibold text-ink" data-ticket>{where}</p>}
+      {where && <p className="mt-2 text-sm text-ink-2" data-ticket>{where}</p>}
       {r.comment && (
-        <blockquote className="mt-3 pl-3 border-l-2 border-card-edge text-base text-ink break-words">
+        <blockquote className="mt-3 pl-3 border-l-2 border-card-edge text-lg leading-snug text-ink break-words">
           {r.comment}
         </blockquote>
       )}
@@ -100,7 +101,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
             type="button"
             onClick={() => onSetStatus(r.id, "handling")}
             disabled={busy}
-            className="mt-3 w-full sm:w-auto sm:px-10 py-3 rounded-xl text-base font-bold disabled:opacity-50 bg-primary text-ink"
+            className="mt-3 w-full sm:w-auto sm:px-10 h-12 rounded-xl text-base font-semibold disabled:opacity-50 bg-primary text-ink shadow-surface"
           >
             I&apos;m handling it
           </button>
@@ -108,8 +109,8 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
 
         {showOutcomes && (
           <div id={outcomesId} className="mt-3">
-            <p className="text-xs font-semibold text-ink-3">What happened?</p>
-            <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">What happened?</p>
+            <div className="mt-2 flex flex-wrap gap-2">
               {OUTCOMES.map((o) => {
                 const on = r.recovery_status === o.id;
                 return (
@@ -119,9 +120,9 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
                     onClick={() => onSetStatus(r.id, o.id)}
                     disabled={busy}
                     aria-pressed={on}
-                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold border disabled:opacity-50 ${on
+                    className={`inline-flex items-center justify-center gap-1.5 px-4 min-h-11 rounded-full text-sm font-semibold border disabled:opacity-50 ${on
                       ? "bg-ink text-card-fill border-ink"
-                      : "bg-card-fill text-ink-2 border-card-edge hover:border-ink-3"}`}
+                      : "bg-card-fill text-ink border-card-edge hover:border-ink/30"}`}
                   >
                     {on && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
                     {o.label}
@@ -137,7 +138,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
         <RecoveryHistory ratingId={r.id} events={events} onAddNote={onAddNote} />
       )}
       {r.guest_email && (
-        <a href={`mailto:${r.guest_email}`} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-owed break-all">
+        <a href={`mailto:${r.guest_email}`} className="mt-3 inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-link underline underline-offset-2 break-all">
           <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
           Reply to {r.guest_email}
         </a>
@@ -179,11 +180,11 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
     <div className="mt-4 pt-4 border-t border-card-edge" data-recovery-history>
       {events.length > 0 && (
         <>
-          <h4 className="text-xs font-bold uppercase tracking-wide text-ink-3">History</h4>
+          <h4 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">History</h4>
           <ol className="mt-2 space-y-3">
             {events.map((ev, i) => (
               <li key={ev.id || i} className="text-sm" data-event={ev.kind}>
-                <span className="block text-xs text-ink-3">{formatWhen(ev.created_at)}</span>
+                <span className="block mono text-xs text-ink-2">{formatWhen(ev.created_at)}</span>
                 {ev.kind === "note"
                   ? <span className="block whitespace-pre-wrap break-words text-ink">{ev.note}</span>
                   : <span className="block text-ink-2">Marked <strong className="text-ink">{outcomeLabel(ev.status)}</strong></span>}
@@ -198,14 +199,14 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
           onClick={() => setOpen(true)}
           aria-controls={`${boxId}-form`}
           aria-expanded="false"
-          className={`${events.length > 0 ? "mt-3 " : ""}text-sm font-semibold text-link underline-offset-2 hover:underline`}
+          className={`${events.length > 0 ? "mt-3 " : ""}h-11 px-4 rounded-xl text-sm font-semibold text-ink bg-card-fill border border-card-edge hover:bg-secondary`}
         >
           Add a note
         </button>
       )}
       {onAddNote && open && (
         <form id={`${boxId}-form`} onSubmit={submit} className={events.length > 0 ? "mt-3" : ""}>
-          <label htmlFor={boxId} className="block text-xs font-semibold text-ink-2">Your note</label>
+          <label htmlFor={boxId} className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2">Your note</label>
           <textarea
             ref={box}
             id={boxId}
@@ -214,14 +215,14 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
             maxLength={NOTE_MAX}
             rows={3}
             placeholder="What you offered, what they said"
-            className="mt-1 w-full rounded-xl px-3 py-2 text-sm text-ink bg-card-fill border border-input"
+            className="mt-1 w-full rounded-xl px-3 py-2.5 text-base text-ink bg-card-fill border border-input placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           />
           {error && <p role="alert" className="mt-1 text-sm text-error-ink">{error}</p>}
           <div className="mt-2 flex items-center gap-2">
             <button
               type="submit"
               disabled={saving || !text.trim()}
-              className="px-4 py-2 rounded-xl text-sm font-bold bg-primary text-ink disabled:opacity-50"
+              className="h-11 px-4 rounded-xl text-sm font-semibold bg-primary text-ink disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save note"}
             </button>
@@ -229,7 +230,7 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
               type="button"
               onClick={() => { setOpen(false); setError(""); }}
               disabled={saving}
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-ink-2"
+              className="h-11 px-4 rounded-xl text-sm font-semibold text-ink-2 hover:bg-secondary"
             >
               Cancel
             </button>

@@ -46,7 +46,7 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
   const card = (r, settled) => (
     <div key={r.id}>
       {r.id === focusRating && (
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-notice-ink">From your alert</p>
+        <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.06em] text-notice-ink">From your alert</p>
       )}
       <IssueCard rating={r} ticket={tickets[r.id]} focused={r.id === focusRating} settled={settled && r.id !== focusRating}
         busy={recoveryBusy === r.id} onSetStatus={setRecovery}
@@ -70,11 +70,11 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
   return (<>
     <section className="mt-8" aria-labelledby="recovery-waiting">
       <div className="flex items-center gap-2">
-        <h2 id="recovery-waiting" className="text-lg font-bold flex items-center gap-2">
+        <h2 id="recovery-waiting" className="font-display text-xl font-bold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-error-ink" aria-hidden="true" /> Needs attention
         </h2>
         {waiting.length > 0 && (
-          <span className="rounded-full px-2 py-0.5 text-xs font-bold bg-destructive/10 text-error-ink" data-waiting-count>
+          <span className="rounded-full min-w-6 px-2 py-0.5 text-center text-xs font-bold bg-danger-muted text-error-ink" data-waiting-count>
             {waiting.length}
           </span>
         )}
@@ -94,15 +94,15 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
 
     {handled.length > 0 && (
       <section className="mt-10" aria-labelledby="recovery-handled">
-        <h2 id="recovery-handled" className="text-lg font-bold">Handled</h2>
-        <p className="mt-1 text-sm text-ink-3">An outcome is recorded. Change it if it turned out differently.</p>
+        <h2 id="recovery-handled" className="font-display text-xl font-bold">Handled</h2>
+        <p className="mt-1 text-sm text-ink-2">An outcome is recorded. Change it if it turned out differently.</p>
         <div className="mt-4 space-y-4 max-w-3xl">{handled.map((r) => card(r, true))}</div>
       </section>
     )}
 
     {stats.low.length > 0 && (
       <section className="mt-10" aria-labelledby="recovery-numbers">
-        <h2 id="recovery-numbers" className="text-lg font-bold">How recovery is going</h2>
+        <h2 id="recovery-numbers" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">How recovery is going</h2>
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-w-3xl">
           <StatTile size="md" label="Unhappy guests caught" value={stats.recovery.low} tone="bad"
             hint={stats.recovery.pickupMinutes !== null ? `Median pick-up ${stats.recovery.pickupMinutes} min` : "Tap “I’m handling it” to start the clock"} />
