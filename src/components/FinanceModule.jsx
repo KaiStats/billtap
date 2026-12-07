@@ -21,8 +21,6 @@ import EmptyState from "@/components/owner/EmptyState";
  * point on the review form.
  */
 
-const card = { background: "var(--card-fill)", border: "1px solid var(--card-edge)" };
-const muted = { color: "var(--text-tertiary)" };
 const pct = (v) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
 const usd = (v) => (v == null ? "—" : `$${Math.round(v).toLocaleString("en-US")}`);
 const monthLabel = (m) =>
@@ -75,7 +73,7 @@ const ACCEPT = ".pdf,.csv,.txt,.xlsx,application/pdf,text/csv,application/vnd.op
 
 function KindPicker({ value, onChange }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg px-3 py-2 text-sm bg-card-fill text-ink border border-input">
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-xl h-11 px-3 text-sm bg-card-fill text-ink border border-input">
       {UPLOAD_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
     </select>
   );
@@ -88,17 +86,22 @@ const OFF = "var(--error-text)";
 const pts = (d) => `${(Math.abs(d) * 100).toFixed(1)} pts`;
 
 /** The owner's targets for the latest month: on track, or over/under by how much. */
-function TargetStrip({ k, targets }) {
+function TargetStrip({ k, targets, here = false }) {
   const rows = targetStatus(k, targets);
+  if (!rows.length && here) {
+    return <p className="mt-4 text-sm text-ink-2">Set your own targets below to see which numbers are on track.</p>;
+  }
   if (!rows.length) {
-    return <p className="mt-4 text-xs" style={muted}>Set your own targets under <Link to="/restaurant-dashboard/finance" className="underline font-semibold text-link">Financial Intelligence</Link> to see which numbers are on track.</p>;
+    return <p className="mt-4 text-xs text-ink-2">Set your own targets under <Link to="/restaurant-dashboard/finance" className="underline font-semibold text-link">Financial Intelligence</Link> to see which numbers are on track.</p>;
   }
   return (
     <ul className="mt-4 grid sm:grid-cols-2 gap-2">
       {rows.map((t) => (
-        <li key={t.id} className="p-3 rounded-xl text-sm flex items-center justify-between gap-3" style={card}>
-          <span>{t.label} <span style={muted}>· target {t.direction === "max" ? "≤" : "≥"} {pct(t.target)}</span></span>
-          <span className="font-semibold whitespace-nowrap" style={{ color: t.on_track ? ON : OFF }}>
+        <li key={t.id} className="p-3 rounded-xl text-sm flex items-center justify-between gap-3 bg-card-fill border border-card-edge shadow-surface">
+          <span className="font-semibold text-ink">{t.label} <span className="font-normal text-ink-2">· target {t.direction === "max" ? "≤" : "≥"} {pct(t.target)}</span></span>
+          {/* The design's pill with a dot: green on track, red off it. */}
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${t.on_track ? "bg-success-muted text-success-muted-foreground" : "bg-danger-muted text-danger-muted-foreground"}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${t.on_track ? "bg-success" : "bg-destructive"}`} />
             {t.on_track ? "On track" : `${t.direction === "max" ? "Over" : "Under"} by ${pts(t.gap)}`}
           </span>
         </li>
@@ -123,13 +126,13 @@ function Trend({ snapshots, targets }) {
   const showTable = rows.filter((r) => r.confirmed).length >= 2;
   if (!showTable && !ly) return null;
   return (
-    <section className="mt-6 p-5 rounded-2xl overflow-x-auto" style={card} tabIndex={0} aria-label={showTable ? "Last six months" : "Compared with last year"}>
+    <section className="mt-6 p-5 rounded-2xl overflow-x-auto bg-card-fill border border-card-edge shadow-surface" tabIndex={0} aria-label={showTable ? "Last six months" : "Compared with last year"}>
       <h3 className="font-bold">{showTable ? "Last six months" : "Compared with last year"}</h3>
       {showTable && (<>
-      <p className="text-xs mt-1" style={muted}>Months you haven&apos;t confirmed show as —.{targets && Object.keys(targets).length ? " Green is on your target, red is off it." : ""}</p>
+      <p className="text-xs mt-1 text-ink-2">Months you haven&apos;t confirmed show as —.{targets && Object.keys(targets).length ? " Green is on your target, red is off it." : ""}</p>
       <table className="mt-3 w-full text-sm min-w-[480px]">
         <thead>
-          <tr style={muted}>
+          <tr className="text-ink-2">
             <th className="text-left py-2 font-normal">Month</th>
             {cols.map(([, l]) => <th key={l} className="text-right font-normal">{l}</th>)}
           </tr>
@@ -145,7 +148,7 @@ function Trend({ snapshots, targets }) {
       </table>
       </>)}
       {ly && (
-        <p className="mt-3 text-xs" style={muted}>
+        <p className="mt-3 text-xs text-ink-2">
           Same month last year: revenue {usd(ly.revenue)}, prime cost {pct(ly.prime_cost_pct)}, labor {pct(ly.labor_pct)}.
         </p>
       )}
@@ -176,25 +179,25 @@ function TargetsForm({ targets, onSaved }) {
     }
   };
   return (
-    <form onSubmit={save} className="p-5 rounded-2xl" style={card}>
+    <form onSubmit={save} className="p-5 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
       <h3 className="font-bold">Your targets</h3>
-      <p className="mt-1 text-xs" style={muted}>Your own goals, as a % of revenue. Leave one blank for no target. BillTap doesn&apos;t suggest numbers.</p>
+      <p className="mt-1 text-xs text-ink-2">Your own goals, as a % of revenue. Leave one blank for no target. BillTap doesn&apos;t suggest numbers.</p>
       <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
         {TARGET_FIELDS.map((f) => (
           <label key={f.id} className="text-sm">
-            <span className="block mb-1">{f.label} <span style={muted}>({f.direction === "max" ? "at most" : "at least"})</span></span>
+            <span className="block mb-1">{f.label} <span className="text-ink-2">({f.direction === "max" ? "at most" : "at least"})</span></span>
             <span className="flex items-center gap-1">
               <input type="text" inputMode="decimal" value={values[f.id]} aria-label={`${f.label} target, percent`}
                 onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
                 className="w-full rounded-lg px-3 py-2 bg-transparent border border-input" />
-              <span style={muted}>%</span>
+              <span className="text-ink-2">%</span>
             </span>
           </label>
         ))}
       </div>
       {error && <p className="mt-3 text-sm" style={{ color: OFF }}>{error}</p>}
       <div className="mt-4 flex items-center gap-3">
-        <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg font-semibold text-sm bg-primary text-ink">
+        <button type="submit" disabled={busy} className="h-11 px-4 rounded-xl font-semibold text-sm bg-primary text-ink shadow-surface">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save targets"}
         </button>
         {saved && <span className="text-sm flex items-center gap-1" style={{ color: ON }}><Check className="w-4 h-4" /> Saved</span>}
@@ -205,20 +208,20 @@ function TargetsForm({ targets, onSaved }) {
 
 function Insights({ data, onGenerate, busy, error, canGenerate }) {
   return (
-    <section className="mt-8 p-5 rounded-2xl" style={card}>
+    <section className="mt-8 p-5 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-notice-ink" aria-hidden="true" />
           Combined insights{data?.month ? ` — ${monthLabel(data.month)}` : ""}
         </h2>
         <button type="button" onClick={onGenerate} disabled={busy || !canGenerate}
-          className="text-sm font-semibold px-4 py-2 rounded-full disabled:opacity-50 bg-primary text-ink">
+          className="text-sm font-semibold h-11 px-4 rounded-xl disabled:opacity-50 bg-primary text-ink shadow-surface">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : data ? "Refresh" : "Generate"}
         </button>
       </div>
       {error && <p className="mt-3 text-sm text-error-ink">{error}</p>}
       {!data && !error && (
-        <p className="mt-3 text-sm" style={muted}>
+        <p className="mt-3 text-sm text-ink-2">
           {canGenerate
             ? "Compares your latest confirmed month with your guest ratings for the same month."
             : "Confirm at least one month of figures to get insights."}
@@ -230,7 +233,7 @@ function Insights({ data, onGenerate, busy, error, canGenerate }) {
             <li key={i.title}>
               <p className="font-semibold">{i.title}</p>
               <p className="mt-1 text-sm text-ink-2">{i.body}</p>
-              <p className="mt-1 text-xs" style={muted}>
+              <p className="mt-1 text-xs text-ink-2">
                 Based on: {i.fact_keys.map((k) => data.facts.find((f) => f.key === k)).filter(Boolean)
                   .map((f) => `${f.label} ${f.display}`).join(" · ")}
               </p>
@@ -239,9 +242,9 @@ function Insights({ data, onGenerate, busy, error, canGenerate }) {
         </ul>
       )}
       {data && data.insights?.length === 0 && (
-        <p className="mt-3 text-sm" style={muted}>Not enough data this month to say anything useful yet.</p>
+        <p className="mt-3 text-sm text-ink-2">Not enough data this month to say anything useful yet.</p>
       )}
-      <p className="mt-4 text-xs" style={muted}>
+      <p className="mt-4 text-xs text-ink-2">
         Written by AI from the numbers listed under each point. Things that happen in the same month are not proof one caused the other.
       </p>
     </section>
@@ -310,13 +313,12 @@ function ReviewForm({ initialUploads, canUpload, onSaved, onCancel }) {
     }
   };
 
-  const field = "mt-1 w-full rounded-lg px-3 py-2 text-sm font-semibold";
-  const fieldStyle = { background: "var(--card-fill)", border: "1px solid hsl(var(--input))", color: "var(--text-primary)" };
+  const field = "mt-1 w-full h-11 rounded-xl px-3 text-base font-semibold bg-card-fill border border-input text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <form onSubmit={save} className="mt-4 p-5 rounded-2xl" style={{ ...card, borderColor: "rgba(240,180,41,.35)" }}>
+    <form onSubmit={save} className="mt-4 p-5 rounded-2xl bg-card-fill border border-warning/40 shadow-surface">
       <h3 className="font-bold">Check these figures, then confirm</h3>
       {uploads.length > 0 && (
-        <p className="mt-1 text-xs" style={muted}>
+        <p className="mt-1 text-xs text-ink-2">
           Read by AI from {uploads.map((u) => u.file_name).join(", ")} ({merged.confidence} confidence).
           Blank means no document showed it. Anything you type is kept.
           {merged.notes ? ` Notes: ${merged.notes}` : ""}
@@ -328,26 +330,26 @@ function ReviewForm({ initialUploads, canUpload, onSaved, onCancel }) {
         </p>
       )}
       <div className="mt-4 grid sm:grid-cols-3 gap-3">
-        <label className="text-xs" style={muted}>Month
-          <input type="month" required value={values.month} onChange={set("month")} className={field} style={fieldStyle} />
+        <label className="text-xs text-ink-2">Month
+          <input type="month" required value={values.month} onChange={set("month")} className={field} />
           {errors.month && <span className="text-error-ink">{errors.month}</span>}
         </label>
         {MONEY_FIELDS.map((f) => (
-          <label key={f.id} className="text-xs" style={muted}>{f.label} ($)
-            <input inputMode="decimal" value={values[f.id]} onChange={set(f.id)} className={field} style={fieldStyle}
+          <label key={f.id} className="text-xs text-ink-2">{f.label} ($)
+            <input inputMode="decimal" value={values[f.id]} onChange={set(f.id)} className={field}
               placeholder={f.id === "beverage_cost" ? "0 if you don't sell drinks" : ""} />
             {merged.sources[f.id] && !touched.has(f.id) && <span>from {merged.sources[f.id]}</span>}
             {errors[f.id] && <span className="text-error-ink">{errors[f.id]}</span>}
           </label>
         ))}
-        <label className="text-xs" style={muted}>Covers (guests served)
-          <input inputMode="numeric" value={values.covers} onChange={set("covers")} className={field} style={fieldStyle} />
+        <label className="text-xs text-ink-2">Covers (guests served)
+          <input inputMode="numeric" value={values.covers} onChange={set("covers")} className={field} />
           {errors.covers && <span className="text-error-ink">{errors.covers}</span>}
         </label>
       </div>
       {canUpload && (
         <div className="mt-4 flex flex-wrap gap-3 items-center">
-          <span className="text-xs" style={muted}>Add another document for this month:</span>
+          <span className="text-xs text-ink-2">Add another document for this month:</span>
           <KindPicker value={kind} onChange={setKind} />
           <label className="text-xs font-semibold px-3 py-2 rounded-full cursor-pointer inline-flex items-center gap-1 border border-input">
             {adding ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />} Add file
@@ -360,7 +362,7 @@ function ReviewForm({ initialUploads, canUpload, onSaved, onCancel }) {
         <button type="submit" disabled={saving || adding} className="text-sm font-semibold px-4 py-2 rounded-full inline-flex items-center gap-2 bg-owed text-ink">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Confirm month
         </button>
-        <button type="button" onClick={onCancel} className="text-sm px-4 py-2" style={muted}>Cancel</button>
+        <button type="button" onClick={onCancel} className="text-sm h-11 px-4 rounded-xl text-ink-2 hover:bg-secondary">Cancel</button>
       </div>
     </form>
   );
@@ -386,14 +388,14 @@ function UploadBox({ onDraft }) {
   };
 
   return (
-    <div className="p-5 rounded-2xl" style={card}>
+    <div className="p-5 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
       <h3 className="font-bold flex items-center gap-2"><Upload className="w-4 h-4" aria-hidden="true" /> Add a month</h3>
-      <p className="mt-1 text-sm" style={muted}>
+      <p className="mt-1 text-sm text-ink-2">
         Upload a P&amp;L, payroll report, bank statement or POS sales report (PDF, CSV or Excel). We read the figures; you check them before anything is saved. You can add more documents for the same month on the next step.
       </p>
       <div className="mt-4 flex flex-wrap gap-3 items-center">
         <KindPicker value={kind} onChange={setKind} />
-        <label className="text-sm font-semibold px-4 py-2 rounded-full cursor-pointer inline-flex items-center gap-2 bg-primary text-ink">
+        <label className="text-sm font-semibold h-11 px-4 rounded-xl cursor-pointer inline-flex items-center gap-2 bg-primary text-ink shadow-surface">
           {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Reading…</> : <><FileText className="w-4 h-4" /> Choose file</>}
           <input type="file" accept={ACCEPT} className="sr-only" onChange={onFile} disabled={busy} />
         </label>
@@ -456,7 +458,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
 
   if (loadError) {
     return (
-      <div className="mt-8 p-5 rounded-2xl flex gap-3" style={card}>
+      <div className="mt-8 p-5 rounded-2xl flex gap-3 bg-card-fill border border-card-edge shadow-surface">
         <AlertTriangle className="w-5 h-5 shrink-0 text-error-ink" />
         <p className="text-sm">{loadError}</p>
       </div>
@@ -469,8 +471,8 @@ export default function FinanceModule({ view, ratings, threshold }) {
       <div className="mt-8">
         {latest ? (
           <>
-            <h2 className="text-lg font-bold">{monthLabel(latest.month)} at a glance</h2>
-            <p className="text-xs mt-1" style={muted}>Your latest confirmed month, and your guest ratings from the same month.</p>
+            <h2 className="font-display text-lg font-bold">{monthLabel(latest.month)} at a glance</h2>
+            <p className="text-xs mt-1 text-ink-2">Your latest confirmed month, and your guest ratings from the same month.</p>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
               <StatTile size="md" label="Revenue" value={usd(latestKpis.revenue)} />
               <StatTile size="md" label="Prime cost" value={pct(latestKpis.prime_cost_pct)} hint="Food, bev & labor ÷ revenue" />
@@ -495,8 +497,24 @@ export default function FinanceModule({ view, ratings, threshold }) {
 
   return (
     <div className="mt-8 space-y-6">
+      {/* BillTap 2.0 (Figma "22 · Financial Intelligence"): the latest
+          confirmed month first, the way the design leads with it — revenue,
+          then the three ratios, then your targets. Only confirmed figures;
+          nothing shows until a month is confirmed. */}
+      {latest && !review && (
+        <section aria-labelledby="fi-glance">
+          <p id="fi-glance" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{monthLabel(latest.month)} · confirmed P&amp;L</p>
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="col-span-2 sm:col-span-1"><StatTile label="Revenue" value={usd(latestKpis.revenue)} hint={monthLabel(latest.month)} /></div>
+            <StatTile label="Net margin" value={pct(latestKpis.net_margin)} hint="Confirmed" />
+            <StatTile label="Prime cost" value={pct(latestKpis.prime_cost_pct)} hint="Food, bev & labor ÷ revenue" />
+            <StatTile label="Labor" value={pct(latestKpis.labor_pct)} hint="of revenue" />
+          </div>
+          <TargetStrip k={latestKpis} targets={data.targets} here />
+        </section>
+      )}
       {!data.claude_configured && (
-        <p className="text-sm p-4 rounded-2xl" style={card}>
+        <p className="text-sm p-4 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
           Document reading isn&apos;t switched on yet. You can still enter months by hand.
         </p>
       )}
@@ -504,7 +522,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
         <UploadBox onDraft={(upload) => setReview({ uploads: [upload] })} />
       )}
       {!review && (
-        <button type="button" onClick={() => setReview({ uploads: [] })} className="text-sm underline" style={muted}>
+        <button type="button" onClick={() => setReview({ uploads: [] })} className="min-h-11 text-sm underline text-ink-2">
           Enter a month by hand
         </button>
       )}
@@ -520,14 +538,14 @@ export default function FinanceModule({ view, ratings, threshold }) {
           onSaved={() => { setReview(null); load(); }} />
       )}
 
-      <section className="p-5 rounded-2xl overflow-x-auto" style={card} tabIndex={0} aria-label="Confirmed months">
+      <section className="p-5 rounded-2xl overflow-x-auto bg-card-fill border border-card-edge shadow-surface" tabIndex={0} aria-label="Confirmed months">
         <h3 className="font-bold">Confirmed months</h3>
         {data.snapshots.length === 0 ? (
-          <p className="mt-2 text-sm" style={muted}>Nothing confirmed yet.</p>
+          <p className="mt-2 text-sm text-ink-2">Nothing confirmed yet.</p>
         ) : (
           <table className="mt-3 w-full text-sm min-w-[560px]">
             <thead>
-              <tr style={muted}>
+              <tr className="text-ink-2">
                 <th className="text-left py-2 font-normal">Month</th>
                 <th className="text-right font-normal">Revenue</th>
                 <th className="text-right font-normal">Food &amp; bev</th>
@@ -556,18 +574,18 @@ export default function FinanceModule({ view, ratings, threshold }) {
       </section>
 
       {data.uploads.length > 0 && (
-        <section className="p-5 rounded-2xl" style={card}>
+        <section className="p-5 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
           <h3 className="font-bold">Recent uploads</h3>
-          <p className="mt-1 text-xs" style={muted}>Original files are deleted automatically after 90 days. The figures you confirmed are kept.</p>
+          <p className="mt-1 text-xs text-ink-2">Original files are deleted automatically after 90 days. The figures you confirmed are kept.</p>
           <ul className="mt-3 space-y-2 text-sm">
             {data.uploads.map((u) => (
               <li key={u.id} className="flex justify-between gap-3">
                 <span className="truncate">{u.file_name}</span>
                 <span className="flex items-center gap-3">
-                  <span style={muted}>{{ extracted: "Not confirmed", confirmed: "Confirmed", failed: "Couldn't read", discarded: "Deleted" }[u.status]}</span>
+                  <span className="text-ink-2">{{ extracted: "Not confirmed", confirmed: "Confirmed", failed: "Couldn't read", discarded: "Deleted" }[u.status]}</span>
                   {u.has_file && (
                     <button type="button" aria-label={`Delete ${u.file_name}`} disabled={removing === u.id}
-                      onClick={() => removeUpload(u)} style={muted}>
+                      onClick={() => removeUpload(u)} className="w-11 h-11 inline-flex items-center justify-center rounded-xl text-ink-2 hover:bg-secondary">
                       {removing === u.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                     </button>
                   )}
