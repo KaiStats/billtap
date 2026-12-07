@@ -15,6 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   ArrowRightLeft, ChevronRight, Plus, Receipt, Repeat, ScanLine, Search, Shuffle, Sparkles, Users, Wallet,
+  ReceiptText,
 } from "lucide-react";
 import { listSplits } from "@/lib/splitHistory";
 import { computeTab, stillOwing } from "@/lib/runningTab";
@@ -25,7 +26,6 @@ import { useMyGroups } from "@/lib/useMyGroups";
 import { useGroupsOverview } from "@/lib/useGroupsOverview";
 import { sessionPath } from "@/lib/sessionLinks";
 import ListLayout from "@/components/ListLayout";
-import Illustration from "@/components/Illustration";
 import Seo from "@/components/Seo";
 import SettlementCenter from "@/components/groups/SettlementCenter";
 import CreateGroupSheet, { KIND_ICON } from "@/components/groups/CreateGroupSheet";
@@ -109,23 +109,29 @@ export default function Home() {
         {groups.length > 0 && <SettlementCenter standings={overview.standings} loading={overview.loading} />}
 
         {empty ? (
-          <section className="rounded-2xl p-6 space-y-5 bg-card-fill border border-card-edge shadow-surface">
-            <Illustration name="home-expenses" className="w-52 mx-auto" />
+          // BillTap 2.0 (Figma "18 · Empty home"): a dashed, tinted card that
+          // reads as "this is where things will go", a round icon, the
+          // promise, and the two ways in. Scan a bill is already the gold
+          // button above, so here Start a group is ink and Split a bill white.
+          <section className="rounded-2xl p-6 space-y-5 bg-secondary border border-dashed border-ink/20 text-center">
+            <span className="w-14 h-14 mx-auto rounded-full bg-card-fill border border-card-edge flex items-center justify-center" aria-hidden="true">
+              <ReceiptText className="w-7 h-7 text-ink" />
+            </span>
             <div>
-              <h2 className="text-xl font-bold text-foreground">{t("Keep shared money simple")}</h2>
-              <p className="text-sm text-muted-foreground mt-1">{t("Scan a bill at dinner, or keep one running tab with the people you share costs with. Everything below is free.")}</p>
+              <h2 className="font-display text-xl font-bold text-ink">{t("Keep shared money simple")}</h2>
+              <p className="text-sm text-ink-2 mt-1 max-w-xs mx-auto">{t("Scan a bill at dinner, or keep one running tab with the people you share costs with. Everything below is free.")}</p>
             </div>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5 text-left">
               {PERKS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-3 text-sm text-foreground/90">
-                  <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-4 h-4 text-primary" aria-hidden="true" /></span>
+                <li key={text} className="flex items-center gap-3 text-sm text-ink">
+                  <span className="w-8 h-8 rounded-full bg-card-fill border border-card-edge flex items-center justify-center shrink-0"><Icon className="w-4 h-4 text-ink-2" aria-hidden="true" /></span>
                   {text}
                 </li>
               ))}
             </ul>
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => setCreating(true)} className="press h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">{t("Start a group")}</button>
-              <button type="button" onClick={() => navigate("/new-receipt")} className="press h-12 rounded-xl font-bold text-ink bg-card-fill border border-card-edge shadow-surface">{t("Split a bill")}</button>
+              <button type="button" onClick={() => setCreating(true)} className="press h-12 rounded-xl bg-ink text-white font-semibold">{t("Start a group")}</button>
+              <button type="button" onClick={() => navigate("/new-receipt")} className="press h-12 rounded-xl font-semibold text-ink bg-card-fill border border-card-edge shadow-surface">{t("Split a bill")}</button>
             </div>
           </section>
         ) : (
