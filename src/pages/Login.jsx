@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { QrCode, Mail } from "lucide-react";
 import { getSupabase, authConfigured } from "@/lib/supabase";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /**
  * Sign in. Operators only — diners never see this screen.
@@ -169,7 +170,7 @@ export default function Login() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="email" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">Email</label>
+                  <SectionLabel as="label" htmlFor="email" className="block mb-1.5">Email</SectionLabel>
                   <input
                     id="email"
                     type="email"

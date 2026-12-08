@@ -17,6 +17,7 @@ import HistorySegments from "@/components/HistorySegments";
 import Money from "@/components/ui/money";
 import SplitStatusBadge from "@/components/diner/SplitStatusBadge";
 import { settlementSummary } from "../../shared/settlement.js";
+import { SectionLabel } from "@/components/ui/section-label";
 
 const SessionCard = memo(/** @param {{ session?: any, onClick?: any, [key: string]: any }} props */
 function SessionCard({ session, onClick }) {
@@ -249,9 +250,9 @@ export default function Dashboard() {
                   <p className="font-semibold text-ink text-sm">{t("Keep your bill history if you change phones")}</p>
                   <p className="text-xs text-ink-2 mt-0.5">{t("Optional. It's kept on this phone already. Saving it to an account keeps your own share of each bill, never anyone else's.")}</p>
                   {isAuthenticated ? (
-                    <button type="button" onClick={turnSyncOn} disabled={syncBusy} className="press mt-3 h-11 px-4 rounded-xl bg-ink text-white text-sm font-semibold disabled:opacity-60">
+                    <Button type="button" variant="ink" size="touch" onClick={turnSyncOn} disabled={syncBusy} className="mt-3 disabled:opacity-60">
                       {syncBusy ? t("Saving…") : t("Keep my history")}
-                    </button>
+                    </Button>
                   ) : (
                     <button type="button" onClick={() => navigate("/login?redirect=" + encodeURIComponent("/dashboard"))} className="press mt-3 min-h-11 py-2 px-4 rounded-xl border border-card-edge bg-card-fill text-ink text-sm font-semibold text-left hover:bg-secondary">
                       {t("Sign in to keep it (email or Google, free)")}
@@ -279,7 +280,7 @@ export default function Dashboard() {
               </div>
             ) : (
               <div className="space-y-2">
-                <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("All bills")} <span className="text-ink-3">· {sessions.length}</span></h2>
+                <SectionLabel as="h2">{t("All bills")} <span className="text-ink-3">· {sessions.length}</span></SectionLabel>
                 {sessions.map((session) => (
                   <SessionCard
                     key={session.id}
@@ -299,7 +300,7 @@ export default function Dashboard() {
               const older = saved.filter((x) => !onPhone.has(x.session_id));
               return (
                 <div className="space-y-2">
-                  {older.length > 0 && <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Saved in your account")}</h2>}
+                  {older.length > 0 && <SectionLabel as="h2">{t("Saved in your account")}</SectionLabel>}
                   {older.map((x) => (
                     <div key={x.session_id} className="rounded-2xl p-4 flex items-center gap-4 bg-card-fill border border-card-edge shadow-surface">
                       <div className="w-11 h-11 bg-secondary rounded-xl flex items-center justify-center shrink-0"><Receipt className="w-5 h-5 text-ink-2" aria-hidden="true" /></div>
@@ -335,10 +336,10 @@ export default function Dashboard() {
 function StatTile({ icon: Icon, label, children }) {
   return (
     <div className="rounded-2xl p-3 sm:p-4 min-w-0 bg-card-fill border border-card-edge shadow-surface">
-      <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-2">
+      <SectionLabel className="flex items-center gap-1">
         <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{label}</span>
-      </p>
+      </SectionLabel>
       <div className="mt-1.5">{children}</div>
     </div>
   );
