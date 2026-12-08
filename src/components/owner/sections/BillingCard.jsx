@@ -9,12 +9,15 @@ import { TIERS } from "../../../../shared/finance.js";
 export default function BillingCard({ restaurant, plan, billing, startCheckout, openPortal }) {
   const { tone: billingTone, heading: billingHeading, detail: billingDetail } = plan;
   return (
-        <section className="mt-12">
-          <div className="p-6 rounded-2xl flex flex-wrap gap-5 items-center justify-between"
-            style={{ background: `${billingTone}12`, border: `1px solid ${billingTone}47` }}>
+        // BillTap 2.0 (Figma "23 · Settings"): a white card like the others,
+        // "Plan and billing" as its label, the plan in the display face. The
+        // plan's tone (good / needs action) stays on the card icon.
+        <section className="mt-8">
+          <div className="p-5 sm:p-6 rounded-2xl flex flex-wrap gap-5 items-center justify-between bg-card-fill border border-card-edge shadow-surface">
             <div>
-              <h2 className="text-lg font-bold flex items-center gap-2">
-                <CreditCard className="w-4 h-4" style={{ color: billingTone }} />
+              <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">Plan and billing</p>
+              <h2 className="mt-1 font-display text-xl font-bold flex items-center gap-2 text-ink">
+                <CreditCard className="w-5 h-5 shrink-0" style={{ color: billingTone }} aria-hidden="true" />
                 {billingHeading}
               </h2>
               <p className="mt-1.5 text-sm text-ink-2">
@@ -47,7 +50,7 @@ export default function BillingCard({ restaurant, plan, billing, startCheckout, 
 
             {(restaurant.plan === "active" || restaurant.plan === "past_due") && (
               <button onClick={openPortal} disabled={billing === "portal"}
-                className="px-6 py-3 rounded-2xl font-bold flex items-center gap-2 disabled:opacity-60 border border-input text-ink">
+                className="h-11 px-5 rounded-xl font-semibold flex items-center gap-2 disabled:opacity-60 bg-card-fill border border-card-edge text-ink hover:bg-secondary">
                 {billing === "portal" && <Loader2 className="w-4 h-4 animate-spin" />}
                 Manage billing or cancel
               </button>
@@ -59,7 +62,7 @@ export default function BillingCard({ restaurant, plan, billing, startCheckout, 
                     the plan every existing page and email has sold. */}
                 {TIERS.map((t, i) => (
                   <button key={t.id} onClick={() => startCheckout(t.id)} disabled={billing === "starting" || billing === "verifying"}
-                    className={`px-6 py-3 rounded-2xl font-black flex items-center justify-between gap-4 disabled:opacity-60 text-ink ${i === 0 ? "bg-primary" : "border border-input"}`}>
+                    className={`min-h-12 px-5 py-2.5 rounded-xl font-semibold flex items-center justify-between gap-4 disabled:opacity-60 text-ink ${i === 0 ? "bg-primary shadow-surface" : "bg-card-fill border border-card-edge hover:bg-secondary"}`}>
                     <span>{billing === "verifying" ? "Confirming" : t.label}</span>
                     <span className="flex items-center gap-2">
                       {(billing === "starting" || billing === "verifying") && <Loader2 className="w-4 h-4 animate-spin" />}

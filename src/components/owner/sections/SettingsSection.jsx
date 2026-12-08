@@ -71,9 +71,9 @@ export default function SettingsSection({
             Where each one goes is in `codes` above, and it is the half an
             operator gets wrong on their own.
           */}
-          <div className="p-6 rounded-2xl bg-card-fill border border-card-edge">
-            <h2 className="text-lg font-bold flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-notice-ink" /> Your codes
+          <div className="p-5 sm:p-6 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
+            <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-2">
+              <Link2 className="w-4 h-4" aria-hidden="true" /> Your codes
             </h2>
             <p className="mt-2 text-sm text-ink-2">
               {counter
@@ -84,20 +84,20 @@ export default function SettingsSection({
             <div className="mt-5 space-y-5">
               {codes.map(({ key, url, label, where }) => (
                 <div key={key} className="flex items-start gap-5">
-                  <div className="p-3 rounded-xl bg-white shrink-0">
+                  <div className="p-3 rounded-xl bg-white border border-card-edge shrink-0">
                     <QRCodeSVG value={url} size={112} level="M" title={`QR code: ${label}`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold">{label}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-3">{where}</p>
-                    <p className="mt-2 text-xs break-all text-ink-2">{url}</p>
+                    <p className="text-base font-bold text-ink">{label}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-2">{where}</p>
+                    <p className="mt-2 mono text-xs break-all text-ink-2">{url}</p>
                     <button
                       onClick={() => navigator.clipboard?.writeText(url)}
-                      className="mt-3 text-sm font-semibold px-4 py-2 rounded-full bg-secondary">
+                      className="mt-3 h-11 text-sm font-semibold px-4 rounded-xl bg-card-fill border border-card-edge text-ink hover:bg-secondary">
                       Copy link
                     </button>
                     <a href={`/tent/${restaurant.slug}${key === "rating" ? "?rate=1" : ""}`} target="_blank" rel="noreferrer"
-                      className="mt-3 ml-2 inline-block text-sm font-semibold px-4 py-2 rounded-full bg-primary text-ink">
+                      className="mt-3 ml-2 inline-flex items-center h-11 text-sm font-semibold px-4 rounded-xl bg-card-fill border border-card-edge text-ink hover:bg-secondary">
                       Print table tent
                     </a>
                   </div>
@@ -106,9 +106,9 @@ export default function SettingsSection({
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-card-fill border border-card-edge">
-            <h2 className="text-lg font-bold flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-owed" /> Settings
+          <div className="p-5 sm:p-6 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
+            <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4" aria-hidden="true" /> Settings
             </h2>
             <div className="mt-5 space-y-4">
               {/*
@@ -124,7 +124,7 @@ export default function SettingsSection({
                 being a switch anybody can lose reviews by getting wrong.
               */}
               <div>
-                <label htmlFor="ss" className="block text-xs mb-2 text-ink-2">
+                <label htmlFor="ss" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
                   How do guests pay?
                 </label>
                 <select id="ss" className={field} value={form.service_style}
@@ -132,7 +132,7 @@ export default function SettingsSection({
                   <option className="bg-background" value="table">We bring the check at the end</option>
                   <option className="bg-background" value="counter">They pay at the counter first</option>
                 </select>
-                <p className="mt-1.5 text-xs text-ink-3">
+                <p className="mt-1.5 text-sm text-ink-2">
                   Sets which screen a plain scan of your link opens on. Pay-first rooms
                   get the stars straight away — there is no check to split, and asking at
                   the register would be asking about a meal nobody has eaten yet.
@@ -140,13 +140,13 @@ export default function SettingsSection({
               </div>
 
               <div>
-                <label htmlFor="g" className="block text-xs mb-2 text-ink-2">
+                <label htmlFor="g" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
                   Google review link
                 </label>
                 <input id="g" className={field} value={form.google_review_url}
                   onChange={(e) => setForm({ ...form, google_review_url: e.target.value })}
                   placeholder="https://g.page/r/.../review" />
-                <p className="mt-1.5 text-xs text-ink-3">
+                <p className="mt-1.5 text-sm text-ink-2">
                   Happy guests go straight here. Without it, the handoff button stays disabled.
                 </p>
               </div>
@@ -160,9 +160,9 @@ export default function SettingsSection({
                 Blank is a legitimate answer and stays blank — the save omits
                 an empty box rather than sending it as a zero.
               */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 items-end">
                 <div>
-                  <label htmlFor="grc" className="block text-xs mb-2 text-ink-2">
+                  <label htmlFor="grc" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
                     Google reviews today
                   </label>
                   <input id="grc" className={field} type="number" inputMode="numeric"
@@ -172,7 +172,7 @@ export default function SettingsSection({
                     placeholder="89" />
                 </div>
                 <div>
-                  <label htmlFor="grs" className="block text-xs mb-2 text-ink-2">
+                  <label htmlFor="grs" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
                     Star average
                   </label>
                   <input id="grs" className={field} type="number" inputMode="decimal"
@@ -181,7 +181,7 @@ export default function SettingsSection({
                     onChange={(e) => setForm({ ...form, google_rating: e.target.value })}
                     placeholder="4.1" />
                 </div>
-                <p className="col-span-2 -mt-1 text-xs text-ink-3">
+                <p className="col-span-2 -mt-1 text-sm text-ink-2">
                   Open your Google listing and copy what it says. The first time you save these
                   we remember them as your starting point, so the panel above can show what
                   BillTap actually earned you. Update them whenever you like.
@@ -189,23 +189,23 @@ export default function SettingsSection({
               </div>
 
               <div>
-                <label htmlFor="a" className="block text-xs mb-2 text-ink-2">Alert email</label>
+                <label htmlFor="a" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">Alert email</label>
                 <input id="a" className={field} type="email" value={form.alert_email}
                   onChange={(e) => setForm({ ...form, alert_email: e.target.value })} />
               </div>
               <div>
-                <label htmlFor="p" className="block text-xs mb-2 text-ink-2">
+                <label htmlFor="p" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
                   Alert phone (text messages)
                 </label>
                 <input id="p" className={field} type="tel" inputMode="tel"
                   value={form.alert_phone} placeholder="(702) 555-0134"
                   onChange={(e) => setForm({ ...form, alert_phone: e.target.value })} />
-                <p className="mt-1.5 text-xs text-ink-3">
+                <p className="mt-1.5 text-sm text-ink-2">
                   Leave blank for email only.
                 </p>
               </div>
               <div>
-                <label htmlFor="t" className="block text-xs mb-2 text-ink-2">
+                <label htmlFor="t" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
                   Alert me at or below
                 </label>
                 <select id="t" className={field} value={form.rating_threshold}
@@ -220,14 +220,14 @@ export default function SettingsSection({
                   Google link. An operator who set it to 4 to get more alerts
                   was, without knowing, switching off four-star reviews.
                 */}
-                <p className="mt-1.5 text-xs text-ink-3">
+                <p className="mt-1.5 text-sm text-ink-2">
                   Sets when we page you, nothing else. Every guest is shown your
                   Google link either way.
                 </p>
               </div>
               {formError && <p className="text-sm text-error-ink" role="alert">{formError}</p>}
               <button onClick={save} disabled={saving}
-                className="w-full py-3.5 rounded-2xl font-black flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-ink">
+                className="w-full h-12 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-ink shadow-surface">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {savedAt && !saving ? "Saved" : "Save settings"}
               </button>
@@ -236,7 +236,7 @@ export default function SettingsSection({
                   it. Save first: it uses the saved email and phone. */}
               <div className="pt-4 border-t border-card-edge">
                 <button onClick={sendTest} disabled={testAlert === "sending"}
-                  className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-60 bg-secondary text-ink">
+                  className="w-full h-12 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-card-fill border border-card-edge text-ink hover:bg-secondary">
                   {testAlert === "sending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />}
                   Send a test alert
                 </button>
@@ -260,7 +260,7 @@ export default function SettingsSection({
                       </p>
                     ))}
                     {testAlert.email?.ok && (
-                      <p className="text-xs text-ink-3">
+                      <p className="text-sm text-ink-2">
                         Not in your inbox within a minute? Check Spam, and mark it &ldquo;Not spam&rdquo;.
                       </p>
                     )}
