@@ -90,7 +90,12 @@ export default function OwnerShell({ name, subline = null, current, children, sw
     <div className="min-h-screen lg:flex bg-background text-ink">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r px-4 py-8 sticky top-0 h-screen bg-card-fill border-card-edge">
-        <div className="px-3 text-xs font-bold uppercase tracking-[0.08em] text-ink-2">BillTap for restaurants</div>
+        <div className="px-3">
+          <div className="text-xs font-bold uppercase tracking-[0.08em] text-ink-2">BillTap for restaurants</div>
+          {/* Which room you are in, where the eye starts on a laptop. Not a
+              heading: the page's h1 already names it. */}
+          <div className="mt-1 font-display text-lg font-bold text-ink truncate" aria-hidden="true">{name}</div>
+        </div>
         <nav aria-label="Restaurant" className="mt-6 flex flex-col gap-1">
           {OWNER_SECTIONS.map((s) => item(s))}
         </nav>
