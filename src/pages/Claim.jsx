@@ -25,6 +25,7 @@ import LanguageSwitch from "@/components/LanguageSwitch";
 import AvatarStack from "@/components/diner/AvatarStack";
 import WhoIsJoining from "@/components/diner/WhoIsJoining";
 import { tx } from "@/lib/tx";
+import { SectionLabel } from "@/components/ui/section-label";
 
 // The diner's way into a running tab with this table (one app: a meal split
 // can become part of a group). Lazy: most diners never open it.
@@ -878,7 +879,7 @@ export default function Claim() {
               into its own section: a row that jumped sections on the tap
               would move out from under the thumb that tapped it. */}
           {unclaimedCount > 0 && items.length < 8 && (
-            <p className="text-xs font-bold uppercase tracking-[0.06em] text-owe">{t("Still unclaimed ({n})", { n: unclaimedCount })}</p>
+            <SectionLabel className="text-owe">{t("Still unclaimed ({n})", { n: unclaimedCount })}</SectionLabel>
           )}
           <div className="flex gap-2 items-center pb-1">
             {items.length >= 8 && (
@@ -1085,7 +1086,7 @@ export default function Claim() {
               }
             </p>
             <div className="mt-6 p-4 rounded-xl bg-secondary border border-card-edge">
-              <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1">{t("Your share")}</p>
+              <SectionLabel className="mb-1">{t("Your share")}</SectionLabel>
               <p className="mono text-4xl font-bold tabular-nums text-ink">${myShare.toFixed(2)}</p>
             </div>
           </div>
@@ -1159,7 +1160,7 @@ export default function Claim() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="rounded-xl border border-card-edge bg-secondary p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1">{t("Send to:")}</p>
+                <SectionLabel className="mb-1">{t("Send to:")}</SectionLabel>
                 <div className="flex items-center justify-between gap-1">
                   <p className="text-lg font-bold text-ink break-all">{session.host_payment_info.handle}</p>
                   <Button
@@ -1278,7 +1279,7 @@ export default function Claim() {
             myMyClaimed.length > 0 ? (
               <div className="flex justify-between items-center">
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("You owe")}</div>
+                  <SectionLabel as="div">{t("You owe")}</SectionLabel>
                   {/* Never make a guest guess how the total was built: items, tax
                       and tip each on their own line (BillTap 2.0, step 4). The
                       tip is the one the host chose for the table; BillTap adds
@@ -1312,7 +1313,7 @@ export default function Claim() {
           ) : (
             <div className="flex justify-between items-center">
               <div>
-                <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("You owe")}</div>
+                <SectionLabel as="div">{t("You owe")}</SectionLabel>
                 <div className="text-xs text-ink-2">
                   {splitMode === "even"
                     ? t("{amount} ÷ {n}, tax & tip included", { amount: `$${(session.total_amount || 0).toFixed(2)}`, n: participants.length })
@@ -1347,12 +1348,13 @@ export default function Claim() {
                 </p>
               )}
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="white" size="cta"
                   onClick={() => { clearHandoff(sessionId, myId); setHandoff(null); }}
-                  className="flex-1 h-12 rounded-xl font-semibold text-sm bg-card-fill border border-card-edge text-ink"
+                  className="flex-1 px-0 text-sm"
                 >
                   {t("No, I didn't pay")}
-                </button>
+                </Button>
                 <button
                   onClick={markMePaid}
                   className="press flex-[1.4] h-12 rounded-xl font-semibold bg-primary text-primary-foreground shadow-surface"

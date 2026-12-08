@@ -3,6 +3,8 @@ import { ISSUES } from "../../shared/guest-recovery.js";
 import { Star, Loader2, Check, ExternalLink } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { t } from "../../shared/i18n.js";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -461,7 +463,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
                 </button>
               ))}
             </div>
-            <label htmlFor="rating-comment" className="mt-5 block text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("What happened?")}</label>
+            <SectionLabel as="label" htmlFor="rating-comment" className="mt-5 block">{t("What happened?")}</SectionLabel>
             <textarea
               id="rating-comment"
               rows={4} value={comment} onChange={(e) => setComment(e.target.value)}
@@ -581,12 +583,9 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
             <p className="mt-2 text-sm text-ink-2">
               {t("Enjoy the rest of your night.")}
             </p>
-            <button
-              onClick={onDismiss}
-              className="mt-6 w-full h-12 rounded-xl font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary"
-            >
+            <Button variant="white" size="cta" onClick={onDismiss} className="mt-6 w-full">
               {t("Done")}
-            </button>
+            </Button>
           </div>
         )}
       </div>
