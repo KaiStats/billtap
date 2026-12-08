@@ -3410,7 +3410,8 @@ test('the homepage has a visible "For restaurants" button and the restaurants ba
     assert.ok(await button.isVisible(), 'on a phone too');
     assert.notEqual(await button.evaluate((a) => getComputedStyle(a).borderTopWidth), '0px', 'drawn as a button, not a text link');
     const order = await page.evaluate(() => {
-      const band = [...document.querySelectorAll('h2')].find((h) => /bad night before the guest leaves/.test(h.textContent));
+      // BillTap 2.0 (Figma 27/29): the band is now "Own a restaurant?".
+      const band = [...document.querySelectorAll('h2')].find((h) => /Own a restaurant\?/.test(h.textContent));
       const homeCard = document.getElementById('home-life');
       const pricing = document.getElementById('pricing');
       return {
