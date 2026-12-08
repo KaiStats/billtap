@@ -38,6 +38,9 @@ import { tx } from "@/lib/tx";
 import Money from "@/components/ui/money";
 import { firstName as firstNameOf } from "@/lib/userName";
 import SplitStatusBadge from "@/components/diner/SplitStatusBadge";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
+import { Pill } from "@/components/ui/pill";
 
 const PERKS = [
   { icon: Users, text: t("Add anyone by name. Nobody has to sign up") },
@@ -130,8 +133,8 @@ export default function Home() {
               ))}
             </ul>
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => setCreating(true)} className="press h-12 rounded-xl bg-ink text-white font-semibold">{t("Start a group")}</button>
-              <button type="button" onClick={() => navigate("/new-receipt")} className="press h-12 rounded-xl font-semibold text-ink bg-card-fill border border-card-edge shadow-surface">{t("Split a bill")}</button>
+              <Button type="button" variant="ink" size="cta" onClick={() => setCreating(true)} className="px-2">{t("Start a group")}</Button>
+              <Button type="button" variant="white" size="cta" onClick={() => navigate("/new-receipt")} className="px-2 shadow-surface">{t("Split a bill")}</Button>
             </div>
           </section>
         ) : (
@@ -139,7 +142,7 @@ export default function Home() {
             {groups.length > 0 && (
               <section aria-labelledby="home-groups">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 id="home-groups" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Your groups")}</h2>
+                  <SectionLabel as="h2" id="home-groups">{t("Your groups")}</SectionLabel>
                   <button type="button" onClick={() => setCreating(true)} className="press min-h-11 text-sm font-semibold text-link flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("New group")}</button>
                 </div>
                 <div className="space-y-2">
@@ -158,9 +161,7 @@ export default function Home() {
                           </p>
                         </div>
                         {net === 0 && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-2.5 py-1 text-xs font-bold text-success-muted-foreground">
-                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />{t("settled")}
-                          </span>
+                          <Pill tone="success" dot className="font-bold">{t("settled")}</Pill>
                         )}
                         {net !== null && net !== 0 && (
                           <span className="text-right">
@@ -180,7 +181,7 @@ export default function Home() {
               <section aria-labelledby="home-tab">
                 <div className="flex items-center gap-2 mb-3">
                   <Receipt className="w-4 h-4 text-ink-2" aria-hidden="true" />
-                  <h2 id="home-tab" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Bills still settling")}</h2>
+                  <SectionLabel as="h2" id="home-tab">{t("Bills still settling")}</SectionLabel>
                   <span className="ml-auto text-xs font-bold px-2 py-0.5 rounded-full bg-secondary text-ink">{t("PRO")}</span>
                 </div>
                 <p className="text-sm text-ink-2 mb-2">
@@ -238,7 +239,7 @@ export default function Home() {
 
             {!results && activity.length > 0 && (
               <section aria-labelledby="home-activity">
-                <h2 id="home-activity" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-3">{t("Recent activity")}</h2>
+                <SectionLabel as="h2" id="home-activity" className="mb-3">{t("Recent activity")}</SectionLabel>
                 <div className="rounded-2xl divide-y divide-card-edge overflow-hidden bg-card-fill border border-card-edge shadow-surface">
                   {activity.map((a) => (
                     <button key={a.key} type="button" onClick={() => navigate(`/g/${a.groupId}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-secondary">
@@ -263,7 +264,7 @@ export default function Home() {
             {splits.length > 0 && (
               <section aria-labelledby="home-splits">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 id="home-splits" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Recent bills")}</h2>
+                  <SectionLabel as="h2" id="home-splits">{t("Recent bills")}</SectionLabel>
                   <button type="button" onClick={() => navigate("/dashboard")} className="press min-h-11 text-sm font-semibold text-link">{t("All bills")}</button>
                 </div>
                 <div className="space-y-2">

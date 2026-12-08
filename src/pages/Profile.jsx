@@ -13,6 +13,7 @@ import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight, CreditCard } 
 import ErrorNotice from "@/components/ErrorNotice";
 import { t } from "../../shared/i18n.js";
 import LanguageSwitch from "@/components/LanguageSwitch";
+import { SectionLabel } from "@/components/ui/section-label";
 import { tx } from "@/lib/tx";
 
 export default function Profile() {
@@ -268,7 +269,7 @@ export default function Profile() {
         <div className="rounded-2xl p-5 space-y-4 bg-card-fill border border-card-edge shadow-surface">
           <div className="flex items-center gap-2 text-error-ink">
             <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-            <h2 className="text-xs font-bold uppercase tracking-[0.06em]">{t("Danger zone")}</h2>
+            <SectionLabel as="h2" className="text-error-ink">{t("Danger zone")}</SectionLabel>
           </div>
 
           {!showDeleteConfirm ? (
