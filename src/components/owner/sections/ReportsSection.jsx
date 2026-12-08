@@ -1,5 +1,6 @@
 import { Download, Users } from "lucide-react";
 import RestaurantReport from "@/components/RestaurantReport";
+import { Button } from "@/components/ui/button";
 
 /** Reports: the monthly report and the guest list. */
 export default function ReportsSection({ restaurant, contacts }) {
@@ -37,10 +38,9 @@ export default function ReportsSection({ restaurant, contacts }) {
             <h2 className="font-display text-lg font-bold flex items-center gap-2">
               <Users className="w-4 h-4 text-ink-2" aria-hidden="true" /> Your guest list
             </h2>
-            <button onClick={exportCsv} disabled={!contacts.length}
-              className="h-11 text-sm font-semibold px-4 rounded-xl flex items-center gap-2 disabled:opacity-40 bg-card-fill border border-card-edge text-ink hover:bg-secondary">
+            <Button variant="white" size="touch" onClick={exportCsv} disabled={!contacts.length} className="disabled:opacity-40 [&_svg]:size-3.5">
               <Download className="w-3.5 h-3.5" aria-hidden="true" /> Export CSV
-            </button>
+            </Button>
           </div>
           {contacts.length === 0 ? (
             <p className="px-5 pb-5 text-sm text-ink-2">

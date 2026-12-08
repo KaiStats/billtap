@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { TrendingUp, TrendingDown, Minus, Clock, Repeat } from "lucide-react";
 import { invoke } from "@/api/functions";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /**
  * "Last 30 days": what changed, not just what happened (plan step 4.2).
@@ -34,7 +35,7 @@ function Change({ value, unit = "", betterWhen = "up", digits = 0 }) {
 function Card({ title, children }) {
   return (
     <div className="p-5 rounded-2xl min-w-0 bg-card-fill border border-card-edge shadow-surface">
-      <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{title}</h3>
+      <SectionLabel as="h3">{title}</SectionLabel>
       <div className="mt-2">{children}</div>
     </div>
   );
@@ -138,7 +139,7 @@ export default function RestaurantReport() {
 
       {complaints.length > 0 && (
         <div className="p-5 rounded-2xl min-w-0 bg-card-fill border border-card-edge shadow-surface">
-          <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">What guests complained about</h3>
+          <SectionLabel as="h3">What guests complained about</SectionLabel>
           <ul className="mt-2 divide-y divide-card-edge">
             {complaints.map((c) => (
               <li key={c.id} className="py-2.5 flex items-center justify-between gap-3 text-base">

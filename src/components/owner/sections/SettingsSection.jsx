@@ -2,6 +2,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { AlertTriangle, Link2, Loader2, Save, TrendingUp } from "lucide-react";
 import BillingCard from "./BillingCard";
 import { field } from "../ownerStyles";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 
 /** Settings: billing, the two codes, and the restaurant's settings form. */
 export default function SettingsSection({
@@ -72,9 +74,9 @@ export default function SettingsSection({
             operator gets wrong on their own.
           */}
           <div className="p-5 sm:p-6 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
-            <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-2">
+            <SectionLabel as="h2" className="flex items-center gap-2">
               <Link2 className="w-4 h-4" aria-hidden="true" /> Your codes
-            </h2>
+            </SectionLabel>
             <p className="mt-2 text-sm text-ink-2">
               {counter
                 ? "You take the money first, so the rating code is the one that matters. Print it big."
@@ -91,11 +93,12 @@ export default function SettingsSection({
                     <p className="text-base font-bold text-ink">{label}</p>
                     <p className="mt-1 text-sm leading-relaxed text-ink-2">{where}</p>
                     <p className="mt-2 mono text-xs break-all text-ink-2">{url}</p>
-                    <button
+                    <Button
+                      variant="white" size="touch"
                       onClick={() => navigator.clipboard?.writeText(url)}
-                      className="mt-3 h-11 text-sm font-semibold px-4 rounded-xl bg-card-fill border border-card-edge text-ink hover:bg-secondary">
+                      className="mt-3">
                       Copy link
-                    </button>
+                    </Button>
                     <a href={`/tent/${restaurant.slug}${key === "rating" ? "?rate=1" : ""}`} target="_blank" rel="noreferrer"
                       className="mt-3 ml-2 inline-flex items-center h-11 text-sm font-semibold px-4 rounded-xl bg-card-fill border border-card-edge text-ink hover:bg-secondary">
                       Print table tent
@@ -107,9 +110,9 @@ export default function SettingsSection({
           </div>
 
           <div className="p-5 sm:p-6 rounded-2xl bg-card-fill border border-card-edge shadow-surface">
-            <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-2">
+            <SectionLabel as="h2" className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4" aria-hidden="true" /> Settings
-            </h2>
+            </SectionLabel>
             <div className="mt-5 space-y-4">
               {/*
                 The one setting that changes what a guest sees before they have
@@ -124,9 +127,9 @@ export default function SettingsSection({
                 being a switch anybody can lose reviews by getting wrong.
               */}
               <div>
-                <label htmlFor="ss" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
+                <SectionLabel as="label" htmlFor="ss" className="block mb-1.5">
                   How do guests pay?
-                </label>
+                </SectionLabel>
                 <select id="ss" className={field} value={form.service_style}
                   onChange={(e) => setForm({ ...form, service_style: e.target.value })}>
                   <option className="bg-background" value="table">We bring the check at the end</option>
@@ -140,9 +143,9 @@ export default function SettingsSection({
               </div>
 
               <div>
-                <label htmlFor="g" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
+                <SectionLabel as="label" htmlFor="g" className="block mb-1.5">
                   Google review link
-                </label>
+                </SectionLabel>
                 <input id="g" className={field} value={form.google_review_url}
                   onChange={(e) => setForm({ ...form, google_review_url: e.target.value })}
                   placeholder="https://g.page/r/.../review" />
@@ -162,9 +165,9 @@ export default function SettingsSection({
               */}
               <div className="grid grid-cols-2 gap-3 items-end">
                 <div>
-                  <label htmlFor="grc" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
+                  <SectionLabel as="label" htmlFor="grc" className="block mb-1.5">
                     Google reviews today
-                  </label>
+                  </SectionLabel>
                   <input id="grc" className={field} type="number" inputMode="numeric"
                     min="0" step="1"
                     value={form.google_review_count}
@@ -172,9 +175,9 @@ export default function SettingsSection({
                     placeholder="89" />
                 </div>
                 <div>
-                  <label htmlFor="grs" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
+                  <SectionLabel as="label" htmlFor="grs" className="block mb-1.5">
                     Star average
-                  </label>
+                  </SectionLabel>
                   <input id="grs" className={field} type="number" inputMode="decimal"
                     min="0" max="5" step="0.1"
                     value={form.google_rating}
@@ -189,14 +192,14 @@ export default function SettingsSection({
               </div>
 
               <div>
-                <label htmlFor="a" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">Alert email</label>
+                <SectionLabel as="label" htmlFor="a" className="block mb-1.5">Alert email</SectionLabel>
                 <input id="a" className={field} type="email" value={form.alert_email}
                   onChange={(e) => setForm({ ...form, alert_email: e.target.value })} />
               </div>
               <div>
-                <label htmlFor="p" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
+                <SectionLabel as="label" htmlFor="p" className="block mb-1.5">
                   Alert phone (text messages)
-                </label>
+                </SectionLabel>
                 <input id="p" className={field} type="tel" inputMode="tel"
                   value={form.alert_phone} placeholder="(702) 555-0134"
                   onChange={(e) => setForm({ ...form, alert_phone: e.target.value })} />
@@ -205,9 +208,9 @@ export default function SettingsSection({
                 </p>
               </div>
               <div>
-                <label htmlFor="t" className="block text-xs font-bold uppercase tracking-[0.06em] mb-1.5 text-ink-2">
+                <SectionLabel as="label" htmlFor="t" className="block mb-1.5">
                   Alert me at or below
-                </label>
+                </SectionLabel>
                 <select id="t" className={field} value={form.rating_threshold}
                   onChange={(e) => setForm({ ...form, rating_threshold: Number(e.target.value) })}>
                   {[1, 2, 3, 4].map((n) => (
@@ -226,20 +229,18 @@ export default function SettingsSection({
                 </p>
               </div>
               {formError && <p className="text-sm text-error-ink" role="alert">{formError}</p>}
-              <button onClick={save} disabled={saving}
-                className="w-full h-12 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-primary text-ink shadow-surface">
+              <Button variant="gold" size="cta" onClick={save} disabled={saving} className="w-full disabled:opacity-60">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {savedAt && !saving ? "Saved" : "Save settings"}
-              </button>
+              </Button>
 
               {/* Prove the alert reaches a phone before the restaurant relies on
                   it. Save first: it uses the saved email and phone. */}
               <div className="pt-4 border-t border-card-edge">
-                <button onClick={sendTest} disabled={testAlert === "sending"}
-                  className="w-full h-12 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-card-fill border border-card-edge text-ink hover:bg-secondary">
+                <Button variant="white" size="cta" onClick={sendTest} disabled={testAlert === "sending"} className="w-full disabled:opacity-60">
                   {testAlert === "sending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />}
                   Send a test alert
-                </button>
+                </Button>
                 {testAlert && testAlert !== "sending" && (
                   <div className="mt-3 text-sm space-y-1" role="status">
                     {[["Email", testAlert.email], ["Text", testAlert.sms]].filter(([, r]) => r).map(([label, r]) => (

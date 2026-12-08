@@ -1,5 +1,7 @@
 import { CreditCard, Loader2 } from "lucide-react";
 import { TIERS } from "../../../../shared/finance.js";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 
 /**
  * The plan, what it costs, and the way to change it. Shown on Settings, and on
@@ -15,7 +17,7 @@ export default function BillingCard({ restaurant, plan, billing, startCheckout, 
         <section className="mt-8">
           <div className="p-5 sm:p-6 rounded-2xl flex flex-wrap gap-5 items-center justify-between bg-card-fill border border-card-edge shadow-surface">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">Plan and billing</p>
+              <SectionLabel>Plan and billing</SectionLabel>
               <h2 className="mt-1 font-display text-xl font-bold flex items-center gap-2 text-ink">
                 <CreditCard className="w-5 h-5 shrink-0" style={{ color: billingTone }} aria-hidden="true" />
                 {billingHeading}
@@ -49,11 +51,10 @@ export default function BillingCard({ restaurant, plan, billing, startCheckout, 
             </div>
 
             {(restaurant.plan === "active" || restaurant.plan === "past_due") && (
-              <button onClick={openPortal} disabled={billing === "portal"}
-                className="h-11 px-5 rounded-xl font-semibold flex items-center gap-2 disabled:opacity-60 bg-card-fill border border-card-edge text-ink hover:bg-secondary">
+              <Button variant="white" size="touch" onClick={openPortal} disabled={billing === "portal"} className="px-5 text-base disabled:opacity-60">
                 {billing === "portal" && <Loader2 className="w-4 h-4 animate-spin" />}
                 Manage billing or cancel
-              </button>
+              </Button>
             )}
 
             {restaurant.plan !== "active" && restaurant.plan !== "past_due" && (

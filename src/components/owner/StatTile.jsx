@@ -1,4 +1,5 @@
 import React from "react";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /**
  * One number on the owner side: a label, the value, and a line of context.
@@ -39,7 +40,7 @@ export default function StatTile({ label, value, hint, tone = "neutral", size = 
       // number in mono, then its context — the order the eye wants.
       className={`${size === "lg" ? "p-5" : "p-4"} rounded-2xl min-w-0 break-words bg-card-fill border border-card-edge shadow-surface`}
     >
-      <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{label}</div>
+      <SectionLabel as="div">{label}</SectionLabel>
       <div className={`mono mt-1.5 ${size === "lg" ? "text-4xl" : "text-2xl"} font-bold tabular-nums ${TONE[tone] || TONE.neutral}`}>
         {value}
       </div>
