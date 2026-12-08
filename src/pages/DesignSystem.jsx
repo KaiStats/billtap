@@ -7,6 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Pill } from "@/components/ui/pill";
+import { SegmentedControl } from "@/components/ui/segmented";
+import { Field } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -70,6 +74,8 @@ export default function DesignSystem() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmFails, setConfirmFails] = useState(false);
   const [lastResult, setLastResult] = useState("");
+  const [interval, setInterval_] = useState("monthly");
+  const [amount, setAmount] = useState("");
 
   // Stands in for a server call so the dialog's waiting and failure states can
   // be seen. Nothing is sent anywhere.
@@ -152,6 +158,46 @@ export default function DesignSystem() {
             <Button size="lg">Large</Button>
             <Button size="xl">Extra large</Button>
             <Button size="icon" variant="outline" aria-label="Copy"><Copy aria-hidden="true" /></Button>
+          </div>
+        </Section>
+
+        <Section id="ds-2" title="2.0 screen components" note="What the redesigned screens use. One gold action per screen; the rest are ink or white. Every control is at least 44px.">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="gold" size="cta">Split a bill, free</Button>
+            <Button variant="ink" size="cta">Start a group</Button>
+            <Button variant="white" size="cta">See how it works</Button>
+            <Button variant="white" size="touch">Add a note</Button>
+            <Button variant="inline" size="touch" className="px-0">Or see it with your name on it</Button>
+            <Button variant="white" size="icon-touch" aria-label="Copy the link"><Copy aria-hidden="true" /></Button>
+          </div>
+          <div className="space-y-2">
+            <SectionLabel>You&apos;re owed</SectionLabel>
+            <SectionLabel as="h3">What happened?</SectionLabel>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Pill dot>Best value</Pill>
+            <Pill>Sample alert</Pill>
+            <Pill tone="success" dot>Settled</Pill>
+            <Pill tone="warning" dot>Waiting for Maya</Pill>
+            <Pill tone="danger" dot>Alert sent</Pill>
+            <Pill tone="info" dot>Sent to Google</Pill>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <SegmentedControl
+              label="Billing interval"
+              value={interval}
+              onChange={setInterval_}
+              options={[{ value: "monthly", label: "Monthly" }, { value: "annual", label: "Yearly" }]}
+            />
+            <span className="text-sm text-ink-2" data-testid="ds-interval">Chosen: {interval}</span>
+          </div>
+          <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+            <Field label="What was it for?" hint="Shown to everyone in the group.">
+              <Input placeholder="Costco run" autoComplete="off" />
+            </Field>
+            <Field label="Amount" error={amount && !/^\d+(\.\d{1,2})?$/.test(amount) ? "Enter an amount, like 42.50." : null}>
+              <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" autoComplete="off" />
+            </Field>
           </div>
         </Section>
 

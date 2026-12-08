@@ -30,6 +30,17 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-accent",
         ghost: "text-foreground/80 hover:bg-accent hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline active:scale-100",
+        // ── BillTap 2.0 screen variants (Figma, Dec 2026) ──────────────────
+        // What the redesigned screens wrote by hand, as one source. One gold
+        // action per screen; the rest are ink or white.
+        //   gold:  the screen's one action. Ink label on gold, no glow.
+        //   ink:   a strong action that is not the screen's main one.
+        //   white: secondary. A white card with the hairline edge.
+        //   inline: an underlined link in the link colour (not gold text).
+        gold: "bg-primary text-ink shadow-surface hover:brightness-105",
+        ink: "bg-ink text-white hover:bg-ink/90",
+        white: "bg-card-fill border border-card-edge text-ink hover:bg-secondary",
+        inline: "text-link underline underline-offset-4 active:scale-100",
       },
       size: {
         default: "h-10 px-5 py-2",
@@ -37,6 +48,10 @@ const buttonVariants = cva(
         lg: "h-12 rounded-xl px-8 text-base",
         xl: "h-14 rounded-xl px-9 text-base",
         icon: "h-10 w-10",
+        // 2.0 sizes, both at least the 44px touch target.
+        touch: "h-11 rounded-xl px-4 text-sm",
+        cta: "h-12 rounded-xl px-6 text-base",
+        "icon-touch": "h-11 w-11 rounded-full",
       },
     },
     defaultVariants: {
