@@ -13,6 +13,7 @@ import { shareCardLines, drawShareCard, shareCardImage } from "@/lib/shareCard";
 import ActivityList from "./ActivityList";
 import BillingCard from "./BillingCard";
 import FinanceLocked from "./FinanceLocked";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /** Overview: the numbers, who needs you now, the trend, today, and the money. */
 export default function OverviewSection({
@@ -134,7 +135,7 @@ export default function OverviewSection({
           <div className="mt-3 p-5 rounded-2xl bg-success-muted border border-success/20">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <div className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">Your Google listing since BillTap</div>
+                <SectionLabel as="div">Your Google listing since BillTap</SectionLabel>
                 <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                   {lift.countDelta !== null && (
                     <span className={`mono text-3xl font-bold ${lift.countDelta < 0 ? "text-error-ink" : "text-owed"}`}>

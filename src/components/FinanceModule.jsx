@@ -10,6 +10,9 @@ import {
 import { excelFileToCsv } from "@/lib/excelToCsv";
 import StatTile from "@/components/owner/StatTile";
 import EmptyState from "@/components/owner/EmptyState";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
+import { Pill as UiPill } from "@/components/ui/pill";
 
 /**
  * Financial Intelligence, inside the restaurant dashboard.
@@ -100,10 +103,9 @@ function TargetStrip({ k, targets, here = false }) {
         <li key={t.id} className="p-3 rounded-xl text-sm flex items-center justify-between gap-3 bg-card-fill border border-card-edge shadow-surface">
           <span className="font-semibold text-ink">{t.label} <span className="font-normal text-ink-2">· target {t.direction === "max" ? "≤" : "≥"} {pct(t.target)}</span></span>
           {/* The design's pill with a dot: green on track, red off it. */}
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${t.on_track ? "bg-success-muted text-success-muted-foreground" : "bg-danger-muted text-danger-muted-foreground"}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${t.on_track ? "bg-success" : "bg-destructive"}`} />
+          <UiPill tone={t.on_track ? "success" : "danger"} dot className="py-0.5 font-bold whitespace-nowrap">
             {t.on_track ? "On track" : `${t.direction === "max" ? "Over" : "Under"} by ${pts(t.gap)}`}
-          </span>
+          </UiPill>
         </li>
       ))}
     </ul>
@@ -197,9 +199,9 @@ function TargetsForm({ targets, onSaved }) {
       </div>
       {error && <p className="mt-3 text-sm" style={{ color: OFF }}>{error}</p>}
       <div className="mt-4 flex items-center gap-3">
-        <button type="submit" disabled={busy} className="h-11 px-4 rounded-xl font-semibold text-sm bg-primary text-ink shadow-surface">
+        <Button type="submit" variant="gold" size="touch" disabled={busy}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save targets"}
-        </button>
+        </Button>
         {saved && <span className="text-sm flex items-center gap-1" style={{ color: ON }}><Check className="w-4 h-4" /> Saved</span>}
       </div>
     </form>
@@ -214,10 +216,9 @@ function Insights({ data, onGenerate, busy, error, canGenerate }) {
           <Sparkles className="w-4 h-4 text-notice-ink" aria-hidden="true" />
           Combined insights{data?.month ? ` — ${monthLabel(data.month)}` : ""}
         </h2>
-        <button type="button" onClick={onGenerate} disabled={busy || !canGenerate}
-          className="text-sm font-semibold h-11 px-4 rounded-xl disabled:opacity-50 bg-primary text-ink shadow-surface">
+        <Button type="button" variant="gold" size="touch" onClick={onGenerate} disabled={busy || !canGenerate}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : data ? "Refresh" : "Generate"}
-        </button>
+        </Button>
       </div>
       {error && <p className="mt-3 text-sm text-error-ink">{error}</p>}
       {!data && !error && (
@@ -503,7 +504,7 @@ export default function FinanceModule({ view, ratings, threshold }) {
           nothing shows until a month is confirmed. */}
       {latest && !review && (
         <section aria-labelledby="fi-glance">
-          <p id="fi-glance" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{monthLabel(latest.month)} · confirmed P&amp;L</p>
+          <SectionLabel id="fi-glance">{monthLabel(latest.month)} · confirmed P&amp;L</SectionLabel>
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="col-span-2 sm:col-span-1"><StatTile label="Revenue" value={usd(latestKpis.revenue)} hint={monthLabel(latest.month)} /></div>
             <StatTile label="Net margin" value={pct(latestKpis.net_margin)} hint="Confirmed" />

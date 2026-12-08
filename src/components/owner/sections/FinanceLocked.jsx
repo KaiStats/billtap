@@ -1,4 +1,5 @@
 import LockedSection from "./LockedSection";
+import { Button } from "@/components/ui/button";
 
 /**
  * Financial Intelligence, for a restaurant whose plan does not have it: what it
@@ -15,10 +16,9 @@ export default function FinanceLocked({ restaurant, financeOn, financeTrial, sta
               <strong>New: Financial Intelligence.</strong>{" "}
               <span className="text-ink-2">Upload your P&amp;L and see your costs beside your guest ratings. Free for the rest of your trial.</span>
             </p>
-            <button type="button" onClick={startFinanceTrial} disabled={financeTrial === "starting"}
-              className="text-sm font-semibold h-11 px-4 rounded-xl bg-primary text-ink shadow-surface">
+            <Button type="button" variant="gold" size="touch" onClick={startFinanceTrial} disabled={financeTrial === "starting"}>
               {financeTrial === "starting" ? "Turning on…" : "Try it"}
-            </button>
+            </Button>
             {financeTrial === "failed" && <p className="w-full text-xs text-error-ink">Couldn&apos;t turn it on. Try again, or call (702) 844-0938.</p>}
           </div>
         )}

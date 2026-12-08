@@ -1,6 +1,7 @@
 import { whenMs } from "@/lib/ownerTrend";
 import { formatWhen } from "@/lib/ownerTime";
 import { issueLabel } from "../../../../shared/guest-recovery.js";
+import { Pill as UiPill } from "@/components/ui/pill";
 
 /** Ratings as a list: stars, when, where they sat, what they said. */
 export default function ActivityList({ ratings, tickets = {}, threshold = 3, compact = false }) {
@@ -43,9 +44,8 @@ export default function ActivityList({ ratings, tickets = {}, threshold = 3, com
 /** A small status pill with a dot, as in the design's activity rows. */
 function Pill({ tone, children }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap ${tone === "bad" ? "bg-danger-muted text-danger-muted-foreground" : "bg-success-muted text-success-muted-foreground"}`}>
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone === "bad" ? "bg-destructive" : "bg-success"}`} />
+    <UiPill tone={tone === "bad" ? "danger" : "success"} dot className="py-0.5 font-bold whitespace-nowrap">
       {children}
-    </span>
+    </UiPill>
   );
 }

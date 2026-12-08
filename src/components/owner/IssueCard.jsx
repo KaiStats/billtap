@@ -4,6 +4,8 @@ import { NOTE_MAX, OUTCOMES, issueLabel, outcomeLabel } from "../../../shared/gu
 import { formatWhen } from "@/lib/ownerTime";
 import StatusChip from "./StatusChip.jsx";
 import { BorderBeam } from "@/components/magicui/border-beam";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 
 /**
  * One unhappy guest, and what the manager does about it.
@@ -103,19 +105,21 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
         </div>
 
         {!r.recovery_status && (
-          <button
+          <Button
             type="button"
+            variant="gold"
+            size="cta"
             onClick={() => onSetStatus(r.id, "handling")}
             disabled={busy}
-            className="mt-3 w-full sm:w-auto sm:px-10 h-12 rounded-xl text-base font-semibold disabled:opacity-50 bg-primary text-ink shadow-surface"
+            className="mt-3 w-full sm:w-auto sm:px-10"
           >
             I&apos;m handling it
-          </button>
+          </Button>
         )}
 
         {showOutcomes && (
           <div id={outcomesId} className="mt-3">
-            <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">What happened?</p>
+            <SectionLabel>What happened?</SectionLabel>
             <div className="mt-2 flex flex-wrap gap-2">
               {OUTCOMES.map((o) => {
                 const on = r.recovery_status === o.id;
@@ -186,7 +190,7 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
     <div className="mt-4 pt-4 border-t border-card-edge" data-recovery-history>
       {events.length > 0 && (
         <>
-          <h4 className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">History</h4>
+          <SectionLabel as="h4">History</SectionLabel>
           <ol className="mt-2 space-y-3">
             {events.map((ev, i) => (
               <li key={ev.id || i} className="text-sm" data-event={ev.kind}>
@@ -212,7 +216,7 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
       )}
       {onAddNote && open && (
         <form id={`${boxId}-form`} onSubmit={submit} className={events.length > 0 ? "mt-3" : ""}>
-          <label htmlFor={boxId} className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2">Your note</label>
+          <SectionLabel as="label" htmlFor={boxId} className="block">Your note</SectionLabel>
           <textarea
             ref={box}
             id={boxId}
@@ -225,13 +229,15 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
           />
           {error && <p role="alert" className="mt-1 text-sm text-error-ink">{error}</p>}
           <div className="mt-2 flex items-center gap-2">
-            <button
+            <Button
               type="submit"
+              variant="gold"
+              size="touch"
               disabled={saving || !text.trim()}
-              className="h-11 px-4 rounded-xl text-sm font-semibold bg-primary text-ink disabled:opacity-50"
+              className="shadow-none"
             >
               {saving ? "Saving…" : "Save note"}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => { setOpen(false); setError(""); }}

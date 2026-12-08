@@ -6,6 +6,7 @@ import IssueCard from "@/components/owner/IssueCard";
 import EmptyState from "@/components/owner/EmptyState";
 import { whenMs } from "@/lib/ownerTrend";
 import LockedSection from "./LockedSection";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /** Statuses that still need someone: nobody yet, somebody on it, or a follow-up owed. */
 const WAITING = new Set([null, undefined, "", "handling", "follow_up"]);
@@ -46,7 +47,7 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
   const card = (r, settled) => (
     <div key={r.id}>
       {r.id === focusRating && (
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.06em] text-notice-ink">From your alert</p>
+        <SectionLabel className="mb-1.5 text-notice-ink">From your alert</SectionLabel>
       )}
       <IssueCard rating={r} ticket={tickets[r.id]} focused={r.id === focusRating} settled={settled && r.id !== focusRating}
         busy={recoveryBusy === r.id} onSetStatus={setRecovery}
@@ -108,7 +109,7 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
 
     {stats.low.length > 0 && (
       <section className="mt-10 lg:mt-8 lg:sticky lg:top-6" aria-labelledby="recovery-numbers">
-        <h2 id="recovery-numbers" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">How recovery is going</h2>
+        <SectionLabel as="h2" id="recovery-numbers">How recovery is going</SectionLabel>
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3 max-w-3xl">
           <StatTile size="md" label="Unhappy guests caught" value={stats.recovery.low} tone="bad"
             hint={stats.recovery.pickupMinutes !== null ? `Median pick-up ${stats.recovery.pickupMinutes} min` : "Tap “I’m handling it” to start the clock"} />
