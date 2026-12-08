@@ -7,6 +7,7 @@
  * column. Copy guards in src/csp.test.mjs read every file in this folder.
  */
 import { PLANS } from "./content";
+import { Pill } from "@/components/ui/pill";
 
 const STEPS = [
   ["Scan", "Guests scan the tent on the table or at the counter."],
@@ -43,9 +44,7 @@ export default function PlanSection() {
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-display font-bold text-xl text-ink">{p.name}</h3>
                   {p.best && (
-                    <span className="inline-flex items-center gap-1.5 shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full bg-secondary border border-card-edge text-ink">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />Best value
-                    </span>
+                    <Pill dot className="shrink-0">Best value</Pill>
                   )}
                 </div>
                 <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-2">{p.desc}</p>
