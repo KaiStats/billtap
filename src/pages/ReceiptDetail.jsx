@@ -17,6 +17,7 @@ import { sessionPath, claimUrl } from '@/lib/sessionLinks';
 import { settlementSummary, sessionStatusLabel } from '../../shared/settlement.js';
 import { t } from "../../shared/i18n.js";
 import { tx } from "@/lib/tx";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /*
  * Running Tab 2.0: carry this bill into a group. Loaded only when opened, so a
@@ -285,11 +286,11 @@ export default function ReceiptDetail() {
                   tapped "sent". */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Confirmed")}</p>
+                  <SectionLabel>{t("Confirmed")}</SectionLabel>
                   <p className="mono text-3xl font-bold tabular-nums text-success-muted-foreground mt-1">${collected.toFixed(2)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">{t("Still owed to you")}</p>
+                  <SectionLabel>{t("Still owed to you")}</SectionLabel>
                   <p key={stillOut.toFixed(2)} className="mono text-3xl font-bold tabular-nums text-notice-ink mt-1 animate-value-tick">${stillOut.toFixed(2)}</p>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
 import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SectionLabel } from "@/components/ui/section-label";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import TipSelector from "@/components/TipSelector";
@@ -1065,10 +1066,10 @@ export default function NewReceipt() {
                 ) : (
                   <>
                     <h2 className="font-display text-xl font-bold text-ink truncate">{title || t("Receipt")}</h2>
-                    <p className="mt-1 flex items-baseline justify-between gap-3 text-xs font-bold uppercase tracking-[0.06em] text-ink-3">
+                    <SectionLabel className="mt-1 flex items-baseline justify-between gap-3 text-ink-3">
                       <span>{items.length === 1 ? t("1 item") : t("{length} items", { length: items.length })}</span>
                       <span>{t("Subtotal")} <span className="mono tabular-nums">${subtotal.toFixed(2)}</span></span>
-                    </p>
+                    </SectionLabel>
                   </>
                 )}
               </div>
@@ -1138,14 +1139,11 @@ export default function NewReceipt() {
             </div>
             </div>
 
-            <button
-              onClick={() => setEditing(v => !v)}
-              className="w-full min-h-12 rounded-xl flex items-center justify-center gap-2 font-semibold transition-all active:scale-[0.99] bg-card-fill border border-card-edge text-ink shadow-surface hover:bg-secondary"
-            >
+            <Button variant="white" size="cta" onClick={() => setEditing(v => !v)} className="w-full shadow-surface">
               {editing
                 ? <><Check className="w-4 h-4" aria-hidden="true" />{" "}{t("Looks good, I'm done")}</>
                 : <><Pencil className="w-4 h-4" aria-hidden="true" />{" "}{t("Change something")}</>}
-            </button>
+            </Button>
 
             <div className="pt-1">
               <h3 className="mb-2 font-display text-lg font-bold text-ink">{t("Add a tip?")}</h3>

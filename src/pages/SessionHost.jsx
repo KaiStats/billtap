@@ -19,6 +19,7 @@ import { sessionPath, claimUrl as sessionClaimUrl } from '@/lib/sessionLinks';
 import { PAYMENT_METHODS, HANDLE_PROMPT, methodName, normalizeHandle } from '../../shared/payment-apps.js';
 import { t } from "../../shared/i18n.js";
 import { tx } from "@/lib/tx";
+import { SectionLabel } from "@/components/ui/section-label";
 
 function SessionHostComponent() {
   const navigate = useNavigate();
@@ -476,7 +477,7 @@ function SessionHostComponent() {
           {/* Who is here: the same faces, in the same colours, the diners see
               on their own claim screens (AvatarStack hashes the participant id). */}
           <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-3">{t("At the table")}</p>
+          <SectionLabel className="text-ink-3">{t("At the table")}</SectionLabel>
           <div className="flex items-center justify-between gap-3 rounded-xl p-3 bg-card-fill border border-card-edge">
             <div className="flex items-center gap-2 text-ink font-semibold text-sm min-w-0">
               <Users className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
@@ -513,13 +514,9 @@ function SessionHostComponent() {
                 <p className="text-xs mt-1 text-ink-2">
                   {t("Anyone else who scans will be turned away. Pro lifts the limit for $3.99/month.")}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => navigate("/#pricing")}
-                  className="mt-3 min-h-11 px-4 rounded-xl font-semibold text-sm bg-ink text-white"
-                >
+                <Button type="button" variant="ink" size="touch" onClick={() => navigate("/#pricing")} className="mt-3">
                   {t("See Pro")}
-                </button>
+                </Button>
               </div>
             </div>
           )}
