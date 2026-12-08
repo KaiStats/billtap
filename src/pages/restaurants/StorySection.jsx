@@ -24,7 +24,7 @@ export default function StorySection() {
           the table and the guest's own words (worker/routes/rating-alert.js).
           The outcome step is the dashboard's "I'm handling it" and outcome
           buttons (updateGuestRecovery, migration 0027). */}
-      <section id="recovery" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+      <section id="recovery" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 pb-16 sm:pb-24">
         <Reveal>
           <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>The Guest Recovery Loop</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>

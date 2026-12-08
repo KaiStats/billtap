@@ -110,7 +110,10 @@ export default function PageHead() {
       />
       <style>{`
 
-        .font-display { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+        /* BillTap 2.0 (Figma 28/30): headings in the app's display face, bold,
+           where they were Instrument Serif. One type system across the diner
+           app, the owner dashboard and this page. */
+        .font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.025em; }
         .font-body    { font-family: 'Inter Tight', system-ui, sans-serif; }
         .font-mono    { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
