@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { QRCodeSVG } from "qrcode.react";
 import Seo from "@/components/Seo";
 import { Logo } from "@/components/MarketingChrome";
 import { accessToken } from "@/lib/supabase";
@@ -25,9 +24,6 @@ import LivingTable from "@/components/split-v2/LivingTable";
  * only what Splitwise says about itself.
  */
 
-const OUTFIT = { fontFamily: "Outfit, 'Inter Tight', system-ui, sans-serif" };
-const CARD_SHADOW = { boxShadow: "0 1px 0 rgba(20,24,31,0.04), 0 24px 48px -32px rgba(20,24,31,0.4)" };
-const H2 = { ...OUTFIT, fontSize: "clamp(34px, 4.2vw, 56px)" };
 
 /**
  * Scales the 390×844 demo phone down to fit narrow screens without changing
@@ -63,11 +59,6 @@ function Tick({ size = 18 }) {
 }
 
 /** @param {{ p: string, bg: string, fg: string, size?: number }} props */
-function Dot({ p, bg, fg, size = 26 }) {
-  return (
-    <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full font-bold shrink-0" style={{ width: size, height: size, fontSize: size * 0.42, background: bg, color: fg }}>{p}</span>
-  );
-}
 
 /**
  * The whole life of a shared expense, in the order it happens. Every line is
@@ -228,8 +219,16 @@ export default function FrontPage() {
     }
   };
 
+  // BillTap 2.0 (Figma "27 · billtap.app home (desktop)" and "29 · … (phone)").
+  // Kai's call (7 Dec): the design's short top half, then the sections that
+  // carry the proof and the price below it, restyled. Removed only what the
+  // design replaces: the "fair to the salad" bento (the hero line and the
+  // three steps say it now) and the big gold closing banner (the "free at the
+  // table" band). Every claim the page makes is still tied to code by
+  // src/consumerClaims.test.mjs and src/frontPage.test.mjs. One gold action:
+  // "Split a bill, free". Pro's trial button is ink, its card edged in gold.
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F6F3EC] text-[#14181f]" style={{ fontFamily: "'Work Sans', Inter, system-ui, sans-serif" }}>
+    <div className="min-h-screen overflow-x-hidden bg-background text-ink">
       <Seo
         path="/"
         title="BillTap — One bill. Every expense. Everyone settled."
@@ -282,366 +281,297 @@ export default function FrontPage() {
         ]}
       />
 
-      <header className="max-w-[1200px] mx-auto px-6 py-[22px] flex flex-wrap items-center justify-between gap-4">
-        <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5 no-underline text-[#14181f]">
-          <Logo size={38} alt="" />
-          <span className="font-bold text-[22px] tracking-[-0.02em]" style={OUTFIT}>BillTap</span>
-        </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-1.5">
-          <a href="#social" className="hidden md:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Social</a>
-          <a href="#home-life" className="hidden md:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Home</a>
-          <a href="#pricing" className="hidden md:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Pricing</a>
-          <Link to="/restaurants" className="text-[15px] font-semibold text-[#14181f] px-4 py-3 rounded-[14px] border-[1.5px] border-[#14181f] hover:bg-white/70">For restaurants</Link>
-          <Link to="/login" className="hidden sm:inline-flex text-[15px] font-medium text-[#14181f] px-3.5 py-3 rounded-xl hover:bg-white/70">Sign in</Link>
-          <Link to="/new-receipt" className="ml-1.5 text-[15px] font-bold bg-[#14181f] text-[#FFFBF2] px-[18px] py-3 rounded-[14px]">Start a table</Link>
-        </nav>
+      <header className="border-b border-card-edge">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5 min-h-11 no-underline text-ink">
+            <Logo size={32} alt="" />
+            <span className="font-display font-bold text-xl tracking-[-0.02em]">BillTap</span>
+          </Link>
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
+            <a href="#pricing" className="hidden md:inline-flex items-center min-h-11 text-[15px] font-medium text-ink px-3 rounded-xl hover:bg-secondary">Pricing</a>
+            <Link to="/restaurants" className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink px-3 rounded-xl border border-card-edge bg-card-fill hover:bg-secondary">For restaurants</Link>
+            <Link to="/login" className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink px-3 rounded-xl hover:bg-secondary">Sign in</Link>
+            <Link to="/new-receipt" className="hidden sm:inline-flex items-center min-h-11 ml-1 text-[15px] font-semibold bg-ink text-white px-4 rounded-xl">Start a table</Link>
+          </nav>
+        </div>
       </header>
 
       <main id="main">
         {/* Hero */}
-        <section className="max-w-[1200px] mx-auto px-6 pt-10 pb-24 flex flex-wrap items-center gap-14">
-          <div className="flex-[999_1_460px] min-w-0 flex flex-col gap-7">
-            <span className="self-start inline-flex items-center gap-2 bg-white rounded-full py-2 pl-2 pr-3.5 text-sm font-semibold" style={{ boxShadow: "0 8px 20px -14px rgba(20,24,31,0.35)" }}>
-              <span className="bg-[#FFF3D1] text-[#6B4E00] rounded-full px-2.5 py-1 text-xs font-bold">Try it</span>
-              <span className="hidden lg:inline">The table on the right works. Tap a seat.</span>
-              <span className="lg:hidden">The table below works. Tap a seat.</span>
-            </span>
-            <h1 className="m-0 font-bold tracking-[-0.045em] leading-[0.98]" style={{ ...OUTFIT, fontSize: "clamp(46px, 6.4vw, 88px)" }}>
-              One bill.<br />Every expense.<br /><span className="text-[#4A5060]">Everyone settled.</span>
+        <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-12 pb-16 lg:pt-16 lg:pb-20 flex flex-wrap items-center gap-12">
+          <div className="flex-[999_1_460px] min-w-0 flex flex-col gap-6">
+            <h1 className="m-0 font-display font-bold tracking-[-0.035em] leading-[1.02] text-ink text-[clamp(40px,5.2vw,64px)]">
+              Split the bill at the table. Settle up later.
             </h1>
-            <p className="m-0 max-w-[540px] leading-relaxed text-[#4A5060]" style={{ fontSize: "clamp(17px, 1.5vw, 20px)" }}>
-              From dinner tonight to the trip next month and the rent every month after. Scan the receipt and share the table: everyone taps their own dishes, and tax and tip follow what each person actually had. Friends join from a link: no app, no account.
+            <p className="m-0 max-w-[560px] text-lg leading-relaxed text-ink-2">
+              One phone scans the check and everyone taps their own dishes, so tax and tip follow what each person actually had. Friends join from a link: no app, no account. Then everyone pays their share in Venmo, Cash App, Zelle or PayPal.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/new-receipt" className="text-[17px] font-bold bg-[#f0b429] text-[#14181f] px-[26px] py-[18px] rounded-[18px]" style={{ boxShadow: "0 14px 28px -14px rgba(176,127,0,0.7)" }}>Split a bill, free</Link>
-              <Link to="/home?new=1" className="text-[17px] font-semibold bg-white text-[#14181f] px-6 py-[18px] rounded-[18px]" style={{ boxShadow: "0 10px 24px -16px rgba(20,24,31,0.35)" }}>Start a group</Link>
+              <Link to="/new-receipt" className="inline-flex items-center h-12 px-6 rounded-xl text-base font-semibold bg-primary text-ink shadow-surface">Split a bill, free</Link>
+              <Link to="/home?new=1" className="inline-flex items-center h-12 px-6 rounded-xl text-base font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Start a group</Link>
             </div>
-            <ul className="m-0 p-0 list-none flex flex-wrap gap-x-[22px] gap-y-2.5 text-sm font-medium text-[#4A5060]">
+            <ul className="m-0 p-0 list-none flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink-2">
               <li className="inline-flex items-center gap-2"><Tick />No download for friends</li>
               <li className="inline-flex items-center gap-2"><Tick />Receipt scanning, free</li>
               <li className="inline-flex items-center gap-2"><Tick />No daily limit</li>
             </ul>
           </div>
-          <div className="flex-[1_1_340px] min-w-0 flex justify-center">
-            <div className="relative" style={{ width: 390, maxWidth: "100%" }}>
+          <div className="flex-[1_1_340px] min-w-0 flex flex-col items-center gap-2">
+            {/* The working table (sample data, labelled inside it), where the
+                design draws a picture of one. */}
+            <div className="w-full max-w-[390px]">
               <FitPhone><LivingTable /></FitPhone>
-              <div aria-hidden="true" className="hidden xl:flex absolute items-center gap-2.5 bg-white rounded-[18px] px-3.5 py-3 -rotate-3" style={{ left: -170, top: 120, boxShadow: "0 18px 36px -18px rgba(20,24,31,0.45)" }}>
-                <Dot p="M" bg="#CFE2FF" fg="#1D4FA8" size={32} />
-                <span className="flex flex-col"><span className="text-sm font-semibold">Maya took the elote</span><span className="text-xs text-[#5B6170]">shared with Dev, ÷2</span></span>
-              </div>
-              <div aria-hidden="true" className="hidden xl:block absolute bg-[#14181f] text-[#FFFBF2] rounded-full px-4 py-2.5 text-sm font-bold" style={{ left: -200, bottom: 120, boxShadow: "0 14px 28px -18px rgba(20,24,31,0.6)" }}>
-                Dev paid you <span className="text-[#f0b429]">$14.31</span>
-              </div>
             </div>
+            <p className="m-0 text-sm text-ink-2">This table works. Tap a seat.</p>
           </div>
         </section>
 
-        {/* Two ways: Social and Home */}
-        <section aria-labelledby="two-ways" className="max-w-[1200px] mx-auto px-6 pb-[110px] flex flex-col gap-9">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <h2 id="two-ways" className="m-0 max-w-[640px] font-bold tracking-[-0.04em] leading-[1.02]" style={H2}>Two ways to share money. One app.</h2>
-            <p className="m-0 max-w-[420px] text-[17px] leading-relaxed text-[#4A5060]">BillTap Social for nights out and trips. BillTap Home for the people you live with. Same balances, same settle-up, and you can be in both.</p>
+        {/* Three steps */}
+        <section id="how" aria-labelledby="how-title" className="border-y border-card-edge bg-card-fill/60 scroll-mt-6">
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-12">
+            <h2 id="how-title" className="sr-only">How it works</h2>
+            <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-3">
+              {STEPS.map(([n, title, body], i) => (
+                <li key={n} className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-2">
+                  <span aria-hidden="true" className="w-7 h-7 rounded-full bg-secondary border border-card-edge text-ink text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
+                  <h3 className="m-0 font-display font-bold text-xl text-ink">{title}</h3>
+                  <p className="m-0 text-[15px] leading-relaxed text-ink-2">{body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          <div className="flex flex-wrap gap-4">
-            <article id="social" className="flex-[1_1_460px] bg-white rounded-[36px] p-8 md:p-10 flex flex-col gap-7 scroll-mt-6" style={CARD_SHADOW}>
-              <div className="flex flex-col gap-3">
-                <span className="self-start text-[13px] font-bold tracking-[0.08em] uppercase bg-[#14181f] text-[#f0b429] rounded-full px-3 py-1.5">BillTap Social</span>
-                <h3 className="m-0 font-bold text-[32px] tracking-[-0.03em] leading-tight" style={OUTFIT}>Dinners, friends and trips.</h3>
-                <p className="m-0 text-base leading-relaxed text-[#4A5060]">For the check that just landed and the weekend you are planning. Everyone pays for what they had, wherever they had it.</p>
+        </section>
+
+        {/* Social and Home */}
+        <section aria-labelledby="two-ways" className="max-w-[1200px] mx-auto px-5 sm:px-6 py-16 flex flex-col gap-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="two-ways" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Keep running tabs with roommates and trips.</h2>
+            <p className="m-0 max-w-[420px] text-base leading-relaxed text-ink-2">BillTap Social for nights out and trips. BillTap Home for the people you live with. Same balances, same settle-up, and you can be in both.</p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <article id="social" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
+              <div className="flex flex-col gap-2">
+                <span className="self-start text-xs font-bold tracking-[0.06em] uppercase text-ink-2">BillTap Social</span>
+                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Dinners, friends and trips.</h3>
+                <p className="m-0 text-base leading-relaxed text-ink-2">For the check that just landed and the weekend you are planning. Everyone pays for what they had, wherever they had it.</p>
               </div>
-              <ul className="m-0 p-0 list-none flex flex-col gap-3 text-[15px] leading-snug">
+              <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[15px] leading-snug text-ink">
                 <li className="flex gap-2.5"><Tick />Split a restaurant check by the dish. The table joins from a QR code.</li>
                 <li className="flex gap-2.5"><Tick />Trips in any currency, with the cost per person and per day.</li>
                 <li className="flex gap-2.5"><Tick />Shared plates divide on their own, and so do tax and tip.</li>
                 <li className="flex gap-2.5"><Tick />Settle in Venmo, Cash App or PayPal with the amount filled in, or Zelle.</li>
               </ul>
               <div className="flex-1" />
-              <div aria-hidden="true" className="bg-[#14181f] text-[#FFFBF2] rounded-[22px] p-[18px] flex flex-col gap-2.5 text-sm tabular-nums">
-                <span className="font-semibold text-base" style={OUTFIT}>Tahoe trip · settle in 3</span>
-                <span className="flex justify-between"><span>Maya → Ari</span><span className="font-bold">$312.00</span></span>
-                <span className="flex justify-between"><span>Dev → You</span><span className="font-bold text-[#f0b429]">$204.00</span></span>
-                <span className="flex justify-between"><span>Dev → Ari</span><span className="font-bold">$16.00</span></span>
-                <span className="text-xs text-[#B9BFCC]">Sample numbers</span>
+              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
+                <span className="font-display font-bold text-base text-ink">Tahoe trip · settle in 3</span>
+                <span className="flex justify-between"><span>Maya → Ari</span><span className="mono font-bold">$312.00</span></span>
+                <span className="flex justify-between"><span>Dev → You</span><span className="mono font-bold text-owed">$204.00</span></span>
+                <span className="flex justify-between"><span>Dev → Ari</span><span className="mono font-bold">$16.00</span></span>
+                <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
-              <Link to="/new-receipt" className="self-start text-base font-bold bg-[#f0b429] text-[#14181f] px-6 py-4 rounded-[16px]">Split a bill</Link>
+              <Link to="/new-receipt" className="self-start inline-flex items-center h-11 px-5 rounded-xl text-sm font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Split a bill</Link>
             </article>
 
-            <article id="home-life" className="flex-[1_1_460px] bg-[#14181f] text-[#FFFBF2] rounded-[36px] p-8 md:p-10 flex flex-col gap-7 scroll-mt-6">
-              <div className="flex flex-col gap-3">
-                <span className="self-start text-[13px] font-bold tracking-[0.08em] uppercase bg-[#f0b429] text-[#14181f] rounded-full px-3 py-1.5">BillTap Home</span>
-                <h3 className="m-0 font-bold text-[32px] tracking-[-0.03em] leading-tight" style={OUTFIT}>Roommates, couples and the bills that repeat.</h3>
-                <p className="m-0 text-base leading-relaxed text-[#C9CEDA]">For rent, the electric bill and the grocery run you do every week. One tab that carries forward, so nobody keeps score in their head.</p>
+            <article id="home-life" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
+              <div className="flex flex-col gap-2">
+                <span className="self-start text-xs font-bold tracking-[0.06em] uppercase text-ink-2">BillTap Home</span>
+                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Roommates, couples and the bills that repeat.</h3>
+                <p className="m-0 text-base leading-relaxed text-ink-2">For rent, the electric bill and the grocery run you do every week. One tab that carries forward, so nobody keeps score in their head.</p>
               </div>
-              <ul className="m-0 p-0 list-none flex flex-col gap-3 text-[15px] leading-snug text-[#EEF1F7]">
+              <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[15px] leading-snug text-ink">
                 <li className="flex gap-2.5"><Tick />One tap for Rent, Utilities, Internet, Groceries and Subscriptions, repeating monthly.</li>
                 <li className="flex gap-2.5"><Tick />A usual split for your household, like 60/40, that every expense starts from.</li>
                 <li className="flex gap-2.5"><Tick />Who owes whom across every group, carried forward until it is settled.</li>
                 <li className="flex gap-2.5"><Tick />Weekly email reminders for members who opt in.</li>
               </ul>
               <div className="flex-1" />
-              <div aria-hidden="true" className="bg-[#FFFBF2] text-[#14181f] rounded-[22px] p-[18px] flex flex-col gap-2.5 text-sm tabular-nums">
-                <span className="font-semibold text-base" style={OUTFIT}>Apartment 4B · usual split 60/40</span>
-                <span className="flex justify-between"><span>Rent · monthly</span><span className="font-bold">$2,400.00</span></span>
-                <span className="flex justify-between"><span>Internet · monthly</span><span className="font-bold">$70.00</span></span>
-                <span className="flex justify-between"><span>You owe Sam</span><span className="font-bold text-[#7A5A00]">$988.00</span></span>
-                <span className="text-xs text-[#5B6170]">Sample numbers</span>
+              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
+                <span className="font-display font-bold text-base text-ink">Apartment 4B · usual split 60/40</span>
+                <span className="flex justify-between"><span>Rent · monthly</span><span className="mono font-bold">$2,400.00</span></span>
+                <span className="flex justify-between"><span>Internet · monthly</span><span className="mono font-bold">$70.00</span></span>
+                <span className="flex justify-between"><span>You owe Sam</span><span className="mono font-bold text-owe">$988.00</span></span>
+                <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
-              <Link to="/home?new=1" className="self-start text-base font-bold bg-[#f0b429] text-[#14181f] px-6 py-4 rounded-[16px]">Start a household</Link>
+              <Link to="/home?new=1" className="self-start inline-flex items-center h-11 px-5 rounded-xl text-sm font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Start a household</Link>
             </article>
           </div>
         </section>
 
-        {/* Restaurants. Straight after the two cards (BillTap 2.0, Kai 20 Nov):
-            an owner who landed on the diner front door finds their way in
-            before the diner-only detail, not after the FAQ. */}
-        <section className="max-w-[1200px] mx-auto px-6 pb-[110px]">
-          <div className="bg-[#14181f] text-[#FFFBF2] rounded-[40px] flex flex-wrap items-center justify-between gap-8" style={{ padding: "clamp(28px, 5vw, 64px)" }}>
-            <div className="flex-[1_1_420px] flex flex-col gap-3.5">
-              <span className="text-[13px] font-bold tracking-[0.08em] uppercase text-[#f0b429]">For restaurants</span>
-              <h2 className="m-0 font-bold tracking-[-0.035em] leading-[1.05]" style={{ ...OUTFIT, fontSize: "clamp(30px, 3.4vw, 44px)" }}>Hear about a bad night before the guest leaves.</h2>
-              <p className="m-0 max-w-[520px] text-[17px] leading-relaxed text-[#C9CEDA]">BillTap&apos;s Guest Recovery System alerts the owner the moment a table rates you low, and sends every guest the same one-tap Google review link.</p>
+        {/* Free at the table */}
+        <section className="bg-card-fill border-y border-card-edge">
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="m-0 font-display font-bold text-[clamp(24px,2.6vw,32px)] tracking-[-0.02em] text-ink">Splitting at the table is free.</h2>
+              <p className="m-0 mt-1 text-base text-ink-2">No account needed to scan a check, claim items or pay your share.</p>
             </div>
-            <Link to="/restaurants" className="text-[17px] font-bold bg-[#f0b429] text-[#14181f] px-[26px] py-[18px] rounded-[18px]">See BillTap for restaurants</Link>
+            <span className="mono text-sm font-bold px-4 py-2 rounded-full bg-secondary border border-card-edge text-ink">$0 at the table</span>
           </div>
         </section>
 
-        {/* Bento: why the split is fair */}
-        <section className="max-w-[1200px] mx-auto px-6 pb-[110px] flex flex-col gap-9">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <h2 className="m-0 max-w-[640px] font-bold tracking-[-0.04em] leading-[1.02]" style={H2}>Fair to the person who only had a salad.</h2>
-            <p className="m-0 max-w-[400px] text-[17px] leading-relaxed text-[#4A5060]">Splitting evenly is easy and almost never fair. BillTap splits by the dish, then handles the parts nobody wants to calculate.</p>
+        {/* Restaurants */}
+        <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-10">
+          <div className="rounded-2xl p-6 bg-secondary border border-card-edge flex flex-wrap items-center justify-between gap-4">
+            <div className="flex-[1_1_360px]">
+              <h2 className="m-0 font-display font-bold text-xl text-ink">Own a restaurant?</h2>
+              <p className="m-0 mt-1 text-base text-ink-2">BillTap&apos;s Guest Recovery System alerts the owner the moment a table rates you low, and sends every guest the same one-tap Google review link.</p>
+            </div>
+            <Link to="/restaurants" className="inline-flex items-center min-h-11 font-semibold text-link underline-offset-4 hover:underline">For restaurants <span aria-hidden="true" className="ml-1">→</span></Link>
           </div>
-          <div className="flex flex-wrap gap-4">
-            <div className="flex-[2_1_460px] bg-white rounded-[32px] p-8 flex flex-col gap-6" style={CARD_SHADOW}>
-              <div className="flex flex-col gap-2">
-                <h3 className="m-0 font-semibold text-[26px] tracking-[-0.02em]" style={OUTFIT}>Everyone claims their own</h3>
-                <p className="m-0 text-base leading-normal text-[#4A5060]">Tap a dish and it&apos;s yours. Tap one someone else took and you share it. Unclaimed dishes stay outlined until somebody owns up.</p>
-              </div>
-              <div className="flex flex-col gap-2" aria-hidden="true">
-                <div className="flex items-center justify-between bg-[#FFF3D1] border-2 border-[#B07F00] rounded-2xl px-3.5 py-3"><span className="flex items-center gap-2.5 font-semibold"><Dot p="Y" bg="#f0b429" fg="#14181f" />Mezcal margarita</span><span className="font-semibold tabular-nums">$14.00</span></div>
-                <div className="flex items-center justify-between bg-white border-2 border-[#ECE5D5] rounded-2xl px-3.5 py-3"><span className="flex items-center gap-2.5 font-semibold"><span className="flex"><Dot p="M" bg="#CFE2FF" fg="#1D4FA8" /><span className="-ml-1.5"><Dot p="D" bg="#C8F0DF" fg="#0E7A52" /></span></span>Elote</span><span className="flex items-center gap-2"><span className="text-xs font-bold bg-[#F1ECE0] text-[#4A5060] rounded-full px-2 py-0.5">÷2</span><span className="font-semibold tabular-nums">$7.50</span></span></div>
-                <div className="flex items-center justify-between bg-white border-2 border-dashed border-[#C98E84] rounded-2xl px-3.5 py-3"><span className="font-semibold text-[#4A5060]">Churros · nobody yet</span><span className="font-semibold tabular-nums">$9.00</span></div>
-              </div>
-            </div>
-
-            <div className="flex-[1_1_300px] bg-[#14181f] text-[#FFFBF2] rounded-[32px] p-8 flex flex-col gap-5">
-              <div className="flex flex-col gap-2">
-                <h3 className="m-0 font-semibold text-[26px] tracking-[-0.02em]" style={OUTFIT}>Tax and tip, fairly</h3>
-                <p className="m-0 text-base leading-normal text-[#C9CEDA]">Whoever had the $60 steak covers the tip on the $60 steak.</p>
-              </div>
-              <div className="flex-1" />
-              <dl className="m-0 flex flex-col gap-2.5 text-[15px] tabular-nums">
-                <div className="flex justify-between text-[#C9CEDA]"><dt>Your dishes</dt><dd className="m-0">$27.40</dd></div>
-                <div className="flex justify-between text-[#C9CEDA]"><dt>Tax, your part</dt><dd className="m-0">$2.29</dd></div>
-                <div className="flex justify-between text-[#C9CEDA]"><dt>20% tip, your part</dt><dd className="m-0">$5.48</dd></div>
-                <div className="h-px bg-[#2E3650]" />
-                <div className="flex justify-between items-baseline"><dt className="font-semibold">You pay</dt><dd className="m-0 font-bold text-[34px] text-[#f0b429]" style={OUTFIT}>$35.17</dd></div>
-              </dl>
-            </div>
-
-            <div className="flex-[1_1_300px] bg-[#FFF3D1] rounded-[32px] p-8 flex flex-col gap-5">
-              <div className="flex flex-col gap-2">
-                <h3 className="m-0 font-semibold text-[26px] tracking-[-0.02em]" style={OUTFIT}>Friends join from a link</h3>
-                <p className="m-0 text-base leading-normal text-[#4A5060]">They scan your code or tap your link. No app store, no sign-up, no password reset at the table.</p>
-              </div>
-              <div className="flex-1" />
-              <div className="self-start bg-white rounded-[22px] p-3.5 flex items-center gap-3.5" style={{ boxShadow: "0 14px 28px -20px rgba(20,24,31,0.5)" }}>
-                <QRCodeSVG value="https://billtap.app/new-receipt" size={92} fgColor="#14181f" bgColor="#FFFFFF" level="M" title="QR code that opens BillTap to start a table" />
-                <span className="text-[13px] font-semibold leading-snug text-[#4A5060] max-w-[110px]">Scan to start a table on your phone</span>
-              </div>
-            </div>
-
-            <div className="flex-[2_1_460px] bg-white rounded-[32px] p-8 flex flex-col gap-5" style={CARD_SHADOW}>
-              <div className="flex flex-col gap-2">
-                <h3 className="m-0 font-semibold text-[26px] tracking-[-0.02em]" style={OUTFIT}>Pay the way you already do</h3>
-                <p className="m-0 text-base leading-normal text-[#4A5060]">The money goes straight to your friend. BillTap never holds it.</p>
-              </div>
-              <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-                {[["Venmo", "#3D95CE"], ["Cash App", "#16A06A"], ["PayPal", "#1D4FA8"], ["Zelle", "#6D1ED4"]].map(([n, c]) => (
-                  <li key={n} className="inline-flex items-center gap-2 bg-[#F6F3EC] rounded-[14px] px-3.5 py-3 font-semibold"><span aria-hidden="true" className="w-3 h-3 rounded-full" style={{ background: c }} />{n}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how" className="max-w-[1200px] mx-auto px-6 pb-[110px] flex flex-col gap-9 scroll-mt-6">
-          <h2 className="m-0 font-bold tracking-[-0.04em] leading-[1.02]" style={H2}>Three taps, then dessert.</h2>
-          <ol className="m-0 p-0 list-none flex flex-wrap gap-4">
-            {STEPS.map(([n, title, body]) => (
-              <li key={n} className="flex-[1_1_280px] border-t-[3px] border-[#14181f] pt-5 flex flex-col gap-2.5">
-                <span aria-hidden="true" className="font-bold text-[64px] tracking-[-0.05em] leading-none text-[#B07F00]" style={OUTFIT}>{n}</span>
-                <h3 className="m-0 font-semibold text-2xl" style={OUTFIT}>{title}</h3>
-                <p className="m-0 text-base leading-relaxed text-[#4A5060]">{body}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
         {/* Everything in one app */}
-        <section className="max-w-[1200px] mx-auto px-6 pb-[110px] flex flex-col gap-9">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <h2 className="m-0 max-w-[640px] font-bold tracking-[-0.04em] leading-[1.02]" style={H2}>The whole life of a shared expense.</h2>
-            <p className="m-0 max-w-[400px] text-[17px] leading-relaxed text-[#4A5060]">Every line here is something BillTap does today, for Social and Home alike.</p>
+        <section aria-labelledby="lifecycle" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="lifecycle" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">The whole life of a shared expense.</h2>
+            <p className="m-0 max-w-[400px] text-base leading-relaxed text-ink-2">Every line here is something BillTap does today, for Social and Home alike.</p>
           </div>
-          <ol className="m-0 p-0 list-none grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))" }}>
+          <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {lifecycle.map((step, i) => (
-              <li key={step.title} className="bg-white rounded-[24px] p-6 flex flex-col gap-2" style={CARD_SHADOW}>
-                <span aria-hidden="true" className="w-8 h-8 rounded-full bg-[#14181f] text-[#f0b429] text-sm font-bold inline-flex items-center justify-center" style={OUTFIT}>{i + 1}</span>
-                <h3 className="m-0 font-semibold text-xl" style={OUTFIT}>{step.title}</h3>
-                <p className="m-0 text-[15px] leading-relaxed text-[#4A5060]">{step.desc}</p>
+              <li key={step.title} className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-2">
+                <span aria-hidden="true" className="w-7 h-7 rounded-full bg-secondary border border-card-edge text-ink text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
+                <h3 className="m-0 font-display font-bold text-lg text-ink">{step.title}</h3>
+                <p className="m-0 text-[15px] leading-relaxed text-ink-2">{step.desc}</p>
               </li>
             ))}
           </ol>
         </section>
 
         {/* Comparison, sourced */}
-        <section className="max-w-[1200px] mx-auto px-6 pb-[110px]">
-          <div className="bg-white rounded-[40px] flex flex-col gap-8" style={{ padding: "clamp(28px, 5vw, 64px)", boxShadow: "0 1px 0 rgba(20,24,31,0.04), 0 30px 60px -40px rgba(20,24,31,0.45)" }}>
-            <div className="flex flex-wrap items-end justify-between gap-5">
-              <h2 className="m-0 max-w-[620px] font-bold tracking-[-0.04em] leading-[1.04]" style={{ ...OUTFIT, fontSize: "clamp(32px, 3.6vw, 48px)" }}>What Splitwise charges for, free</h2>
-              <p className="m-0 max-w-[380px] text-[17px] leading-relaxed text-[#4A5060]">The free plans side by side. No ads and no countdown before you save.</p>
+        <section aria-labelledby="compare" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20">
+          <div className="rounded-2xl p-6 md:p-10 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="compare" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">What Splitwise charges for, free</h2>
+              <p className="m-0 max-w-[380px] text-base leading-relaxed text-ink-2">The free plans side by side. No ads and no countdown before you save.</p>
             </div>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Splitwise free plan compared with BillTap free (scrolls sideways)">
-              <table className="w-full border-separate border-spacing-y-2 text-[15px] min-w-[520px]">
+              <table className="w-full text-[15px] min-w-[520px]">
                 <caption className="sr-only">Splitwise free plan compared with BillTap free</caption>
                 <thead>
-                  <tr className="text-[13px] font-bold tracking-[0.06em] uppercase text-[#5B6170] text-left">
-                    <th scope="col" className="px-4 font-bold"><span className="sr-only">Feature</span></th>
-                    <th scope="col" className="px-4 font-bold">Splitwise</th>
-                    <th scope="col" className="px-4 font-bold">BillTap</th>
+                  <tr className="text-xs font-bold tracking-[0.06em] uppercase text-ink-2 text-left bg-secondary">
+                    <th scope="col" className="px-4 py-3"><span className="sr-only">Feature</span></th>
+                    <th scope="col" className="px-4 py-3">Splitwise</th>
+                    <th scope="col" className="px-4 py-3">BillTap</th>
                   </tr>
                 </thead>
                 <tbody>
                   {comparison.map((row) => (
-                    <tr key={row.what}>
-                      <th scope="row" className="bg-[#F6F3EC] rounded-l-2xl px-4 py-3.5 font-semibold text-left align-top">{row.what}</th>
-                      <td className="bg-[#F6F3EC] px-4 py-3.5 text-[#4A5060] align-top">{row.them}</td>
-                      <td className="bg-[#FFF3D1] rounded-r-2xl px-4 py-3.5 font-semibold align-top">{row.us}</td>
+                    <tr key={row.what} className="border-t border-card-edge">
+                      <th scope="row" className="px-4 py-3.5 font-semibold text-left align-top text-ink">{row.what}</th>
+                      <td className="px-4 py-3.5 text-ink-2 align-top">{row.them}</td>
+                      <td className="px-4 py-3.5 font-semibold align-top text-ink">{row.us}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="m-0 text-xs leading-relaxed text-[#5B6170]">
+            <p className="m-0 text-xs leading-relaxed text-ink-2">
               Splitwise&apos;s side is from its own{" "}
-              <a href="https://apps.apple.com/us/app/splitwise/id458023433" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-[#14181f]">App Store listing</a>{" "}
+              <a href="https://apps.apple.com/us/app/splitwise/id458023433" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-link">App Store listing</a>{" "}
               in November 2026: the features it lists for Pro, and its support team&apos;s reply that the free plan allows four new expenses a day. Plans change; check theirs before you choose. Splitwise is a trademark of Splitwise, Inc.
             </p>
           </div>
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="max-w-[1200px] mx-auto px-6 pb-[110px] flex flex-col gap-9 scroll-mt-6">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <h2 className="m-0 max-w-[640px] font-bold tracking-[-0.04em] leading-[1.02]" style={H2}>Start free. Upgrade when you need more.</h2>
-            <p className="m-0 max-w-[400px] text-[17px] leading-relaxed text-[#4A5060]">Free covers most dinners, trips and households. Pro is for the people who keep the books.</p>
+        <section id="pricing" aria-labelledby="pricing-title" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8 scroll-mt-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="pricing-title" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Start free. Upgrade when you need more.</h2>
+            <p className="m-0 max-w-[400px] text-base leading-relaxed text-ink-2">Free covers most dinners, trips and households. Pro is for the people who keep the books.</p>
           </div>
-          <div className="flex flex-wrap gap-4 items-stretch">
-            <div className="flex-[1_1_360px] bg-white rounded-[32px] p-8 flex flex-col" style={CARD_SHADOW}>
-              <h3 className="m-0 font-bold text-2xl" style={OUTFIT}>Free</h3>
-              <p className="m-0 mt-1 text-sm text-[#5B6170]">For most dinners, trips and households.</p>
-              <p className="m-0 mt-5 flex items-baseline gap-1.5"><span className="font-bold text-5xl tabular-nums" style={OUTFIT}>$0</span><span className="text-[#5B6170]">/ forever</span></p>
-              <ul className="m-0 p-0 list-none flex flex-col gap-3 mt-7 mb-8 flex-1 text-[15px] leading-snug">
+          <div className="grid gap-4 lg:grid-cols-2 items-stretch">
+            <div className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col">
+              <h3 className="m-0 font-display font-bold text-2xl text-ink">Free</h3>
+              <p className="m-0 mt-1 text-sm text-ink-2">For most dinners, trips and households.</p>
+              <p className="m-0 mt-5 flex items-baseline gap-1.5"><span className="mono font-bold text-5xl tabular-nums text-ink">$0</span><span className="text-ink-2">/ forever</span></p>
+              <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
                 {freeFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
               </ul>
-              <Link to="/login" className="block w-full py-4 rounded-[16px] font-semibold text-center border-[1.5px] border-[#E2DACA] text-[#14181f] hover:bg-[#F6F3EC]">Start free</Link>
-              <p className="m-0 mt-3 text-center text-xs text-[#5B6170]">Guests joining a split never need an account. To keep your own history, sign in with email or Google — the account is created on first use. No password, no credit card.</p>
+              <Link to="/login" className="flex items-center justify-center w-full h-12 rounded-xl font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Start free</Link>
+              <p className="m-0 mt-3 text-center text-xs text-ink-2">Guests joining a split never need an account. To keep your own history, sign in with email or Google — the account is created on first use. No password, no credit card.</p>
             </div>
 
-            <div className="flex-[1_1_360px] bg-[#14181f] text-[#FFFBF2] rounded-[32px] p-8 flex flex-col relative">
-              <span className="absolute -top-3 left-8 bg-[#f0b429] text-[#14181f] text-xs font-bold rounded-full px-3 py-1">Most popular</span>
-              <h3 className="m-0 font-bold text-2xl" style={OUTFIT}>Pro</h3>
-              <p className="m-0 mt-1 text-sm text-[#C9CEDA]">Never lose track of who&apos;s paid you back.</p>
+            <div className="rounded-2xl p-6 md:p-8 bg-card-fill border-2 border-primary shadow-surface flex flex-col relative">
+              <span className="absolute -top-3 left-6 bg-primary text-ink text-xs font-bold rounded-full px-3 py-1">Most popular</span>
+              <h3 className="m-0 font-display font-bold text-2xl text-ink">Pro</h3>
+              <p className="m-0 mt-1 text-sm text-ink-2">Never lose track of who&apos;s paid you back.</p>
               {annualAvailable && (
-                <div role="group" aria-label="Billing interval" className="mt-5 self-start inline-flex rounded-[14px] p-1 text-sm font-semibold bg-white/10">
-                  <button type="button" onClick={() => setBillingInterval("monthly")} aria-pressed={billingInterval === "monthly"} className={`px-3 min-h-[40px] rounded-[11px] ${billingInterval === "monthly" ? "bg-[#f0b429] text-[#14181f]" : "text-[#C9CEDA]"}`}>Monthly</button>
-                  <button type="button" onClick={() => setBillingInterval("annual")} aria-pressed={billingInterval === "annual"} className={`px-3 min-h-[40px] rounded-[11px] ${billingInterval === "annual" ? "bg-[#f0b429] text-[#14181f]" : "text-[#C9CEDA]"}`}>
+                <div role="group" aria-label="Billing interval" className="mt-5 self-start inline-flex rounded-xl p-1 text-sm font-semibold bg-secondary border border-card-edge">
+                  <button type="button" onClick={() => setBillingInterval("monthly")} aria-pressed={billingInterval === "monthly"} className={`px-3 min-h-10 rounded-lg ${billingInterval === "monthly" ? "bg-card-fill text-ink shadow-surface" : "text-ink-2"}`}>Monthly</button>
+                  <button type="button" onClick={() => setBillingInterval("annual")} aria-pressed={billingInterval === "annual"} className={`px-3 min-h-10 rounded-lg ${billingInterval === "annual" ? "bg-card-fill text-ink shadow-surface" : "text-ink-2"}`}>
                     Yearly <span className="ml-1 text-[10px] font-bold">SAVE 37%</span>
                   </button>
                 </div>
               )}
               <p className="m-0 mt-5 flex items-baseline gap-1.5">
                 {billingInterval === "annual"
-                  ? (<><span className="font-bold text-5xl tabular-nums" style={OUTFIT}>$29.99</span><span className="text-[#C9CEDA]">/ year</span></>)
-                  : (<><span className="font-bold text-5xl tabular-nums" style={OUTFIT}>$3.99</span><span className="text-[#C9CEDA]">/ month</span></>)}
+                  ? (<><span className="mono font-bold text-5xl tabular-nums text-ink">$29.99</span><span className="text-ink-2">/ year</span></>)
+                  : (<><span className="mono font-bold text-5xl tabular-nums text-ink">$3.99</span><span className="text-ink-2">/ month</span></>)}
               </p>
-              {billingInterval === "annual" && <p className="m-0 mt-1.5 text-xs text-[#f0b429]">Just $2.50/mo, billed yearly · vs $3.99/mo</p>}
-              <ul className="m-0 p-0 list-none flex flex-col gap-3 mt-7 mb-8 flex-1 text-[15px] leading-snug text-[#EEF1F7]">
+              {billingInterval === "annual" && <p className="m-0 mt-1.5 text-xs text-notice-ink">Just $2.50/mo, billed yearly · vs $3.99/mo</p>}
+              <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
                 {proFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
               </ul>
-              <button type="button" onClick={startProCheckout} disabled={proBusy} className="w-full py-4 rounded-[16px] font-bold bg-[#f0b429] text-[#14181f] disabled:opacity-60">
+              <button type="button" onClick={startProCheckout} disabled={proBusy} className="w-full h-12 rounded-xl font-semibold bg-ink text-white disabled:opacity-60">
                 {proBusy ? "Opening checkout…" : "Start Pro free trial"}
               </button>
-              {proError && <p role="alert" className="m-0 mt-3 text-center text-xs text-[#FFB4AE]">{proError}</p>}
-              <p className="m-0 mt-3 text-center text-xs text-[#C9CEDA]">14-day free trial · Then {billingInterval === "annual" ? "$29.99/yr" : "$3.99/mo"} · Payments by Stripe</p>
+              {proError && <p role="alert" className="m-0 mt-3 text-center text-xs text-error-ink">{proError}</p>}
+              <p className="m-0 mt-3 text-center text-xs text-ink-2">14-day free trial · Then {billingInterval === "annual" ? "$29.99/yr" : "$3.99/mo"} · Payments by Stripe</p>
             </div>
           </div>
         </section>
 
         {/* FAQ */}
-        <section aria-labelledby="faq" className="max-w-[900px] mx-auto px-6 pb-[110px] flex flex-col gap-6">
-          <h2 id="faq" className="m-0 font-bold tracking-[-0.04em] leading-[1.02]" style={{ ...OUTFIT, fontSize: "clamp(30px, 3.4vw, 44px)" }}>Questions</h2>
-          <div className="flex flex-col gap-2.5">
+        <section aria-labelledby="faq" className="max-w-[900px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-5">
+          <h2 id="faq" className="m-0 font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">Questions</h2>
+          <div className="flex flex-col gap-2">
             {faqs.map((f) => (
-              <details key={f.q} className="group bg-white rounded-[20px] px-6 py-5" style={CARD_SHADOW}>
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-[17px] min-h-[24px]">
+              <details key={f.q} className="group rounded-2xl px-5 py-4 bg-card-fill border border-card-edge shadow-surface">
+                <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-base text-ink min-h-11">
                   {f.q}
-                  <span aria-hidden="true" className="text-[#B07F00] text-xl transition-transform group-open:rotate-45">+</span>
+                  <span aria-hidden="true" className="text-ink-2 text-xl transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="m-0 mt-3 text-[15px] leading-relaxed text-[#4A5060]">{f.a}</p>
+                <p className="m-0 mt-2 text-[15px] leading-relaxed text-ink-2">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="max-w-[1200px] mx-auto px-6 pb-16">
-          <div className="bg-[#f0b429] rounded-[48px] flex flex-col items-center gap-6 text-center" style={{ padding: "clamp(40px, 7vw, 96px) clamp(24px, 5vw, 64px)" }}>
-            <h2 className="m-0 max-w-[820px] font-bold tracking-[-0.045em] leading-none" style={{ ...OUTFIT, fontSize: "clamp(38px, 5.6vw, 76px)" }}>Your next dinner is already split.</h2>
-            <p className="m-0 max-w-[520px] text-lg leading-normal text-[#3A2D00]">Open BillTap in your browser, scan the check and send the link. That&apos;s the whole setup.</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/new-receipt" className="text-lg font-bold bg-[#14181f] text-[#FFFBF2] px-[30px] py-5 rounded-[18px]">Split a bill</Link>
-              <Link to="/home?new=1" className="text-lg font-bold bg-white/80 text-[#14181f] px-[30px] py-5 rounded-[18px]">Start a group</Link>
-            </div>
-          </div>
-        </section>
-
         {/* Product updates */}
-        <section aria-labelledby="updates" className="max-w-[1200px] mx-auto px-6 pb-16">
-          <div className="bg-white rounded-[32px] p-8 flex flex-wrap items-center justify-between gap-6" style={CARD_SHADOW}>
+        <section aria-labelledby="updates" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 pb-16">
+          <div className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-wrap items-center justify-between gap-6">
             <div className="flex-[1_1_320px] flex flex-col gap-1.5">
-              <h2 id="updates" className="m-0 font-semibold text-2xl" style={OUTFIT}>What shipped this week</h2>
-              <p className="m-0 text-[15px] text-[#4A5060]">Built in public. One short email when something real changes, nothing else.</p>
+              <h2 id="updates" className="m-0 font-display font-bold text-2xl text-ink">What shipped this week</h2>
+              <p className="m-0 text-[15px] text-ink-2">Built in public. One short email when something real changes, nothing else.</p>
             </div>
             {updatesStatus === "done" ? (
-              <p role="status" className="m-0 font-semibold text-[#0B5E3F]">You&apos;re on the list.</p>
+              <p role="status" className="m-0 font-semibold text-owed">You&apos;re on the list.</p>
             ) : (
               <form onSubmit={joinUpdates} className="flex-[1_1_360px] flex flex-wrap gap-2">
                 <label htmlFor="updates-email" className="sr-only">Email address</label>
-                <input id="updates-email" type="email" required value={updatesEmail} onChange={(e) => setUpdatesEmail(e.target.value)} placeholder="you@example.com" className="flex-[1_1_220px] min-h-[52px] rounded-[14px] border-[1.5px] border-[#E2DACA] bg-white px-4 text-base text-[#14181f]" />
-                <button type="submit" disabled={updatesStatus === "loading"} className="min-h-[52px] px-6 rounded-[14px] font-bold bg-[#14181f] text-[#FFFBF2] disabled:opacity-60">{updatesStatus === "loading" ? "Adding…" : "Get updates"}</button>
-                {updatesStatus === "error" && <p role="alert" className="m-0 w-full text-sm text-[#9A2A1A]">That didn&apos;t go through. Check the address and try again.</p>}
+                <input id="updates-email" type="email" required value={updatesEmail} onChange={(e) => setUpdatesEmail(e.target.value)} placeholder="you@example.com" className="flex-[1_1_220px] h-12 rounded-xl border border-input bg-card-fill px-4 text-base text-ink placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+                <button type="submit" disabled={updatesStatus === "loading"} className="h-12 px-6 rounded-xl font-semibold bg-ink text-white disabled:opacity-60">{updatesStatus === "loading" ? "Adding…" : "Get updates"}</button>
+                {updatesStatus === "error" && <p role="alert" className="m-0 w-full text-sm text-error-ink">That didn&apos;t go through. Check the address and try again.</p>}
               </form>
             )}
           </div>
         </section>
       </main>
 
-      <footer className="max-w-[1200px] mx-auto px-6 pb-12 pt-4 flex flex-wrap items-center justify-between gap-4 text-sm text-[#4A5060]">
-        <span className="flex items-center gap-2.5"><Logo size={28} alt="" />© 2026 BillTap · C&amp;H Consulting Services, LLC</span>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-[18px] gap-y-1.5">
-          <Link to="/about" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">About</Link>
-          <Link to="/blog" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">Blog</Link>
-          <Link to="/changelog" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">Changelog</Link>
-          <Link to="/restaurants" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">For restaurants</Link>
-          <a href="mailto:hello@billtap.app" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">hello@billtap.app</a>
-          <Link to="/privacy" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">Privacy</Link>
-          <Link to="/privacy#privacy-choices" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">Your Privacy Choices</Link>
-          <Link to="/terms" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">Terms</Link>
-          <Link to="/security" className="py-2.5 text-[#4A5060] underline-offset-4 hover:underline">Security</Link>
-        </nav>
+      <footer className="border-t border-card-edge">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-ink-2">
+          <span className="flex items-center gap-2.5"><Logo size={24} alt="" />© 2026 BillTap · C&amp;H Consulting Services, LLC</span>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link to="/about" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">About</Link>
+            <Link to="/blog" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Blog</Link>
+            <Link to="/changelog" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Changelog</Link>
+            <Link to="/restaurants" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">For restaurants</Link>
+            <a href="mailto:hello@billtap.app" className="inline-flex items-center min-h-11 text-link underline-offset-4 hover:underline">hello@billtap.app</a>
+            <Link to="/privacy" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Privacy</Link>
+            <Link to="/privacy#privacy-choices" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Your Privacy Choices</Link>
+            <Link to="/terms" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Terms</Link>
+            <Link to="/security" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Security</Link>
+          </nav>
+        </div>
       </footer>
     </div>
   );
