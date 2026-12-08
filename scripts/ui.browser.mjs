@@ -4036,6 +4036,36 @@ test('ConfirmDialog keeps a refused action on screen with the reason, and can be
   } finally { await context.close(); }
 });
 
+test('the 2.0 screen components: 44px targets, a working segmented control, and a field that announces its error', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/design-system`, { waitUntil: 'domcontentloaded' });
+    const section = page.locator('section[aria-labelledby="ds-2"]');
+    await section.waitFor({ timeout: 15000 });
+    for (const b of await section.getByRole('button').all()) {
+      const box = await b.boundingBox();
+      assert.ok(box.height >= 44, `${await b.innerText() || await b.getAttribute('aria-label')} is ${box.height}px tall`);
+    }
+    const group = section.getByRole('group', { name: 'Billing interval' });
+    assert.equal(await group.getByRole('button', { name: 'Monthly' }).getAttribute('aria-pressed'), 'true');
+    await group.getByRole('button', { name: 'Yearly' }).click();
+    assert.equal(await group.getByRole('button', { name: 'Yearly' }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await group.getByRole('button', { name: 'Monthly' }).getAttribute('aria-pressed'), 'false');
+    await section.getByTestId('ds-interval').getByText('Chosen: annual').waitFor();
+
+    const amount = section.getByLabel('Amount');
+    assert.equal(await amount.getAttribute('aria-invalid'), null);
+    await amount.fill('abc');
+    const err = section.getByRole('alert');
+    await err.waitFor();
+    assert.equal(await amount.getAttribute('aria-invalid'), 'true');
+    assert.ok((await amount.getAttribute('aria-describedby')).includes(await err.getAttribute('id')), 'the error is tied to its field');
+    const hint = section.getByLabel('What was it for?');
+    assert.match(await hint.getAttribute('aria-describedby'), /-hint$/);
+  } finally { await context.close(); }
+});
+
 test('Tabs and the dropdown menu work from the keyboard', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
