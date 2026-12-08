@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import Seo from "@/components/Seo";
 import { Logo } from "@/components/MarketingChrome";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { DotPattern } from "@/components/magicui/dot-pattern";
 import { accessToken } from "@/lib/supabase";
 import LivingTable from "@/components/split-v2/LivingTable";
 
@@ -297,7 +299,9 @@ export default function FrontPage() {
       </header>
 
       <main id="main">
-        {/* Hero */}
+        {/* Hero. Magic UI DotPattern behind it, faded out toward the edges. */}
+        <div className="relative isolate overflow-hidden">
+        <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_65%_at_30%_45%,#000_30%,transparent_75%)]" />
         <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-12 pb-16 lg:pt-16 lg:pb-20 flex flex-wrap items-center gap-12">
           <div className="flex-[999_1_460px] min-w-0 flex flex-col gap-6">
             <h1 className="m-0 font-display font-bold tracking-[-0.035em] leading-[1.02] text-ink text-[clamp(40px,5.2vw,64px)]">
@@ -325,6 +329,7 @@ export default function FrontPage() {
             <p className="m-0 text-sm text-ink-2">This table works. Tap a seat.</p>
           </div>
         </section>
+        </div>
 
         {/* Three steps */}
         <section id="how" aria-labelledby="how-title" className="border-y border-card-edge bg-card-fill/60 scroll-mt-6">
@@ -491,6 +496,7 @@ export default function FrontPage() {
             </div>
 
             <div className="rounded-2xl p-6 md:p-8 bg-card-fill border-2 border-primary shadow-surface flex flex-col relative">
+              <BorderBeam size={140} duration={10} borderWidth={2} colorFrom="#1E2430" colorTo="#F0B429" />
               <span className="absolute -top-3 left-6 bg-primary text-ink text-xs font-bold rounded-full px-3 py-1">Most popular</span>
               <h3 className="m-0 font-display font-bold text-2xl text-ink">Pro</h3>
               <p className="m-0 mt-1 text-sm text-ink-2">Never lose track of who&apos;s paid you back.</p>

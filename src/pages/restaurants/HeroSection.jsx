@@ -17,6 +17,7 @@ import { Phone } from "lucide-react";
 import { Logo } from "@/components/MarketingChrome";
 import IssueCard from "@/components/owner/IssueCard";
 import { SelfServeLink } from "./widgets";
+import { DotPattern } from "@/components/magicui/dot-pattern";
 
 /** The same table and words as the preview below, so the page tells one story. */
 const HERO_ISSUE = {
@@ -61,7 +62,10 @@ export default function HeroSection({ chooseIntent }) {
       </nav>
 
       {/* ── Hero ────────────────────────────────────────────── */}
-      <header className="border-b border-card-edge">
+      <header className="relative isolate overflow-hidden border-b border-card-edge">
+        {/* Magic UI DotPattern, faded toward the edges. The alert card beside
+            the headline carries its own beam while it waits (IssueCard). */}
+        <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_70%_at_30%_40%,#000_30%,transparent_75%)]" />
         <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-14 lg:pt-16 lg:pb-20 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">BillTap for restaurants</p>

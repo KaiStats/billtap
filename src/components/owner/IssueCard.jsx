@@ -3,6 +3,7 @@ import { Check, Mail, Star } from "lucide-react";
 import { NOTE_MAX, OUTCOMES, issueLabel, outcomeLabel } from "../../../shared/guest-recovery.js";
 import { formatWhen } from "@/lib/ownerTime";
 import StatusChip from "./StatusChip.jsx";
+import { BorderBeam } from "@/components/magicui/border-beam";
 
 /**
  * One unhappy guest, and what the manager does about it.
@@ -52,9 +53,14 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
     ? "border-2 border-primary"
     : settled ? "border border-card-edge" : "border border-destructive/60";
   const outcomesId = `outcomes-${r.id}`;
+  // Magic UI (BillTap 2.0, owner screens only): a beam travels the red edge
+  // while nobody has picked the guest up, and stops the moment someone taps
+  // "I'm handling it". Motion means "still waiting on you", nothing else.
+  const waiting = !settled && !r.recovery_status;
 
   return (
-    <article id={`rating-${r.id}`} className={`p-4 sm:p-5 rounded-2xl bg-card-fill shadow-surface ${edge}`}>
+    <article id={`rating-${r.id}`} className={`relative p-4 sm:p-5 rounded-2xl bg-card-fill shadow-surface ${edge}`}>
+      {waiting && <BorderBeam size={90} duration={7} borderWidth={2} colorFrom="#E5484D" colorTo="#F0B429" />}
       <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
         <span className="flex items-center gap-0.5" role="img" aria-label={`${r.stars} of 5 stars`}>
           {Array.from({ length: 5 }).map((_, i) => (

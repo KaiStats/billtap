@@ -3406,6 +3406,36 @@ test('/restaurants is paper white, its photographs keep the ink surface, and eve
   }
 });
 
+test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {
+  // BillTap 2.0 rule: Magic UI on marketing and owner screens only.
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
+    const card = page.locator('#rating-hero-sample');
+    await card.waitFor({ timeout: 15000 });
+    assert.equal(await card.locator('[data-border-beam]').count(), 1, 'a waiting guest carries the beam');
+    assert.equal(await card.locator('[data-border-beam]').getAttribute('aria-hidden'), 'true');
+    await card.getByRole('button', { name: "I'm handling it" }).click();
+    assert.equal(await card.locator('[data-border-beam]').count(), 0, 'picked up: the beam stops');
+  } finally { await context.close(); }
+
+  const calm = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  const still = await calm.newPage();
+  try {
+    await still.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
+    await still.locator('#rating-hero-sample').waitFor({ timeout: 15000 });
+    assert.equal(await still.locator('[data-border-beam]').count(), 0, 'reduced motion: no beam anywhere');
+  } finally { await calm.close(); }
+
+  const { context: guest, page: diner } = await phone({ hostSession: HOST_SESSION });
+  try {
+    await diner.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
+    await diner.getByRole('button', { name: /^Pay \$/ }).waitFor({ timeout: 15000 });
+    assert.equal(await diner.locator('[data-border-beam], [data-dot-pattern]').count(), 0, 'nothing from Magic UI on the guest path');
+  } finally { await guest.close(); }
+});
+
 test('the homepage has a visible "For restaurants" button and the restaurants band right after the two cards', async () => {
   const { context, page } = await phone();
   try {
