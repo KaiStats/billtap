@@ -11,6 +11,8 @@ import { Bell, CheckCircle2, Clock, Sparkles, XCircle } from "lucide-react";
 import { Avatar } from "./ui";
 import { t } from "../../../shared/i18n.js";
 import { tx } from "@/lib/tx";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 
 const METHOD = { venmo: "Venmo", cashapp: "Cash App", zelle: "Zelle", paypal: "PayPal", cash: "cash", other: "" };
 
@@ -29,7 +31,7 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
     <div className="space-y-5">
       {pending.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-bold text-ink-2 uppercase tracking-[0.06em]">{t("On its way")}</h2>
+          <SectionLabel as="h2">{t("On its way")}</SectionLabel>
           {pending.map((p) => {
             const from = Object.keys(p.paid || {})[0];
             const to = Object.keys(p.owed || {})[0];
@@ -52,12 +54,12 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
                 </div>
                 {canEdit ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => onDecide(p, "confirm")} className="press h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center gap-1.5">
+                    <Button type="button" variant="gold" size="touch" onClick={() => onDecide(p, "confirm")} className="px-0 gap-1.5 shadow-none">
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />{" "}{t("It arrived")}
-                    </button>
-                    <button type="button" onClick={() => onDecide(p, "reject")} className="press h-11 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary">
+                    </Button>
+                    <Button type="button" variant="white" size="touch" onClick={() => onDecide(p, "reject")} className="px-0 gap-1.5">
                       <XCircle className="w-4 h-4" aria-hidden="true" />{" "}{t("Not received")}
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <p className="text-xs text-ink-2">{t("Waiting for whoever keeps the books to confirm it arrived. Balances change once they do.")}</p>
@@ -69,7 +71,7 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
       )}
 
       <section className="space-y-2">
-        <h2 className="text-xs font-bold text-ink-2 uppercase tracking-[0.06em]">{t("To settle everyone up")}</h2>
+        <SectionLabel as="h2">{t("To settle everyone up")}</SectionLabel>
         {plan.length === 0 && (
           <div className="rounded-2xl p-5 text-center bg-card-fill border border-card-edge shadow-surface">
             <Illustration name="settled-high-five" className="w-36 mx-auto mb-2" />
@@ -101,7 +103,7 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
                     <button type="button" onClick={() => onRemind(s)} className="press h-10 px-3 rounded-xl border border-card-edge bg-card-fill text-ink text-sm font-semibold flex items-center gap-1.5 hover:bg-secondary"><Bell className="w-4 h-4" aria-hidden="true" />{" "}{t("Remind")}</button>
                   ) : null}
                   {(mine || canEdit) && (
-                    <button type="button" onClick={() => onPay(s)} className={`press h-10 px-3 rounded-xl text-sm font-semibold ${mine ? "bg-ink text-white" : "bg-card-fill border border-card-edge text-ink hover:bg-secondary"}`}>{mine ? t("Pay") : t("Record")}</button>
+                    <Button type="button" variant={mine ? "ink" : "white"} size="touch" onClick={() => onPay(s)} className="h-10 px-3">{mine ? t("Pay") : t("Record")}</Button>
                   )}
                 </div>
               )}
@@ -112,7 +114,7 @@ export default function BalancesTab({ plan, bal, members, me, nameOf, canEdit, o
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-xs font-bold text-ink-2 uppercase tracking-[0.06em]">{t("Everyone")}</h2>
+        <SectionLabel as="h2">{t("Everyone")}</SectionLabel>
         <div className="rounded-2xl divide-y divide-card-edge bg-card-fill border border-card-edge shadow-surface">
           {members.filter((m) => !m.left || bal[m.id]).map((m) => (
             <div key={m.id} className="flex items-center gap-3 px-4 py-3 min-h-16">

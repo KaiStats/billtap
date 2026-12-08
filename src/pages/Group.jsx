@@ -37,6 +37,8 @@ import RemindersCard from "@/components/groups/RemindersCard";
 import { Avatar, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 import { t } from "../../shared/i18n.js";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 
 /** One-tap starting points, so the usual bills take two fields instead of six. */
 const QUICK_ADDS = {
@@ -390,10 +392,10 @@ export default function Group() {
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="font-display text-xl font-bold text-ink tracking-tight truncate">{group.name}</h1>
-          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">
+          <SectionLabel>
             {active.length === 1 ? t("1 person") : t("{n} people", { n: active.length })}{currency !== "USD" && ` · ${currency}`}
             {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" />{" "}{t("View only")}</span>}
-          </p>
+          </SectionLabel>
         </div>
         <button type="button" onClick={() => setSheet("share")} aria-label={t("Invite people")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
           <Share2 className="w-5 h-5" aria-hidden="true" />
@@ -412,9 +414,9 @@ export default function Group() {
             {t("Did your {name} payment of {amount} to {name2} go through?", { name: methodName(handoff.method), amount: money(handoff.cents), name2: nameOf(handoff.to) })}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} className="press h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Yes, it did")}</button>
-            <button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} className="press h-11 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold">{t("No")}</button>
-            <button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} className="press h-11 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold">{t("Open again")}</button>
+            <Button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} variant="gold" size="touch" className="px-0 shadow-none">{t("Yes, it did")}</Button>
+            <Button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} variant="white" size="touch" className="px-0">{t("No")}</Button>
+            <Button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} variant="white" size="touch" className="px-0">{t("Open again")}</Button>
           </div>
         </div>
       )}
@@ -457,7 +459,7 @@ export default function Group() {
               placeholder={t("Not on the list? Your name")}
               onChange={(e) => setJoinName(e.target.value)}
             />
-            <button type="submit" className="press h-11 px-4 shrink-0 rounded-xl bg-card-fill border border-card-edge text-ink text-sm font-semibold hover:bg-secondary">{t("Add me")}</button>
+            <Button type="submit" variant="white" size="touch" className="shrink-0">{t("Add me")}</Button>
           </form>
         </div>
       ) : (

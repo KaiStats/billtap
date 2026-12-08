@@ -10,6 +10,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { t } from "../../../shared/i18n.js";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /**
  * A card's surface, as classes: theme-owned tokens (src/index.css, docs/THEME.md).
@@ -136,7 +137,7 @@ export const inputClass = `w-full ${inputBase}`;
 
 /** @param {{ children?: any, htmlFor?: string }} props */
 export function FieldLabel({ children, htmlFor }) {
-  return <label htmlFor={htmlFor} className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">{children}</label>;
+  return <SectionLabel as="label" htmlFor={htmlFor} className="block mb-1.5">{children}</SectionLabel>;
 }
 
 /**

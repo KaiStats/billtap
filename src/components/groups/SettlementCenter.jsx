@@ -14,6 +14,7 @@ import { ArrowDownLeft, ArrowUpRight, ChevronRight, Clock } from "lucide-react";
 import { formatCents } from "../../../shared/group-ledger.js";
 import { standingLines, totalsByCurrency } from "../../../shared/standing.js";
 import { t } from "../../../shared/i18n.js";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /**
  * @param {{ standings: ReturnType<typeof import("../../../shared/standing.js").groupStanding>[], loading?: boolean }} props
@@ -37,13 +38,13 @@ export default function SettlementCenter({ standings, loading = false }) {
           then what you owe, each a big number under a small label. */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl p-4 bg-card-fill border border-card-edge shadow-surface">
-          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-1"><ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You're owed")}</p>
+          <SectionLabel className="flex items-center gap-1"><ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You're owed")}</SectionLabel>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
             <p key={c} className={`mono text-2xl font-bold tabular-nums mt-1 ${totals[c]?.owed ? "text-owed" : "text-ink-3"}`}>{formatCents(totals[c]?.owed || 0, { currency: c })}</p>
           ))}
         </div>
         <div className="rounded-2xl p-4 bg-card-fill border border-card-edge shadow-surface">
-          <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2 flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You owe")}</p>
+          <SectionLabel className="flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />{" "}{t("You owe")}</SectionLabel>
           {(currencies.length ? currencies : ["USD"]).map((c) => (
             <p key={c} className={`mono text-2xl font-bold tabular-nums mt-1 ${totals[c]?.owe ? "text-owe" : "text-ink-3"}`}>{formatCents(totals[c]?.owe || 0, { currency: c })}</p>
           ))}
