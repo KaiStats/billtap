@@ -9,7 +9,7 @@ import { Link } from "react-router";
 import {
   ArrowRight, Check, Mail, Phone, Loader2,
 } from "lucide-react";
-import { GOLD, INK, PLANS } from "./content";
+import { GOLD, INK } from "./content";
 import { Reveal, SelfServeLink } from "./widgets";
 
 export default function SignupSection({ formRef, form, set, status, errorMsg, intent, setIntent, chooseIntent, handleSubmit }) {
@@ -90,31 +90,8 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                 ))}
               </ul>
 
-              {/* The three plans from shared/finance.js TIERS. Every plan gets
-                  the same 30-day trial; the form below starts it. */}
-              <div className="mt-10">
-                <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>Choose your plan</p>
-                <div className="grid gap-3">
-                  {PLANS.map((p) => (
-                    <div key={p.id} className="p-5 rounded-2xl flex items-start justify-between gap-4"
-                      style={{ background: p.best ? "rgba(240,180,41,.08)" : "var(--card-fill)", border: `1px solid ${p.best ? "rgba(240,180,41,.4)" : "var(--card-edge)"}` }}>
-                      <div>
-                        <p className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                          {p.name}
-                          {p.best && <span className="ml-2 text-[10px] uppercase tracking-[.12em] px-2 py-0.5 rounded-full align-middle" style={{ background: GOLD, color: INK }}>Best value</span>}
-                        </p>
-                        <p className="mt-1.5 text-xs font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>{p.desc}</p>
-                      </div>
-                      <p className="font-display text-2xl leading-none shrink-0" style={{ color: "var(--notice-text)" }}>
-                        ${p.price}<span className="font-body text-xs font-light" style={{ color: "var(--text-secondary)" }}>/mo</span>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs font-light" style={{ color: "var(--text-secondary)" }}>
-                  Every plan: 30-day free trial, no contract, cancel anytime. More than one location? Each additional room or location is $99 a month. Already on a trial? Switch Financial Intelligence on from your dashboard.
-                </p>
-              </div>
+              {/* The three plans moved up the page, to PlanSection.jsx (BillTap
+                  2.0). The price above stays: this column is the trial. */}
 
               {/*
                 The comparison this page was missing, and it was already

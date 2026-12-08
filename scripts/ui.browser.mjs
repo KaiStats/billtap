@@ -3377,9 +3377,14 @@ test('/restaurants is paper white, its photographs keep the ink surface, and eve
       await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
       await page.locator('#screens').scrollIntoViewIfNeeded({ timeout: 15000 });
       assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
-      // The hero is a photograph: light words on the ink surface.
-      assert.equal(await page.locator('header.rst-ink').count(), 1);
-      assert.equal(await page.locator('header.rst-ink h1').evaluate((h) => getComputedStyle(h).color), 'rgb(245, 245, 244)');
+      // BillTap 2.0 (Figma 28/30): the hero is paper now, ink words on it;
+      // the photographs further down keep the ink surface.
+      assert.equal(await page.locator('header.rst-ink').count(), 0);
+      assert.equal(await page.locator('h1').evaluate((h) => getComputedStyle(h).color), 'rgb(30, 36, 48)');
+      assert.ok(await page.locator('.rst-ink').count() >= 1, 'the photographs keep the ink surface');
+      // The sample alert beside the hero is the real card, and says it is a sample.
+      assert.ok(await page.getByText('Sample alert', { exact: true }).isVisible());
+      assert.equal(await page.locator('[data-plan]').count(), 3, 'three plans, straight after how it works');
       // Past the hero, the page itself is paper.
       const paper = await page.evaluate(() => getComputedStyle(document.querySelector('#screens').parentElement).backgroundColor);
       assert.ok(paper.match(/\d+/g).slice(0, 3).every((c) => Number(c) >= 235), `page background ${paper} is paper, not ink`);
