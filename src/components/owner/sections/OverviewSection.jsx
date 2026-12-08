@@ -76,45 +76,50 @@ export default function OverviewSection({
         <BillingCard restaurant={restaurant} plan={plan} billing={billing} startCheckout={startCheckout} openPortal={openPortal} />
 
         </>)}
-        {/* Who needs you right now */}
-        {recoveryOn && (
-          <section className="mt-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="font-display text-xl font-bold flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-error-ink" aria-hidden="true" /> Needs you now
-              </h2>
-              <Link to="/restaurant-dashboard/recovery" className="text-sm font-semibold underline text-link">
-                All of Guest Recovery
-              </Link>
-            </div>
-            {openLow.length === 0 ? (
-              <EmptyState className="mt-3">No unhappy guest is waiting on you. When one rates you low, they land here and you&apos;re paged.</EmptyState>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {openLow.slice(0, 3).map((r) => (
-                  <IssueCard key={r.id} rating={r} ticket={tickets[r.id]}
-                    busy={recoveryBusy === r.id} onSetStatus={setRecovery}
-                    events={events[r.id]} onAddNote={addNote} />
-                ))}
-                {openLow.length > 3 && (
-                  <p className="text-sm text-ink-2">
-                    {openLow.length - 3} more waiting in <Link to="/restaurant-dashboard/recovery" className="underline font-semibold text-link">Guest Recovery</Link>.
-                  </p>
-                )}
+        {/* BillTap 2.0 (Figma "24 · Overview (desktop)"): on a laptop the
+            guests who need you and the four numbers sit side by side, so
+            neither pushes the other below the fold. Stacked on a phone. */}
+        <div className={recoveryOn ? "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6 lg:items-start" : ""}>
+          {/* Who needs you right now */}
+          {recoveryOn && (
+            <section className="mt-8 min-w-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-error-ink" aria-hidden="true" /> Needs you now
+                </h2>
+                <Link to="/restaurant-dashboard/recovery" className="text-sm font-semibold underline text-link">
+                  All of Guest Recovery
+                </Link>
               </div>
-            )}
-          </section>
-        )}
+              {openLow.length === 0 ? (
+                <EmptyState className="mt-3">No unhappy guest is waiting on you. When one rates you low, they land here and you&apos;re paged.</EmptyState>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {openLow.slice(0, 3).map((r) => (
+                    <IssueCard key={r.id} rating={r} ticket={tickets[r.id]}
+                      busy={recoveryBusy === r.id} onSetStatus={setRecovery}
+                      events={events[r.id]} onAddNote={addNote} />
+                  ))}
+                  {openLow.length > 3 && (
+                    <p className="text-sm text-ink-2">
+                      {openLow.length - 3} more waiting in <Link to="/restaurant-dashboard/recovery" className="underline font-semibold text-link">Guest Recovery</Link>.
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
 
-        {/* Numbers. After the people: the design puts "who needs you now"
-            first, because a number can wait and a guest cannot. */}
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatTile label="Average rating" tone="neutral"
-            value={stats.n ? stats.avg.toFixed(1) : "—"}
-            hint={`${stats.n} rating${stats.n === 1 ? "" : "s"}`} />
-          <StatTile label="Went to Google" tone="good" value={stats.routed} hint="Tapped through to your listing" />
-          <StatTile label="Paged you" tone="bad" value={stats.low.length} hint="Heard before they left" />
-          <StatTile label="Guest emails" tone="info" value={contacts.length} hint="Your list" />
+          {/* Numbers. After the people: the design puts "who needs you now"
+              first, because a number can wait and a guest cannot. */}
+          <div className={`mt-8 grid grid-cols-2 gap-3 ${recoveryOn ? "lg:mt-[6.4rem]" : "lg:grid-cols-4"}`}>
+            <StatTile label="Average rating" tone="neutral"
+              value={stats.n ? stats.avg.toFixed(1) : "—"}
+              hint={`${stats.n} rating${stats.n === 1 ? "" : "s"}`} />
+            <StatTile label="Went to Google" tone="good" value={stats.routed} hint="Tapped through to your listing" />
+            <StatTile label="Paged you" tone="bad" value={stats.low.length} hint="Heard before they left" />
+            <StatTile label="Guest emails" tone="info" value={contacts.length} hint="Your list" />
+          </div>
         </div>
 
         {/*
