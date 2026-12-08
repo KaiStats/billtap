@@ -3,6 +3,11 @@
  * screen (and every label set when a module loads) comes up in the new
  * language at once. Each option is labelled in its own language, so someone
  * who cannot read the current one can still find theirs.
+ *
+ * BillTap 2.0: the same segmented control as the rest of the app (a tint
+ * track, the chosen option a white card in ink). It was the last gold
+ * selected state; gold is kept for the one action on a screen. Both forms
+ * now meet the 44px touch target.
  */
 import { activeLang, LANG_KEY, t } from "../../shared/i18n.js";
 
@@ -17,7 +22,7 @@ export default function LanguageSwitch({ className = "", compact = false }) {
   if (compact) {
     const other = current === "es" ? "en" : "es";
     return (
-      <button type="button" lang={other} onClick={() => choose(other)} className={`press shrink-0 h-9 px-2 text-xs font-semibold text-primary underline underline-offset-4 ${className}`}>
+      <button type="button" lang={other} onClick={() => choose(other)} className={`press shrink-0 min-h-11 px-2 text-sm font-semibold text-link underline underline-offset-4 ${className}`}>
         {other === "es" ? "Español" : "English"}
       </button>
     );
@@ -28,13 +33,13 @@ export default function LanguageSwitch({ className = "", compact = false }) {
       lang={lang}
       onClick={() => choose(lang)}
       aria-pressed={current === lang}
-      className={`press px-3 h-8 rounded-full text-xs font-semibold ${current === lang ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-foreground/5"}`}
+      className={`press px-4 min-h-11 rounded-lg text-sm font-semibold ${current === lang ? "bg-card-fill text-ink shadow-surface" : "text-ink-2 hover:text-ink"}`}
     >
       {label}
     </button>
   );
   return (
-    <div role="group" aria-label={t("Language")} className={`inline-flex items-center gap-1 rounded-full p-1 border border-border ${className}`}>
+    <div role="group" aria-label={t("Language")} className={`inline-flex items-center gap-1 rounded-xl p-1 bg-secondary border border-card-edge ${className}`}>
       {option("en", "English")}
       {option("es", "Español")}
     </div>
