@@ -13,20 +13,32 @@ import Seo from "@/components/Seo";
  * is the same link the dashboard shows. ?rate=1 prints the rating code
  * (cups, bags, counters) instead of the split code.
  *
+ * BillTap 2.0 (Figma "31 · split tent" and "32 · rating tent"): the
+ * restaurant's name with a short gold rule, the line in the display face, the
+ * QR on a white rounded card and a small gold-dot BillTap mark. The design's
+ * "Table 12" is left out: one tent is printed per restaurant, not per table,
+ * and the code does not know which table it will stand on. The sheet stays
+ * white: a home printer cannot print the paper tint to the edge, and the
+ * white is what the guest's camera reads best against.
+ *
  * The copy keeps BillTap optional — "rather pay the usual way? just ask" — so
  * the tent never tells a guest the server is out of the picture.
  */
 function Panel({ name, url, rate }) {
   return (
     <div className="tent-panel">
-      <p className="tent-eyebrow">{name}</p>
+      <p className="tent-name">{name}</p>
+      <span className="tent-rule" aria-hidden="true" />
       <h1 className="tent-title">{rate ? "How was everything?" : "Split the check your way"}</h1>
-      <div className="tent-qr"><QRCodeSVG value={url} size={210} level="M" title="QR code: scan to split the check" /></div>
+      <div className="tent-qr">
+        <QRCodeSVG value={url} size={210} level="M" fgColor="#1E2430" bgColor="#FFFFFF"
+          title={rate ? "QR code: scan to rate your visit" : "QR code: scan to split the check"} />
+      </div>
       <p className="tent-step">
         {rate ? "Scan with your camera · tap the stars" : "Scan with your camera · claim what you ordered · pay your share"}
       </p>
-      <p className="tent-small">No app. No account.{rate ? " Takes ten seconds." : " Rather pay the usual way? Just ask your server."}</p>
-      <p className="tent-brand">BillTap</p>
+      <p className="tent-small">No app needed. No account.{rate ? " Takes ten seconds." : " Rather pay the usual way? Just ask your server."}</p>
+      <p className="tent-brand"><span className="tent-dot" aria-hidden="true" />BillTap</p>
     </div>
   );
 }
@@ -56,28 +68,32 @@ export default function Tent() {
     <main data-fluid-type className="tent-page">
       <Seo path={`/tent/${slug}`} title="Table tent | BillTap" description="Print-ready BillTap table tent." noindex />
       <style>{`
-        .tent-page{background:#f4f4f5;min-height:100vh;color:#111;font-family:system-ui,-apple-system,sans-serif}
+        .tent-page{background:hsl(var(--background));min-height:100vh;color:#1E2430;font-family:'Inter',system-ui,-apple-system,sans-serif}
         .tent-bar{max-width:640px;margin:0 auto;padding:16px;text-align:center}
-        .tent-bar button{padding:10px 22px;border-radius:999px;background:#111;color:#fff;font-weight:700}
-        .tent-bar p{font-size:13px;color:#555;margin-top:8px}
-        .tent-sheet{width:8.5in;height:11in;margin:0 auto 24px;background:#fff;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.12)}
-        .tent-half{flex:1;display:flex;align-items:center;justify-content:center;border-bottom:1px dashed #bbb}
+        .tent-bar button{min-height:48px;padding:0 24px;border-radius:12px;background:#1E2430;color:#fff;font-weight:600}
+        .tent-bar button:disabled{opacity:.6}
+        .tent-bar p{font-size:14px;color:#4A5060;margin-top:8px;line-height:1.5}
+        .tent-sheet{width:8.5in;height:11in;margin:0 auto 24px;background:#fff;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(30,36,48,.04),0 24px 48px -32px rgba(30,36,48,.4)}
+        .tent-half{flex:1;display:flex;align-items:center;justify-content:center;border-bottom:1px dashed #C9C2B2}
         .tent-half.flip{transform:rotate(180deg)}
         .tent-half:last-child{border-bottom:none}
-        .tent-panel{text-align:center;padding:0 .6in}
-        .tent-eyebrow{font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:#8a5a00;font-weight:700}
-        .tent-title{font-size:38px;font-weight:900;line-height:1.05;margin-top:8px}
-        .tent-qr{display:inline-block;padding:12px;border:3px solid #111;border-radius:16px;margin-top:18px}
-        .tent-step{font-size:17px;font-weight:700;margin-top:14px}
-        .tent-small{font-size:13px;color:#555;margin-top:6px}
-        .tent-brand{font-size:11px;color:#666;margin-top:10px;letter-spacing:.1em;text-transform:uppercase}
+        .tent-panel{text-align:center;padding:0 .6in;display:flex;flex-direction:column;align-items:center}
+        .tent-name{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.01em}
+        .tent-rule{display:block;width:44px;height:3px;border-radius:2px;background:#F0B429;margin-top:10px}
+        .tent-title{font-family:var(--font-display);font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1.05;margin-top:22px}
+        .tent-qr{display:inline-block;padding:18px;background:#fff;border:1.5px solid #E6DECB;border-radius:22px;margin-top:20px}
+        .tent-step{font-size:16px;font-weight:500;color:#2B3140;margin-top:16px}
+        .tent-small{font-size:13px;font-weight:600;color:#4A5060;margin-top:6px}
+        .tent-brand{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#4A5060;margin-top:18px;letter-spacing:.12em;text-transform:uppercase}
+        .tent-dot{width:7px;height:7px;border-radius:999px;background:#F0B429;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .tent-rule{-webkit-print-color-adjust:exact;print-color-adjust:exact}
         @page{size:letter;margin:0}
         @media print{.tent-bar{display:none}.tent-page{background:#fff}.tent-sheet{margin:0;box-shadow:none}}
       `}</style>
       <div className="tent-bar">
         <button onClick={() => window.print()} disabled={!restaurant}>Print this tent</button>
         <p>Print on card stock if you can, fold along the dashed line, and stand it on the table. Both sides read the right way up.</p>
-        {missing && <p style={{ color: "#b91c1c" }}>We couldn&apos;t find that restaurant. Open this page from your dashboard.</p>}
+        {missing && <p role="alert" style={{ color: "hsl(var(--danger-muted-foreground))" }}>We couldn&apos;t find that restaurant. Open this page from your dashboard.</p>}
       </div>
       {restaurant && (
         <div className="tent-sheet">
