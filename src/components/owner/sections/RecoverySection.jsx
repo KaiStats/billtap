@@ -67,7 +67,12 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
     );
   }
 
-  return (<>
+  // BillTap 2.0 (Figma "25 · Guest Recovery (desktop)"): on a laptop the
+  // work is the wide column and "How recovery is going" is a rail beside it
+  // that stays in view while you scroll the cards. Stacked on a phone, the
+  // numbers below the work as before.
+  return (<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8 lg:items-start">
+    <div className="min-w-0">
     <section className="mt-8" aria-labelledby="recovery-waiting">
       <div className="flex items-center gap-2">
         <h2 id="recovery-waiting" className="font-display text-xl font-bold flex items-center gap-2">
@@ -99,11 +104,12 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
         <div className="mt-4 space-y-4 max-w-3xl">{handled.map((r) => card(r, true))}</div>
       </section>
     )}
+    </div>
 
     {stats.low.length > 0 && (
-      <section className="mt-10" aria-labelledby="recovery-numbers">
+      <section className="mt-10 lg:mt-8 lg:sticky lg:top-6" aria-labelledby="recovery-numbers">
         <h2 id="recovery-numbers" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">How recovery is going</h2>
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-w-3xl">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3 max-w-3xl">
           <StatTile size="md" label="Unhappy guests caught" value={stats.recovery.low} tone="bad"
             hint={stats.recovery.pickupMinutes !== null ? `Median pick-up ${stats.recovery.pickupMinutes} min` : "Tap “I’m handling it” to start the clock"} />
           <StatTile size="md" label="Tables saved" value={stats.recovery.tablesSaved}
@@ -122,5 +128,5 @@ export default function RecoverySection({ recoveryOn, stats, tickets, focusRatin
         </div>
       </section>
     )}
-  </>);
+  </div>);
 }
