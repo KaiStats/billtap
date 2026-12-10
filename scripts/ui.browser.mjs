@@ -3463,8 +3463,10 @@ test('Magic UI: home sections below the fold fade in once, nothing on screen at 
   } finally { await calm.close(); }
 
   // The shipped snapshot is fully visible: no section frozen at opacity 0.
-  const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  assert.ok(!/opacity:\s*0[;"]/.test(html), 'prerendered home has no hidden sections');
+  // (dist/index.html is the SPA shell; the prerendered home is its own file.)
+  const html = readFileSync(new URL('../dist/index-prerendered.html', import.meta.url), 'utf8');
+  assert.match(html, /Splitting at the table is free\./, 'this is the prerendered home');
+  assert.ok(!/opacity:\s*0(?![.\d])/.test(html), 'prerendered home has no hidden sections');
 });
 
 test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {
