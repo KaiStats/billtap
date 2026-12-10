@@ -1,17 +1,20 @@
 import { Check } from "lucide-react";
 import { t } from "../../../shared/i18n.js";
+import { settlementSummary } from "../../../shared/settlement.js";
 
 /**
  * The table at a glance: a gold ring that fills as dishes are claimed, with
- * what is still on nobody's tab in the middle. CSS only (diner path).
+ * what is still on nobody's tab in the middle, tax and tip included, the
+ * same figure the host's screen shows. CSS only (diner path).
  */
-export default function TableRing({ items }) {
-  const list = Array.isArray(items) ? items : [];
+export default function TableRing({ session }) {
+  const list = Array.isArray(session?.items) ? session.items : [];
   const lineTotal = (it) => (Number(it.price) || 0) * (it.quantity || 1);
   const subtotal = list.reduce((s, it) => s + lineTotal(it), 0);
   const open = list.filter((it) => !(it.claimed_by || []).length);
-  const left = open.reduce((s, it) => s + lineTotal(it), 0);
-  const pct = subtotal > 0 ? Math.round(((subtotal - left) / subtotal) * 100) : 0;
+  const openSub = open.reduce((s, it) => s + lineTotal(it), 0);
+  const pct = subtotal > 0 ? Math.round(((subtotal - openSub) / subtotal) * 100) : 0;
+  const left = settlementSummary(session).unclaimed;
   const done = list.length > 0 && open.length === 0;
 
   return (

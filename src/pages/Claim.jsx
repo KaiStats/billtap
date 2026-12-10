@@ -880,7 +880,7 @@ export default function Claim() {
             )}
           </div>
 
-          <TableRing items={items} />
+          {splitMode === "itemized" && items.length > 0 && <TableRing session={session} />}
 
           {/* The table, before the dishes: who is here, what each owes so
               far, and whose money is in. Was a row of chips under the last
