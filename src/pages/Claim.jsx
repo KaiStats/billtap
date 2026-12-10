@@ -454,6 +454,27 @@ export default function Claim() {
     takenTimer.current = setTimeout(() => setTaken(null), 4000);
   };
 
+  // Another diner's tap, said out loud: "Alice took Onion Soup". Diffed from
+  // the live read, so only claims that arrive from someone else are named.
+  const seenClaims = useRef(null);
+  useEffect(() => {
+    const list = session?.items;
+    if (!Array.isArray(list)) return;
+    const now = new Map(list.map((it) => [it.id, it.claimed_by || []]));
+    const before = seenClaims.current;
+    seenClaims.current = now;
+    if (!before) return;
+    for (const it of list) {
+      const was = before.get(it.id) || [];
+      const by = (it.claimed_by || []).find((pid) => pid !== myId && !was.includes(pid));
+      if (!by) continue;
+      const who = (session.participants || []).find((p) => p.participant_id === by)?.name;
+      announceTaken(who ? t("{name} took {item}", { name: who, item: it.name }) : t("Someone took {item}", { item: it.name }));
+      break;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.items]);
+
   // Without this a pending timer fires on an unmounted component when somebody
   // navigates away mid-claim.
   useEffect(() => () => clearTimeout(takenTimer.current), []);

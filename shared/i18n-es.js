@@ -1141,4 +1141,6 @@ export const ES = {
   "Left on the table": "Queda en la mesa",
   "1 dish nobody has tapped": "1 plato que nadie ha tocado",
   "{n} dishes nobody has tapped": "{n} platos que nadie ha tocado",
+  "{name} took {item}": "{name} pidió {item}",
+  "Someone took {item}": "Alguien pidió {item}",
 };

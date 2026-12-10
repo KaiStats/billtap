@@ -4088,3 +4088,39 @@ test('Tabs and the dropdown menu work from the keyboard', async () => {
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'More actions for this guest', 'focus did not return to the trigger');
   } finally { await context.close(); }
 });
+
+test('another diner\'s claim is named on screen, without moving the dishes', async () => {
+  // Both dishes open, so "Claim All" stays put and only the toast could move them.
+  const open = structuredClone(HOST_SESSION);
+  for (const item of open.items) item.claimed_by = [];
+  const { context, page, host, setHost } = await phone({ hostSession: open });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    const first = page.getByRole('button', { name: /Chicken Alfredo/ }).first();
+    await first.waitFor({ timeout: 15000 });
+    const y = (await first.boundingBox()).y;
+
+    const next = structuredClone(host());
+    next.items[0].claimed_by = ['p_1700000000000_aaa'];
+    setHost(next);
+
+    await page.getByText('Alice took Chicken Alfredo').waitFor({ timeout: 20000 });
+    assert.equal((await first.boundingBox()).y, y, 'the toast floats; the list stays under the thumb');
+  } finally { await context.close(); }
+});
+
+test('the scan overlay sits above the bottom tabs', async () => {
+  const { context, page } = await phone({ scanDelayMs: 4000 });
+  try {
+    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
+    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByText('Reading your receipt…').waitFor({ timeout: 10000 });
+    const covered = await page.evaluate(() => {
+      const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 20);
+      return !!hit?.closest('.fixed.inset-0')?.textContent.includes('Reading your receipt');
+    });
+    assert.ok(covered, 'the tab bar is not drawn over the receipt being read');
+  } finally { await context.close(); }
+});
