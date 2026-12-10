@@ -3406,6 +3406,34 @@ test('/restaurants is paper white, its photographs keep the ink surface, and eve
   }
 });
 
+test('Magic UI: the hero highlight sweeps under "at the table." without changing the headline', async () => {
+  for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.'], ['/restaurants', "Find out when a guest is unhappy, while they're still at the table."]]) {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion });
+      const page = await context.newPage();
+      try {
+        await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+        await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+        const h1 = page.getByRole('heading', { level: 1 });
+        await h1.waitFor({ timeout: 15000 });
+        // The heading still reads, and is named, as one plain sentence.
+        assert.equal((await h1.textContent()).trim(), text);
+        await page.getByRole('heading', { level: 1, name: text }).waitFor();
+        const mark = h1.locator('[data-highlighter]');
+        assert.equal(await mark.textContent(), 'at the table.');
+        // Sweeps to full width; with reduced motion it is full from the start.
+        if (reducedMotion === 'reduce') assert.match(await mark.evaluate((el) => getComputedStyle(el).backgroundSize), /^100%/);
+        await page.waitForFunction((el) => /^100%/.test(getComputedStyle(el).backgroundSize), await mark.elementHandle(), { timeout: 4000 });
+      } finally { await context.close(); }
+    }
+  }
+  // The shipped snapshots already carry the finished stroke.
+  for (const file of ['index-prerendered.html', 'restaurants.html']) {
+    const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
+    assert.match(html, /data-highlighter[^>]*background-size: 100%/, `${file} ships the stroke drawn`);
+  }
+});
+
 test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {
   // BillTap 2.0 rule: Magic UI on marketing and owner screens only.
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });

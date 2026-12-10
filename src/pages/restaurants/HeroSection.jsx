@@ -18,6 +18,7 @@ import { Logo } from "@/components/MarketingChrome";
 import IssueCard from "@/components/owner/IssueCard";
 import { SelfServeLink } from "./widgets";
 import { DotPattern } from "@/components/magicui/dot-pattern";
+import { Highlighter } from "@/components/magicui/highlighter";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 
@@ -77,7 +78,7 @@ export default function HeroSection({ chooseIntent }) {
               table or at the counter.
             */}
             <h1 className="mt-3 font-display font-bold tracking-[-0.035em] leading-[1.04] text-ink text-[clamp(2.2rem,4.6vw,3.6rem)]">
-              Find out when a guest is unhappy, while they&apos;re still at the table.
+              Find out when a guest is unhappy, while they&apos;re still <Highlighter>at the table.</Highlighter>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
               BillTap emails your manager the moment a guest rates a visit low, with the table and what went wrong. It works at the counter too. Every guest can still leave an honest Google review.
