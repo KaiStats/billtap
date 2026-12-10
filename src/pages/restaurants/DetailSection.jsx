@@ -19,8 +19,8 @@ export default function DetailSection() {
           founding offer, pricing, objections, final call. Everything else is
           still here, one click away, so an owner who wants the detail gets it
           and one who doesn't reaches the price without scrolling past it. */}
-      <section id="detail" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-0">
-        <h2 className="font-display text-3xl sm:text-4xl mb-8" style={{ color: "var(--text-primary)" }}>The detail, for owners who want it</h2>
+      <section id="detail" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-20 sm:pt-28 pb-0">
+        <h2 className="font-display text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05] mb-8" style={{ color: "var(--text-primary)" }}>The detail, for owners who want it</h2>
         <details className="rst-fold group">
           <summary className="cursor-pointer list-none flex items-center justify-between gap-4 py-5 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
             How splitting the check works for your guests
@@ -215,7 +215,7 @@ export default function DetailSection() {
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             Three screens, start to finish. These are the real ones, filled in with a
-            sample restaurant — there is no customer account to screenshot yet, and
+            sample restaurant: there is no customer account to screenshot yet, and
             this page is not going to invent one.
           </p>
         </Reveal>
@@ -236,7 +236,7 @@ export default function DetailSection() {
           <Reveal delay={0.05}>
             <PhoneFrame
               label="On the table"
-              caption="A printed tent, included. The guest scans it with their own camera — no app, no download, nothing to install.">
+              caption="A printed tent, included. The guest scans it with their own camera: no app, no download, nothing to install.">
               <div className="flex-1 flex flex-col items-center justify-center px-5 text-center">
                 <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>Scan to split</p>
                 <div className="mt-4 p-2.5 rounded-xl" style={{ background: "#fff" }}>
@@ -257,7 +257,7 @@ export default function DetailSection() {
           <Reveal delay={0.12}>
             <PhoneFrame
               label="After they pay"
-              caption="One tap, every guest — not just the happy ones. Nothing is gated or hidden by rating.">
+              caption="One tap, every guest, not just the happy ones. Nothing is gated or hidden by rating.">
               <div className="flex-1 flex flex-col justify-center px-5 py-6 text-center">
                 <p className="text-[15px] font-black" style={{ color: "#fff" }}>
                   How was {SAMPLE_RESTAURANT}?
@@ -285,7 +285,7 @@ export default function DetailSection() {
           <Reveal delay={0.19}>
             <PhoneFrame
               label="On your phone, by email"
-              caption="A low rating emails your manager right away, often while the guest is still sitting there — with the table number, so they know where to walk.">
+              caption="A low rating emails your manager right away, often while the guest is still sitting there, with the table number, so they know where to walk.">
               <div className="flex-1 flex flex-col justify-center px-4">
                 <div className="rounded-2xl p-3.5 backdrop-blur-md"
                   style={{ background: "rgba(229,72,77,.13)", border: "1px solid rgba(229,72,77,.4)" }}>
@@ -294,7 +294,7 @@ export default function DetailSection() {
                     <span className="rst-eyebrow" style={{ color: "var(--error-text)", fontSize: 11 }}>BillTap, now</span>
                   </div>
                   <p className="mt-2.5 text-[12px] font-black leading-snug" style={{ color: "#fff" }}>
-                    TABLE 12 — 2★ at {SAMPLE_RESTAURANT}
+                    TABLE 12: 2★ at {SAMPLE_RESTAURANT}
                   </p>
                   <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--card-edge)" }}>
                     &ldquo;Waited 25 min for the mains and nobody checked on us.&rdquo;
@@ -390,7 +390,7 @@ export default function DetailSection() {
             </h2>
             <p className="mt-5 max-w-xl text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               No dashboard to log into. On the first of the month you get the numbers that
-              matter — your rating, how many guests you asked, how many went on to Google,
+              matter: your rating, how many guests you asked, how many went on to Google,
               how many unhappy guests you heard from in time, and how big your guest list
               has grown. Walk into your next partner meeting already knowing.
             </p>
@@ -421,7 +421,7 @@ export default function DetailSection() {
                 </p>
               </div>
               <figcaption className="mt-3 text-xs text-center" style={{ color: "var(--text-secondary)" }}>
-                Sample report for a sample restaurant — illustrative numbers, not a customer&apos;s results.
+                Sample report for a sample restaurant: illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
           </Reveal>
@@ -542,14 +542,14 @@ export default function DetailSection() {
               tone: "var(--money-owed)",
               kicker: "Just opened?",
               title: "Get to your first 50 reviews faster.",
-              body: "A new place with a handful of reviews looks like a gamble next to the one down the street with hundreds. Every guest you serve is a chance at a review — BillTap asks every one of them, from your first night, with one tap to your listing. No waiting for regulars to remember.",
+              body: "A new place with a handful of reviews looks like a gamble next to the one down the street with hundreds. Every guest you serve is a chance at a review: BillTap asks every one of them, from your first night, with one tap to your listing. No waiting for regulars to remember.",
               points: ["Ask every guest from day one", "Catch opening-week hiccups before they're posted", "Start your guest list before your first slow week"],
             },
             {
               tone: "var(--error-text)",
               kicker: "Rating slipping?",
               title: "Find out what's wrong while you can still fix it.",
-              body: "A few bad nights can drag a rating down fast, and the guests who post them usually never said a word in the room. BillTap emails you the moment someone rates you low — with the table — so a manager can walk over tonight, not answer a review next week.",
+              body: "A few bad nights can drag a rating down fast, and the guests who post them usually never said a word in the room. BillTap emails you the moment someone rates you low, with the table, so a manager can walk over tonight, not answer a review next week.",
               points: ["Hear the complaint in the room, not online", "More of your happy guests reviewing, too", "See your monthly average move in one email"],
             },
           ].map((c, i) => (

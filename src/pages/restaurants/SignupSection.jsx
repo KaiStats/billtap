@@ -19,9 +19,9 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
           <Reveal>
             <div>
-              <h2 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>Your Guest Recovery System</h2>
-              <p className="mt-3 font-mono font-bold leading-none tabular-nums" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)" }}>
-                $149<span className="font-body font-normal" style={{ color: "var(--text-secondary)", fontSize: "0.28em" }}> a month</span>
+              <h2 className="font-display text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05]" style={{ color: "var(--text-primary)" }}>Your Guest Recovery System</h2>
+              <p className="mt-6 font-display font-extrabold leading-none tabular-nums" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)", letterSpacing: "-0.04em" }}>
+                $149<span className="font-body font-normal" style={{ color: "var(--text-secondary)", fontSize: "0.28em", letterSpacing: "normal" }}> a month</span>
               </p>
               <p className="mt-5 text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 One recovered regular can cover the month. Pays for itself with just one or two additional returning tables.
@@ -48,7 +48,7 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                 {[
                   { n: "$4.90", l: "a day, flat" },
                   { n: "2 checks", l: "of $75 each cover the month" },
-                  { n: "$0", l: "of your revenue — we take no cut" },
+                  { n: "$0", l: "of your revenue: we take no cut" },
                 ].map((s) => (
                   <div key={s.l} className="py-4 pr-3 first:pl-0 pl-4" style={{ background: "hsl(var(--background))" }}>
                     <div className="font-display text-xl sm:text-2xl leading-none" style={{ color: "var(--text-primary)" }}>{s.n}</div>
@@ -78,10 +78,10 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                   "Recovery tracking: \u201cI\u2019m handling it\u201d and outcomes, top problems, recovery rate",
                   "Monthly guest report in your inbox", "Guest email list, built every service",
                   "30-day free trial", "Cancel anytime", "Printed QR table tents included",
-                  "Every guest can rate you in one tap \u2014 no bill split required",
+                  "Every guest can rate you in one tap, no bill split required",
                   "Unlimited tables and covers", "Setup in under 10 minutes",
-                  "Billing by Stripe \u2014 card details never touch BillTap",
-                  "No merchant account \u2014 your money never passes through us"].map((f) => (
+                  "Billing by Stripe: card details never touch BillTap",
+                  "No merchant account: your money never passes through us"].map((f) => (
                   <li key={f} className="flex items-start gap-3">
                     <Check className="w-4 h-4 mt-1 shrink-0" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
                     <span className="text-base" style={{ color: "var(--text-primary)" }}>{f}</span>
@@ -146,8 +146,8 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                   <h3 className="font-display text-3xl">{intent === "demo" ? "Your demo is on its way." : "You're in."}</h3>
                   <p className="mt-3 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {intent === "demo"
-                      ? "We'll build a live page with your restaurant's name on it and send you the link within one business day. Sooner is fine too — (702) 844-0938."
-                      : "We'll call within one business day to get your table tents printed and your trial switched on. Sooner is fine too — (702) 844-0938."}
+                      ? "We'll build a live page with your restaurant's name on it and send you the link within one business day. Sooner is fine too: (702) 844-0938."
+                      : "We'll call within one business day to get your table tents printed and your trial switched on. Sooner is fine too: (702) 844-0938."}
                   </p>
                 </div>
               ) : (

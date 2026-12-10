@@ -5,14 +5,14 @@
  * verbatim when that file was split by section. Copy guards in
  * src/csp.test.mjs read every file in this folder.
  */
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check,
 } from "lucide-react";
 import { isSnapshotBoot } from "@/lib/lazyPage";
 import { art, artSrcSet, artSizes } from "@/lib/restaurant-assets";
-import { GOLD, INK, ROLES, DEMO_STEPS } from "./content";
+import { GOLD, INK, ROLES } from "./content";
 
 
 /**
@@ -76,12 +76,12 @@ export function TurnCalculator() {
       <p className="mt-5 text-center text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
         {perNight > 0
           ? perMonth >= 149
-            ? `On these numbers, BillTap's $149 is covered by ${Math.max(1, Math.ceil(149 / perNight))} busy night${Math.ceil(149 / perNight) > 1 ? "s" : ""} a month — about ${Math.floor(perMonth / 149)}× what it costs.`
-            : "On these numbers the turns alone don't cover $149 — the reviews and the alerts have to."
+            ? `On these numbers, BillTap's $149 is covered by ${Math.max(1, Math.ceil(149 / perNight))} busy night${Math.ceil(149 / perNight) > 1 ? "s" : ""} a month: about ${Math.floor(perMonth / 149)}× what it costs.`
+            : "On these numbers the turns alone don't cover $149: the reviews and the alerts have to."
           : "Enter your numbers to see the payback."}
       </p>
       <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-        A projection from your numbers, not a BillTap result — we haven&apos;t timed your room. Only the hours with guests
+        A projection from your numbers, not a BillTap result: we haven&apos;t timed your room. Only the hours with guests
         waiting count; a minute freed at an empty table earns nothing.
       </p>
     </div>
@@ -135,12 +135,12 @@ export function RegularCalculator() {
         {perYear > 0
           ? perYear >= 149 * 12
             ? `BillTap costs $1,788 a year. Keeping one regular who would have walked covers it.`
-            : `BillTap costs $1,788 a year — about ${Math.ceil(1788 / perYear)} kept regulars on these numbers.`
+            : `BillTap costs $1,788 a year: about ${Math.ceil(1788 / perYear)} kept regulars on these numbers.`
           : "Enter your numbers to see what a regular is worth."}
       </p>
       <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
         A projection from your numbers, not a BillTap result. &ldquo;One a week&rdquo; counts each regular only from the week you keep
-        them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep — your dashboard will show you.
+        them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep: your dashboard will show you.
       </p>
     </div>
   );
@@ -171,47 +171,6 @@ export function RoleTabs() {
           ))}
         </ul>
       </div>
-    </div>
-  );
-}
-
-export function DemoLoop() {
-  const reduced = useReducedMotion();
-  const [i, setI] = useState(0);
-  // Plays until the visitor picks a step, then stays where they put it.
-  const [auto, setAuto] = useState(true);
-  useEffect(() => {
-    if (reduced || !auto) return undefined;
-    const t = setInterval(() => setI((n) => (n + 1) % DEMO_STEPS.length), 2800);
-    return () => clearInterval(t);
-  }, [reduced, auto]);
-  const step = DEMO_STEPS[i];
-  return (
-    <div className="grid md:grid-cols-[260px_1fr] gap-8 items-center">
-      <div className="mx-auto w-[240px] rounded-[2.2rem] p-3" style={{ background: "#1a1a1d", border: "1px solid var(--card-edge)" }}>
-        <div className={`rounded-[1.7rem] min-h-[380px] p-5 flex flex-col justify-center text-center ${i === 3 ? "rst-ink" : ""}`} style={{ background: i === 3 ? "#2a1214" : "#f5f5f4", color: i === 3 ? "#fff" : INK, transition: "background .4s" }}>
-          <motion.div key={i} initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <p className="text-xs font-bold" style={{ color: i === 3 ? "var(--error-text)" : "#5c3a05" }}>{step.label}</p>
-            <p className="mt-3 text-xl font-bold leading-tight">{step.title}</p>
-            {i === 2 && <p className="mt-4 text-3xl" style={{ color: GOLD }} aria-hidden="true">★★★★★</p>}
-            <p className="mt-4 text-sm leading-relaxed opacity-75">{step.body}</p>
-          </motion.div>
-        </div>
-      </div>
-      <ol className="space-y-3">
-        {DEMO_STEPS.map((d, n) => (
-          <li key={d.label}>
-            {/* data-no-constraint: the app caps buttons at 40px tall on a
-                desktop, which cut this two-line card in half and left its
-                second line hanging outside the border. */}
-            <button type="button" data-no-constraint aria-pressed={n === i} onClick={() => { setAuto(false); setI(n); }} className="w-full text-left p-4 rounded-xl transition-colors"
-              style={{ background: n === i ? "var(--card-fill)" : "transparent", border: `1px solid ${n === i ? "var(--text-primary)" : "var(--card-edge)"}` }}>
-              <span className="font-semibold">{d.title}</span>
-              <span className="block text-base mt-1" style={{ color: "var(--text-secondary)" }}>{d.body}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -267,7 +226,7 @@ export function Flywheel() {
           <FlyArrow />
           <FlyNode tone={SAD}>Recovery</FlyNode>
           <p className="mt-2 text-[11px] leading-snug text-center" style={{ color: "var(--text-tertiary)" }}>
-            Still gets the same Google button — the manager just hears first.
+            Still gets the same Google button: the manager just hears first.
           </p>
         </div>
       </div>

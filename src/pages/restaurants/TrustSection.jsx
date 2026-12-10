@@ -42,7 +42,7 @@ export default function TrustSection({ chooseIntent }) {
                 {[
                   "Happy guests are sent to Google",
                   "Unhappy guests are sent to a private form and never shown the link",
-                  "Google's review policy prohibits selectively asking happy customers — reviews collected that way can be removed",
+                  "Google's review policy prohibits selectively asking happy customers: reviews collected that way can be removed",
                   "The FTC's rule on consumer reviews targets suppressing negative ones",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5 text-base" style={{ color: "var(--text-secondary)" }}>
@@ -59,7 +59,7 @@ export default function TrustSection({ chooseIntent }) {
               <ul className="mt-5 space-y-3">
                 {[
                   "Every guest gets the same one-tap Google button, whatever they rated",
-                  "An unhappy guest is asked what went wrong — and you get an email right then",
+                  "An unhappy guest is asked what went wrong, and you get an email right then",
                   "A manager can often walk over while the guest is still there",
                   "More genuine reviews give future guests more real experiences to judge you by when they find you on Google",
                 ].map((t) => (
@@ -127,7 +127,7 @@ export default function TrustSection({ chooseIntent }) {
               operator), so the copy says they are forwarded, not that they land
               in the prospect's inbox. */}
           <div className="text-center">
-            <h2 className="font-display text-3xl sm:text-4xl leading-tight" style={{ color: "var(--text-primary)" }}>
+            <h2 className="font-display text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05]" style={{ color: "var(--text-primary)" }}>
               Don&apos;t take our word for it. Watch it work with your name on it.
             </h2>
             <p className="mt-4 text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "var(--text-secondary)" }}>
@@ -220,7 +220,7 @@ export default function TrustSection({ chooseIntent }) {
                 <p className="font-display text-[1.9rem] leading-[1.1]">Your staff does nothing differently.</p>
                 <p className="mt-4 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   The table tent does the work. No new hardware, no POS change, live in
-                  minutes — and you still get paid exactly the way you always have.
+                  minutes, and you still get paid exactly the way you always have.
                 </p>
               </div>
             </div>
@@ -234,7 +234,7 @@ export default function TrustSection({ chooseIntent }) {
           something five owners standing at a host stand will just read once. */}
       <section id="faq" className="py-16 sm:py-20" style={{ background: "var(--card-fill)" }}>
         <div className="max-w-3xl mx-auto px-5 sm:px-8">
-          <h2 className="font-display text-3xl sm:text-4xl text-center mb-12" style={{ color: "var(--text-primary)" }}>
+          <h2 className="font-display text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05] text-center mb-12" style={{ color: "var(--text-primary)" }}>
             Questions owners actually ask
           </h2>
           {/*

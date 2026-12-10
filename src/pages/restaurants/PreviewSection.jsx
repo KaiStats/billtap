@@ -84,14 +84,14 @@ export default function PreviewSection() {
   return (
     <section id="screens" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
       <Reveal>
-        <h2 className="font-display text-3xl sm:text-5xl leading-[1.05]">Your dashboard, the night it pays for itself.</h2>
+        <h2 className="font-display text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05]">Your dashboard, the night it pays for itself.</h2>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           These are the real screens, filled in with a sample restaurant. Tap &ldquo;I&apos;m handling it&rdquo; on the card:
           that is what your manager does when the alert comes in.
         </p>
       </Reveal>
 
-      <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-5">
+      <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
         <Reveal>
           <Panel id="overview" title="Overview">
             <div className="mt-5 grid grid-cols-2 gap-3">

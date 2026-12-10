@@ -10,11 +10,11 @@ import { PLANS } from "./content";
 import { Pill } from "@/components/ui/pill";
 
 const STEPS = [
-  ["Scan", "Guests scan the tent on the table or at the counter."],
+  ["Scan", "Guests scan the tent on the table or at the counter. No app: the check opens on their phone."],
   // Counter service has no split: the rating screen opens on its own.
-  ["Split", "At a table, everyone pays their share. At a counter there is nothing to split."],
-  ["Rate", "Every guest gets the same one-tap route to your Google listing."],
-  ["Recover", "A low rating emails your manager, who walks over."],
+  ["Split", "At a table, everyone pays their share the moment they're ready, with no waiting on the folder. At a counter there is nothing to split."],
+  ["Rate", "One tap: how was it? Every guest gets the same one-tap route to your Google listing."],
+  ["Recover", "A low rating emails your manager, who walks over while the guest is still there."],
 ];
 
 export default function PlanSection() {
@@ -22,7 +22,7 @@ export default function PlanSection() {
     <>
       <section id="how-it-works" aria-labelledby="how-it-works-title" className="bg-card-fill border-b border-card-edge scroll-mt-16">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
-          <h2 id="how-it-works-title" className="font-display font-bold tracking-[-0.03em] text-ink text-[clamp(1.75rem,3vw,2.25rem)]">How it works</h2>
+          <h2 id="how-it-works-title" className="font-display font-bold tracking-[-0.03em] text-ink text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05]">How it works</h2>
           <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-card-edge">
             {STEPS.map(([title, body], i) => (
               <li key={title} className="lg:px-6 first:lg:pl-0 last:lg:pr-0">
@@ -36,7 +36,7 @@ export default function PlanSection() {
 
       <section id="pricing" aria-labelledby="pricing-title" className="border-b border-card-edge scroll-mt-16">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
-          <h2 id="pricing-title" className="font-display font-bold tracking-[-0.03em] text-ink text-[clamp(1.75rem,3vw,2.25rem)]">Pricing</h2>
+          <h2 id="pricing-title" className="font-display font-bold tracking-[-0.03em] text-ink text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05]">Pricing</h2>
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
             {PLANS.map((p) => (
               <div key={p.id} data-plan={p.id}
@@ -49,7 +49,7 @@ export default function PlanSection() {
                 </div>
                 <p className="mt-2 flex-1 text-base leading-relaxed text-ink-2">{p.desc}</p>
                 <p className="mt-6 flex items-baseline gap-1.5">
-                  <span className="mono font-bold text-4xl tabular-nums text-ink">${p.price}</span>
+                  <span className="font-display font-extrabold text-4xl tabular-nums tracking-[-0.03em] text-ink">${p.price}</span>
                   <span className="text-sm text-ink-2">/month</span>
                 </p>
               </div>

@@ -15,6 +15,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Phone } from "lucide-react";
 import { Logo } from "@/components/MarketingChrome";
+import { SelfServeLink } from "./widgets";
 import IssueCard from "@/components/owner/IssueCard";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -85,6 +86,7 @@ export default function HeroSection({ chooseIntent }) {
                 Or call the founder: (702) 844-0938
               </a>
             </p>
+            <SelfServeLink />
           </div>
 
           <div className="min-w-0 flex flex-col gap-2">

@@ -33,7 +33,7 @@ export default function MoreSection() {
             </p>
             <ul className="mt-6 space-y-3">
               {[
-                "Guests split on their own phones the moment they're ready — no waiting to be noticed",
+                "Guests split on their own phones the moment they're ready: no waiting to be noticed",
                 "No server standing at the table doing math on six cards",
                 "Your servers are back on the floor, not stuck at the terminal",
                 "The table clears sooner, and the next party sits sooner",
@@ -45,7 +45,7 @@ export default function MoreSection() {
               ))}
             </ul>
             <p className="mt-6 text-sm" style={{ color: "var(--text-tertiary)" }}>
-              Counter service already turns on its own — there, BillTap is about the reviews.
+              Counter service already turns on its own: there, BillTap is about the reviews.
             </p>
           </Reveal>
           <Reveal delay={0.08}>
@@ -63,7 +63,7 @@ export default function MoreSection() {
             </h2>
             <p className="mt-5 max-w-xl text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               Drop in last month&apos;s P&amp;L and get back the numbers that decide whether the month
-              worked — prime cost, labor and margin — without retyping a spreadsheet. Then see them
+              worked, prime cost, labor and margin, without retyping a spreadsheet. Then see them
               beside your guest ratings for the same month, so the money and the dining room are on
               one page.
             </p>
@@ -81,7 +81,7 @@ export default function MoreSection() {
             </ol>
             <p className="mt-7 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               Your files stay private to your account and the originals are deleted after 90 days.
-              The AI never does the sums — every ratio is calculated from figures you confirmed.
+              The AI never does the sums: every ratio is calculated from figures you confirmed.
             </p>
           </Reveal>
 
@@ -108,7 +108,7 @@ export default function MoreSection() {
                 </p>
               </div>
               <figcaption className="mt-3 text-xs text-center" style={{ color: "var(--text-secondary)" }}>
-                Sample month for a sample restaurant — illustrative numbers, not a customer&apos;s results.
+                Sample month for a sample restaurant: illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
           </Reveal>
