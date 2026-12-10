@@ -2,8 +2,13 @@
  * Magic UI BorderBeam (magicui.design/docs/components/border-beam), adapted.
  *
  * A short gradient that travels around its parent's border. The parent needs
- * `relative`; the beam is clipped to the border by a mask, so no
- * `overflow-hidden` (which would clip focus rings) is needed.
+ * `relative`; the beam is clipped to the border by a mask.
+ *
+ * A mask hides the moving square but does not stop it counting toward the
+ * page's width: on a phone a card near the edge let the page scroll sideways
+ * by up to 15px as the beam went past. So the masked layer sits inside one
+ * more layer, the card's own inner box, which clips. The card itself is not
+ * clipped, so its focus rings are untouched.
  *
  * Changes from upstream:
  *  - framer-motion (already a dependency) instead of motion/react.
@@ -34,10 +39,9 @@ export function BorderBeam({
   const reduced = useReducedMotion();
   if (reduced || !canTravel) return null;
   return (
+    <div aria-hidden="true" data-border-beam className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
     <div
-      aria-hidden="true"
-      data-border-beam
-      className="pointer-events-none absolute inset-0 rounded-[inherit] border-(length:--border-beam-width) border-transparent mask-[linear-gradient(transparent,transparent),linear-gradient(#000,#000)] mask-intersect [mask-clip:padding-box,border-box]"
+      className="absolute inset-0 rounded-[inherit] border-(length:--border-beam-width) border-transparent mask-[linear-gradient(transparent,transparent),linear-gradient(#000,#000)] mask-intersect [mask-clip:padding-box,border-box]"
       style={/** @type {any} */ ({ "--border-beam-width": `${borderWidth}px` })}
     >
       <motion.div
@@ -56,6 +60,7 @@ export function BorderBeam({
         }}
         transition={{ repeat: Infinity, ease: "linear", duration, delay: -delay }}
       />
+    </div>
     </div>
   );
 }
