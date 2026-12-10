@@ -432,6 +432,19 @@ export default function Claim() {
    * than assertive, so a screen reader finishes announcing the item before
    * mentioning it.
    */
+  // The summary at the bottom grows with what it has to say (a pay sheet, a
+  // finish card, the keep-tracking card); the page reserves exactly its height
+  // so the last dish can always scroll clear of it.
+  const pageRef = useRef(null);
+  const summaryRef = useRef(null);
+  useEffect(() => {
+    const bar = summaryRef.current;
+    const page = pageRef.current;
+    if (!bar || !page || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => { page.style.paddingBottom = `${bar.offsetHeight + 16}px`; });
+    ro.observe(bar);
+    return () => ro.disconnect();
+  });
   const [taken, setTaken] = useState(null);
   const takenTimer = useRef(null);
 
@@ -810,7 +823,7 @@ export default function Claim() {
   };
 
   return (
-    <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(8rem + env(safe-area-inset-bottom))" }}>
+    <div ref={pageRef} className="min-h-screen bg-background" style={{ paddingBottom: "calc(8rem + env(safe-area-inset-bottom))" }}>
       {/* Sticky Header */}
       {/* BillTap 2.0 (Figma "05 · Claim your items"): flat paper, not a
           gradient, so the gold of a claimed row is the only colour up here. */}
@@ -1274,6 +1287,7 @@ export default function Claim() {
 
       {/* Sticky Bottom Bar */}
       <div
+        ref={summaryRef}
         role="region"
         aria-label={t("Your bill summary")}
         className="fixed bottom-0 left-0 right-0 px-3 pt-6 bg-linear-to-t from-background via-background/90 to-transparent"
