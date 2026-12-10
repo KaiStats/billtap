@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
+import { createPortal } from "react-dom";
 import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -715,7 +716,7 @@ export default function NewReceipt() {
         />
 
         {/* Scanning animation overlay */}
-        {(uploading || parsing) && imageUrl && (
+        {(uploading || parsing) && imageUrl && createPortal(
           <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-ink p-6">
             {/* The photo inside the same gold frame the pick screen showed,
                 with a bar sweeping it and a light passing over it while it is
@@ -753,7 +754,10 @@ export default function NewReceipt() {
               </div>
               <p className="text-sm text-white/75">{t("Finding every dish, the tax and the tip")}</p>
             </div>
-          </div>
+          </div>,
+          // Out of the page's animated wrapper, whose transform would trap the
+          // overlay below the bottom nav whatever its z-index.
+          document.body,
         )}
 
         {step === 1 && (
