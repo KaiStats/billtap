@@ -3432,6 +3432,8 @@ test('Magic UI: the hero highlight sweeps under "at the table." without changing
     const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
     assert.match(html, /data-highlighter[^>]*background-size: 100%/, `${file} ships the stroke drawn`);
   }
+});
+
 test('Magic UI: home sections below the fold fade in once, nothing on screen at load is hidden, and reduced motion turns it off', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
