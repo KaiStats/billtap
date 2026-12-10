@@ -51,7 +51,7 @@ export default function ReportsSection({ restaurant, contacts }) {
               <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Your guest list (scrolls sideways)">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-secondary text-xs font-bold uppercase tracking-[0.06em] text-ink-2">
+                    <tr className="bg-secondary text-xs font-bold text-ink-2">
                       <th className="text-left px-5 py-3">Email</th>
                       <th className="text-left px-4 py-3">Name</th>
                       <th className="text-right px-4 py-3">Visits</th>

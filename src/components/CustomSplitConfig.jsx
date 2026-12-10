@@ -115,7 +115,7 @@ export default function CustomSplitConfig({ participants, totalAmount, onChange 
           <button
             key={mode.id}
             onClick={() => setSubMode(mode.id)}
-            className={`p-3 rounded-xl border-2 transition-all text-center ${
+            className={`p-3 rounded-xl border-2 transition-[border-color,background-color] text-center ${
               subMode === mode.id
                 ? "border-brand bg-brand/5"
                 : "border-foreground/10 bg-foreground/5 hover:border-brand/30"

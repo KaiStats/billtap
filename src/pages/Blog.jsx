@@ -1,6 +1,5 @@
-import { Link } from "react-router";
-import { QrCode, Calendar } from "lucide-react";
 import Seo from "@/components/Seo";
+import { ReadingHeader } from "@/components/MarketingChrome";
 import { POSTS } from "@/lib/posts";
 
 export default function Blog() {
@@ -16,77 +15,53 @@ export default function Blog() {
   const posts = POSTS.map((p) => ({ ...p, href: `/blog/${p.slug}` }));
 
   return (
-    <div className="min-h-screen" style={{ background: "#F6F3EC", color: "#14181f" }}>
+    <div className="min-h-screen bg-background text-ink">
       <Seo
         path="/blog"
         title="BillTap Blog — Splitting Bills, Reviews & Restaurants"
         description="Notes on splitting checks, getting more Google reviews, and running a restaurant that guests come back to."
       />
-      <style>{`
-        .font-heading { font-family: 'Inter Tight', 'Inter', sans-serif; }
-        .font-body { font-family: 'Inter', sans-serif; }
-      `}</style>
+      <ReadingHeader />
 
-      {/* Nav */}
-      <nav className="border-b" style={{ borderColor: "#E6DFCF" }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#f0b429" }}>
-              <QrCode className="w-5 h-5" style={{ color: "#14181f" }} />
-            </div>
-            <span className="font-heading font-bold text-lg" style={{ color: "#14181f" }}>BillTap</span>
-          </div>
-          <Link to="/" className="text-sm font-medium hover:text-primary transition-colors" style={{ color: "#4A5060" }}>
-            ← Back to Home
-          </Link>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <section className="py-16 md:py-24">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="font-heading font-bold text-4xl md:text-5xl mb-6" style={{ color: "#14181f" }}>BillTap Blog</h1>
-          <p className="text-lg md:text-xl leading-relaxed" style={{ color: "#4A5060" }}>
+      <main id="main" className="max-w-[1200px] mx-auto px-5 sm:px-6 py-14 sm:py-20 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="min-w-0 lg:sticky lg:top-10 lg:self-start">
+          <h1 className="m-0 font-display font-bold text-ink leading-[1.05] text-[clamp(40px,5vw,60px)]">BillTap Blog</h1>
+          <p className="m-0 mt-5 max-w-[30ch] text-xl leading-relaxed text-ink-2">
             Stories about building in public, split math, and making dinners less awkward.
           </p>
         </div>
-      </section>
 
-      {/* Posts */}
-      <section className="py-16" style={{ background: "#FFFFFF" }}>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="space-y-6">
-            {posts.map((post, i) => (
-              <article key={i} className="p-6 rounded-2xl border hover:border-[#f0b429] transition-colors" style={{ background: "#F6F3EC", borderColor: "#E6DFCF" }}>
-                <div className="flex items-center gap-2 text-xs mb-3" style={{ color: "#4A5060" }}>
-                  <Calendar className="w-3 h-3" />
-                  {post.date}
-                </div>
-                <h3 className="font-heading font-bold text-xl mb-2" style={{ color: "#14181f" }}>{post.title}</h3>
-                <p className="text-sm mb-4" style={{ color: "#4A5060" }}>{post.excerpt}</p>
+        <div className="min-w-0">
+          <ol className="m-0 p-0 list-none border-t border-card-edge">
+            {posts.map((post) => (
+              <li key={post.slug} className="py-6 border-b border-card-edge">
+                <p className="m-0 text-sm text-ink-2"><time>{post.date}</time></p>
+                <h2 className="m-0 mt-1 font-display font-bold text-2xl leading-snug text-ink">
+                  {post.href !== "#" ? (
+                    <a href={post.href} className="text-ink no-underline hover:underline underline-offset-4">{post.title}</a>
+                  ) : post.title}
+                </h2>
+                <p className="m-0 mt-2 max-w-[64ch] text-base leading-relaxed text-ink-2">{post.excerpt}</p>
                 {post.href !== "#" ? (
-                  <a href={post.href} className="inline-flex items-center text-sm font-semibold hover:text-primary transition-colors" style={{ color: "#7A5A00" }}>Read More →</a>
+                  <a href={post.href} className="mt-2 inline-flex items-center min-h-11 text-base font-semibold text-link underline underline-offset-4">Read more</a>
                 ) : (
-                  <span className="text-sm" style={{ color: "#5B6170" }}>Coming Soon</span>
+                  <span className="mt-2 inline-block text-sm text-ink-2">Coming soon</span>
                 )}
-              </article>
+              </li>
             ))}
+          </ol>
+
+          <div className="mt-12">
+            <h2 className="m-0 font-display font-bold text-2xl text-ink">Have a story idea?</h2>
+            <p className="m-0 mt-2 max-w-[56ch] text-lg leading-relaxed text-ink-2">
+              This blog is built from user questions. What do you want to learn about bill splitting?
+            </p>
+            <a href="mailto:hello@billtap.app" className="mt-4 inline-flex items-center min-h-11 px-5 rounded-xl border border-ink text-ink font-semibold no-underline hover:bg-secondary">
+              Send a topic
+            </a>
           </div>
         </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-16">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="font-heading font-bold text-2xl md:text-3xl mb-6" style={{ color: "#14181f" }}>Have a Story Idea?</h2>
-          <p className="text-lg mb-8" style={{ color: "#4A5060" }}>
-            This blog is built from user questions. What do you want to learn about bill splitting?
-          </p>
-          <a href="mailto:hello@billtap.app" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-all hover:opacity-90 border" style={{ borderColor: "#14181f", color: "#14181f" }}>
-            Send a Topic →
-          </a>
-        </div>
-      </section>
+      </main>
     </div>
   );
 }

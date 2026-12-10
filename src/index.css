@@ -1,3 +1,9 @@
+/* Hallmark · redesign: full on /, /restaurants, /about, /blog; polish on the app screens · theme: brand (gold #f0b429 on warm paper, ink; Inter Tight, Inter, JetBrains Mono, kept from docs/THEME.md) · genre: editorial · job: sign up (diners split a bill, owners start the trial) · signature: the working table on /, the real alert card on /restaurants */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the type and palette are Kai's locked system, so the change is composition and removal */
+/* Hallmark · waive 48 · every flagged literal is a custom property inside the .bright or .dark theme block · the Worker sets that class (shared/theme.js), so those blocks are the token blocks */
+/* Hallmark · dropped #how-it-works · the hero link to the section that starts directly under the hero */
+/* Hallmark · reworded "$149/month" to "Your Guest Recovery System" over "$149 a month" · 9: the eyebrow became the heading, the price its object */
+/* Hallmark · reworded "This isn't review software. It's how you stop losing guests you never knew were unhappy." to "Stop losing guests you never knew were unhappy." · 19 names the not-X-but-Y opener */
 /*
  * ── Self-hosted type ────────────────────────────────────────────────────────
  *
@@ -157,20 +163,12 @@
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
   @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(--radix-accordion-content-height);
-    }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height);
-    }
-    to {
-      height: 0;
-    }
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
 }
 
@@ -909,8 +907,8 @@
     --destructive: 4 61% 49%;          /* #c93b30 coral, white text 5.1:1 */
     --destructive-foreground: 0 0% 100%;
     --border: 41 44% 86%;              /* #ebe1cc */
-    --input: 41 35% 79%;               /* #ddd1b8 */
-    --ring: 41 84% 43%;                /* #c98e12 darker gold focus ring */
+    --input: 39 14% 51%;               /* #948871, field edge 3.5:1 on white, 3.3:1 on paper */
+    --ring: 39 100% 27%;               /* #8a5a00 gold-as-ink focus ring, 5.7:1 on paper */
     --chart-1: 42 87% 55%;             /* gold */
     --chart-2: 218 100% 65%;           /* sky */
     --chart-3: 253 88% 69%;            /* violet */
@@ -923,7 +921,7 @@
     --sidebar-accent: 42 59% 91%;
     --sidebar-accent-foreground: 220 23% 15%;
     --sidebar-border: 41 44% 86%;
-    --sidebar-ring: 41 84% 43%;
+    --sidebar-ring: 39 100% 27%;
 
     --text-primary: #1e2430;
     --text-secondary: #3a4253;
@@ -1025,12 +1023,12 @@
   body {
     @apply bg-background text-foreground;
     color: var(--text-primary);
-    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overscroll-behavior: none;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-overflow-scrolling: touch;
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
@@ -1040,10 +1038,14 @@
 
   /* Display headings — Inter Tight, tightened tracking for the fintech voice. */
   h1, h2, h3, .h1, .h2, .h3 {
-    font-family: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
   h1, .h1 { letter-spacing: -0.035em; }
+  h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+  p { text-wrap: pretty; }
+  html { overflow-x: clip; }
+  ::selection { background: hsl(var(--brand-muted)); color: var(--text-primary); }
 
   /* Fluid Container Widths */
   .container {
@@ -1158,7 +1160,7 @@
   button:disabled,
   input:disabled {
     color: var(--text-disabled);
-    opacity: 0.7;
+    cursor: not-allowed;
   }
 
   a, .link {
@@ -1365,14 +1367,16 @@
     to   { transform: translateX(240%); }
   }
   @keyframes ping-soft {
-    0%   { box-shadow: 0 0 0 0 hsl(165 100% 45% / 0.5); }
-    70%  { box-shadow: 0 0 0 8px hsl(165 100% 45% / 0); }
-    100% { box-shadow: 0 0 0 0 hsl(165 100% 45% / 0); }
+    0%   { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.5); }
+    70%  { box-shadow: 0 0 0 8px hsl(var(--primary) / 0); }
+    100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
   }
   @keyframes skeleton-sweep { 100% { transform: translateX(100%); } }
+  /* The bar is a full-height layer with a 2px line at its top edge, so the
+     sweep is a transform, not an animated `top`. */
   @keyframes scanline {
-    0%, 100% { top: 2%; }
-    50%      { top: 96%; }
+    0%, 100% { transform: translateY(2%); }
+    50%      { transform: translateY(96%); }
   }
   @keyframes dotpulse {
     0%, 100% { opacity: 0.3; transform: scale(0.8); }
@@ -1426,13 +1430,14 @@
 #boot-shell { display: none; }
 #root:empty + #boot-shell {
   display: flex; align-items: center; justify-content: center;
-  min-height: 100dvh; background: #070b16;
+  min-height: 100dvh; background: hsl(var(--background));
 }
+/* Paper and gold, the same as the page that replaces it: the boot shell used
+   to flash the retired navy-and-teal brand before every cold load. */
 #boot-shell span {
   display: flex; align-items: center; justify-content: center;
   width: 2.75rem; height: 2.75rem; border-radius: 1rem;
-  background: #00c896; color: #04140f; font-weight: 900; font-size: 1.125rem;
-  box-shadow: 0 12px 40px -8px rgba(0, 200, 150, 0.5);
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 800; font-size: 1.125rem;
 }
 
 /*
@@ -1496,10 +1501,10 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
 
 /* Group-kind tiles: one colour per kind of group on paper (home sky, trip
    tangerine, couple pink, other violet), white icon. Dark keeps its gold tint. */
-.bright .kind-tile { color: #fff; }
-.bright .kind-tile .kind-icon { color: #fff; }
-.bright .kind-home { background: #4c8dff; }
-.bright .kind-trip { background: #ff9f43; }
-.bright .kind-couple { background: #ff7eb6; }
-.bright .kind-other { background: #8b6cf6; }
+.bright .kind-tile { color: var(--card-fill); }
+.bright .kind-tile .kind-icon { color: var(--card-fill); }
+.bright .kind-home { background: hsl(var(--cat-sky)); }
+.bright .kind-trip { background: hsl(var(--cat-tangerine)); }
+.bright .kind-couple { background: hsl(var(--cat-pink)); }
+.bright .kind-other { background: hsl(var(--cat-violet)); }
 

@@ -249,10 +249,10 @@ export const COMPARE = [
  * no autoplay-policy fights, and it stops cycling for reduced-motion users.
  */
 export const DEMO_STEPS = [
-  { label: "1 · Scan", title: "Guest scans the table tent", body: "No app. The check opens on their phone." },
-  { label: "2 · Split", title: "Everyone pays their share", body: "They split and settle the moment they're ready — no waiting on the folder." },
-  { label: "3 · Rate", title: "One tap: how was it?", body: "Every guest gets the same one-tap route to your Google listing." },
-  { label: "4 · Recover", title: "Your manager gets a recovery alert", body: "Table 12 — 2★ — \u201cWaited 25 minutes for mains.\u201d A manager walks over while the guest is still there." },
+  { label: "1. Scan", title: "Guest scans the table tent", body: "No app. The check opens on their phone." },
+  { label: "2. Split", title: "Everyone pays their share", body: "They split and settle the moment they're ready — no waiting on the folder." },
+  { label: "3. Rate", title: "One tap: how was it?", body: "Every guest gets the same one-tap route to your Google listing." },
+  { label: "4. Recover", title: "Your manager gets a recovery alert", body: "Table 12 — 2★ — \u201cWaited 25 minutes for mains.\u201d A manager walks over while the guest is still there." },
 ];
 
 /**

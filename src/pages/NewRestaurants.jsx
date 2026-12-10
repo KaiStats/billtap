@@ -31,7 +31,7 @@ export default function NewRestaurants() {
       <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-20 pb-16">
         <Link to="/restaurants" className="text-sm hover:underline" style={{ color: "var(--notice-text)" }}>BillTap for restaurants</Link>
 
-        <p className="mt-10 text-xs uppercase tracking-[.14em] font-semibold" style={{ color: "var(--money-owed)" }}>Just opened?</p>
+        <p className="mt-10 text-xs font-semibold" style={{ color: "var(--money-owed)" }}>Just opened?</p>
         <h1 className="mt-3 font-display leading-[1.02]" style={{ fontSize: "clamp(2.4rem, 6vw, 4.2rem)" }}>
           Your first 50 Google reviews decide whether strangers take a chance on you.
         </h1>

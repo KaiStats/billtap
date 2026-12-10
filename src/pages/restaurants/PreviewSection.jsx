@@ -50,8 +50,8 @@ const SAMPLE_TICKET = { table: "12", server: "Ana", number: "1047", total: "86.4
 
 function SampleLabel() {
   return (
-    <span className="rst-eyebrow px-2.5 py-1 rounded-full"
-      style={{ background: "rgba(240,180,41,.16)", color: "var(--notice-text)", border: "1px solid rgba(240,180,41,.4)" }}>
+    <span className="text-sm font-medium px-2.5 py-1 rounded-lg"
+      style={{ background: "hsl(var(--secondary))", color: "var(--text-primary)" }}>
       Sample numbers
     </span>
   );
@@ -84,9 +84,8 @@ export default function PreviewSection() {
   return (
     <section id="screens" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
       <Reveal>
-        <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>What you see</p>
-        <h2 className="mt-3 font-display text-3xl sm:text-5xl leading-[1.05]">Your dashboard, the night it pays for itself.</h2>
-        <p className="mt-4 max-w-2xl text-base font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+        <h2 className="font-display text-3xl sm:text-5xl leading-[1.05]">Your dashboard, the night it pays for itself.</h2>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           These are the real screens, filled in with a sample restaurant. Tap &ldquo;I&apos;m handling it&rdquo; on the card:
           that is what your manager does when the alert comes in.
         </p>

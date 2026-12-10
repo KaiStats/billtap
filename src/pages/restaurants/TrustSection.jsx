@@ -5,10 +5,9 @@
  * verbatim when that file was split by section. Copy guards in
  * src/csp.test.mjs read every file in this folder.
  */
-import {
-  ArrowRight, Check, X,
-} from "lucide-react";
-import { GOLD, INK, FAQ } from "./content";
+import { Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FAQ } from "./content";
 import { Img, Reveal } from "./widgets";
 
 export default function TrustSection({ chooseIntent }) {
@@ -24,11 +23,10 @@ export default function TrustSection({ chooseIntent }) {
           competitor's price. */}
       <section id="honest-reviews" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>Why we ask every guest</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             We never hide the review button.
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             A common review-tool trick is to send happy guests to Google and quietly route
             unhappy ones to a private form. It&apos;s called review gating. It looks like a
             shortcut to a better rating, and it&apos;s the fastest way to lose the reviews
@@ -36,18 +34,18 @@ export default function TrustSection({ chooseIntent }) {
           </p>
         </Reveal>
 
-        <div className="mt-10 grid md:grid-cols-2 gap-4">
+        <div className="mt-10 grid md:grid-cols-2 gap-x-12 gap-y-8">
           <Reveal delay={0.05}>
-            <div className="h-full p-7 rounded-2xl" style={/** @type {any} */ ({ background: "rgba(229,72,77,.06)", border: "1px solid rgba(229,72,77,.22)", "--error-text": "hsl(var(--danger-muted-foreground))" })}>
-              <h3 className="rst-eyebrow" style={{ color: "var(--error-text)" }}>Review gating</h3>
+            <div className="h-full pt-5 border-t-2" style={/** @type {any} */ ({ borderColor: "var(--error-text)", "--error-text": "hsl(var(--danger-muted-foreground))" })}>
+              <h3 className="font-display text-xl" style={{ color: "var(--text-primary)" }}>Review gating</h3>
               <ul className="mt-5 space-y-3">
                 {[
-                  "Happy guest → sent to Google",
-                  "Unhappy guest → sent to a private form, never shown the link",
+                  "Happy guests are sent to Google",
+                  "Unhappy guests are sent to a private form and never shown the link",
                   "Google's review policy prohibits selectively asking happy customers — reviews collected that way can be removed",
                   "The FTC's rule on consumer reviews targets suppressing negative ones",
                 ].map((t) => (
-                  <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-secondary)" }}>
+                  <li key={t} className="flex items-start gap-2.5 text-base" style={{ color: "var(--text-secondary)" }}>
                     <X className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--error-text)" }} aria-hidden="true" />
                     {t}
                   </li>
@@ -56,8 +54,8 @@ export default function TrustSection({ chooseIntent }) {
             </div>
           </Reveal>
           <Reveal delay={0.1}>
-            <div className="h-full p-7 rounded-2xl" style={/** @type {any} */ ({ background: "rgba(48,164,108,.07)", border: "1px solid rgba(48,164,108,.25)", "--money-owed": "hsl(var(--success-muted-foreground))" })}>
-              <h3 className="rst-eyebrow" style={{ color: "var(--money-owed)" }}>BillTap</h3>
+            <div className="h-full pt-5 border-t-2" style={/** @type {any} */ ({ borderColor: "var(--money-owed)", "--money-owed": "hsl(var(--success-muted-foreground))" })}>
+              <h3 className="font-display text-xl" style={{ color: "var(--text-primary)" }}>BillTap</h3>
               <ul className="mt-5 space-y-3">
                 {[
                   "Every guest gets the same one-tap Google button, whatever they rated",
@@ -65,7 +63,7 @@ export default function TrustSection({ chooseIntent }) {
                   "A manager can often walk over while the guest is still there",
                   "More genuine reviews give future guests more real experiences to judge you by when they find you on Google",
                 ].map((t) => (
-                  <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-primary)" }}>
+                  <li key={t} className="flex items-start gap-2.5 text-base" style={{ color: "var(--text-primary)" }}>
                     <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--money-owed)" }} aria-hidden="true" />
                     {t}
                   </li>
@@ -129,10 +127,6 @@ export default function TrustSection({ chooseIntent }) {
               operator), so the copy says they are forwarded, not that they land
               in the prospect's inbox. */}
           <div className="text-center">
-            <span className="rst-eyebrow inline-block px-3 py-1.5 rounded-full mb-6"
-              style={{ background: "rgba(240,180,41,.1)", color: "var(--notice-text)", border: "1px solid rgba(240,180,41,.25)" }}>
-              Built in Las Vegas
-            </span>
             <h2 className="font-display text-3xl sm:text-4xl leading-tight" style={{ color: "var(--text-primary)" }}>
               Don&apos;t take our word for it. Watch it work with your name on it.
             </h2>
@@ -143,16 +137,12 @@ export default function TrustSection({ chooseIntent }) {
               on. Your demo page stays live for 7 days. The trial is 30 days, no card.
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-              <button type="button" onClick={() => chooseIntent("trial")}
-                className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
-                style={{ background: GOLD, color: INK }}>
-                Start free trial <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <button onClick={() => chooseIntent("demo")}
-                className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full"
-                style={{ color: "var(--text-primary)", border: "1px solid var(--text-tertiary)" }}>
+              <Button type="button" variant="gold" size="cta" onClick={() => chooseIntent("trial")}>
+                Start free trial
+              </Button>
+              <Button type="button" variant="white" size="cta" onClick={() => chooseIntent("demo")}>
                 See it with your name on it
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -162,7 +152,7 @@ export default function TrustSection({ chooseIntent }) {
                 so it has nothing to cancel. */}
             <div className="rst-card p-7">
               <h3 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>The BillTap promise</h3>
-              <ul className="mt-5 space-y-3 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <ul className="mt-5 space-y-3 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 {[
                   "30 days free. No card. No contract. If it doesn't catch a single unhappy table in your trial, you've lost nothing.",
                   "No card during the trial, so there's nothing to cancel. After it, cancel yourself from your dashboard any time, with no fee.",
@@ -178,7 +168,7 @@ export default function TrustSection({ chooseIntent }) {
             </div>
             <div className="rst-card p-7">
               <h3 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>Who&apos;s behind BillTap</h3>
-              <p className="mt-5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p className="mt-5 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 BillTap is built in Las Vegas by Kai Cogmon: 15+ years in safety and compliance
                 (PCI DSS, TCPA, Nevada privacy law), 8 years as a JPO/Investigator for Clark County, and
                 time on the floor at Fogo de Chão. It was built by someone who has worked a dining
@@ -192,16 +182,14 @@ export default function TrustSection({ chooseIntent }) {
               one line with the real numbers replaces this block. */}
           <div className="mt-4 rst-card p-7 text-center">
             <h3 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>Founding restaurants</h3>
-            <p className="mt-3 text-sm leading-relaxed max-w-2xl mx-auto" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-3 text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "var(--text-secondary)" }}>
               We&apos;re picking our first 10 restaurants. Founding restaurants get Kai&apos;s cell,
               setup in person, and a say in what we build next. In return, we ask for an honest 30-day
               review of the results, good or bad.
             </p>
-            <button onClick={() => chooseIntent("trial")}
-              className="mt-6 inline-flex items-center justify-center gap-2 font-semibold px-6 py-3 rounded-full transition-colors"
-              style={{ border: "1px solid rgba(240,180,41,.45)", color: "var(--notice-text)" }}>
-              Apply to be a founding restaurant <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <Button type="button" variant="white" size="cta" onClick={() => chooseIntent("trial")} className="mt-6">
+              Apply as a founding restaurant
+            </Button>
           </div>
         </div>
       </section>
@@ -221,16 +209,16 @@ export default function TrustSection({ chooseIntent }) {
           reassurance worth keeping, so it moved into the band copy below. */}
       <section className="relative py-14 sm:py-24">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <Reveal delay={0.3}>
-            <div className="relative rounded-2xl overflow-hidden rst-grain rst-ink"
-              style={{ background: "linear-gradient(150deg, #1b1a17 0%, #0b0b0d 70%)", border: "1px solid var(--card-edge)", minHeight: 260 }}>
+          <Reveal>
+            <div className="relative rounded-2xl overflow-hidden rst-ink"
+              style={{ border: "1px solid var(--card-edge)", minHeight: 260 }}>
               <Img name="band" alt="" to={0.62} position="70% 50%"
                 className="absolute inset-0 w-full h-full object-cover" />
               <div className="absolute inset-0" aria-hidden="true"
                 style={{ background: "linear-gradient(90deg, rgba(11,11,13,.96) 26%, rgba(11,11,13,.35) 100%)" }} />
               <div className="relative p-8 sm:p-12 max-w-md flex flex-col justify-center" style={{ minHeight: 260 }}>
                 <p className="font-display text-[1.9rem] leading-[1.1]">Your staff does nothing differently.</p>
-                <p className="mt-4 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+                <p className="mt-4 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   The table tent does the work. No new hardware, no POS change, live in
                   minutes — and you still get paid exactly the way you always have.
                 </p>

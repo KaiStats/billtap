@@ -35,10 +35,10 @@ export function Logo({ size = 32, alt = "BillTap" }) {
   if (!src || failed) {
     return (
       <div
-        className="rounded-lg flex items-center justify-center shrink-0"
-        style={{ background: "#00c896", width: size, height: size }}
+        className="rounded-lg flex items-center justify-center shrink-0 bg-primary"
+        style={{ width: size, height: size }}
       >
-        <QrCode className="text-[#070b16]" style={{ width: size * 0.62, height: size * 0.62 }} />
+        <QrCode className="text-primary-foreground" style={{ width: size * 0.62, height: size * 0.62 }} />
       </div>
     );
   }
@@ -78,7 +78,7 @@ export function SiteNav({ audience, links = [] }) {
     : { to: "/restaurants", label: "For restaurants" };
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "glass border-b border-border/70" : "border-b border-transparent"}`}>
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color] duration-300 motion-reduce:transition-none ${scrolled ? "bg-background border-b border-card-edge" : "border-b border-transparent"}`}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-[68px]">
           <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5">
@@ -95,7 +95,7 @@ export function SiteNav({ audience, links = [] }) {
                 audience's page to the other without scrolling to the footer. */}
             <Link to={other.to} className="press inline-flex items-center text-[13px] sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground px-1 sm:px-2 whitespace-nowrap">{other.label}</Link>
             <Link to="/login" className="press text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hidden sm:inline-flex items-center px-2">Sign in</Link>
-            <Link to={start.to} className="press inline-flex items-center bg-primary text-primary-foreground text-sm font-semibold rounded-lg px-4 py-2 shadow-glow transition hover:brightness-110">
+            <Link to={start.to} className="press inline-flex items-center min-h-11 bg-primary text-primary-foreground text-sm font-semibold rounded-xl px-4 transition-colors hover:bg-primary/90">
               {start.label}
             </Link>
           </div>
@@ -105,13 +105,13 @@ export function SiteNav({ audience, links = [] }) {
   );
 }
 
-const linkClass = "inline-flex items-center py-1 text-sm text-muted-foreground transition-colors hover:text-primary";
+const linkClass = "inline-flex items-center min-h-11 text-sm text-ink-2 transition-colors hover:text-ink underline-offset-4 hover:underline";
 
 /** @param {{ audience: "owner" | "diner" }} props */
 export function SiteFooter({ audience }) {
   const owners = (
     <div key="owners">
-      <h3 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground">For restaurants</h3>
+      <h3 className="font-semibold text-xs mb-4 text-muted-foreground">For restaurants</h3>
       <ul>
         <li><Link to="/restaurants" className={linkClass}>Plans and trial</Link></li>
         <li><Link to="/guest-recovery-audit" className={linkClass}>Guest recovery audit</Link></li>
@@ -121,7 +121,7 @@ export function SiteFooter({ audience }) {
   );
   const diners = (
     <div key="diners">
-      <h3 className="mono font-semibold text-xs mb-4 uppercase tracking-[0.18em] text-muted-foreground">Split a bill</h3>
+      <h3 className="font-semibold text-xs mb-4 text-muted-foreground">Split a bill</h3>
       <ul>
         <li><Link to="/new-receipt" className={linkClass}>Scan a receipt</Link></li>
         <li><Link to="/split-bills" className={linkClass}>How splitting works</Link></li>
@@ -157,5 +157,23 @@ export function SiteFooter({ audience }) {
         </div>
       </div>
     </footer>
+  );
+}
+
+/** The plain header for the reading pages (about, blog): the mark, home, and the one action. */
+export function ReadingHeader() {
+  return (
+    <header className="border-b border-card-edge">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-2 flex items-center justify-between gap-3">
+        <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5 min-h-11 text-ink no-underline">
+          <Logo size={28} alt="" />
+          <span className="font-display font-bold text-lg">BillTap</span>
+        </Link>
+        <nav aria-label="Main" className="flex items-center gap-1">
+          <Link to="/restaurants" className="hidden min-[400px]:inline-flex items-center min-h-11 px-3 rounded-xl text-[15px] font-medium text-ink whitespace-nowrap hover:bg-secondary">For restaurants</Link>
+          <Link to="/new-receipt" className="inline-flex items-center min-h-11 px-4 rounded-xl text-[15px] font-semibold whitespace-nowrap bg-ink text-white hover:bg-ink/90">Split a bill</Link>
+        </nav>
+      </div>
+    </header>
   );
 }

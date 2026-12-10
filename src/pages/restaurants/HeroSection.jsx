@@ -16,9 +16,6 @@ import { Link } from "react-router";
 import { Phone } from "lucide-react";
 import { Logo } from "@/components/MarketingChrome";
 import IssueCard from "@/components/owner/IssueCard";
-import { SelfServeLink } from "./widgets";
-import { DotPattern } from "@/components/magicui/dot-pattern";
-import { Highlighter } from "@/components/magicui/highlighter";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 
@@ -64,21 +61,11 @@ export default function HeroSection({ chooseIntent }) {
       </nav>
 
       {/* ── Hero ────────────────────────────────────────────── */}
-      <header className="relative isolate overflow-hidden border-b border-card-edge">
-        {/* Magic UI DotPattern, faded toward the edges. The alert card beside
-            the headline carries its own beam while it waits (IssueCard). */}
-        <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_70%_at_30%_40%,#000_30%,transparent_75%)]" />
+      <header className="border-b border-card-edge">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-14 lg:pt-16 lg:pb-20 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
           <div className="min-w-0">
-            <SectionLabel>BillTap for restaurants</SectionLabel>
-            {/*
-              One sentence now, where it was two lines in two faces. Still the
-              same promise: the problem this solves that nothing else in the
-              room does is the unhappy guest who leaves without a word, at the
-              table or at the counter.
-            */}
-            <h1 className="mt-3 font-display font-bold tracking-[-0.035em] leading-[1.04] text-ink text-[clamp(2.2rem,4.6vw,3.6rem)]">
-              Find out when a guest is unhappy, while they&apos;re still <Highlighter>at the table.</Highlighter>
+            <h1 className="font-display font-bold tracking-[-0.035em] leading-[1.04] text-ink text-[clamp(2.2rem,4.6vw,3.6rem)]">
+              Find out when a guest is unhappy, while they&apos;re still at the table.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
               BillTap emails your manager the moment a guest rates a visit low, with the table and what went wrong. It works at the counter too. Every guest can still leave an honest Google review.
@@ -87,20 +74,17 @@ export default function HeroSection({ chooseIntent }) {
               <Button type="button" variant="gold" size="cta" onClick={() => chooseIntent("trial")}>
                 Start 30-day free trial
               </Button>
-              <Button asChild variant="white" size="cta">
-                <a href="#how-it-works">See how it works</a>
+              <Button type="button" variant="white" size="cta" onClick={() => chooseIntent("demo")}>
+                See it with your name on it
               </Button>
             </div>
-            <p className="mt-4 text-sm text-ink-2">Takes 20 seconds. No credit card required. Cancel anytime.</p>
-            <button type="button" onClick={() => chooseIntent("demo")}
-              className="mt-2 inline-flex items-center min-h-11 text-sm font-semibold text-link underline underline-offset-4">
-              Or see it with your name on it
-            </button>
-            <a href="tel:+17028440938" className="flex items-center gap-2 min-h-11 text-sm font-medium text-ink">
-              <Phone className="w-3.5 h-3.5 text-ink-2" aria-hidden="true" />
-              Rather talk to a person? Call the founder: (702) 844-0938
-            </a>
-            <SelfServeLink />
+            <p className="mt-4 text-sm text-ink-2">
+              Takes 20 seconds. No credit card required. Cancel anytime.{" "}
+              <a href="tel:+17028440938" className="inline-flex items-center gap-1.5 min-h-11 font-medium text-ink underline underline-offset-4">
+                <Phone className="w-3.5 h-3.5 text-ink-2" aria-hidden="true" />
+                Or call the founder: (702) 844-0938
+              </a>
+            </p>
           </div>
 
           <div className="min-w-0 flex flex-col gap-2">

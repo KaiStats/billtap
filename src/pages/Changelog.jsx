@@ -92,7 +92,7 @@ export default function Changelog() {
           <p className="text-lg mb-8" style={{ color: "#4A5060" }}>
             Every changelog entry starts with a user request. What should we build next?
           </p>
-          <a href="mailto:hello@billtap.app" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-all hover:opacity-90 border" style={{ borderColor: "#14181f", color: "#14181f" }}>
+          <a href="mailto:hello@billtap.app" className="inline-block px-8 py-4 rounded-xl font-bold text-lg transition-opacity hover:opacity-90 border" style={{ borderColor: "#14181f", color: "#14181f" }}>
             Suggest a Feature →
           </a>
         </div>

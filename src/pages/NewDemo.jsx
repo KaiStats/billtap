@@ -117,7 +117,7 @@ export default function NewDemo() {
 
       <div className="w-full max-w-md mx-auto">
         <form onSubmit={submit}>
-          <label htmlFor="demo-name" className="block text-xs uppercase tracking-[0.2em]" style={{ color: "var(--notice-text)" }}>
+          <label htmlFor="demo-name" className="block text-xs" style={{ color: "var(--notice-text)" }}>
             Restaurant name
           </label>
           <input
@@ -135,7 +135,7 @@ export default function NewDemo() {
             className="mt-2 w-full px-4 py-4 rounded-2xl text-lg font-semibold"
             style={{ background: "var(--card-fill)", color: "var(--text-primary)", border: "1px solid hsl(var(--input))" }}
           />
-          <label htmlFor="demo-rooms" className="mt-4 block text-xs uppercase tracking-[0.2em]" style={{ color: "var(--text-tertiary)" }}>
+          <label htmlFor="demo-rooms" className="mt-4 block text-xs" style={{ color: "var(--text-tertiary)" }}>
             Rooms <span className="normal-case tracking-normal">(optional, comma-separated, up to 5)</span>
           </label>
           <input
@@ -185,7 +185,7 @@ export default function NewDemo() {
 
         {demos.length ? (
           <div className="mt-9">
-            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: "var(--text-tertiary)" }}>
+            <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
               Still live
             </p>
             {demos

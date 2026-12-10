@@ -23,11 +23,11 @@ export default function PlanSection() {
       <section id="how-it-works" aria-labelledby="how-it-works-title" className="bg-card-fill border-b border-card-edge scroll-mt-16">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
           <h2 id="how-it-works-title" className="font-display font-bold tracking-[-0.03em] text-ink text-[clamp(1.75rem,3vw,2.25rem)]">How it works</h2>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-card-edge">
             {STEPS.map(([title, body], i) => (
-              <li key={title} className="rounded-2xl p-5 bg-background border border-card-edge">
-                <p className="mono text-sm font-bold text-ink">{i + 1} {title}</p>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{body}</p>
+              <li key={title} className="lg:px-6 first:lg:pl-0 last:lg:pr-0">
+                <h3 className="font-display font-bold text-xl text-ink"><span className="mono text-notice-ink mr-2">{i + 1}</span>{title}</h3>
+                <p className="mt-2 max-w-[34ch] text-base leading-relaxed text-ink-2">{body}</p>
               </li>
             ))}
           </ol>
@@ -44,10 +44,10 @@ export default function PlanSection() {
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-display font-bold text-xl text-ink">{p.name}</h3>
                   {p.best && (
-                    <Pill dot className="shrink-0">Best value</Pill>
+                    <Pill className="shrink-0">Best value</Pill>
                   )}
                 </div>
-                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-2">{p.desc}</p>
+                <p className="mt-2 flex-1 text-base leading-relaxed text-ink-2">{p.desc}</p>
                 <p className="mt-6 flex items-baseline gap-1.5">
                   <span className="mono font-bold text-4xl tabular-nums text-ink">${p.price}</span>
                   <span className="text-sm text-ink-2">/month</span>

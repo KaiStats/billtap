@@ -569,7 +569,7 @@ function SessionHostComponent() {
               <div className="space-y-3 rounded-2xl p-4 bg-secondary/60 border border-card-edge">
                 <div className="flex items-end justify-between gap-3" data-testid="host-money">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">{t("Collected")}</p>
+                    <p className="text-xs font-semibold text-ink-3">{t("Collected")}</p>
                     <p className="text-sm text-ink-2 mt-0.5">
                       {tx("{collected} of {total} back", {
                         collected: <Money key="c" value={money.collected} size="lg" tone={collectedTone} tick />,
@@ -626,10 +626,10 @@ function SessionHostComponent() {
           {/* All paid celebration banner */}
           {allPaidCelebrated && (
             <div className="rounded-2xl p-4 text-center space-y-3 bg-success-muted border border-owed/25">
-              <p className="text-owed font-black text-lg">{t("🎉 Everyone's paid! Enjoy your meal!")}</p>
+              <p className="text-owed font-black text-lg">{t("Everyone's paid. Enjoy your meal.")}</p>
               <button
                 onClick={() => setShowSummaryCard(true)}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-ink bg-card border border-card-edge transition-all active:scale-95"
+                className="px-4 py-2 rounded-xl text-sm font-bold text-ink bg-card border border-card-edge transition-transform active:scale-95"
               >
                 {t("Share Split Summary ↗")}
               </button>
@@ -665,9 +665,8 @@ function SessionHostComponent() {
                 <div
                   className="w-full max-w-sm rounded-3xl p-6 space-y-4 text-center"
                   onClick={e => e.stopPropagation()}
-                  style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)', border: '1px solid hsl(var(--foreground) / 0.12)' }}
+                  style={{ background: 'hsl(var(--background))', border: '1px solid var(--card-edge)' }}
                 >
-                  <div className="text-4xl">🎉</div>
                   <div className="space-y-1">
                     <p className="text-foreground font-black text-lg">{t("BillTap split at")}</p>
                     <p className="text-brand font-black text-2xl">{session.title}</p>

@@ -52,7 +52,7 @@ function PullToRefresh({ onRefresh, children }) {
         role="status"
         aria-live="polite"
         aria-label={refreshing ? t("Refreshing") : undefined}
-        className="flex items-center justify-center transition-all duration-200 overflow-hidden"
+        className="flex items-center justify-center transition-opacity duration-200 overflow-hidden"
         style={{ height: refreshing ? 48 : pullDistance > 0 ? pullDistance : 0 }}
       >
         <Loader2

@@ -6,10 +6,9 @@
  * src/csp.test.mjs read every file in this folder.
  */
 import { Link } from "react-router";
-import {
-  ArrowRight, Check, Mail, Phone, Loader2,
-} from "lucide-react";
-import { GOLD, INK } from "./content";
+import { Check, Mail, Phone, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { INK } from "./content";
 import { Reveal, SelfServeLink } from "./widgets";
 
 export default function SignupSection({ formRef, form, set, status, errorMsg, intent, setIntent, chooseIntent, handleSubmit }) {
@@ -20,11 +19,11 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
           <Reveal>
             <div>
-              <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>Your Guest Recovery System</p>
-              <h2 className="mt-4 font-display leading-none" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)" }}>
-                $149<span className="font-body font-light" style={{ color: "var(--text-secondary)", fontSize: "0.28em" }}>/month</span>
-              </h2>
-              <p className="mt-5 leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+              <h2 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>Your Guest Recovery System</h2>
+              <p className="mt-3 font-mono font-bold leading-none tabular-nums" style={{ fontSize: "clamp(3rem, 6.4vw, 4.4rem)" }}>
+                $149<span className="font-body font-normal" style={{ color: "var(--text-secondary)", fontSize: "0.28em" }}> a month</span>
+              </p>
+              <p className="mt-5 text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 One recovered regular can cover the month. Pays for itself with just one or two additional returning tables.
               </p>
 
@@ -44,16 +43,16 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                 proof section for claiming things it could not stand behind,
                 would be the same failure wearing a different hat.
               */}
-              <div className="mt-7 grid grid-cols-3 gap-px rounded-2xl overflow-hidden"
-                style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.28)" }}>
+              <div className="mt-7 grid grid-cols-3 gap-px border-y"
+                style={{ borderColor: "var(--card-edge)", background: "var(--card-edge)" }}>
                 {[
                   { n: "$4.90", l: "a day, flat" },
                   { n: "2 checks", l: "of $75 each cover the month" },
                   { n: "$0", l: "of your revenue — we take no cut" },
                 ].map((s) => (
-                  <div key={s.l} className="p-4 sm:p-5" style={{ background: "var(--card-fill)" }}>
-                    <div className="font-display text-xl sm:text-2xl leading-none" style={{ color: "var(--notice-text)" }}>{s.n}</div>
-                    <div className="mt-2 text-[11px] leading-snug font-light" style={{ color: "var(--text-tertiary)" }}>{s.l}</div>
+                  <div key={s.l} className="py-4 pr-3 first:pl-0 pl-4" style={{ background: "hsl(var(--background))" }}>
+                    <div className="font-display text-xl sm:text-2xl leading-none" style={{ color: "var(--text-primary)" }}>{s.n}</div>
+                    <div className="mt-2 text-sm leading-snug" style={{ color: "var(--text-secondary)" }}>{s.l}</div>
                   </div>
                 ))}
               </div>
@@ -85,7 +84,7 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                   "No merchant account \u2014 your money never passes through us"].map((f) => (
                   <li key={f} className="flex items-start gap-3">
                     <Check className="w-4 h-4 mt-1 shrink-0" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
-                    <span className="text-sm font-light" style={{ color: "var(--text-primary)" }}>{f}</span>
+                    <span className="text-base" style={{ color: "var(--text-primary)" }}>{f}</span>
                   </li>
                 ))}
               </ul>
@@ -103,20 +102,18 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                 the reader it was written for.
               */}
               <Link to="/blog/podium-alternative"
-                className="mt-7 inline-flex items-center gap-2 text-sm font-medium"
+                className="mt-7 inline-flex items-center min-h-11 text-base font-medium underline underline-offset-4"
                 style={{ color: "var(--notice-text)" }}>
                 Comparing us against Podium?
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
               <button type="button" onClick={() => chooseIntent("demo")}
-                className="mt-3 flex items-center gap-2 text-sm font-medium"
+                className="flex items-center min-h-11 text-base font-medium underline underline-offset-4 text-left"
                 style={{ color: "var(--text-primary)" }}>
-                Not ready for a trial? See it with your name on it
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                Not ready? See it with your name on it
               </button>
 
               <hr className="rst-rule my-8" />
-              <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>Questions? Let's talk.</p>
+              <h3 className="font-display text-xl" style={{ color: "var(--text-primary)" }}>Questions? Let&apos;s talk.</h3>
               <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <a href="tel:+17028440938" className="flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
                   <Phone className="w-3.5 h-3.5" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
@@ -136,18 +133,18 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                 left the form itself below the fold. */}
             <div id="signup" ref={formRef} className="p-7 sm:p-9 rounded-3xl scroll-mt-20"
               style={{
-                background: "linear-gradient(165deg, var(--card-fill) 0%, var(--card-fill) 100%)",
+                background: "var(--card-fill)",
                 border: "1px solid var(--card-edge)",
-                boxShadow: "0 40px 90px -50px rgba(0,0,0,.95)",
+                boxShadow: "var(--card-shadow)",
               }}>
               {status === "done" ? (
                 <div className="py-10 text-center" role="status" aria-live="polite">
                   <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-6"
-                    style={{ background: "rgba(240,180,41,.14)", border: "1px solid rgba(240,180,41,.35)" }}>
+                    style={{ background: "hsl(var(--brand-muted))" }}>
                     <Check className="w-7 h-7" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
                   </div>
                   <h3 className="font-display text-3xl">{intent === "demo" ? "Your demo is on its way." : "You're in."}</h3>
-                  <p className="mt-3 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+                  <p className="mt-3 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {intent === "demo"
                       ? "We'll build a live page with your restaurant's name on it and send you the link within one business day. Sooner is fine too — (702) 844-0938."
                       : "We'll call within one business day to get your table tents printed and your trial switched on. Sooner is fine too — (702) 844-0938."}
@@ -167,14 +164,14 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                     trial rather than hidden behind a sales call.
                   */}
                   <div role="group" aria-label="What would you like?"
-                    className="mb-7 grid grid-cols-2 gap-1 p-1 rounded-full"
-                    style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
+                    className="mb-7 grid grid-cols-2 gap-1 p-1 rounded-xl"
+                    style={{ background: "hsl(var(--secondary))", border: "1px solid var(--card-edge)" }}>
                     {[["trial", "Free trial"], ["demo", "Free demo page"]].map(([value, label]) => (
                       <button key={value} type="button" onClick={() => setIntent(value)}
                         aria-pressed={intent === value}
-                        className="py-2.5 rounded-full text-sm font-semibold transition-colors"
+                        className="min-h-11 rounded-lg text-sm font-semibold transition-colors"
                         style={intent === value
-                          ? { background: GOLD, color: INK }
+                          ? { background: "var(--card-fill)", color: INK, boxShadow: "var(--card-shadow)" }
                           : { background: "transparent", color: "var(--text-secondary)" }}>
                         {label}
                       </button>
@@ -183,7 +180,7 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                   <h3 className="font-display text-3xl leading-tight">
                     {intent === "demo" ? "See it with your name on it" : "Start your free trial"}
                   </h3>
-                  <p className="mt-2 text-sm font-light" style={{ color: "var(--text-tertiary)" }}>
+                  <p className="mt-2 text-base" style={{ color: "var(--text-secondary)" }}>
                     {intent === "demo"
                       ? "We build a live BillTap page for your restaurant. Scan it, tap a rating, and see exactly what your guests would. The demo page stays live for 7 days. No card."
                       : "30 days free. No card. Takes about twenty seconds."}
@@ -191,7 +188,7 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
 
                   <div className="mt-7 space-y-4">
                     <div>
-                      <label htmlFor="rst-name" className="block text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>
+                      <label htmlFor="rst-name" className="block text-sm font-medium mb-2" style={{ color: "var(--text-secondary)" }}>
                         Restaurant name <span style={{ color: "var(--notice-text)" }}>*</span>
                       </label>
                       <input id="rst-name" className="rst-field" type="text" autoComplete="organization"
@@ -199,14 +196,14 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                         onChange={set("restaurant_name")} required />
                     </div>
                     <div>
-                      <label htmlFor="rst-contact" className="block text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>
+                      <label htmlFor="rst-contact" className="block text-sm font-medium mb-2" style={{ color: "var(--text-secondary)" }}>
                         Your name
                       </label>
                       <input id="rst-contact" className="rst-field" type="text" autoComplete="name"
                         placeholder="Alex Rivera" value={form.contact_name} onChange={set("contact_name")} />
                     </div>
                     <div>
-                      <label htmlFor="rst-email" className="block text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>
+                      <label htmlFor="rst-email" className="block text-sm font-medium mb-2" style={{ color: "var(--text-secondary)" }}>
                         Email <span style={{ color: "var(--notice-text)" }}>*</span>
                       </label>
                       <input id="rst-email" className="rst-field" type="email" autoComplete="email" inputMode="email"
@@ -214,12 +211,12 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label htmlFor="rst-phone" className="block text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Phone</label>
+                        <label htmlFor="rst-phone" className="block text-sm font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Phone</label>
                         <input id="rst-phone" className="rst-field" type="tel" autoComplete="tel" inputMode="tel"
                           placeholder="(555) 012-3456" value={form.phone} onChange={set("phone")} />
                       </div>
                       <div>
-                        <label htmlFor="rst-locations" className="block text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Locations</label>
+                        <label htmlFor="rst-locations" className="block text-sm font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Locations</label>
                         <select id="rst-locations" className="rst-field" value={form.locations} onChange={set("locations")}>
                           {["1", "2-5", "6-20", "21+"].map((v) => (
                             <option key={v} value={v} style={{ background: "var(--card-fill)" }}>{v.replace("-", "–")}</option>
@@ -229,7 +226,7 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                     </div>
 
                     {/* Honeypot — hidden from people, catnip for bots. */}
-                    <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0 }}>
+                    <div aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }}>
                       <label htmlFor="rst-website">Company website</label>
                       <input id="rst-website" type="text" tabIndex={-1} autoComplete="off"
                         value={form.company_website} onChange={set("company_website")} />
@@ -240,15 +237,13 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                     <p className="mt-4 text-sm" style={{ color: "var(--error-text)" }} role="alert">{errorMsg}</p>
                   )}
 
-                  <button type="submit" disabled={status === "loading"}
-                    className="mt-7 w-full inline-flex items-center justify-center gap-2 font-semibold px-6 py-4 rounded-full transition-transform hover:scale-[1.015] disabled:opacity-60 disabled:hover:scale-100"
-                    style={{ background: GOLD, color: INK, boxShadow: "0 18px 50px -22px rgba(240,180,41,.85)" }}>
+                  <Button type="submit" variant="gold" size="cta" disabled={status === "loading"} className="mt-7 w-full">
                     {status === "loading"
-                      ? (<><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Sending</>)
-                      : (<>{intent === "demo" ? "Send me my demo" : "Start my free trial"}<ArrowRight className="w-4 h-4" aria-hidden="true" /></>)}
-                  </button>
+                      ? (<><Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Sending</>)
+                      : (intent === "demo" ? "Send me my demo" : "Start my free trial")}
+                  </Button>
 
-                  <p className="mt-4 text-xs text-center leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+                  <p className="mt-4 text-sm text-center leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     We'll only use this to talk to you about {intent === "demo" ? "your demo" : "your trial"}. No lists, no resale.
                   </p>
                   {intent === "trial" && <SelfServeLink className="mt-3 text-center" />}

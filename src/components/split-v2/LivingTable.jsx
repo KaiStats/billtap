@@ -116,7 +116,7 @@ export default function LivingTable() {
       <div className="flex items-center justify-between gap-3 px-[18px] pt-6 pb-0.5 shrink-0">
         <div className="flex flex-col gap-0.5 min-w-0">
           <span className="font-bold text-2xl tracking-[-0.02em] leading-tight" style={OUTFIT}>Friday tacos</span>
-          <span className="text-[13px] font-medium text-[#5B6170]">Sample check · 5 people</span>
+          <span className="text-[13px] font-medium text-[#5B6170]">Sample check, 5 people</span>
         </div>
         <div role="group" aria-label="Split mode" className="flex gap-1 bg-[#EAE4D6] rounded-[14px] p-1 shrink-0">
           <button type="button" aria-pressed={!even} onClick={() => setEven(false)} className={seg(!even)}>By item</button>

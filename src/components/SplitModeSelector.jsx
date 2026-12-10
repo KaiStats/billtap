@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, UtensilsCrossed, Scale, Pencil } from "lucide-react";
 import { t } from "../../shared/i18n.js";
 
 /**
@@ -14,19 +14,19 @@ import { t } from "../../shared/i18n.js";
 const MODES = [
   {
     id: "itemized",
-    icon: "🍽️",
+    icon: UtensilsCrossed,
     label: t("Everyone picks what they ate"),
     hint: t("Tax and tip get split fairly, based on what each person had."),
   },
   {
     id: "even",
-    icon: "⚖️",
+    icon: Scale,
     label: t("Split it evenly"),
     hint: t("Everyone pays the same amount."),
   },
   {
     id: "custom",
-    icon: "✏️",
+    icon: Pencil,
     label: t("I'll decide who pays what"),
     hint: t("Share the code first, then set each person's amount."),
   },
@@ -44,13 +44,13 @@ export default function SplitModeSelector({ value, onChange }) {
             type="button"
             onClick={() => onChange(mode.id)}
             aria-pressed={selected}
-            className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all active:scale-[0.99] ${
+            className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-[border-color,transform] active:scale-[0.99] motion-reduce:transition-none ${
               selected
                 ? "border-ink bg-card-fill"
                 : "border-card-edge bg-card-fill hover:border-ink/30"
             }`}
           >
-            <span className="text-xl leading-none" aria-hidden="true">{mode.icon}</span>
+            <mode.icon className="w-5 h-5 shrink-0 text-ink" aria-hidden="true" />
             <span className="flex-1 min-w-0">
               <span className="block font-semibold text-sm text-ink">{mode.label}</span>
               {selected && (

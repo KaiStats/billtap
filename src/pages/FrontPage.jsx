@@ -2,10 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import Seo from "@/components/Seo";
 import { Logo } from "@/components/MarketingChrome";
-import { BorderBeam } from "@/components/magicui/border-beam";
-import { DotPattern } from "@/components/magicui/dot-pattern";
-import { Highlighter } from "@/components/magicui/highlighter";
-import { BlurFade } from "@/components/magicui/blur-fade";
 import { accessToken } from "@/lib/supabase";
 import LivingTable from "@/components/split-v2/LivingTable";
 import { Button } from "@/components/ui/button";
@@ -302,13 +298,12 @@ export default function FrontPage() {
       </header>
 
       <main id="main">
-        {/* Hero. Magic UI DotPattern behind it, faded out toward the edges. */}
-        <div className="relative isolate overflow-hidden">
-        <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_65%_at_30%_45%,#000_30%,transparent_75%)]" />
+        {/* Hero: the headline and the working table. No pattern behind it. */}
+        <div>
         <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-12 pb-16 lg:pt-16 lg:pb-20 flex flex-wrap items-center gap-12">
           <div className="flex-[999_1_460px] min-w-0 flex flex-col gap-6">
             <h1 className="m-0 font-display font-bold tracking-[-0.035em] leading-[1.02] text-ink text-[clamp(40px,5.2vw,64px)]">
-              Split the bill <Highlighter>at the table.</Highlighter> Settle up later.
+              Split the bill at the table. Settle up later.
             </h1>
             <p className="m-0 max-w-[560px] text-lg leading-relaxed text-ink-2">
               One phone scans the check and everyone taps their own dishes, so tax and tip follow what each person actually had. Friends join from a link: no app, no account. Then everyone pays their share in Venmo, Cash App, Zelle or PayPal.
@@ -335,15 +330,15 @@ export default function FrontPage() {
         </div>
 
         {/* Three steps */}
-        <section id="how" aria-labelledby="how-title" className="border-y border-card-edge bg-card-fill/60 scroll-mt-6">
+        <section id="how" aria-labelledby="how-title" className="border-y border-card-edge bg-card-fill scroll-mt-6">
           <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-12">
             <h2 id="how-title" className="sr-only">How it works</h2>
-            <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-3">
+            <ol className="m-0 p-0 list-none grid gap-8 sm:gap-0 sm:grid-cols-3 sm:divide-x sm:divide-card-edge">
               {STEPS.map(([n, title, body], i) => (
-                <li key={n} className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-2">
-                  <span aria-hidden="true" className="w-7 h-7 rounded-full bg-secondary border border-card-edge text-ink text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
+                <li key={n} className="flex flex-col gap-2 sm:px-8 first:sm:pl-0 last:sm:pr-0">
+                  <span aria-hidden="true" className="mono font-bold text-notice-ink">{i + 1}</span>
                   <h3 className="m-0 font-display font-bold text-xl text-ink">{title}</h3>
-                  <p className="m-0 text-[15px] leading-relaxed text-ink-2">{body}</p>
+                  <p className="m-0 max-w-[36ch] text-base leading-relaxed text-ink-2">{body}</p>
                 </li>
               ))}
             </ol>
@@ -351,7 +346,6 @@ export default function FrontPage() {
         </section>
 
         {/* Social and Home */}
-        <BlurFade>
         <section aria-labelledby="two-ways" className="max-w-[1200px] mx-auto px-5 sm:px-6 py-16 flex flex-col gap-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="two-ways" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Keep running tabs with roommates and trips.</h2>
@@ -360,7 +354,7 @@ export default function FrontPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <article id="social" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
               <div className="flex flex-col gap-2">
-                <span className="self-start text-xs font-bold tracking-[0.06em] uppercase text-ink-2">BillTap Social</span>
+                <span className="self-start text-xs font-bold text-ink-2">BillTap Social</span>
                 <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Dinners, friends and trips.</h3>
                 <p className="m-0 text-base leading-relaxed text-ink-2">For the check that just landed and the weekend you are planning. Everyone pays for what they had, wherever they had it.</p>
               </div>
@@ -372,10 +366,10 @@ export default function FrontPage() {
               </ul>
               <div className="flex-1" />
               <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
-                <span className="font-display font-bold text-base text-ink">Tahoe trip · settle in 3</span>
-                <span className="flex justify-between"><span>Maya → Ari</span><span className="mono font-bold">$312.00</span></span>
-                <span className="flex justify-between"><span>Dev → You</span><span className="mono font-bold text-owed">$204.00</span></span>
-                <span className="flex justify-between"><span>Dev → Ari</span><span className="mono font-bold">$16.00</span></span>
+                <span className="font-display font-bold text-base text-ink">Tahoe trip, settled in 3 payments</span>
+                <span className="flex justify-between"><span>Maya pays Ari</span><span className="mono font-bold">$312.00</span></span>
+                <span className="flex justify-between"><span>Dev pays you</span><span className="mono font-bold text-owed">$204.00</span></span>
+                <span className="flex justify-between"><span>Dev pays Ari</span><span className="mono font-bold">$16.00</span></span>
                 <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
               <Button asChild variant="white" size="touch" className="self-start px-5"><Link to="/new-receipt">Split a bill</Link></Button>
@@ -383,7 +377,7 @@ export default function FrontPage() {
 
             <article id="home-life" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
               <div className="flex flex-col gap-2">
-                <span className="self-start text-xs font-bold tracking-[0.06em] uppercase text-ink-2">BillTap Home</span>
+                <span className="self-start text-xs font-bold text-ink-2">BillTap Home</span>
                 <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Roommates, couples and the bills that repeat.</h3>
                 <p className="m-0 text-base leading-relaxed text-ink-2">For rent, the electric bill and the grocery run you do every week. One tab that carries forward, so nobody keeps score in their head.</p>
               </div>
@@ -395,9 +389,9 @@ export default function FrontPage() {
               </ul>
               <div className="flex-1" />
               <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
-                <span className="font-display font-bold text-base text-ink">Apartment 4B · usual split 60/40</span>
-                <span className="flex justify-between"><span>Rent · monthly</span><span className="mono font-bold">$2,400.00</span></span>
-                <span className="flex justify-between"><span>Internet · monthly</span><span className="mono font-bold">$70.00</span></span>
+                <span className="font-display font-bold text-base text-ink">Apartment 4B, usually split 60/40</span>
+                <span className="flex justify-between"><span>Rent, monthly</span><span className="mono font-bold">$2,400.00</span></span>
+                <span className="flex justify-between"><span>Internet, monthly</span><span className="mono font-bold">$70.00</span></span>
                 <span className="flex justify-between"><span>You owe Sam</span><span className="mono font-bold text-owe">$988.00</span></span>
                 <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
@@ -405,66 +399,60 @@ export default function FrontPage() {
             </article>
           </div>
         </section>
-        </BlurFade>
 
         {/* Free at the table */}
-        <BlurFade>
         <section className="bg-card-fill border-y border-card-edge">
-          <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4">
-            <div>
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-12 flex flex-wrap items-center gap-x-12 gap-y-4">
+            <p className="m-0 mono font-bold tabular-nums leading-none text-ink text-[clamp(72px,10vw,128px)]" aria-label="$0 at the table">$0</p>
+            <div className="flex-[1_1_320px]">
               <h2 className="m-0 font-display font-bold text-[clamp(24px,2.6vw,32px)] tracking-[-0.02em] text-ink">Splitting at the table is free.</h2>
               <p className="m-0 mt-1 text-base text-ink-2">No account needed to scan a check, claim items or pay your share.</p>
             </div>
-            <span className="mono text-sm font-bold px-4 py-2 rounded-full bg-secondary border border-card-edge text-ink">$0 at the table</span>
           </div>
         </section>
-        </BlurFade>
 
         {/* Restaurants */}
-        <BlurFade>
         <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-10">
           <div className="rounded-2xl p-6 bg-secondary border border-card-edge flex flex-wrap items-center justify-between gap-4">
             <div className="flex-[1_1_360px]">
               <h2 className="m-0 font-display font-bold text-xl text-ink">Own a restaurant?</h2>
               <p className="m-0 mt-1 text-base text-ink-2">BillTap&apos;s Guest Recovery System alerts the owner the moment a table rates you low, and sends every guest the same one-tap Google review link.</p>
             </div>
-            <Link to="/restaurants" className="inline-flex items-center min-h-11 font-semibold text-link underline-offset-4 hover:underline">For restaurants <span aria-hidden="true" className="ml-1">→</span></Link>
+            <Button asChild variant="white" size="cta"><Link to="/restaurants">For restaurants</Link></Button>
           </div>
         </section>
-        </BlurFade>
 
         {/* Everything in one app */}
-        <BlurFade>
         <section aria-labelledby="lifecycle" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="lifecycle" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">The whole life of a shared expense.</h2>
             <p className="m-0 max-w-[400px] text-base leading-relaxed text-ink-2">Every line here is something BillTap does today, for Social and Home alike.</p>
           </div>
-          <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="m-0 p-0 list-none grid gap-x-12 sm:grid-cols-2 border-t border-card-edge">
             {lifecycle.map((step, i) => (
-              <li key={step.title} className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-2">
-                <span aria-hidden="true" className="w-7 h-7 rounded-full bg-secondary border border-card-edge text-ink text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
-                <h3 className="m-0 font-display font-bold text-lg text-ink">{step.title}</h3>
-                <p className="m-0 text-[15px] leading-relaxed text-ink-2">{step.desc}</p>
+              <li key={step.title} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 py-5 border-b border-card-edge">
+                <span aria-hidden="true" className="mono font-bold text-notice-ink pt-0.5">{i + 1}</span>
+                <div className="min-w-0">
+                  <h3 className="m-0 font-display font-bold text-lg text-ink">{step.title}</h3>
+                  <p className="m-0 mt-1 text-base leading-relaxed text-ink-2">{step.desc}</p>
+                </div>
               </li>
             ))}
           </ol>
         </section>
-        </BlurFade>
 
         {/* Comparison, sourced */}
-        <BlurFade>
         <section aria-labelledby="compare" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20">
-          <div className="rounded-2xl p-6 md:p-10 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <h2 id="compare" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">What Splitwise charges for, free</h2>
               <p className="m-0 max-w-[380px] text-base leading-relaxed text-ink-2">The free plans side by side. No ads and no countdown before you save.</p>
             </div>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Splitwise free plan compared with BillTap free (scrolls sideways)">
-              <table className="w-full text-[15px] min-w-[520px]">
+              <table className="w-full text-base min-w-[520px] bg-card-fill">
                 <caption className="sr-only">Splitwise free plan compared with BillTap free</caption>
                 <thead>
-                  <tr className="text-xs font-bold tracking-[0.06em] uppercase text-ink-2 text-left bg-secondary">
+                  <tr className="text-sm font-semibold text-ink-2 text-left border-b-2 border-ink">
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Feature</span></th>
                     <th scope="col" className="px-4 py-3">Splitwise</th>
                     <th scope="col" className="px-4 py-3">BillTap</th>
@@ -488,10 +476,8 @@ export default function FrontPage() {
             </p>
           </div>
         </section>
-        </BlurFade>
 
         {/* Pricing */}
-        <BlurFade>
         <section id="pricing" aria-labelledby="pricing-title" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8 scroll-mt-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="pricing-title" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Start free. Upgrade when you need more.</h2>
@@ -509,16 +495,14 @@ export default function FrontPage() {
               <p className="m-0 mt-3 text-center text-xs text-ink-2">Guests joining a split never need an account. To keep your own history, sign in with email or Google — the account is created on first use. No password, no credit card.</p>
             </div>
 
-            <div className="rounded-2xl p-6 md:p-8 bg-card-fill border-2 border-primary shadow-surface flex flex-col relative">
-              <BorderBeam size={140} duration={10} borderWidth={2} colorFrom="#1E2430" colorTo="#F0B429" />
-              <span className="absolute -top-3 left-6 bg-primary text-ink text-xs font-bold rounded-full px-3 py-1">Most popular</span>
+            <div className="rounded-2xl p-6 md:p-8 bg-card-fill border-2 border-ink shadow-surface flex flex-col">
               <h3 className="m-0 font-display font-bold text-2xl text-ink">Pro</h3>
               <p className="m-0 mt-1 text-sm text-ink-2">Never lose track of who&apos;s paid you back.</p>
               {annualAvailable && (
                 <div role="group" aria-label="Billing interval" className="mt-5 self-start inline-flex rounded-xl p-1 text-sm font-semibold bg-secondary border border-card-edge">
                   <button type="button" onClick={() => setBillingInterval("monthly")} aria-pressed={billingInterval === "monthly"} className={`px-3 min-h-10 rounded-lg ${billingInterval === "monthly" ? "bg-card-fill text-ink shadow-surface" : "text-ink-2"}`}>Monthly</button>
                   <button type="button" onClick={() => setBillingInterval("annual")} aria-pressed={billingInterval === "annual"} className={`px-3 min-h-10 rounded-lg ${billingInterval === "annual" ? "bg-card-fill text-ink shadow-surface" : "text-ink-2"}`}>
-                    Yearly <span className="ml-1 text-[10px] font-bold">SAVE 37%</span>
+                    Yearly <span className="ml-1 text-xs font-bold">save 37%</span>
                   </button>
                 </div>
               )}
@@ -527,7 +511,7 @@ export default function FrontPage() {
                   ? (<><span className="mono font-bold text-5xl tabular-nums text-ink">$29.99</span><span className="text-ink-2">/ year</span></>)
                   : (<><span className="mono font-bold text-5xl tabular-nums text-ink">$3.99</span><span className="text-ink-2">/ month</span></>)}
               </p>
-              {billingInterval === "annual" && <p className="m-0 mt-1.5 text-xs text-notice-ink">Just $2.50/mo, billed yearly · vs $3.99/mo</p>}
+              {billingInterval === "annual" && <p className="m-0 mt-1.5 text-xs text-notice-ink">Just $2.50 a month, billed yearly, against $3.99 monthly</p>}
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
                 {proFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
               </ul>
@@ -535,32 +519,28 @@ export default function FrontPage() {
                 {proBusy ? "Opening checkout…" : "Start Pro free trial"}
               </Button>
               {proError && <p role="alert" className="m-0 mt-3 text-center text-xs text-error-ink">{proError}</p>}
-              <p className="m-0 mt-3 text-center text-xs text-ink-2">14-day free trial · Then {billingInterval === "annual" ? "$29.99/yr" : "$3.99/mo"} · Payments by Stripe</p>
+              <p className="m-0 mt-3 text-center text-xs text-ink-2">14-day free trial, then {billingInterval === "annual" ? "$29.99 a year" : "$3.99 a month"}. Payments by Stripe.</p>
             </div>
           </div>
         </section>
-        </BlurFade>
 
         {/* FAQ */}
-        <BlurFade>
         <section aria-labelledby="faq" className="max-w-[900px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-5">
           <h2 id="faq" className="m-0 font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">Questions</h2>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col border-t border-card-edge">
             {faqs.map((f) => (
-              <details key={f.q} className="group rounded-2xl px-5 py-4 bg-card-fill border border-card-edge shadow-surface">
+              <details key={f.q} className="group py-3 border-b border-card-edge">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-base text-ink min-h-11">
                   {f.q}
-                  <span aria-hidden="true" className="text-ink-2 text-xl transition-transform group-open:rotate-45">+</span>
+                  <span aria-hidden="true" className="text-ink-2 text-xl transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none">+</span>
                 </summary>
-                <p className="m-0 mt-2 text-[15px] leading-relaxed text-ink-2">{f.a}</p>
+                <p className="m-0 mt-1 pb-2 max-w-[68ch] text-base leading-relaxed text-ink-2">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
-        </BlurFade>
 
         {/* Product updates */}
-        <BlurFade>
         <section aria-labelledby="updates" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 pb-16">
           <div className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-wrap items-center justify-between gap-6">
             <div className="flex-[1_1_320px] flex flex-col gap-1.5">
@@ -579,12 +559,11 @@ export default function FrontPage() {
             )}
           </div>
         </section>
-        </BlurFade>
       </main>
 
       <footer className="border-t border-card-edge">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-ink-2">
-          <span className="flex items-center gap-2.5"><Logo size={24} alt="" />© 2026 BillTap · C&amp;H Consulting Services, LLC</span>
+          <span className="flex items-center gap-2.5"><Logo size={24} alt="" />© 2026 BillTap, a C&amp;H Consulting Services, LLC product</span>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
             <Link to="/about" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">About</Link>
             <Link to="/blog" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Blog</Link>

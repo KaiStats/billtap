@@ -114,23 +114,9 @@ export default function PageHead() {
            where they were Instrument Serif. One type system across the diner
            app, the owner dashboard and this page. */
         .font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.025em; }
-        .font-body    { font-family: 'Inter Tight', system-ui, sans-serif; }
+        .font-body    { font-family: var(--font-sans); }
         .font-mono    { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-        /*
-          Eyebrow / micro-label: the one place we use caps + wide tracking.
-
-          12px on a phone, 10px from the sm breakpoint up. Ten was chosen for a desktop
-          canvas and carried straight down: on a 390px screen the hero's label
-          — "Guests split the bill free — you get the reviews", the first line
-          of copy an owner reads — wrapped onto two lines at a size that is
-          hard work in a dim restaurant. Caps and .2em tracking cost legibility
-          on top of the size, which is why this is the one label that needs the
-          bump rather than a site-wide change.
-
-          Tracking eases slightly with it. At 12px, .2em is enough to break a
-          short phrase into something you read letter by letter.
-        */
         /*
           BillTap 2.0: the page is paper white like the rest of the app. A part
           that is a photograph — the hero, the image band, the "Perfect for"
@@ -152,19 +138,10 @@ export default function PageHead() {
           --money-owed: #3dd68c;
           --info-muted-foreground: 213 94% 72%;
         }
-        .rst-eyebrow {
-          font-family: 'JetBrains Mono', ui-monospace, monospace;
-          font-size: 12px; text-transform: uppercase; letter-spacing: .14em;
-        }
-        @media (min-width: 640px) {
-          .rst-eyebrow { font-size: 10px; letter-spacing: .2em; }
-        }
+        /* A plain label: the body face, a step smaller, sentence case, untracked. */
+        .rst-eyebrow { font-size: 14px; font-weight: 600; line-height: 1.4; }
 
-        .rst-grain::after {
-          content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .26;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-          mix-blend-mode: overlay;
-        }
+        .rst-grain {}
 
         /* One grade across every frame so fifteen separate renders read as one shoot. */
         .rst-grade { filter: saturate(.88) contrast(1.06) brightness(.94); }
@@ -178,21 +155,23 @@ export default function PageHead() {
           border-radius: 14px;
           transition: border-color .4s ease, transform .5s cubic-bezier(.16,1,.3,1);
         }
-        .rst-card:hover { border-color: rgba(240,180,41,.28); }
+        .rst-card:hover { border-color: hsl(var(--input)); }
+        /* A photographed card keeps its ink ground while the photo loads, or if it never does. */
+        .rst-card.rst-ink { background: #0b0b0d; }
         .rst-card:hover .rst-zoom { transform: scale(1.045); }
 
         .rst-cell:hover .rst-img { --to: .5; }
 
-        .rst-rule { height:1px; border:0; background:linear-gradient(90deg,transparent,rgba(240,180,41,.4),transparent); }
+        .rst-rule { height:1px; border:0; background:var(--card-edge); }
 
         .rst-field {
-          width:100%; background-color:var(--card-fill); border:1px solid var(--card-edge);
-          border-radius:12px; padding:13px 15px; color:var(--text-primary); font-size:15px;
+          width:100%; background-color:var(--card-fill); border:1px solid hsl(var(--input));
+          border-radius:12px; padding:12px 15px; color:var(--text-primary); font-size:16px;
           transition:border-color .18s ease, background-color .18s ease;
         }
         .rst-field::placeholder { color:var(--text-tertiary); }
-        .rst-field:focus { outline:none; border-color:rgba(240,180,41,.6); background-color:rgba(240,180,41,.06); }
-        .rst-field:focus-visible { outline:2px solid rgba(240,180,41,.35); outline-offset:2px; }
+        .rst-field:focus { outline:none; border-color:hsl(var(--ring)); }
+        .rst-field:focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }
         select.rst-field {
           appearance:none; -webkit-appearance:none; padding-right:38px; line-height:1.35;
           background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23f5f5f4' stroke-opacity='.5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -209,6 +188,11 @@ export default function PageHead() {
           not dragged, and a scrollbar under the frames reads as chrome — the
           content is still reachable by keyboard and by trackpad.
         */
+        /* The folded detail: a ruled list, not a stack of cards. */
+        .rst-fold { border-bottom: 1px solid var(--card-edge); }
+        #detail > h2 + .rst-fold { border-top: 1px solid var(--card-edge); }
+        .rst-fold > summary::-webkit-details-marker { display: none; }
+
         .rst-rail { scroll-snap-type: x mandatory; scroll-padding-left: 20px; -webkit-overflow-scrolling: touch; }
         .rst-rail > * { scroll-snap-align: start; flex: 0 0 76%; }
         .rst-rail::-webkit-scrollbar { display: none; }
@@ -235,21 +219,20 @@ export default function PageHead() {
         }
         .rst-faq > summary::-webkit-details-marker { display: none; }
         .rst-faq > summary:hover { color: var(--notice-text); }
-        .rst-faq > summary:focus-visible { outline: 2px solid rgba(240,180,41,.45); outline-offset: 4px; border-radius: 6px; }
+        .rst-faq > summary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 4px; border-radius: 6px; }
         .rst-faq-mark {
-          width: 9px; height: 9px; border-right: 2px solid rgba(240,180,41,.75);
-          border-bottom: 2px solid rgba(240,180,41,.75); transform: rotate(45deg);
+          width: 9px; height: 9px; border-right: 2px solid var(--text-secondary);
+          border-bottom: 2px solid var(--text-secondary); transform: rotate(45deg);
           transition: transform .25s ease;
         }
         .rst-faq[open] > summary .rst-faq-mark { transform: rotate(-135deg); }
         @media (prefers-reduced-motion: reduce) { .rst-faq-mark { transition: none; } }
 
-        @keyframes rst-kenburns { from { transform: scale(1.04); } to { transform: scale(1.13); } }
-        .rst-kb { animation: rst-kenburns 28s ease-in-out infinite alternate; transform-origin: 62% 40%; }
+        /* The photographs hold still: a slow zoom on a loop is decoration. */
+        .rst-kb {}
 
         @media (prefers-reduced-motion: reduce) {
           html { scroll-behavior:auto; }
-          .rst-kb { animation: none; }
           .rst-img { transition: none; }
         }
       `}</style>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
-import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck, Plus } from "lucide-react";
+import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck, Plus, Scale, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -866,14 +866,14 @@ export default function Claim() {
             <div>
               <h1 className="font-display text-lg font-bold leading-tight text-ink">{session.title}</h1>
               <p className="text-sm text-ink-2">
-                {splitMode === "itemized" ? t("Tap what you ordered 👆") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
+                {splitMode === "itemized" ? t("Tap what you ordered") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
               </p>
             </div>
             {splitMode === "itemized" && (
               <div className="text-right">
                 <div className="text-xs font-semibold text-ink-2">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
                 <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label={t("Items claimed")} className="w-24 bg-secondary rounded-full h-1.5 mt-1">
-                  <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%` }} />
+                  <div className="h-1.5 rounded-full bg-primary" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%` }} />
                 </div>
               </div>
             )}
@@ -949,7 +949,7 @@ export default function Claim() {
               <button
                 onClick={claimAll}
                 aria-label={t("Claim all unclaimed items")}
-                className="flex items-center gap-1.5 px-3 h-11 rounded-xl text-sm font-bold text-ink whitespace-nowrap shrink-0 transition-all active:scale-95 bg-card-fill border border-card-edge shadow-surface"
+                className="flex items-center gap-1.5 px-3 h-11 rounded-xl text-sm font-bold text-ink whitespace-nowrap shrink-0 transition-transform active:scale-95 bg-card-fill border border-card-edge shadow-surface"
               >
                 <CheckCheck className="w-4 h-4" aria-hidden="true" />
                 {t("Claim All")}
@@ -1113,7 +1113,7 @@ export default function Claim() {
           {/* Guest-only notice */}
           {qrToken && (
             <div className="mt-4 p-3 rounded-xl bg-info-muted border border-info/20 text-info-muted-foreground text-sm space-y-1">
-              <p className="font-semibold">{t("🔒 Guest Mode")}</p>
+              <p className="font-semibold">{t("Guest mode")}</p>
               <p>{t("You're claiming items from this bill. Only the host can add or edit items.")}</p>
             </div>
           )}
@@ -1125,7 +1125,7 @@ export default function Claim() {
       {splitMode !== "itemized" && (
         <div className="max-w-lg mx-auto px-4 py-6">
           <div className="rounded-2xl p-6 text-center bg-card-fill border border-card-edge shadow-surface">
-            <div className="text-5xl mb-4">{splitMode === "even" ? "⚖️" : "📊"}</div>
+            <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center" aria-hidden="true">{splitMode === "even" ? <Scale className="w-6 h-6 text-ink" /> : <SlidersHorizontal className="w-6 h-6 text-ink" />}</div>
             <h2 className="font-display text-xl font-bold text-ink mb-2">
               {splitMode === "even" ? t("Even Split") : t("Custom Split")}
             </h2>
@@ -1161,7 +1161,7 @@ export default function Claim() {
             </div>
             <div className="space-y-2">
               <h1 className="text-2xl font-black text-foreground">{t("What's your name?")}</h1>
-              <p className="text-sm text-foreground/50">{t("The host wants to know who's paying for what 👀")}</p>
+              <p className="text-sm text-foreground/50">{t("The host wants to know who's paying for what")}</p>
             </div>
             <input
               autoFocus
@@ -1520,7 +1520,7 @@ export default function Claim() {
           {isHostOf(sessionId) && (
             <button
               onClick={() => navigate(sessionPath('/receipt-detail', sessionId))}
-              className="w-full h-12 rounded-2xl font-semibold text-sm bg-foreground/6 border border-foreground/12 text-foreground active:scale-[0.99] transition-all"
+              className="w-full h-12 rounded-2xl font-semibold text-sm bg-foreground/6 border border-foreground/12 text-foreground active:scale-[0.99] transition-transform"
             >
               {t("Who's paid? →")}
             </button>

@@ -51,26 +51,26 @@ export function TurnCalculator() {
     <div className="rounded-2xl p-6 sm:p-8" style={{ background: "var(--card-fill)", border: "1px solid rgba(240,180,41,.25)" }}>
       <div className="grid sm:grid-cols-2 gap-4">
         {fields.map(([k, label]) => (
-          <label key={k} className="block text-sm font-light" style={{ color: "var(--text-secondary)" }}>
+          <label key={k} className="block text-sm" style={{ color: "var(--text-secondary)" }}>
             {label}
             <input type="number" inputMode="decimal" min="0" value={v[k]} onChange={num(k)}
               className="mt-1.5 w-full rounded-lg px-3 py-2.5 text-base font-semibold"
-              style={{ background: "var(--card-edge)", border: "1px solid var(--card-edge)", color: "var(--text-primary)" }} />
+              style={{ background: "var(--card-fill)", border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }} />
           </label>
         ))}
       </div>
       <div className="mt-6 pt-6 grid grid-cols-3 gap-3 text-center" style={{ borderTop: "1px solid var(--card-edge)" }} aria-live="polite">
         <div>
           <p className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--notice-text)" }}>{extraTurns.toFixed(1)}</p>
-          <p className="mt-1 text-xs font-light" style={{ color: "var(--text-tertiary)" }}>extra tables seated a night</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>extra tables seated a night</p>
         </div>
         <div>
           <p className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--notice-text)" }}>{money(perNight)}</p>
-          <p className="mt-1 text-xs font-light" style={{ color: "var(--text-tertiary)" }}>a busy night</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>a busy night</p>
         </div>
         <div>
           <p className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--notice-text)" }}>{money(perMonth)}</p>
-          <p className="mt-1 text-xs font-light" style={{ color: "var(--text-tertiary)" }}>a month, vs. $149</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>a month, vs. $149</p>
         </div>
       </div>
       <p className="mt-5 text-center text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
@@ -80,7 +80,7 @@ export function TurnCalculator() {
             : "On these numbers the turns alone don't cover $149 — the reviews and the alerts have to."
           : "Enter your numbers to see the payback."}
       </p>
-      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+      <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
         A projection from your numbers, not a BillTap result — we haven&apos;t timed your room. Only the hours with guests
         waiting count; a minute freed at an empty table earns nothing.
       </p>
@@ -113,22 +113,22 @@ export function RegularCalculator() {
       <p className="font-display text-2xl leading-snug">How much is one recovered regular worth to you?</p>
       <div className="mt-5 grid sm:grid-cols-2 gap-4">
         {fields.map(([k, label]) => (
-          <label key={k} className="block text-sm font-light" style={{ color: "var(--text-secondary)" }}>
+          <label key={k} className="block text-sm" style={{ color: "var(--text-secondary)" }}>
             {label}
             <input type="number" inputMode="decimal" min="0" value={v[k]} onChange={num(k)}
               className="mt-1.5 w-full rounded-lg px-3 py-2.5 text-base font-semibold"
-              style={{ background: "var(--card-edge)", border: "1px solid var(--card-edge)", color: "var(--text-primary)" }} />
+              style={{ background: "var(--card-fill)", border: "1px solid hsl(var(--input))", color: "var(--text-primary)" }} />
           </label>
         ))}
       </div>
       <div className="mt-6 pt-6 grid grid-cols-2 gap-3 text-center" style={{ borderTop: "1px solid var(--card-edge)" }} aria-live="polite">
         <div>
           <p className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--notice-text)" }}>{money(perYear)}</p>
-          <p className="mt-1 text-xs font-light" style={{ color: "var(--text-tertiary)" }}>one regular, per year</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>one regular, per year</p>
         </div>
         <div>
           <p className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--notice-text)" }}>{money(perYear * 52 / 2)}</p>
-          <p className="mt-1 text-xs font-light" style={{ color: "var(--text-tertiary)" }}>first year, saving one a week</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--text-tertiary)" }}>first year, saving one a week</p>
         </div>
       </div>
       <p className="mt-5 text-center text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
@@ -138,7 +138,7 @@ export function RegularCalculator() {
             : `BillTap costs $1,788 a year — about ${Math.ceil(1788 / perYear)} kept regulars on these numbers.`
           : "Enter your numbers to see what a regular is worth."}
       </p>
-      <p className="mt-3 text-xs leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+      <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
         A projection from your numbers, not a BillTap result. &ldquo;One a week&rdquo; counts each regular only from the week you keep
         them, so it&apos;s half of 52 full years. We won&apos;t promise how many you&apos;ll keep — your dashboard will show you.
       </p>
@@ -164,7 +164,7 @@ export function RoleTabs() {
         <h3 className="font-display text-2xl">{r.title}</h3>
         <ul className="mt-5 grid sm:grid-cols-2 gap-3">
           {r.points.map((t) => (
-            <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-primary)" }}>
+            <li key={t} className="flex items-start gap-2.5 text-sm" style={{ color: "var(--text-primary)" }}>
               <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
               {t}
             </li>
@@ -178,18 +178,20 @@ export function RoleTabs() {
 export function DemoLoop() {
   const reduced = useReducedMotion();
   const [i, setI] = useState(0);
+  // Plays until the visitor picks a step, then stays where they put it.
+  const [auto, setAuto] = useState(true);
   useEffect(() => {
-    if (reduced) return undefined;
+    if (reduced || !auto) return undefined;
     const t = setInterval(() => setI((n) => (n + 1) % DEMO_STEPS.length), 2800);
     return () => clearInterval(t);
-  }, [reduced]);
+  }, [reduced, auto]);
   const step = DEMO_STEPS[i];
   return (
     <div className="grid md:grid-cols-[260px_1fr] gap-8 items-center">
       <div className="mx-auto w-[240px] rounded-[2.2rem] p-3" style={{ background: "#1a1a1d", border: "1px solid var(--card-edge)" }}>
         <div className={`rounded-[1.7rem] min-h-[380px] p-5 flex flex-col justify-center text-center ${i === 3 ? "rst-ink" : ""}`} style={{ background: i === 3 ? "#2a1214" : "#f5f5f4", color: i === 3 ? "#fff" : INK, transition: "background .4s" }}>
           <motion.div key={i} initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: i === 3 ? "var(--error-text)" : "#5c3a05" }}>{step.label}</p>
+            <p className="text-xs font-bold" style={{ color: i === 3 ? "var(--error-text)" : "#5c3a05" }}>{step.label}</p>
             <p className="mt-3 text-xl font-bold leading-tight">{step.title}</p>
             {i === 2 && <p className="mt-4 text-3xl" style={{ color: GOLD }} aria-hidden="true">★★★★★</p>}
             <p className="mt-4 text-sm leading-relaxed opacity-75">{step.body}</p>
@@ -202,10 +204,10 @@ export function DemoLoop() {
             {/* data-no-constraint: the app caps buttons at 40px tall on a
                 desktop, which cut this two-line card in half and left its
                 second line hanging outside the border. */}
-            <button data-no-constraint onClick={() => setI(n)} className="w-full text-left p-4 rounded-xl transition-colors"
-              style={{ background: n === i ? "rgba(240,180,41,.1)" : "transparent", border: `1px solid ${n === i ? "rgba(240,180,41,.35)" : "var(--card-edge)"}` }}>
+            <button type="button" data-no-constraint aria-pressed={n === i} onClick={() => { setAuto(false); setI(n); }} className="w-full text-left p-4 rounded-xl transition-colors"
+              style={{ background: n === i ? "var(--card-fill)" : "transparent", border: `1px solid ${n === i ? "var(--text-primary)" : "var(--card-edge)"}` }}>
               <span className="font-semibold">{d.title}</span>
-              <span className="block text-sm font-light mt-1" style={{ color: "var(--text-secondary)" }}>{d.body}</span>
+              <span className="block text-base mt-1" style={{ color: "var(--text-secondary)" }}>{d.body}</span>
             </button>
           </li>
         ))}
@@ -226,7 +228,7 @@ export function DemoLoop() {
  */
 export function FlyNode({ children, tone = "var(--card-edge)", strong = false }) {
   return (
-    <div className="px-4 py-3 rounded-xl text-center text-sm font-bold tracking-wide uppercase"
+    <div className="px-4 py-3 rounded-xl text-center text-sm font-bold"
       style={{
         background: strong ? "rgba(240,180,41,.12)" : "var(--card-fill)",
         border: `1px solid ${tone}`,
@@ -264,7 +266,7 @@ export function Flywheel() {
           <FlyNode tone={SAD}>Manager alert</FlyNode>
           <FlyArrow />
           <FlyNode tone={SAD}>Recovery</FlyNode>
-          <p className="mt-2 text-[11px] leading-snug text-center font-light" style={{ color: "var(--text-tertiary)" }}>
+          <p className="mt-2 text-[11px] leading-snug text-center" style={{ color: "var(--text-tertiary)" }}>
             Still gets the same Google button — the manager just hears first.
           </p>
         </div>
@@ -279,7 +281,7 @@ export function Flywheel() {
       <FlyNode tone={HAPPY}>More reviews</FlyNode>
       <FlyArrow />
       <FlyNode strong tone="rgba(240,180,41,.5)">More return visits</FlyNode>
-      <p className="mt-2 text-center text-xs font-light" style={{ color: "var(--text-tertiary)" }} aria-hidden="true">
+      <p className="mt-2 text-center text-xs" style={{ color: "var(--text-tertiary)" }} aria-hidden="true">
         ↻ and every return visit is another guest experience
       </p>
     </figure>
@@ -353,14 +355,14 @@ export function PhoneFrame({ label, caption, children }) {
               that is a shade darker than the one beside it reads as a mistake
               rather than as a different screen. #111827 is the sheet colour
               RatingCapture actually renders on. */}
-          <div className="rounded-[1.7rem] overflow-hidden flex flex-col"
+          <div className="rst-ink rounded-[1.7rem] overflow-hidden flex flex-col"
             style={{ background: "#111827", aspectRatio: "9 / 16" }}>
             {children}
           </div>
         </div>
       </div>
       <p className="rst-eyebrow mt-6 text-center" style={{ color: "var(--notice-text)" }}>{label}</p>
-      <p className="mt-2.5 text-sm text-center leading-relaxed font-light"
+      <p className="mt-2.5 text-sm text-center leading-relaxed"
         style={{ color: "var(--text-secondary)" }}>{caption}</p>
     </div>
   );

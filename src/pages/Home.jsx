@@ -96,7 +96,7 @@ export default function Home() {
       <Seo title={t("Home · BillTap")} description="Split, track and settle shared expenses with roommates, partners, trips and dinners." path="/home" noindex />
       <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-6">
         <header>
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-2" aria-hidden="true">BillTap</p>
+          <p className="text-xs font-bold text-ink-2" aria-hidden="true">BillTap</p>
           <h1 className="font-display text-3xl font-bold text-ink tracking-tight leading-tight">
             {firstName ? t("Hi, {name}", { name: firstName }) : t("Hi there")}
           </h1>
@@ -165,7 +165,7 @@ export default function Home() {
                         )}
                         {net !== null && net !== 0 && (
                           <span className="text-right">
-                            <span className="block text-xs font-bold uppercase tracking-[0.04em] text-ink-2">{net > 0 ? t("you're owed") : t("you owe")}</span>
+                            <span className="block text-xs font-bold text-ink-2">{net > 0 ? t("you're owed") : t("you owe")}</span>
                             <span className={`mono tabular-nums text-base font-bold ${net > 0 ? "text-owed" : "text-owe"}`}>{formatCents(Math.abs(net), { currency: s.currency })}</span>
                           </span>
                         )}

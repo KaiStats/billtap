@@ -3480,107 +3480,45 @@ test('the scan overlay sits above the bottom tabs', async () => {
   } finally { await context.close(); }
 });
 
-test('Magic UI: the hero highlight sweeps under "at the table." without changing the headline', async () => {
+// Hallmark overhaul (Dec 2026): the Magic UI effects (highlighter swipe, dot
+// grid, blur-fade, border beam) read as generated and were removed. These
+// guard that they stay gone, and keep the two promises that outlive them: the
+// headline is one plain sentence, and nothing on a page ships hidden.
+test('the hero headlines are plain sentences, with no highlighter, dot grid or beam', async () => {
   for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.'], ['/restaurants', "Find out when a guest is unhappy, while they're still at the table."]]) {
-    for (const reducedMotion of ['no-preference', 'reduce']) {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion });
-      const page = await context.newPage();
-      try {
-        await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-        await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
-        const h1 = page.getByRole('heading', { level: 1 });
-        await h1.waitFor({ timeout: 15000 });
-        // The heading still reads, and is named, as one plain sentence.
-        assert.equal((await h1.textContent()).trim(), text);
-        await page.getByRole('heading', { level: 1, name: text }).waitFor();
-        const mark = h1.locator('[data-highlighter]');
-        assert.equal(await mark.textContent(), 'at the table.');
-        // Sweeps to full width; with reduced motion it is full from the start.
-        if (reducedMotion === 'reduce') assert.match(await mark.evaluate((el) => getComputedStyle(el).backgroundSize), /^100%/);
-        await page.waitForFunction((el) => /^100%/.test(getComputedStyle(el).backgroundSize), await mark.elementHandle(), { timeout: 4000 });
-      } finally { await context.close(); }
-    }
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    try {
+      await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+      await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+      const h1 = page.getByRole('heading', { level: 1 });
+      await h1.waitFor({ timeout: 15000 });
+      assert.equal((await h1.textContent()).trim(), text);
+      assert.equal(await page.locator('[data-highlighter], [data-dot-pattern], [data-border-beam], [data-blur-fade]').count(), 0, `${path}: no Magic UI effects`);
+    } finally { await context.close(); }
   }
-  // The shipped snapshots already carry the finished stroke.
   for (const file of ['index-prerendered.html', 'restaurants.html']) {
     const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
-    assert.match(html, /data-highlighter[^>]*background-size: 100%/, `${file} ships the stroke drawn`);
+    assert.ok(!/data-(highlighter|dot-pattern|border-beam|blur-fade)/.test(html), `${file} ships no Magic UI effect`);
   }
 });
 
-test('Magic UI: home sections below the fold fade in once, nothing on screen at load is hidden, and reduced motion turns it off', async () => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const page = await context.newPage();
-  try {
-    await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
-    // The hero is never wrapped: it paints at once.
-    assert.equal(await page.locator('h1').evaluate((h) => !!h.closest('[data-blur-fade]')), false);
-    const faq = page.locator('[data-blur-fade]').filter({ has: page.getByRole('heading', { name: 'Questions' }) });
-    await page.waitForTimeout(300);
-    assert.equal(await faq.getAttribute('data-blur-fade'), 'waiting', 'the FAQ starts below the fold');
-    assert.equal(await faq.evaluate((el) => getComputedStyle(el).opacity), '0');
-    await faq.scrollIntoViewIfNeeded();
-    await page.waitForFunction((el) => getComputedStyle(el).opacity === '1', await faq.elementHandle(), { timeout: 5000 });
-    // Scrolling away does not hide it again.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(400);
-    assert.equal(await faq.evaluate((el) => getComputedStyle(el).opacity), '1');
-  } finally { await context.close(); }
-
-  const calm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
-  const still = await calm.newPage();
-  try {
-    await still.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await still.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await still.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
-    assert.equal(await still.locator('[data-blur-fade]').count(), 0, 'reduced motion: no fades');
-  } finally { await calm.close(); }
-
-  // The shipped snapshot is fully visible: no section frozen at opacity 0.
+test('the shipped home snapshot is fully visible: no section frozen at opacity 0', async () => {
   // (dist/index.html is the SPA shell; the prerendered home is its own file.)
   const html = readFileSync(new URL('../dist/index-prerendered.html', import.meta.url), 'utf8');
   assert.match(html, /Splitting at the table is free\./, 'this is the prerendered home');
   assert.ok(!/opacity:\s*0(?![.\d])/.test(html), 'prerendered home has no hidden sections');
 });
 
-test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {
-  // BillTap 2.0 rule: Magic UI on marketing and owner screens only.
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
-  try {
-    await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    const card = page.locator('#rating-hero-sample');
-    await card.waitFor({ timeout: 15000 });
-    assert.equal(await card.locator('[data-border-beam]').count(), 1, 'a waiting guest carries the beam');
-    assert.equal(await card.locator('[data-border-beam]').getAttribute('aria-hidden'), 'true');
-    await card.getByRole('button', { name: "I'm handling it" }).click();
-    assert.equal(await card.locator('[data-border-beam]').count(), 0, 'picked up: the beam stops');
-  } finally { await context.close(); }
-
-  const calm = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-  const still = await calm.newPage();
-  try {
-    await still.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    await still.locator('#rating-hero-sample').waitFor({ timeout: 15000 });
-    assert.equal(await still.locator('[data-border-beam]').count(), 0, 'reduced motion: no beam anywhere');
-  } finally { await calm.close(); }
-
-  // The beam never widens the page: on a phone the sample card sits near the
-  // edge, and a masked-but-unclipped beam once let the page scroll sideways.
+test('the sample alert on /restaurants never widens a phone, and the guest path stays free of marketing effects', async () => {
   const narrow = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const small = await narrow.newPage();
   try {
     await small.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await small.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    await small.locator('#rating-hero-sample [data-border-beam]').waitFor({ timeout: 15000 });
-    let worst = 0;
-    for (let i = 0; i < 40; i++) {
-      worst = Math.max(worst, await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
-      await small.waitForTimeout(100);
-    }
-    assert.equal(worst, 0, `the page grew ${worst}px wider while the beam moved`);
+    await small.locator('#rating-hero-sample').waitFor({ timeout: 15000 });
+    const wider = await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(wider, 0, `the page is ${wider}px wider than the phone`);
   } finally { await narrow.close(); }
 
   const { context: guest, page: diner } = await phone({ hostSession: HOST_SESSION });

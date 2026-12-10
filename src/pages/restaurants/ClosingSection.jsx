@@ -6,10 +6,8 @@
  * src/csp.test.mjs read every file in this folder.
  */
 import { Link } from "react-router";
-import {
-  ArrowRight, Phone,
-} from "lucide-react";
-import { GOLD, INK } from "./content";
+import { Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SelfServeLink } from "./widgets";
 
 export default function ClosingSection({ chooseIntent }) {
@@ -21,22 +19,18 @@ export default function ClosingSection({ chooseIntent }) {
           Find out about the next unhappy table while you can still fix it.
         </h2>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-          <button type="button" onClick={() => chooseIntent("trial")}
-            className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
-            style={{ background: GOLD, color: INK }}>
-            Start free trial <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button onClick={() => chooseIntent("demo")}
-            className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full"
-            style={{ color: "var(--text-primary)", border: "1px solid var(--text-tertiary)" }}>
+          <Button type="button" variant="gold" size="cta" onClick={() => chooseIntent("trial")}>
+            Start free trial
+          </Button>
+          <Button type="button" variant="white" size="cta" onClick={() => chooseIntent("demo")}>
             See it with your name on it
-          </button>
+          </Button>
         </div>
         <a href="tel:+17028440938" className="mt-5 inline-flex items-center gap-2 text-sm font-medium" style={{ color: "var(--text-primary)" }}>
           <Phone className="w-3.5 h-3.5" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
           Call the founder: (702) 844-0938
         </a>
-        <p className="mt-3 text-sm" style={{ color: "var(--text-secondary)" }}>$149 a month · 30-day free trial · No credit card required</p>
+        <p className="mt-3 text-sm" style={{ color: "var(--text-secondary)" }}>$149 a month, 30-day free trial, no credit card required</p>
         <SelfServeLink className="mt-2" />
       </section>
 
@@ -47,12 +41,12 @@ export default function ClosingSection({ chooseIntent }) {
             Every guest asked. Every unhappy one heard first.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <p className="text-sm font-light" style={{ color: "var(--text-secondary)" }}>© {new Date().getFullYear()} BillTap</p>
+            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>© {new Date().getFullYear()} BillTap</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <Link to="/split-bills" style={{ color: "var(--text-tertiary)" }}>Split a bill</Link>
-              <Link to="/privacy" style={{ color: "var(--text-tertiary)" }}>Privacy</Link>
-              <Link to="/privacy#privacy-choices" style={{ color: "var(--text-tertiary)" }}>Your Privacy Choices</Link>
-              <Link to="/terms" style={{ color: "var(--text-tertiary)" }}>Terms</Link>
+              <Link to="/split-bills" className="inline-flex items-center min-h-11" style={{ color: "var(--text-secondary)" }}>Split a bill</Link>
+              <Link to="/privacy" className="inline-flex items-center min-h-11" style={{ color: "var(--text-secondary)" }}>Privacy</Link>
+              <Link to="/privacy#privacy-choices" className="inline-flex items-center min-h-11" style={{ color: "var(--text-secondary)" }}>Your Privacy Choices</Link>
+              <Link to="/terms" className="inline-flex items-center min-h-11" style={{ color: "var(--text-secondary)" }}>Terms</Link>
             </div>
           </div>
         </div>

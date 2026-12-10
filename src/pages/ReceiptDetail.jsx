@@ -259,7 +259,7 @@ export default function ReceiptDetail() {
               <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-success-muted border border-success/20">
                 <PartyPopper className="w-5 h-5 text-success-muted-foreground" aria-hidden="true" />
                 <div>
-                  <p className="font-bold text-success-muted-foreground text-sm">{t("All Settled! 🎉")}</p>
+                  <p className="font-bold text-success-muted-foreground text-sm">{t("All settled")}</p>
                   <p className="text-xs text-ink-2">{t("Everyone has paid their share")}</p>
                 </div>
               </div>
@@ -348,7 +348,7 @@ export default function ReceiptDetail() {
               <span className="font-semibold">{paidPct}%</span>
             </div>
             <div role="progressbar" aria-valuenow={paid} aria-valuemin={0} aria-valuemax={total} aria-label={t("{paid} of {total} payments confirmed", { paid, total })} className="w-full bg-secondary rounded-full h-2">
-              <div className="h-2 rounded-full bg-primary transition-all" style={{ width: `${paidPct}%` }} />
+              <div className="h-2 rounded-full bg-primary" style={{ width: `${paidPct}%` }} />
             </div>
             {/* Where every dollar of the bill stands. The four add up to the
                 total, so nothing the host is carrying can hide between them. */}
