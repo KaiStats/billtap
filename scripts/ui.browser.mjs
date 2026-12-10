@@ -3493,6 +3493,22 @@ test('Magic UI: the beam runs only while a guest waits, honours reduced motion, 
     assert.equal(await still.locator('[data-border-beam]').count(), 0, 'reduced motion: no beam anywhere');
   } finally { await calm.close(); }
 
+  // The beam never widens the page: on a phone the sample card sits near the
+  // edge, and a masked-but-unclipped beam once let the page scroll sideways.
+  const narrow = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const small = await narrow.newPage();
+  try {
+    await small.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await small.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
+    await small.locator('#rating-hero-sample [data-border-beam]').waitFor({ timeout: 15000 });
+    let worst = 0;
+    for (let i = 0; i < 40; i++) {
+      worst = Math.max(worst, await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+      await small.waitForTimeout(100);
+    }
+    assert.equal(worst, 0, `the page grew ${worst}px wider while the beam moved`);
+  } finally { await narrow.close(); }
+
   const { context: guest, page: diner } = await phone({ hostSession: HOST_SESSION });
   try {
     await diner.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
