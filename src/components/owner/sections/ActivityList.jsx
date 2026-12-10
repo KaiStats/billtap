@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { whenMs } from "@/lib/ownerTrend";
 import { formatWhen } from "@/lib/ownerTime";
 import { issueLabel } from "../../../../shared/guest-recovery.js";
@@ -8,7 +10,22 @@ export default function ActivityList({ ratings, tickets = {}, threshold = 3, com
   // BillTap 2.0 (Figma "21 · Live Activity"): one card of rows. What the
   // guest gave and what was wrong lead in ink; table and server under it; the
   // time and what BillTap did (paged you / sent to Google) on the right.
+  // Magic UI (BillTap 2.0, owner screens only): a rating that arrives while
+  // the list is open slides in at the top, and a screen reader hears it. What
+  // was there when the list first drew never moves. Reduced motion: it just
+  // appears.
+  const reduced = useReducedMotion();
+  const seen = useRef(/** @type {Set<string> | null} */ (null));
+  if (seen.current === null) seen.current = new Set(ratings.map((r) => r.id));
+  const fresh = ratings.filter((r) => !seen.current.has(r.id));
+  useEffect(() => { ratings.forEach((r) => seen.current.add(r.id)); });
+  const heard = fresh.length === 1
+    ? `New rating: ${fresh[0].stars} of 5 stars${fresh[0].issue ? `, ${issueLabel(fresh[0].issue)}` : ""}.`
+    : fresh.length > 1 ? `${fresh.length} new ratings.` : "";
+
   return (
+    <>
+    <p role="status" className="sr-only">{heard}</p>
     <ul className={compact
       ? "mt-3 divide-y divide-card-edge"
       : "mt-4 rounded-2xl overflow-hidden divide-y divide-card-edge bg-card-fill border border-card-edge shadow-surface"}>
@@ -16,8 +33,12 @@ export default function ActivityList({ ratings, tickets = {}, threshold = 3, com
         const t = tickets[r.id];
         const where = t ? [t.table && `Table ${t.table}`, t.server && `Server ${t.server}`].filter(Boolean).join(" · ") : "";
         const low = (r.stars || 0) <= threshold;
+        const isNew = !seen.current.has(r.id);
         return (
-          <li key={r.id} data-activity={r.id} className={compact ? "py-3" : "px-4 py-3.5"}>
+          <motion.li key={r.id} data-activity={r.id} data-new={isNew ? "true" : undefined} className={compact ? "py-3" : "px-4 py-3.5"}
+            initial={isNew && !reduced ? { opacity: 0, y: -12 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <p className="text-base font-bold text-ink">
@@ -34,10 +55,11 @@ export default function ActivityList({ ratings, tickets = {}, threshold = 3, com
                 {r.routed_to_google && <Pill tone="good">Sent to Google</Pill>}
               </div>
             </div>
-          </li>
+          </motion.li>
         );
       })}
     </ul>
+    </>
   );
 }
 

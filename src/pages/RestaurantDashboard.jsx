@@ -160,6 +160,30 @@ export default function RestaurantDashboard() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Live Activity is live. While the dashboard is open and in front, re-read
+  // the ratings every minute and the moment the owner comes back to the tab.
+  // Only the ratings and what hangs off them change: the restaurant and any
+  // half-typed settings are left alone, and nothing flips to a spinner. One
+  // read a minute per open dashboard sits well inside the API limit (60/min).
+  const refreshRatings = useCallback(async () => {
+    try {
+      const res = await invoke("getRestaurantDashboardData", {});
+      if (!res?.data?.restaurant) return;
+      setRatings(res.data.ratings || []);
+      setContacts(res.data.contacts || []);
+      setTickets(res.data.tickets || {});
+      setEvents(res.data.recovery_events || {});
+    } catch { /* keep what is on screen; the next tick tries again */ }
+  }, []);
+  const restaurantId = restaurant?.id;
+  useEffect(() => {
+    if (!restaurantId) return undefined;
+    const tick = () => { if (document.visibilityState === "visible") refreshRatings(); };
+    const id = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+  }, [restaurantId, refreshRatings]);
+
 
   // Returning from Stripe Checkout. The session id is proof of nothing on its
   // own — the endpoint asks Stripe directly before we mark the plan active.
