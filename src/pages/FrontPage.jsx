@@ -5,6 +5,7 @@ import { Logo } from "@/components/MarketingChrome";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { DotPattern } from "@/components/magicui/dot-pattern";
 import { Highlighter } from "@/components/magicui/highlighter";
+import { BlurFade } from "@/components/magicui/blur-fade";
 import { accessToken } from "@/lib/supabase";
 import LivingTable from "@/components/split-v2/LivingTable";
 import { Button } from "@/components/ui/button";
@@ -350,6 +351,7 @@ export default function FrontPage() {
         </section>
 
         {/* Social and Home */}
+        <BlurFade>
         <section aria-labelledby="two-ways" className="max-w-[1200px] mx-auto px-5 sm:px-6 py-16 flex flex-col gap-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="two-ways" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Keep running tabs with roommates and trips.</h2>
@@ -403,8 +405,10 @@ export default function FrontPage() {
             </article>
           </div>
         </section>
+        </BlurFade>
 
         {/* Free at the table */}
+        <BlurFade>
         <section className="bg-card-fill border-y border-card-edge">
           <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -414,8 +418,10 @@ export default function FrontPage() {
             <span className="mono text-sm font-bold px-4 py-2 rounded-full bg-secondary border border-card-edge text-ink">$0 at the table</span>
           </div>
         </section>
+        </BlurFade>
 
         {/* Restaurants */}
+        <BlurFade>
         <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-10">
           <div className="rounded-2xl p-6 bg-secondary border border-card-edge flex flex-wrap items-center justify-between gap-4">
             <div className="flex-[1_1_360px]">
@@ -425,8 +431,10 @@ export default function FrontPage() {
             <Link to="/restaurants" className="inline-flex items-center min-h-11 font-semibold text-link underline-offset-4 hover:underline">For restaurants <span aria-hidden="true" className="ml-1">→</span></Link>
           </div>
         </section>
+        </BlurFade>
 
         {/* Everything in one app */}
+        <BlurFade>
         <section aria-labelledby="lifecycle" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="lifecycle" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">The whole life of a shared expense.</h2>
@@ -442,8 +450,10 @@ export default function FrontPage() {
             ))}
           </ol>
         </section>
+        </BlurFade>
 
         {/* Comparison, sourced */}
+        <BlurFade>
         <section aria-labelledby="compare" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20">
           <div className="rounded-2xl p-6 md:p-10 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -478,8 +488,10 @@ export default function FrontPage() {
             </p>
           </div>
         </section>
+        </BlurFade>
 
         {/* Pricing */}
+        <BlurFade>
         <section id="pricing" aria-labelledby="pricing-title" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8 scroll-mt-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="pricing-title" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Start free. Upgrade when you need more.</h2>
@@ -527,8 +539,10 @@ export default function FrontPage() {
             </div>
           </div>
         </section>
+        </BlurFade>
 
         {/* FAQ */}
+        <BlurFade>
         <section aria-labelledby="faq" className="max-w-[900px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-5">
           <h2 id="faq" className="m-0 font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">Questions</h2>
           <div className="flex flex-col gap-2">
@@ -543,8 +557,10 @@ export default function FrontPage() {
             ))}
           </div>
         </section>
+        </BlurFade>
 
         {/* Product updates */}
+        <BlurFade>
         <section aria-labelledby="updates" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 pb-16">
           <div className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-wrap items-center justify-between gap-6">
             <div className="flex-[1_1_320px] flex flex-col gap-1.5">
@@ -563,6 +579,7 @@ export default function FrontPage() {
             )}
           </div>
         </section>
+        </BlurFade>
       </main>
 
       <footer className="border-t border-card-edge">
