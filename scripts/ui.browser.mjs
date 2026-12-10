@@ -3989,6 +3989,28 @@ test('Live Activity lists every rating newest first, and the Overview says how t
   } finally { await context.close(); }
 });
 
+test('Live Activity is live: a rating that arrives slides in at the top, is announced, and the rest stay put', async () => {
+  const { context, page } = await owner({ width: 1280 });
+  try {
+    await page.goto(`${base}/restaurant-dashboard/activity`, { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-activity]').first().waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[data-new]').count(), 0, 'nothing is "new" on first draw');
+    // A guest rates while the owner is looking.
+    const fresh = { id: 'rt9', stars: 2, comment: 'Cold fries.', issue: 'food_quality', created_at: new Date(OWNER_NOW + 60e3).toISOString(), recovery_status: null };
+    await page.route('**/api/fn/getRestaurantDashboardData', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ restaurant: OWNER_RESTAURANT, ratings: [fresh, ...OWNER_RATINGS], tickets: OWNER_TICKETS, contacts: [] }) }));
+    // Coming back to the tab re-reads the ratings (the minute timer does the same).
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator('[data-activity="rt9"]').waitFor({ timeout: 5000 });
+    assert.deepEqual(await page.locator('[data-activity]').evaluateAll((els) => els.map((e) => e.getAttribute('data-activity'))), ['rt9', 'rt1', 'rt2', 'rt3']);
+    assert.equal(await page.locator('[data-activity="rt9"]').getAttribute('data-new'), 'true');
+    assert.equal(await page.locator('[data-new]').count(), 1, 'only the new row moves');
+    await page.getByRole('status').filter({ hasText: 'New rating: 2 of 5 stars' }).waitFor();
+    // The page did not drop to a spinner or lose its place.
+    await page.getByRole('heading', { name: 'Live Activity' }).first().waitFor();
+  } finally { await context.close(); }
+});
+
 // ── BillTap 2.0 design system (Phase 1) ─────────────────────────────────────
 //
 // The brief's money rule, held in a browser: an action is never shown as done
