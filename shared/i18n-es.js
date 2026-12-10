@@ -1136,4 +1136,8 @@ export const ES = {
   "Cleanliness": "Limpieza",
   "Bill or payment": "Cuenta o pago",
   "Something else": "Otra cosa",
+  "{name} took {item}": "{name} eligió {item}",
+  "Someone took {item}": "Alguien eligió {item}",
+  "{name} took {n} dishes": "{name} eligió {n} platos",
+  "Someone took {n} dishes": "Alguien eligió {n} platos",
 };

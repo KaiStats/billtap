@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
+import { createPortal } from "react-dom";
 import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -715,8 +716,11 @@ export default function NewReceipt() {
         />
 
         {/* Scanning animation overlay */}
-        {(uploading || parsing) && imageUrl && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(8px)' }}>
+        {/* Portalled to <body>: inside the page's animated wrapper, whose
+            transform makes a new stacking context, the bottom tab bar painted
+            over this whatever its z-index. (From Devin's #159.) */}
+        {(uploading || parsing) && imageUrl && createPortal(
+          <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center p-6" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(8px)' }}>
             {/* The photo inside the same gold frame the pick screen showed,
                 with a bar sweeping it and a light passing over it while it is
                 read. CSS only (src/index.css, "Diner flow motion"); all of it
@@ -745,7 +749,8 @@ export default function NewReceipt() {
               </div>
               <p className="text-sm text-ink-2">{t("Finding every dish, the tax and the tip")}</p>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
 
         {step === 1 && (
