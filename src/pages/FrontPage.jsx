@@ -6,6 +6,7 @@ import { BorderBeam } from "@/components/magicui/border-beam";
 import { DotPattern } from "@/components/magicui/dot-pattern";
 import { accessToken } from "@/lib/supabase";
 import LivingTable from "@/components/split-v2/LivingTable";
+import { Button } from "@/components/ui/button";
 
 /*
  * billtap.app/ — the consumer front door: BillTap Social and BillTap Home.
@@ -293,7 +294,7 @@ export default function FrontPage() {
             <a href="#pricing" className="hidden md:inline-flex items-center min-h-11 text-[15px] font-medium text-ink px-3 rounded-xl hover:bg-secondary">Pricing</a>
             <Link to="/restaurants" className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink px-3 rounded-xl border border-card-edge bg-card-fill hover:bg-secondary">For restaurants</Link>
             <Link to="/login" className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink px-3 rounded-xl hover:bg-secondary">Sign in</Link>
-            <Link to="/new-receipt" className="hidden sm:inline-flex items-center min-h-11 ml-1 text-[15px] font-semibold bg-ink text-white px-4 rounded-xl">Start a table</Link>
+            <Button asChild variant="ink" size="touch" className="hidden sm:inline-flex min-h-11 ml-1 text-[15px]"><Link to="/new-receipt">Start a table</Link></Button>
           </nav>
         </div>
       </header>
@@ -311,8 +312,8 @@ export default function FrontPage() {
               One phone scans the check and everyone taps their own dishes, so tax and tip follow what each person actually had. Friends join from a link: no app, no account. Then everyone pays their share in Venmo, Cash App, Zelle or PayPal.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/new-receipt" className="inline-flex items-center h-12 px-6 rounded-xl text-base font-semibold bg-primary text-ink shadow-surface">Split a bill, free</Link>
-              <Link to="/home?new=1" className="inline-flex items-center h-12 px-6 rounded-xl text-base font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Start a group</Link>
+              <Button asChild variant="gold" size="cta"><Link to="/new-receipt">Split a bill, free</Link></Button>
+              <Button asChild variant="white" size="cta"><Link to="/home?new=1">Start a group</Link></Button>
             </div>
             <ul className="m-0 p-0 list-none flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink-2">
               <li className="inline-flex items-center gap-2"><Tick />No download for friends</li>
@@ -374,7 +375,7 @@ export default function FrontPage() {
                 <span className="flex justify-between"><span>Dev → Ari</span><span className="mono font-bold">$16.00</span></span>
                 <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
-              <Link to="/new-receipt" className="self-start inline-flex items-center h-11 px-5 rounded-xl text-sm font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Split a bill</Link>
+              <Button asChild variant="white" size="touch" className="self-start px-5"><Link to="/new-receipt">Split a bill</Link></Button>
             </article>
 
             <article id="home-life" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
@@ -397,7 +398,7 @@ export default function FrontPage() {
                 <span className="flex justify-between"><span>You owe Sam</span><span className="mono font-bold text-owe">$988.00</span></span>
                 <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
-              <Link to="/home?new=1" className="self-start inline-flex items-center h-11 px-5 rounded-xl text-sm font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Start a household</Link>
+              <Button asChild variant="white" size="touch" className="self-start px-5"><Link to="/home?new=1">Start a household</Link></Button>
             </article>
           </div>
         </section>
@@ -491,7 +492,7 @@ export default function FrontPage() {
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
                 {freeFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
               </ul>
-              <Link to="/login" className="flex items-center justify-center w-full h-12 rounded-xl font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">Start free</Link>
+              <Button asChild variant="white" size="cta" className="w-full"><Link to="/login">Start free</Link></Button>
               <p className="m-0 mt-3 text-center text-xs text-ink-2">Guests joining a split never need an account. To keep your own history, sign in with email or Google — the account is created on first use. No password, no credit card.</p>
             </div>
 
@@ -517,9 +518,9 @@ export default function FrontPage() {
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
                 {proFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
               </ul>
-              <button type="button" onClick={startProCheckout} disabled={proBusy} className="w-full h-12 rounded-xl font-semibold bg-ink text-white disabled:opacity-60">
+              <Button type="button" variant="ink" size="cta" onClick={startProCheckout} disabled={proBusy} className="w-full disabled:opacity-60">
                 {proBusy ? "Opening checkout…" : "Start Pro free trial"}
-              </button>
+              </Button>
               {proError && <p role="alert" className="m-0 mt-3 text-center text-xs text-error-ink">{proError}</p>}
               <p className="m-0 mt-3 text-center text-xs text-ink-2">14-day free trial · Then {billingInterval === "annual" ? "$29.99/yr" : "$3.99/mo"} · Payments by Stripe</p>
             </div>
@@ -555,7 +556,7 @@ export default function FrontPage() {
               <form onSubmit={joinUpdates} className="flex-[1_1_360px] flex flex-wrap gap-2">
                 <label htmlFor="updates-email" className="sr-only">Email address</label>
                 <input id="updates-email" type="email" required value={updatesEmail} onChange={(e) => setUpdatesEmail(e.target.value)} placeholder="you@example.com" className="flex-[1_1_220px] h-12 rounded-xl border border-input bg-card-fill px-4 text-base text-ink placeholder:text-ink-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
-                <button type="submit" disabled={updatesStatus === "loading"} className="h-12 px-6 rounded-xl font-semibold bg-ink text-white disabled:opacity-60">{updatesStatus === "loading" ? "Adding…" : "Get updates"}</button>
+                <Button type="submit" variant="ink" size="cta" disabled={updatesStatus === "loading"} className="disabled:opacity-60">{updatesStatus === "loading" ? "Adding…" : "Get updates"}</Button>
                 {updatesStatus === "error" && <p role="alert" className="m-0 w-full text-sm text-error-ink">That didn&apos;t go through. Check the address and try again.</p>}
               </form>
             )}

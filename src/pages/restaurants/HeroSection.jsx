@@ -18,6 +18,8 @@ import { Logo } from "@/components/MarketingChrome";
 import IssueCard from "@/components/owner/IssueCard";
 import { SelfServeLink } from "./widgets";
 import { DotPattern } from "@/components/magicui/dot-pattern";
+import { Button } from "@/components/ui/button";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /** The same table and words as the preview below, so the page tells one story. */
 const HERO_ISSUE = {
@@ -53,10 +55,9 @@ export default function HeroSection({ chooseIntent }) {
             <Link to="/login?next=/restaurant-dashboard" className="inline-flex items-center min-h-11 px-3 rounded-xl text-[15px] font-medium text-ink hover:bg-secondary">Sign in</Link>
             {/* Every "Start free trial" opens the two-field form, before any
                 login wall. Ink, not gold: the hero's button is the gold one. */}
-            <button type="button" onClick={() => chooseIntent("trial")}
-              className="hidden sm:inline-flex items-center min-h-11 ml-1 px-4 rounded-xl text-[15px] font-semibold bg-ink text-white">
+            <Button type="button" variant="ink" size="touch" onClick={() => chooseIntent("trial")} className="hidden sm:inline-flex min-h-11 ml-1 text-[15px]">
               Start free trial
-            </button>
+            </Button>
           </div>
         </div>
       </nav>
@@ -68,7 +69,7 @@ export default function HeroSection({ chooseIntent }) {
         <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_70%_at_30%_40%,#000_30%,transparent_75%)]" />
         <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-14 lg:pt-16 lg:pb-20 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">BillTap for restaurants</p>
+            <SectionLabel>BillTap for restaurants</SectionLabel>
             {/*
               One sentence now, where it was two lines in two faces. Still the
               same promise: the problem this solves that nothing else in the
@@ -82,14 +83,12 @@ export default function HeroSection({ chooseIntent }) {
               BillTap emails your manager the moment a guest rates a visit low, with the table and what went wrong. It works at the counter too. Every guest can still leave an honest Google review.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <button type="button" onClick={() => chooseIntent("trial")}
-                className="inline-flex items-center h-12 px-6 rounded-xl text-base font-semibold bg-primary text-ink shadow-surface">
+              <Button type="button" variant="gold" size="cta" onClick={() => chooseIntent("trial")}>
                 Start 30-day free trial
-              </button>
-              <a href="#how-it-works"
-                className="inline-flex items-center h-12 px-6 rounded-xl text-base font-semibold bg-card-fill border border-card-edge text-ink hover:bg-secondary">
-                See how it works
-              </a>
+              </Button>
+              <Button asChild variant="white" size="cta">
+                <a href="#how-it-works">See how it works</a>
+              </Button>
             </div>
             <p className="mt-4 text-sm text-ink-2">Takes 20 seconds. No credit card required. Cancel anytime.</p>
             <button type="button" onClick={() => chooseIntent("demo")}
@@ -105,7 +104,7 @@ export default function HeroSection({ chooseIntent }) {
 
           <div className="min-w-0 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-2">What your manager sees</p>
+              <SectionLabel>What your manager sees</SectionLabel>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-secondary border border-card-edge text-ink">Sample alert</span>
             </div>
             <IssueCard rating={issue} ticket={HERO_TICKET} onSetStatus={setStatus} />
