@@ -25,7 +25,7 @@ test('the lifecycle and the comparison are on the page', () => {
   for (const title of ['Capture the bill', 'Understand the receipt', 'Divide it fairly', 'Track who paid', 'Settle up', 'Remember it', 'See where it went']) {
     assert.ok(landing.includes(`title: "${title}"`), title);
   }
-  assert.match(landing, /What Splitwise charges for, free/);
+  assert.match(landing, /What Splitwise charges extra for, included/);
   assert.match(landing, /apps\.apple\.com\/us\/app\/splitwise\/id458023433/, 'the comparison names its source');
   assert.match(landing, /Splitwise is a trademark of Splitwise, Inc\./);
 });
@@ -67,7 +67,7 @@ test('"Unlimited" expenses: no daily budget meters adding an expense or making a
   for (const bucket of Object.keys(BUDGETS)) assert.ok(!/entr|expense/.test(bucket), `budget ${bucket} would cap expenses`);
 });
 
-test('"Currency conversion: Free": the rate lookup has no Pro check, and many currencies exist', () => {
+test('"Currency conversion: Included": the rate lookup has no Pro check, and many currencies exist', () => {
   const groups = read('../worker/routes/fn/groups.js');
   const fx = groups.slice(groups.indexOf('async getFxRate'), groups.indexOf('async getFxRate') + 1200);
   assert.ok(!/isPro|plan === 'pro'|groupPro/.test(fx), 'getFxRate checks Pro');

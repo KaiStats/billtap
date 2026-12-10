@@ -117,9 +117,6 @@ test('Stripe stays confined to subscription billing', () => {
   // functions.js and only functions.js.
   const ALLOWED = [
     'lib/environment.js',
-    // Reads one Price (GET only) to confirm yearly Pro really is $29.99/year
-    // before it is offered or sold. Never creates or charges anything.
-    'lib/pro-annual-price.js',
     'lib/rooms.js',
     'routes/billing-portal.js',
     'routes/create-checkout.js',

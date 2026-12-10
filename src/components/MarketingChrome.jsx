@@ -125,7 +125,7 @@ export function SiteFooter({ audience }) {
       <ul>
         <li><Link to="/new-receipt" className={linkClass}>Scan a receipt</Link></li>
         <li><Link to="/split-bills" className={linkClass}>How splitting works</Link></li>
-        <li><a href="/split-bills#pricing" className={linkClass}>Free and Pro</a></li>
+        <li><a href="/split-bills#pricing" className={linkClass}>Pricing</a></li>
       </ul>
     </div>
   );

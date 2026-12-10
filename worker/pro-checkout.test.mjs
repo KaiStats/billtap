@@ -15,10 +15,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { onRequestPost } from './routes/create-pro-checkout.js';
-import { clearAnnualPriceCache } from './lib/pro-annual-price.js';
-
-/** The real yearly Pro price, as Stripe describes it. */
-const ANNUAL_PRICE = { id: 'price_ProAnnual2999', object: 'price', active: true, type: 'recurring', currency: 'usd', unit_amount: 2999, billing_scheme: 'per_unit', recurring: { interval: 'year', interval_count: 1, usage_type: 'licensed' } };
 
 const ENV = {
   STRIPE_SECRET_KEY: 'sk_test_x',
@@ -38,8 +34,7 @@ const USER = { id: 'user_kai', email: 'kai@example.com' };
  * `sent` is the point of it — every assertion below is about which parameters
  * reached Checkout.
  */
-function stub({ profile = null, stripeStatus = 200, annualPrice = ANNUAL_PRICE } = {}) {
-  clearAnnualPriceCache();
+function stub({ profile = null, stripeStatus = 200 } = {}) {
   const original = globalThis.fetch;
   const sent = [];
   globalThis.fetch = async (url, init = {}) => {
@@ -49,11 +44,6 @@ function stub({ profile = null, stripeStatus = 200, annualPrice = ANNUAL_PRICE }
     }
     if (href.includes('/rest/v1/profiles')) {
       return new Response(JSON.stringify(profile ? [profile] : []), { status: 200 });
-    }
-    if (href.startsWith('https://api.stripe.com/v1/prices/')) {
-      return annualPrice
-        ? new Response(JSON.stringify(annualPrice), { status: 200 })
-        : new Response(JSON.stringify({ error: { message: 'No such price' } }), { status: 404 });
     }
     if (href.startsWith('https://api.stripe.com/')) {
       sent.push(new URLSearchParams(String(init.body)));
@@ -189,8 +179,9 @@ test('an anonymous caller is refused before anything is read', async () => {
   } finally { globalThis.fetch = original; }
 });
 
-// ── Annual, a distinct Stripe price gated on its own binding ─────────────────
+// ── One price: $3.99 a month (Kai, 10 Dec 2026). No yearly plan. ───────────
 
+/** Even with a yearly price still bound from before, nothing sells it. */
 const ANNUAL_ENV = { ...ENV, STRIPE_PRO_ANNUAL_PRICE_ID: 'price_ProAnnual2999' };
 
 test('a monthly checkout uses the monthly price', async () => {
@@ -200,69 +191,26 @@ test('a monthly checkout uses the monthly price', async () => {
   });
 });
 
-test('an annual checkout uses the annual price when it is configured', async () => {
-  await withStub({ profile: null }, async ({ sent }) => {
-    const res = await post({ plan: 'annual' }, ANNUAL_ENV);
-    assert.equal(res.status, 200);
-    assert.equal(sent[0].get('line_items[0][price]'), 'price_ProAnnual2999');
-    // Still once-per-person trial and the same user metadata — nothing about
-    // the interval changes who it is for or the webhook that provisions it.
-    assert.equal(sent[0].get('subscription_data[metadata][user_id]'), 'user_kai');
-    assert.equal(sent[0].get('subscription_data[trial_period_days]'), '14');
-  });
-});
-
-test('asking for annual before its price exists is a clean refusal, not a silent monthly charge', async () => {
-  // The substitution worth refusing: someone clicks $29/yr and is quietly put
-  // on $3.99/mo instead. ENV has no annual price, so this must not fall back.
-  await withStub({ profile: null }, async ({ sent }) => {
-    const res = await post({ plan: 'annual' }, ENV);
-    assert.equal(res.status, 503);
-    assert.equal((await res.json()).code, 'not_configured');
-    assert.equal(sent.length, 0, 'no monthly session may be minted for an annual request');
-  });
+test('asking for a yearly plan is refused, even with a yearly price still bound', async () => {
+  for (const env of [ENV, ANNUAL_ENV]) {
+    await withStub({ profile: null }, async ({ sent }) => {
+      const res = await post({ plan: 'annual' }, env);
+      assert.equal(res.status, 400);
+      assert.equal((await res.json()).code, 'no_annual_plan');
+      assert.equal(sent.length, 0, 'no checkout of any kind is created for a yearly request');
+    });
+  }
 });
 
 test('an unknown interval is treated as monthly, never as an error', async () => {
-  // 'annual' or nothing else. A garbage value can only undersell.
   await withStub({ profile: null }, async ({ sent }) => {
     await post({ plan: 'quarterly' });
     assert.equal(sent[0].get('line_items[0][price]'), 'price_pro');
   });
 });
 
-test('switching monthly to annual is not blocked as a duplicate', async () => {
-  // The idempotency key includes the interval, so a person who tried monthly
-  // and then chose yearly in the same hour is two distinct intents, not a
-  // double-tap to be swallowed.
+test('a bound yearly price never changes what monthly sells', async () => {
   await withStub({ profile: null }, async ({ sent }) => {
-    await post({ plan: 'monthly' });
-    await post({ plan: 'annual' }, ANNUAL_ENV);
-    assert.equal(sent.length, 2);
-  });
-});
-
-// ── Launch day: the three prices that were pasted before the right one ──────
-
-for (const [what, price] of [
-  ['bills $29.99 every month', { ...ANNUAL_PRICE, recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } }],
-  ['is one-time, never renews', { ...ANNUAL_PRICE, type: 'one_time', recurring: null }],
-  ['is the old $29.00', { ...ANNUAL_PRICE, unit_amount: 2900 }],
-  ['is archived', { ...ANNUAL_PRICE, active: false }],
-  ['does not exist', null],
-]) {
-  test(`yearly is refused when the configured price ${what}`, async () => {
-    await withStub({ profile: null, annualPrice: price }, async ({ sent }) => {
-      const res = await post({ plan: 'annual' }, ANNUAL_ENV);
-      assert.equal(res.status, 503);
-      assert.equal((await res.json()).code, 'not_configured');
-      assert.equal(sent.length, 0, 'no checkout may be created at a price the page does not show');
-    });
-  });
-}
-
-test('a wrong yearly price never blocks monthly', async () => {
-  await withStub({ profile: null, annualPrice: { ...ANNUAL_PRICE, unit_amount: 2900 } }, async ({ sent }) => {
     const res = await post({ plan: 'monthly' }, ANNUAL_ENV);
     assert.equal(res.status, 200);
     assert.equal(sent[0].get('line_items[0][price]'), 'price_pro');

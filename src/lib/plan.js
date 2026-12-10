@@ -27,6 +27,7 @@
  * `now` is a parameter so a test can pin it rather than move with the clock.
  */
 import { entitlement, isEntitled } from '../../shared/entitlement.js';
+import { tierForModules } from '../../shared/finance.js';
 
 /** BillTap gold. The brand colour, and the one the table tents are printed in. */
 const GOLD = "#f0b429";
@@ -50,9 +51,11 @@ export function trialDaysLeft(restaurant, now = Date.now()) {
  */
 export function planSummary(restaurant, now = Date.now()) {
   const days = trialDaysLeft(restaurant, now);
+  // The price of the tier this restaurant is on, not always the entry tier.
+  const price = `$${tierForModules(restaurant?.modules).price}/month`;
   const renews = restaurant?.current_period_end
-    ? `Renews ${new Date(restaurant.current_period_end).toLocaleDateString()}. $149/month.`
-    : "$149/month.";
+    ? `Renews ${new Date(restaurant.current_period_end).toLocaleDateString()}. ${price}.`
+    : `${price}.`;
 
   /**
    * A demo page, and it says so before it says anything about billing.
@@ -100,7 +103,7 @@ export function planSummary(restaurant, now = Date.now()) {
       tone: GOLD,
       headline: "Reference account",
       heading: "Reference account",
-      detail: "Not on the billing clock. This restaurant is kept as a live pilot and sales demo, separate from the $149/month plan.",
+      detail: "Not on the billing clock. This restaurant is kept as a live pilot and sales demo, separate from the paid plans.",
     };
   }
 
@@ -154,7 +157,7 @@ export function planSummary(restaurant, now = Date.now()) {
       tone: "#e5484d",
       headline: "Trial ended",
       heading: "Trial ended",
-      detail: "Review routing, alerts and your monthly report have stopped. Subscribe for $149/month to turn them back on — everything you collected is still here.",
+      detail: `Review routing, alerts and your monthly report have stopped. Subscribe for ${price} to turn them back on — everything you collected is still here.`,
     };
   }
 
@@ -185,8 +188,8 @@ export function planSummary(restaurant, now = Date.now()) {
           : "Free trial",
         heading: "Free trial",
         detail: days !== null
-          ? `${days} day${days === 1 ? "" : "s"} left, then $149/month. Cancel anytime.`
-          : "$149/month when your trial ends. Cancel anytime.",
+          ? `${days} day${days === 1 ? "" : "s"} left, then ${price}. Cancel anytime.`
+          : `${price} when your trial ends. Cancel anytime.`,
       };
   }
 }

@@ -42,12 +42,12 @@ export default function About() {
             also the moment to ask how the meal went. That became{" "}
             <Link to="/restaurants" className="underline underline-offset-4 text-link">BillTap for Restaurants</Link>:
             guests rate the visit, and a low rating emails the manager while there is still time to make it
-            right. Splitting stays free for diners; restaurants pay for the guest recovery side.
+            right. Diners at a BillTap restaurant split free; the restaurant pays for the guest recovery side.
           </p>
 
           <div className="mt-6 pt-8 border-t border-card-edge flex flex-col items-start gap-4">
-            <h2 className="m-0 font-display font-bold text-2xl text-ink">Try it free</h2>
-            <p className="m-0">Split your first bill in under 2 minutes. No credit card. No account needed.</p>
+            <h2 className="m-0 font-display font-bold text-2xl text-ink">Try it free for 14 days</h2>
+            <p className="m-0">Split your first bill in under 2 minutes. BillTap is $3.99 a month after a 14-day free trial, and friends you split with never pay.</p>
             <Button asChild variant="gold" size="cta"><Link to="/new-receipt">Split a bill now</Link></Button>
           </div>
         </div>

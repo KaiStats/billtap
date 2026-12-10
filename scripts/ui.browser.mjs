@@ -3506,7 +3506,7 @@ test('the hero headlines are plain sentences, with no highlighter, dot grid or b
 test('the shipped home snapshot is fully visible: no section frozen at opacity 0', async () => {
   // (dist/index.html is the SPA shell; the prerendered home is its own file.)
   const html = readFileSync(new URL('../dist/index-prerendered.html', import.meta.url), 'utf8');
-  assert.match(html, /Splitting at the table is free\./, 'this is the prerendered home');
+  assert.match(html, /Friends join free\./, 'this is the prerendered home');
   assert.ok(!/opacity:\s*0(?![.\d])/.test(html), 'prerendered home has no hidden sections');
 });
 

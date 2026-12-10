@@ -131,3 +131,16 @@ test('an unrecognised plan is treated as a trial, not as paying', () => {
   const s = planSummary({ plan: 'paused_by_stripe' }, NOW);
   assert.equal(s.heading, 'Free trial');
 });
+
+test('the billing card quotes the tier the restaurant is on: $149, $249 or $349', () => {
+  const end = NOW + 5 * DAY;
+  for (const [modules, price] of [
+    [undefined, '$149/month'],
+    [['guest_recovery'], '$149/month'],
+    [['finance'], '$249/month'],
+    [['guest_recovery', 'finance'], '$349/month'],
+  ]) {
+    assert.equal(planSummary({ plan: 'trial', trial_ends_at: end, modules }, NOW).detail, `5 days left, then ${price}. Cancel anytime.`);
+    assert.match(planSummary({ plan: 'active', current_period_end: end, modules }, NOW).detail, new RegExp(`\\${price}\\.$`));
+  }
+});

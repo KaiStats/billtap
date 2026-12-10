@@ -305,7 +305,7 @@ export const ES = {
   "Export to spreadsheet (CSV)": "Exportar a hoja de cálculo (CSV)",
   "Balances, splits, settling up and your export are free forever": "Saldos, divisiones, pagos y tu exportación son gratis para siempre",
   "All-time insights are part of Pro": "El resumen de todo el tiempo es parte de Pro",
-  "Every month's trend and all-time totals by category and person. $3.99/month or $29.99/year, and one subscription covers everyone in the groups you make.": "La tendencia de cada mes y los totales de todo el tiempo por categoría y por persona. $3.99 al mes o $29.99 al año, y una sola suscripción cubre a todos en los grupos que crees.",
+  "Every month's trend and all-time totals by category and person. $3.99/month, and one subscription covers everyone in the groups you make.": "La tendencia de cada mes y los totales de todo el tiempo por categoría y por persona. $3.99 al mes, y una sola suscripción cubre a todos en los grupos que crees.",
   "See Pro": "Ver Pro",
 
   // Groups: notifications
@@ -825,7 +825,7 @@ export const ES = {
   "Your share of everything you split. Not what you fronted for others.": "Tu parte de todo lo que divides. No lo que adelantaste por otros.",
   "Period": "Periodo",
   "The long view is part of Pro": "La vista a largo plazo es parte de Pro",
-  "Twelve months and all time, month by month, monthly budgets per category, and a download of everything. $3.99/month or $29.99/year. This month and last month stay free.": "Doce meses y desde el inicio, mes por mes, presupuestos mensuales por categoría y una descarga de todo. $3.99 al mes o $29.99 al año. Este mes y el pasado siguen gratis.",
+  "Twelve months and all time, month by month, monthly budgets per category, and a download of everything. $3.99/month. This month and last month stay free.": "Doce meses y desde el inicio, mes por mes, presupuestos mensuales por categoría y una descarga de todo. $3.99 al mes. Este mes y el pasado siguen gratis.",
   "Nothing in {value}": "Nada en {value}",
   "Expenses you share in a group show up here as your share of each.": "Los gastos que compartes en un grupo aparecen aquí como tu parte de cada uno.",
   "1 expense": "1 gasto",

@@ -25,7 +25,6 @@
 import { json } from '../lib/email.js';
 import { currentUser, serviceRole } from '../lib/data.js';
 import { fetchWithTimeout, TIMEOUTS } from '../lib/http.js';
-import { verifyAnnualPrice } from '../lib/pro-annual-price.js';
 
 /** Matches the "14-day free trial" the pricing card has always promised. */
 const TRIAL_DAYS = 14;
@@ -38,47 +37,25 @@ export async function onRequestPost({ request, env }) {
   try { reqBody = await request.json(); } catch { reqBody = {}; }
 
   /**
-   * Monthly or annual, and which price each is.
-   *
-   * The interval is a closed choice, not free text — 'annual' or anything else
-   * means monthly — so the body can never name a price the client did not.
-   * Annual has its own binding because it is a distinct Stripe price with a
-   * distinct id; the webhook and the plan logic do not care which one paid,
-   * only that the subscription is live, so nothing downstream changes.
-   *
-   * Annual is unconfigured until STRIPE_PRO_ANNUAL_PRICE_ID is set, and asking
-   * for it then is a clean 'not_configured' rather than a silent fall back to
-   * monthly — charging someone $3.99/mo when they clicked $29/yr is the kind of
-   * quiet substitution worth refusing outright.
+   * BillTap Pro is $3.99 a month, and that is the only price (Kai, 10 Dec
+   * 2026). There is no yearly plan. A request that names one, from a stale
+   * page or by hand, is refused outright rather than quietly sold monthly:
+   * the person asked for something we do not sell, and should be told so.
    */
-  const interval = reqBody?.plan === 'annual' ? 'annual' : 'monthly';
+  if (reqBody?.plan === 'annual') {
+    return json({ error: 'BillTap Pro is $3.99 a month. There is no yearly plan.', code: 'no_annual_plan' }, 400);
+  }
+  const interval = 'monthly';
 
   const key = env.STRIPE_SECRET_KEY;
-  const price = interval === 'annual' ? env.STRIPE_PRO_ANNUAL_PRICE_ID : env.STRIPE_PRO_PRICE_ID;
+  const price = env.STRIPE_PRO_PRICE_ID;
   if (!key || !price) {
     // Named individually, for the reason create-checkout.js gives: a secret
     // can exist with an empty value, so "or" sends somebody to check two
     // bindings that both look present.
-    const priceVar = interval === 'annual' ? 'STRIPE_PRO_ANNUAL_PRICE_ID' : 'STRIPE_PRO_PRICE_ID';
-    const missing = [!key && 'STRIPE_SECRET_KEY', !price && priceVar].filter(Boolean);
+    const missing = [!key && 'STRIPE_SECRET_KEY', !price && 'STRIPE_PRO_PRICE_ID'].filter(Boolean);
     console.error(`create-pro-checkout: not configured — ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} empty or unset`);
     return json({ error: 'Billing is not configured yet.', code: 'not_configured' }, 503);
-  }
-
-  /**
-   * Yearly is sold only when the configured price really is $29.99 a year.
-   *
-   * The pricing card hides the toggle in the same case, so this is reached
-   * only by a stale page or a hand-made request. Refusing is the safe answer:
-   * the alternative is checking out whatever the secret names, which on launch
-   * day was briefly a price that billed $29.99 every month.
-   */
-  if (interval === 'annual') {
-    const check = await verifyAnnualPrice(env);
-    if (!check.ok) {
-      console.error(`create-pro-checkout: yearly refused — ${check.reason}`);
-      return json({ error: 'Yearly billing is not available right now. Monthly works.', code: 'not_configured' }, 503);
-    }
   }
 
   /**

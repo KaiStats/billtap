@@ -119,31 +119,10 @@ const billingConfig = (env) => HANDLERS.getBillingConfig({
   request: new Request('https://billtap.app/api/fn/getBillingConfig', { method: 'POST' }),
 });
 
-test('annual is offered only when its Stripe price is bound and really is $29.99 a year', async () => {
-  const { clearAnnualPriceCache } = await import('./lib/pro-annual-price.js');
-  const off = await (await billingConfig({ ...ENV })).json();
-  assert.equal(off.annual_available, false, 'no price, no yearly toggle');
-
-  const original = globalThis.fetch;
-  const yearly = { object: 'price', active: true, type: 'recurring', currency: 'usd', unit_amount: 2999, recurring: { interval: 'year', interval_count: 1 } };
-  try {
-    for (const [price, expected] of [
-      [yearly, true],
-      [{ ...yearly, recurring: { interval: 'month', interval_count: 1 } }, false],
-      [{ ...yearly, type: 'one_time', recurring: null }, false],
-    ]) {
-      clearAnnualPriceCache();
-      globalThis.fetch = async () => new Response(JSON.stringify(price), { status: 200 });
-      const res = await (await billingConfig({ ...ENV, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRO_ANNUAL_PRICE_ID: 'price_Year2999abc' })).json();
-      assert.equal(res.annual_available, expected, JSON.stringify(price.recurring));
-    }
-    clearAnnualPriceCache();
-    globalThis.fetch = async () => { throw new Error('network down'); };
-    const down = await (await billingConfig({ ...ENV, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRO_ANNUAL_PRICE_ID: 'price_Year2999abc' })).json();
-    assert.equal(down.annual_available, false, 'Stripe unreachable hides yearly rather than guess');
-  } finally {
-    globalThis.fetch = original;
-    clearAnnualPriceCache();
+test('a yearly plan is never offered: BillTap Pro is $3.99 a month only', async () => {
+  for (const env of [{ ...ENV }, { ...ENV, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRO_ANNUAL_PRICE_ID: 'price_Year2999abc' }]) {
+    const res = await (await billingConfig(env)).json();
+    assert.equal(res.annual_available, false);
   }
 });
 
