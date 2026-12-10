@@ -59,12 +59,11 @@ function SampleLabel() {
 
 function Panel({ title, children, id }) {
   return (
-    <div data-sample-panel={id} className="h-full rounded-2xl p-5 sm:p-6"
-      style={{ background: "hsl(var(--background))", border: "1px solid var(--card-edge)", boxShadow: "var(--card-shadow)" }}>
+    <div data-sample-panel={id} className="pt-5 border-t-2" style={{ borderColor: "var(--text-primary)" }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold" style={{ color: "var(--text-tertiary)" }}>{SAMPLE_RESTAURANT}</p>
-          <h3 className="text-lg font-bold">{title}</h3>
+          <h3 className="text-xl font-bold">{title}</h3>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{SAMPLE_RESTAURANT}</p>
         </div>
         <SampleLabel />
       </div>
@@ -91,7 +90,7 @@ export default function PreviewSection() {
         </p>
       </Reveal>
 
-      <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
+      <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-12 gap-y-14 items-start">
         <Reveal>
           <Panel id="overview" title="Overview">
             <div className="mt-5 grid grid-cols-2 gap-3">

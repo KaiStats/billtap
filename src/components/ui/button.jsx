@@ -12,9 +12,9 @@ const buttonVariants = cva(
         // Gold is the action colour (BillTap 2.0): ink label on gold is 8.3:1,
         // and the gold glow gives the press something to land on.
         default:
-          "bg-primary text-primary-foreground shadow-glow hover:brightness-110",
+          "bg-primary text-primary-foreground hover:brightness-110",
         brand:
-          "bg-primary text-primary-foreground shadow-glow hover:brightness-110",
+          "bg-primary text-primary-foreground hover:brightness-110",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:brightness-110",
         // "Got $21.40 from Kim": money confirmed as arrived. Leaf green with

@@ -146,11 +146,11 @@ export default function TrustSection({ chooseIntent }) {
             </div>
           </div>
 
-          <div className="mt-14 grid md:grid-cols-2 gap-4 text-left">
+          <div className="mt-14 grid md:grid-cols-2 gap-x-12 gap-y-10 text-left">
             {/* Self-serve cancel is "Manage billing or cancel" on the dashboard
                 (Stripe's portal, /api/billing-portal). The trial takes no card,
                 so it has nothing to cancel. */}
-            <div className="rst-card p-7">
+            <div className="pt-5 border-t-2" style={{ borderColor: "var(--text-primary)" }}>
               <h3 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>The BillTap promise</h3>
               <ul className="mt-5 space-y-3 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 {[
@@ -166,7 +166,7 @@ export default function TrustSection({ chooseIntent }) {
                 ))}
               </ul>
             </div>
-            <div className="rst-card p-7">
+            <div className="pt-5 border-t-2" style={{ borderColor: "var(--text-primary)" }}>
               <h3 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>Who&apos;s behind BillTap</h3>
               <p className="mt-5 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 BillTap is built in Las Vegas by Kai Cogmon: 15+ years in safety and compliance
@@ -180,7 +180,7 @@ export default function TrustSection({ chooseIntent }) {
           {/* No logo, quote or result goes here until a restaurant agrees in
               writing (see the note above #proof). When a trial catches a table,
               one line with the real numbers replaces this block. */}
-          <div className="mt-4 rst-card p-7 text-center">
+          <div className="mt-14 pt-10 border-t text-center" style={{ borderColor: "var(--card-edge)" }}>
             <h3 className="font-display text-2xl" style={{ color: "var(--text-primary)" }}>Founding restaurants</h3>
             <p className="mt-3 text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "var(--text-secondary)" }}>
               We&apos;re picking our first 10 restaurants. Founding restaurants get Kai&apos;s cell,

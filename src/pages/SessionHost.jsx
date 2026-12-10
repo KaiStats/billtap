@@ -338,7 +338,7 @@ function SessionHostComponent() {
         >
           {/* Payment Setup Modal */}
           {showPaymentSetup && (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentSetup(false)}>
+            <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowPaymentSetup(false)}>
               <Card className="w-full max-w-sm rounded-2xl" onClick={e => e.stopPropagation()}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -373,7 +373,7 @@ function SessionHostComponent() {
 
           {/* Custom Split Configuration Modal */}
           {showSplitConfig && (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto" onClick={() => setShowSplitConfig(false)}>
+            <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 overflow-y-auto" onClick={() => setShowSplitConfig(false)}>
               <Card className="w-full max-w-lg rounded-2xl my-8" onClick={e => e.stopPropagation()}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -661,7 +661,7 @@ function SessionHostComponent() {
               splitMode: session.split_mode,
             });
             return (
-              <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-end justify-center p-4 z-50" onClick={() => setShowSummaryCard(false)}>
+              <div className="fixed inset-0 bg-black/70 flex items-end justify-center p-4 z-50" onClick={() => setShowSummaryCard(false)}>
                 <div
                   className="w-full max-w-sm rounded-3xl p-6 space-y-4 text-center"
                   onClick={e => e.stopPropagation()}
@@ -706,7 +706,7 @@ function SessionHostComponent() {
                   <div className="flex gap-2">
                     <button
                       onClick={shareSummaryCard}
-                      className="press flex-1 h-12 rounded-xl font-bold bg-primary text-primary-foreground text-sm shadow-glow transition hover:brightness-110"
+                      className="press flex-1 h-12 rounded-xl font-bold bg-primary text-primary-foreground text-sm transition hover:brightness-110"
                     >
                       {t("Share Summary")}
                     </button>

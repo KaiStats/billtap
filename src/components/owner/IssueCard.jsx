@@ -71,7 +71,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
         {r.issue && (
           <span className="text-sm font-bold text-ink">{issueLabel(r.issue)}</span>
         )}
-        <span className="ml-auto mono text-xs text-ink-2 whitespace-nowrap">{formatWhen(r.created_at)}</span>
+        <span className="ml-auto text-xs tabular-nums text-ink-2 whitespace-nowrap">{formatWhen(r.created_at)}</span>
       </div>
 
       {where && <p className="mt-2 text-sm text-ink-2" data-ticket>{where}</p>}
@@ -188,7 +188,7 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
           <ol className="mt-2 space-y-3">
             {events.map((ev, i) => (
               <li key={ev.id || i} className="text-sm" data-event={ev.kind}>
-                <span className="block mono text-xs text-ink-2">{formatWhen(ev.created_at)}</span>
+                <span className="block text-xs tabular-nums text-ink-2">{formatWhen(ev.created_at)}</span>
                 {ev.kind === "note"
                   ? <span className="block whitespace-pre-wrap break-words text-ink">{ev.note}</span>
                   : <span className="block text-ink-2">Marked <strong className="text-ink">{outcomeLabel(ev.status)}</strong></span>}

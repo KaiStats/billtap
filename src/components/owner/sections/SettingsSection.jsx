@@ -1,5 +1,5 @@
 import { QRCodeSVG } from "qrcode.react";
-import { AlertTriangle, Link2, Loader2, Save, TrendingUp } from "lucide-react";
+import { AlertTriangle, Check, Link2, Loader2, Save, TrendingUp, X } from "lucide-react";
 import BillingCard from "./BillingCard";
 import { field } from "../ownerStyles";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -244,10 +244,11 @@ export default function SettingsSection({
                 {testAlert && testAlert !== "sending" && (
                   <div className="mt-3 text-sm space-y-1" role="status">
                     {[["Email", testAlert.email], ["Text", testAlert.sms]].filter(([, r]) => r).map(([label, r]) => (
-                      <p key={label} className={r.ok ? "text-owed" : "text-error-ink"}>
+                      <p key={label} className={`flex items-start gap-1.5 ${r.ok ? "text-owed" : "text-error-ink"}`}>
+                        {r.ok ? <Check className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" /> : <X className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
                         {r.ok
-                          ? `✓ ${label} sent to ${r.to}. Check it arrived.`
-                          : `✗ ${label}: ${{
+                          ? `${label} sent to ${r.to}. Check it arrived.`
+                          : `${label}: ${{
                             no_alert_email: "no alert email saved",
                             no_alert_phone: "no alert phone saved (optional)",
                             email_not_configured: "email isn't set up on the server",

@@ -163,14 +163,9 @@ export default function DetailSection() {
                     className="rst-zoom absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute inset-0" aria-hidden="true"
                     style={{ background: "linear-gradient(180deg, rgba(11,11,13,0) 55%, rgba(11,11,13,.28) 100%)" }} />
-                  <div className="absolute left-5 -bottom-5 w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-md"
-                    style={{ background: `color-mix(in srgb, ${p.tone} 15%, transparent)`, border: `1px solid color-mix(in srgb, ${p.tone} 33%, transparent)` }}>
-                    <p.icon className="w-[18px] h-[18px]" style={{ color: p.tone }} aria-hidden="true" />
-                  </div>
                 </div>
 
-                <div className="flex-1 p-6 pt-9">
-                  <p className="rst-eyebrow mb-3" style={{ color: p.tone }}>{p.kicker}</p>
+                <div className="flex-1 p-6">
                   {/* h2, not h3: these are the page's top-level claims and sit
                       directly under the h1 with no intervening section heading. */}
                   <h2 className="font-display text-[1.4rem] leading-[1.12] tracking-[-0.005em]">{p.title}</h2>
@@ -183,12 +178,11 @@ export default function DetailSection() {
 
         {/* Trust strip — type on the ink, no frames. See BULLETS. */}
         <Reveal delay={0.1}>
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px rounded-2xl overflow-hidden"
-            style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.3)" }}>
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-6 pt-6 border-t"
+            style={{ borderColor: "var(--card-edge)" }}>
             {BULLETS.map((b) => (
-              <div key={b.title} className="p-5 flex flex-col justify-end" style={{ background: "var(--card-fill)", minHeight: 148 }}>
-                <b.icon className="w-4 h-4 mb-3" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
-                <p className="rst-eyebrow leading-normal" style={{ color: "var(--text-primary)" }}>{b.title}</p>
+              <div key={b.title}>
+                <p className="flex items-center gap-2 text-sm font-semibold leading-normal" style={{ color: "var(--text-primary)" }}><b.icon className="w-4 h-4 shrink-0" style={{ color: "var(--notice-text)" }} aria-hidden="true" />{b.title}</p>
                 <p className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>{b.desc}</p>
               </div>
             ))}
@@ -287,14 +281,14 @@ export default function DetailSection() {
               label="On your phone, by email"
               caption="A low rating emails your manager right away, often while the guest is still sitting there, with the table number, so they know where to walk.">
               <div className="flex-1 flex flex-col justify-center px-4">
-                <div className="rounded-2xl p-3.5 backdrop-blur-md"
+                <div className="rounded-2xl p-3.5"
                   style={{ background: "rgba(229,72,77,.13)", border: "1px solid rgba(229,72,77,.4)" }}>
                   <div className="flex items-center gap-1.5">
                     <Bell className="w-3 h-3" style={{ color: "var(--error-text)" }} aria-hidden="true" />
                     <span className="rst-eyebrow" style={{ color: "var(--error-text)", fontSize: 11 }}>BillTap, now</span>
                   </div>
                   <p className="mt-2.5 text-[12px] font-black leading-snug" style={{ color: "#fff" }}>
-                    TABLE 12: 2★ at {SAMPLE_RESTAURANT}
+                    Table 12: 2 stars at {SAMPLE_RESTAURANT}
                   </p>
                   <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--card-edge)" }}>
                     &ldquo;Waited 25 min for the mains and nobody checked on us.&rdquo;
@@ -555,8 +549,7 @@ export default function DetailSection() {
           ].map((c, i) => (
             <Reveal key={c.kicker} delay={0.05 * (i + 1)}>
               <div className="h-full p-7 rounded-2xl" style={{ background: "var(--card-fill)", border: `1px solid color-mix(in srgb, ${c.tone} 25%, transparent)` }}>
-                <p className="rst-eyebrow" style={{ color: c.tone }}>{c.kicker}</p>
-                <h3 className="mt-3 font-display text-[1.6rem] leading-tight">{c.title}</h3>
+                <h3 className="font-display text-[1.6rem] leading-tight">{c.kicker} {c.title}</h3>
                 <p className="mt-4 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{c.body}</p>
                 <ul className="mt-5 space-y-2.5">
                   {c.points.map((t) => (

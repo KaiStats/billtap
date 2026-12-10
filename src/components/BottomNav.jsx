@@ -65,7 +65,7 @@ const BottomNav = memo(function BottomNav() {
         if (highlight) {
           return (
             <button key={path} onClick={() => setAdding(true)} aria-label={label} aria-haspopup="dialog" className="press flex flex-col items-center justify-center flex-1 py-2 min-h-[44px]">
-              <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-glow -mt-5">
+              <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center -mt-5">
                 <Icon className="w-6 h-6 text-primary-foreground" aria-hidden="true" />
               </div>
               <span className="text-[11px] font-semibold mt-0.5 text-primary">{label}</span>

@@ -43,7 +43,7 @@ export default function HeroSection({ chooseIntent }) {
   return (
     <>
       {/* ── Nav ─────────────────────────────────────────────── */}
-      <nav aria-label="Main" className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-card-edge">
+      <nav aria-label="Main" className="sticky top-0 z-50 bg-background border-b border-card-edge">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
           <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5 min-h-11 text-ink no-underline">
             <Logo size={32} alt="" />

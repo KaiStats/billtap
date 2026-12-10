@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Plus } from "lucide-react";
 import Seo from "@/components/Seo";
 import { Logo } from "@/components/MarketingChrome";
 import { accessToken } from "@/lib/supabase";
@@ -336,7 +337,7 @@ export default function FrontPage() {
             <ol className="m-0 p-0 list-none grid gap-8 sm:gap-0 sm:grid-cols-3 sm:divide-x sm:divide-card-edge">
               {STEPS.map(([n, title, body], i) => (
                 <li key={n} className="flex flex-col gap-2 sm:px-8 first:sm:pl-0 last:sm:pr-0">
-                  <span aria-hidden="true" className="mono font-bold text-notice-ink">{i + 1}</span>
+                  <span aria-hidden="true" className="font-display font-bold text-notice-ink">{i + 1}</span>
                   <h3 className="m-0 font-display font-bold text-xl text-ink">{title}</h3>
                   <p className="m-0 max-w-[36ch] text-base leading-relaxed text-ink-2">{body}</p>
                 </li>
@@ -351,11 +352,11 @@ export default function FrontPage() {
             <h2 id="two-ways" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Keep running tabs with roommates and trips.</h2>
             <p className="m-0 max-w-[420px] text-base leading-relaxed text-ink-2">BillTap Social for nights out and trips. BillTap Home for the people you live with. Same balances, same settle-up, and you can be in both.</p>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <article id="social" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+            <article id="social" className="pt-6 border-t-2 border-ink flex flex-col gap-5 scroll-mt-6">
               <div className="flex flex-col gap-2">
-                <span className="self-start text-xs font-bold text-ink-2">BillTap Social</span>
-                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Dinners, friends and trips.</h3>
+                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">BillTap Social</h3>
+                <p className="m-0 font-semibold text-lg text-ink">Dinners, friends and trips.</p>
                 <p className="m-0 text-base leading-relaxed text-ink-2">For the check that just landed and the weekend you are planning. Everyone pays for what they had, wherever they had it.</p>
               </div>
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[15px] leading-snug text-ink">
@@ -365,7 +366,7 @@ export default function FrontPage() {
                 <li className="flex gap-2.5"><Tick />Settle in Venmo, Cash App or PayPal with the amount filled in, or Zelle.</li>
               </ul>
               <div className="flex-1" />
-              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
+              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-card-fill shadow-surface p-4 flex flex-col gap-2 text-sm">
                 <span className="font-display font-bold text-base text-ink">Tahoe trip, settled in 3 payments</span>
                 <span className="flex justify-between"><span>Maya pays Ari</span><span className="mono font-bold">$312.00</span></span>
                 <span className="flex justify-between"><span>Dev pays you</span><span className="mono font-bold text-owed">$204.00</span></span>
@@ -375,10 +376,10 @@ export default function FrontPage() {
               <Button asChild variant="white" size="touch" className="self-start px-5"><Link to="/new-receipt">Split a bill</Link></Button>
             </article>
 
-            <article id="home-life" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
+            <article id="home-life" className="pt-6 border-t-2 border-ink flex flex-col gap-5 scroll-mt-6">
               <div className="flex flex-col gap-2">
-                <span className="self-start text-xs font-bold text-ink-2">BillTap Home</span>
-                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Roommates, couples and the bills that repeat.</h3>
+                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">BillTap Home</h3>
+                <p className="m-0 font-semibold text-lg text-ink">Roommates, couples and the bills that repeat.</p>
                 <p className="m-0 text-base leading-relaxed text-ink-2">For rent, the electric bill and the grocery run you do every week. One tab that carries forward, so nobody keeps score in their head.</p>
               </div>
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[15px] leading-snug text-ink">
@@ -388,7 +389,7 @@ export default function FrontPage() {
                 <li className="flex gap-2.5"><Tick />Weekly email reminders for members who opt in.</li>
               </ul>
               <div className="flex-1" />
-              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
+              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-card-fill shadow-surface p-4 flex flex-col gap-2 text-sm">
                 <span className="font-display font-bold text-base text-ink">Apartment 4B, usually split 60/40</span>
                 <span className="flex justify-between"><span>Rent, monthly</span><span className="mono font-bold">$2,400.00</span></span>
                 <span className="flex justify-between"><span>Internet, monthly</span><span className="mono font-bold">$70.00</span></span>
@@ -403,7 +404,6 @@ export default function FrontPage() {
         {/* Free at the table */}
         <section className="bg-card-fill border-y border-card-edge">
           <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-12 flex flex-wrap items-center gap-x-12 gap-y-4">
-            <p className="m-0 font-display font-extrabold tabular-nums leading-none tracking-[-0.04em] text-ink text-[clamp(72px,10vw,128px)]" aria-label="$0 at the table">$0</p>
             <div className="flex-[1_1_320px]">
               <h2 className="m-0 font-display font-bold text-[clamp(24px,2.6vw,32px)] tracking-[-0.02em] text-ink">Splitting at the table is free.</h2>
               <p className="m-0 mt-1 text-base text-ink-2">No account needed to scan a check, claim items or pay your share.</p>
@@ -431,7 +431,7 @@ export default function FrontPage() {
           <ol className="m-0 p-0 list-none grid gap-x-12 sm:grid-cols-2 border-t border-card-edge">
             {lifecycle.map((step, i) => (
               <li key={step.title} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 py-5 border-b border-card-edge">
-                <span aria-hidden="true" className="mono font-bold text-notice-ink pt-0.5">{i + 1}</span>
+                <span aria-hidden="true" className="font-display font-bold text-notice-ink pt-0.5">{i + 1}</span>
                 <div className="min-w-0">
                   <h3 className="m-0 font-display font-bold text-lg text-ink">{step.title}</h3>
                   <p className="m-0 mt-1 text-base leading-relaxed text-ink-2">{step.desc}</p>
@@ -543,7 +543,7 @@ export default function FrontPage() {
               <details key={f.q} className="group py-3 border-b border-card-edge">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-base text-ink min-h-11">
                   {f.q}
-                  <span aria-hidden="true" className="text-ink-2 text-xl transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                  <Plus aria-hidden="true" className="w-5 h-5 shrink-0 text-ink-2 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" />
                 </summary>
                 <p className="m-0 mt-1 pb-2 max-w-[68ch] text-base leading-relaxed text-ink-2">{f.a}</p>
               </details>

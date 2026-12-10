@@ -43,19 +43,9 @@ export default function SignupSection({ formRef, form, set, status, errorMsg, in
                 proof section for claiming things it could not stand behind,
                 would be the same failure wearing a different hat.
               */}
-              <div className="mt-7 grid grid-cols-3 gap-px border-y"
-                style={{ borderColor: "var(--card-edge)", background: "var(--card-edge)" }}>
-                {[
-                  { n: "$4.90", l: "a day, flat" },
-                  { n: "2 checks", l: "of $75 each cover the month" },
-                  { n: "$0", l: "of your revenue: we take no cut" },
-                ].map((s) => (
-                  <div key={s.l} className="py-4 pr-3 first:pl-0 pl-4" style={{ background: "hsl(var(--background))" }}>
-                    <div className="font-display text-xl sm:text-2xl leading-none" style={{ color: "var(--text-primary)" }}>{s.n}</div>
-                    <div className="mt-2 text-sm leading-snug" style={{ color: "var(--text-secondary)" }}>{s.l}</div>
-                  </div>
-                ))}
-              </div>
+              <p className="mt-4 text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                That is $4.90 a day, flat. Two checks of $75 each cover the month, and we take $0 of your revenue.
+              </p>
 
               <ul className="mt-8 space-y-3">
                 {/*

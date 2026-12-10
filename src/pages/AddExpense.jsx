@@ -35,7 +35,7 @@ export default function AddExpense() {
         <div className="rounded-2xl p-6 space-y-4 bg-card-fill border border-card-edge shadow-surface">
           <p className="text-foreground font-semibold">{t("Expenses live in a group.")}</p>
           <p className="text-sm text-muted-foreground">{t("Start one for your home, a trip or just the two of you. It takes a name and the names of the people in it. Nobody has to sign up.")}</p>
-          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow">{t("Start a group")}</button>
+          <button type="button" onClick={() => navigate("/home?new=1")} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold">{t("Start a group")}</button>
           <button type="button" onClick={() => navigate("/new-receipt")} className="press w-full h-12 rounded-xl font-semibold text-foreground flex items-center justify-center gap-2 bg-card-fill border border-card-edge shadow-surface"><ScanLine className="w-4 h-4" aria-hidden="true" />{" "}{t("Split one bill instead")}</button>
         </div>
       ) : (

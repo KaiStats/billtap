@@ -971,7 +971,7 @@ export default function NewReceipt() {
                     aria-label={t("Not a restaurant")}
                     className="min-h-12 min-w-12 rounded-xl px-3 text-ink-2 transition hover:text-ink"
                   >
-                    ✕
+                    <X className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
 

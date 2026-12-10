@@ -26,7 +26,7 @@ export default function PlanSection() {
           <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-card-edge">
             {STEPS.map(([title, body], i) => (
               <li key={title} className="lg:px-6 first:lg:pl-0 last:lg:pr-0">
-                <h3 className="font-display font-bold text-xl text-ink"><span className="mono text-notice-ink mr-2">{i + 1}</span>{title}</h3>
+                <h3 className="font-display font-bold text-xl text-ink"><span className="text-notice-ink mr-2">{i + 1}</span>{title}</h3>
                 <p className="mt-2 max-w-[34ch] text-base leading-relaxed text-ink-2">{body}</p>
               </li>
             ))}
@@ -56,7 +56,7 @@ export default function PlanSection() {
             ))}
           </div>
           <p className="mt-5 text-base text-ink-2">
-            30-day free trial, no contract, cancel anytime. Each extra location <span className="mono text-ink">$99/month</span>. Already on a trial? Switch Financial Intelligence on from your dashboard.
+            30-day free trial, no contract, cancel anytime. Each extra location $99 a month. Already on a trial? Switch Financial Intelligence on from your dashboard.
           </p>
         </div>
       </section>

@@ -7,10 +7,8 @@
  */
 import { useState } from "react";
 import { Link } from "react-router";
-import { motion, useReducedMotion } from "framer-motion";
 import { Check,
 } from "lucide-react";
-import { isSnapshotBoot } from "@/lib/lazyPage";
 import { art, artSrcSet, artSizes } from "@/lib/restaurant-assets";
 import { GOLD, INK, ROLES } from "./content";
 
@@ -327,24 +325,14 @@ export function PhoneFrame({ label, caption, children }) {
   );
 }
 
-/** @param {{ children?: any, delay?: any, className?: any, [key: string]: any }} props */
-export function Reveal({ children, delay = 0, className = "" }) {
-  const reduced = useReducedMotion();
-  // Read once at mount: over a prerendered snapshot the content is already on
-  // screen, so it starts visible instead of fading in a second time.
-  const [takeover] = useState(isSnapshotBoot);
-  if (reduced) return <div className={className}>{children}</div>;
-  return (
-    <motion.div
-      className={className}
-      initial={takeover ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
+/**
+ * Was a fade-up on scroll around every section of the page: fifty identical
+ * entrances, which Impeccable names as a generated tell. The content now
+ * simply is there. The wrapper stays so the sections keep their structure.
+ * @param {{ children?: any, delay?: any, className?: any, [key: string]: any }} props
+ */
+export function Reveal({ children, className = "" }) {
+  return <div className={className}>{children}</div>;
 }
 
 /**

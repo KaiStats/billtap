@@ -42,7 +42,7 @@ export default function StorySection() {
               ["You see what keeps going wrong", "Top problems and your recovery rate, in the dashboard and the monthly report."],
             ].map(([t, d], n) => (
               <li key={t} className="py-5 border-b" style={{ borderColor: "var(--card-edge)" }}>
-                <h3 className="font-display text-lg leading-snug"><span className="font-mono mr-2" style={{ color: "var(--notice-text)" }}>{n + 1}</span>{t}</h3>
+                <h3 className="font-display text-lg leading-snug"><span className="mr-2" style={{ color: "var(--notice-text)" }}>{n + 1}</span>{t}</h3>
                 <p className="mt-1 text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>{d}</p>
               </li>
             ))}

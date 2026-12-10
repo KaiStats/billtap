@@ -860,7 +860,7 @@ export default function Claim() {
       {/* Sticky Header */}
       {/* BillTap 2.0 (Figma "05 · Claim your items"): flat paper, not a
           gradient, so the gold of a claimed row is the only colour up here. */}
-      <div className="sticky top-0 z-10 border-b border-card-edge bg-background/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 border-b border-card-edge bg-background px-4 py-3">
         <div className="max-w-lg mx-auto space-y-2">
           <div className="flex items-center justify-between">
             <div>
@@ -1152,10 +1152,10 @@ export default function Claim() {
 
       {/* Name Gate Modal */}
       {showNameGate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)' }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: 'hsl(var(--background))' }}>
           <div className="w-full max-w-sm space-y-6 text-center">
             <div className="flex justify-center">
-              <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl text-primary-foreground bg-primary shadow-glow">
+              <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl text-primary-foreground bg-primary">
                 BT
               </div>
             </div>
@@ -1176,7 +1176,7 @@ export default function Claim() {
             <button
               onClick={handleNameGateSubmit}
               disabled={nameGateInput.trim().length < 2}
-              className="press w-full h-14 rounded-2xl font-bold bg-primary text-primary-foreground text-lg shadow-glow transition hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
+              className="press w-full h-14 rounded-2xl font-bold bg-primary text-primary-foreground text-lg transition hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
             >
               {t("Join the Split →")}
             </button>
@@ -1195,7 +1195,7 @@ export default function Claim() {
         // BillTap 2.0 (Figma "06 · Pay the host"). Still a sheet over the
         // claim screen rather than its own page: the claim list is where a
         // diner checks the number, and closing this puts them back on it.
-        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
+        <div className="fixed inset-0 bg-ink/60 flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
           <Card
             role="dialog"
             aria-modal="true"
@@ -1276,7 +1276,7 @@ export default function Claim() {
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
+        <div className="fixed inset-0 bg-ink/60 flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
           <Card className="w-full max-w-sm rounded-2xl bg-card-fill border-card-edge shadow-surface" onClick={e => e.stopPropagation()}>
             <CardHeader className="pb-2">
               <CardTitle className="font-display text-xl font-bold text-ink flex items-center gap-2"><Smartphone className="w-5 h-5 text-ink-2" aria-hidden="true" />{" "}{t("Payment")}</CardTitle>
@@ -1315,7 +1315,7 @@ export default function Claim() {
         ref={summaryRef}
         role="region"
         aria-label={t("Your bill summary")}
-        className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill/95 backdrop-blur shadow-surface"
+        className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill shadow-surface"
         style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       >
         <div className="max-w-lg mx-auto space-y-3">

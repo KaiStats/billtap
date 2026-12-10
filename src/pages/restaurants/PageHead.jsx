@@ -150,7 +150,7 @@ export default function PageHead() {
         .rst-img.is-loaded { opacity: var(--to, 1); }
 
         .rst-card {
-          background: linear-gradient(168deg, var(--card-fill), var(--card-fill));
+          background: var(--card-fill);
           border: 1px solid var(--card-edge);
           border-radius: 14px;
           transition: border-color .4s ease, transform .5s cubic-bezier(.16,1,.3,1);

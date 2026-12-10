@@ -1047,6 +1047,7 @@
   p { text-wrap: pretty; }
   html { overflow-x: clip; }
   ::selection { background: hsl(var(--brand-muted)); color: var(--text-primary); }
+  .bright { caret-color: hsl(var(--ring)); accent-color: hsl(var(--primary)); scrollbar-color: hsl(var(--input)) transparent; }
 
   /* Fluid Container Widths */
   .container {
