@@ -1090,7 +1090,6 @@ export const ES = {
   "Pay your share": "Paga tu parte",
   "Items ${items}, tax ${tax}, tip ${tip}": "Artículos ${items}, impuesto ${tax}, propina ${tip}",
   "Unclaimed": "Sin reclamar",
-  "Still unclaimed ({n})": "Sin reclamar ({n})",
   "They open it with their phone camera. No app needed.": "La abren con la cámara del teléfono. Sin app.",
   "Scan the bill": "Escanea la cuenta",
   "Review the bill": "Revisa la cuenta",
@@ -1136,4 +1135,10 @@ export const ES = {
   "Cleanliness": "Limpieza",
   "Bill or payment": "Cuenta o pago",
   "Something else": "Otra cosa",
+  "Live": "En vivo",
+  "All claimed": "Todo reclamado",
+  "Every dish has someone on it": "Cada plato ya tiene a alguien",
+  "Left on the table": "Queda en la mesa",
+  "1 dish nobody has tapped": "1 plato que nadie ha tocado",
+  "{n} dishes nobody has tapped": "{n} platos que nadie ha tocado",
 };

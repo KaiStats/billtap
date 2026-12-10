@@ -24,6 +24,7 @@ import { t } from "../../shared/i18n.js";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import AvatarStack from "@/components/diner/AvatarStack";
 import WhoIsJoining from "@/components/diner/WhoIsJoining";
+import TableRing from "@/components/diner/TableRing";
 import { tx } from "@/lib/tx";
 import { SectionLabel } from "@/components/ui/section-label";
 
@@ -817,7 +818,14 @@ export default function Claim() {
         <div className="max-w-lg mx-auto space-y-2">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-display text-lg font-bold leading-tight text-ink">{session.title}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="font-display text-lg font-bold leading-tight text-ink">{session.title}</h1>
+                {participants.length > 1 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-2 py-0.5 text-xs font-bold text-success-muted-foreground">
+                    <span aria-hidden="true" className="animate-live-dot h-1.5 w-1.5 rounded-full bg-success" />{t("Live")}
+                  </span>
+                )}
+              </div>
               <p className="text-sm text-ink-2">
                 {splitMode === "itemized" ? t("Tap what you ordered 👆") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
               </p>
@@ -861,11 +869,18 @@ export default function Claim() {
             reflows the list would move the next item out from under a thumb
             that is already on its way down.
           */}
-          <div className="min-h-6" role="status" aria-live="polite">
+          {/* A floating pill, so another diner's tap never reflows the list
+              under a thumb that is already on its way down. */}
+          <div role="status" aria-live="polite">
             {taken && (
-              <p className="text-sm font-semibold text-notice-ink">{taken}</p>
+              <p key={taken} className="animate-toast-in fixed left-1/2 top-4 z-40 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-float" style={{ transform: "translateX(-50%)" }}>
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                <span className="truncate">{taken}</span>
+              </p>
             )}
           </div>
+
+          <TableRing items={items} />
 
           {/* The table, before the dishes: who is here, what each owes so
               far, and whose money is in. Was a row of chips under the last
@@ -878,9 +893,6 @@ export default function Claim() {
               (the design's "Still unclaimed" heading). Counted, not sorted
               into its own section: a row that jumped sections on the tap
               would move out from under the thumb that tapped it. */}
-          {unclaimedCount > 0 && items.length < 8 && (
-            <SectionLabel className="text-owe">{t("Still unclaimed ({n})", { n: unclaimedCount })}</SectionLabel>
-          )}
           <div className="flex gap-2 items-center pb-1">
             {items.length >= 8 && (
               <div className="relative flex-1">
@@ -942,7 +954,7 @@ export default function Claim() {
              * border, which is 2px when claimed or locked and 1px otherwise.
              */
             const canExpand = item.quantity > 1;
-            const edge = 16 + (isMine || lockedBySettled ? 2 : 1);
+            const edge = 16 + (isMine || lockedBySettled || claimed.length === 0 ? 2 : 1);
 
             return (
               <div key={item.id} className="relative">
@@ -961,9 +973,9 @@ export default function Claim() {
                 }, $${itemTotal.toFixed(2)}`}
                 aria-pressed={isMine}
                 disabled={lockedBySettled}
-                className={`w-full text-left p-4 rounded-2xl transition-[transform,border-color,background-color] duration-200 ease-out-expo enabled:active:scale-[0.98] ${
+                className={`w-full text-left p-4 rounded-3xl transition-[transform,border-color,background-color] duration-200 ease-out-expo enabled:active:scale-[0.98] ${
                   isMine
-                    ? "border-2 border-primary bg-card-fill shadow-surface"
+                    ? "border-2 border-primary bg-primary/10 shadow-surface"
                     : lockedBySettled
                     // Was opacity-50 plus a strikethrough, which made the one
                     // fact this row exists to say — who paid, and for what —
@@ -975,7 +987,7 @@ export default function Claim() {
                     // Nobody's yet: the design's coral "needs a claim" tint, so
                     // what is left is what the eye lands on.
                     : claimed.length === 0
-                    ? "border border-destructive/25 bg-danger-muted hover:border-destructive/40"
+                    ? "border-2 border-dashed border-primary/70 bg-card-fill/60 hover:bg-card-fill"
                     : "border border-card-edge bg-card-fill hover:border-primary/40"
                 }`}
               >
@@ -1264,10 +1276,10 @@ export default function Claim() {
       <div
         role="region"
         aria-label={t("Your bill summary")}
-        className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill/95 backdrop-blur shadow-surface"
-        style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+        className="fixed bottom-0 left-0 right-0 px-3 pt-6 bg-linear-to-t from-background via-background/90 to-transparent"
+        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="max-w-lg mx-auto space-y-3">
+        <div className="max-w-lg mx-auto space-y-3 rounded-[28px] border border-card-edge bg-card-fill/95 p-3 shadow-float backdrop-blur">
           {paymentSent ? (
             <FinishCard
               awaitingHost={awaitingHost}
@@ -1277,19 +1289,19 @@ export default function Claim() {
             />
           ) : splitMode === "itemized" ? (
             myMyClaimed.length > 0 ? (
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center gap-3 rounded-[22px] bg-ink p-4 text-white">
                 <div>
-                  <SectionLabel as="div">{t("You owe")}</SectionLabel>
+                  <SectionLabel as="div" className="text-white/75">{t("You owe")}</SectionLabel>
                   {/* Never make a guest guess how the total was built: items, tax
                       and tip each on their own line (BillTap 2.0, step 4). The
                       tip is the one the host chose for the table; BillTap adds
                       none of its own. */}
-                  <ShareLines rows={[
+                  <ShareLines onInk rows={[
                     [t("Items"), breakdown.items],
                     [t("Tax"), breakdown.tax],
                     [t("Tip"), breakdown.tip],
                   ]} />
-                  <div className="text-xs text-ink-2">
+                  <div className="text-xs text-white/75">
                     {t("Tax and tip from the receipt, shared by what you ordered ({value}%)", { value: Math.round(breakdown.pct * 100) })}
                   </div>
                   {/*
@@ -1300,21 +1312,21 @@ export default function Claim() {
                     session already holds.
                   */}
                   {fairness?.notable && (
-                    <div className="text-xs font-semibold mt-1" style={{ color: "var(--money-owed)" }}>
+                    <div className="text-xs font-semibold mt-1 text-success-muted">
                       {t("${value} less than splitting evenly", { value: fairness.saved.toFixed(2) })}
                     </div>
                   )}
                 </div>
-                <div key={myShare.toFixed(2)} className="mono text-3xl font-bold tabular-nums text-ink animate-value-tick">${myShare.toFixed(2)}</div>
+                <div key={myShare.toFixed(2)} className="mono text-3xl font-bold tabular-nums animate-value-tick" style={{ color: "hsl(var(--primary))" }}>${myShare.toFixed(2)}</div>
               </div>
             ) : (
-              <p className="text-center text-ink-2 text-sm">{t("Tap items above to claim them")}</p>
+              <p className="py-1 text-center text-ink-2 text-sm">{t("Tap items above to claim them")}</p>
             )
           ) : (
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center gap-3 rounded-[22px] bg-ink p-4 text-white">
               <div>
-                <SectionLabel as="div">{t("You owe")}</SectionLabel>
-                <div className="text-xs text-ink-2">
+                <SectionLabel as="div" className="text-white/75">{t("You owe")}</SectionLabel>
+                <div className="text-xs text-white/75">
                   {splitMode === "even"
                     ? t("{amount} ÷ {n}, tax & tip included", { amount: `$${(session.total_amount || 0).toFixed(2)}`, n: participants.length })
                     : t("Custom amount set by your host")}
@@ -1323,13 +1335,13 @@ export default function Claim() {
                     said. An even split typed in by hand has neither recorded,
                     and a "$0.00" there would claim there was none. */}
                 {splitMode === "even" && ((session.tax || 0) > 0 || (session.tip || 0) > 0) && (
-                  <ShareLines rows={[
+                  <ShareLines onInk rows={[
                     ...((session.tax || 0) > 0 ? [[t("Tax on the bill"), session.tax]] : []),
                     ...((session.tip || 0) > 0 ? [[t("Tip on the bill"), session.tip]] : []),
                   ]} />
                 )}
               </div>
-              <div key={myShare.toFixed(2)} className="mono text-3xl font-bold tabular-nums text-ink animate-value-tick">${myShare.toFixed(2)}</div>
+              <div key={myShare.toFixed(2)} className="mono text-3xl font-bold tabular-nums animate-value-tick" style={{ color: "hsl(var(--primary))" }}>${myShare.toFixed(2)}</div>
             </div>
           )}
           {handoff && !alreadyPaid ? (
@@ -1511,9 +1523,9 @@ function ShareSentence({ breakdown }) {
 }
 
 /** Money lines, one per row, label left and amount right. */
-function ShareLines({ rows }) {
+function ShareLines({ rows, onInk = false }) {
   return (
-    <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-4 text-xs text-ink-2 w-max" data-testid="share-lines">
+    <dl className={`mt-1 grid grid-cols-[auto_auto] gap-x-4 text-xs w-max ${onInk ? "text-white/75" : "text-ink-2"}`} data-testid="share-lines">
       {rows.map(([label, amount]) => (
         <div key={label} className="contents">
           <dt>{label}</dt>
@@ -1569,22 +1581,43 @@ function FinishCard({ awaitingHost, share, paid, payInfo }) {
     // Green only once the host has confirmed it. Sent-but-unconfirmed was
     // green too, which read as done before anyone had seen the money; it is
     // amber now, with a waiting dot (Figma "06 · Pay the host").
-    <div data-testid="finish" role="status" className={`rounded-2xl p-4 border ${done ? "bg-success-muted border-success/20" : "bg-warning-muted border-warning/25"}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div data-testid="finish" role="status" className={`relative overflow-hidden rounded-[22px] p-4 border ${done ? "bg-success-muted border-success/20" : "bg-warning-muted border-warning/25"}`}>
+      {done && <SettledBurst />}
+      <div className="relative flex items-start justify-between gap-3">
         <p className={`flex items-center gap-2 text-base font-bold ${done ? "text-success-muted-foreground" : "text-warning-muted-foreground"}`}>
           {done
-            ? <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ? <span aria-hidden="true" className="animate-pop grid h-7 w-7 shrink-0 place-items-center rounded-full bg-success text-white shadow-[0_0_0_6px_color-mix(in_srgb,var(--money-owed)_15%,transparent)]"><Check className="w-4 h-4" strokeWidth={3} /></span>
             : <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-warning" />}
           {title}
         </p>
         {awaitingHost && <span className="mono font-bold tabular-nums text-ink">${sent.toFixed(2)}</span>}
       </div>
-      <p className="text-sm text-ink-2 mt-1">{line}</p>
+      <p className="relative text-sm text-ink-2 mt-1">{line}</p>
       {!awaitingHost && left <= 0.01 && (
-        <a href="/dashboard" className="inline-block mt-2 text-sm font-semibold underline underline-offset-2 text-link">
+        <a href="/dashboard" className="relative inline-block mt-2 text-sm font-semibold underline underline-offset-2 text-link">
           {t("Keep this bill in your History")}
         </a>
       )}
     </div>
+  );
+}
+
+const CONFETTI = [
+  [6, 0, "bg-primary"], [18, 0.35, "bg-success"], [31, 0.15, "bg-ink"], [44, 0.5, "bg-primary"],
+  [57, 0.05, "bg-destructive"], [69, 0.4, "bg-success"], [81, 0.2, "bg-primary"], [93, 0.55, "bg-ink"],
+];
+
+/** A short fall of paper over a share the host has confirmed. Decorative. */
+function SettledBurst() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {CONFETTI.map(([left, delay, color]) => (
+        <span
+          key={left}
+          className={`animate-confetti absolute top-0 h-2.5 w-1.5 rounded-[2px] ${color}`}
+          style={{ left: `${left}%`, animationDelay: `${delay}s` }}
+        />
+      ))}
+    </span>
   );
 }
