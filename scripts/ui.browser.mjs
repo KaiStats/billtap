@@ -3432,6 +3432,39 @@ test('Magic UI: the hero highlight sweeps under "at the table." without changing
     const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
     assert.match(html, /data-highlighter[^>]*background-size: 100%/, `${file} ships the stroke drawn`);
   }
+test('Magic UI: home sections below the fold fade in once, nothing on screen at load is hidden, and reduced motion turns it off', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  try {
+    await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
+    // The hero is never wrapped: it paints at once.
+    assert.equal(await page.locator('h1').evaluate((h) => !!h.closest('[data-blur-fade]')), false);
+    const faq = page.locator('[data-blur-fade]').filter({ has: page.getByRole('heading', { name: 'Questions' }) });
+    await page.waitForTimeout(300);
+    assert.equal(await faq.getAttribute('data-blur-fade'), 'waiting', 'the FAQ starts below the fold');
+    assert.equal(await faq.evaluate((el) => getComputedStyle(el).opacity), '0');
+    await faq.scrollIntoViewIfNeeded();
+    await page.waitForFunction((el) => getComputedStyle(el).opacity === '1', await faq.elementHandle(), { timeout: 5000 });
+    // Scrolling away does not hide it again.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    assert.equal(await faq.evaluate((el) => getComputedStyle(el).opacity), '1');
+  } finally { await context.close(); }
+
+  const calm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const still = await calm.newPage();
+  try {
+    await still.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await still.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    await still.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
+    assert.equal(await still.locator('[data-blur-fade]').count(), 0, 'reduced motion: no fades');
+  } finally { await calm.close(); }
+
+  // The shipped snapshot is fully visible: no section frozen at opacity 0.
+  const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  assert.ok(!/opacity:\s*0[;"]/.test(html), 'prerendered home has no hidden sections');
 });
 
 test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {
