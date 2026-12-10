@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
 import { useNavigate } from "react-router";
+import { createPortal } from "react-dom";
 import { Upload, Camera, Loader2, Wand2, X, Plus, AlertCircle, Zap, Pencil, Check, QrCode, ChevronDown, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -715,13 +716,13 @@ export default function NewReceipt() {
         />
 
         {/* Scanning animation overlay */}
-        {(uploading || parsing) && imageUrl && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(8px)' }}>
+        {(uploading || parsing) && imageUrl && createPortal(
+          <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-ink p-6">
             {/* The photo inside the same gold frame the pick screen showed,
                 with a bar sweeping it and a light passing over it while it is
                 read. CSS only (src/index.css, "Diner flow motion"); all of it
                 holds still under reduced motion. */}
-            <div className="viewfinder rounded-2xl p-3 w-full max-w-xs shadow-lg">
+            <div className="viewfinder rounded-3xl p-3 w-full max-w-xs shadow-float">
               <div className="scan-beam relative rounded-xl overflow-hidden bg-white" style={{ maxHeight: 300 }}>
                 <img src={imageUrl} alt={t("Receipt being scanned")} className="w-full object-cover opacity-80" style={{ maxHeight: 300 }} />
                 <div
@@ -731,8 +732,16 @@ export default function NewReceipt() {
                 />
               </div>
             </div>
+            <div className="mt-5 w-full max-w-xs space-y-2" aria-hidden="true">
+              {[0.92, 0.7, 0.82].map((w, i) => (
+                <div key={i} className="animate-rise-sm flex items-center justify-between gap-3 rounded-xl bg-white/[0.06] px-3 py-2.5" style={{ animationDelay: `${0.35 + i * 0.5}s` }}>
+                  <span className="h-2 rounded-full bg-white/25" style={{ width: `${w * 60}%` }} />
+                  <span className="h-2 w-10 rounded-full bg-primary/70" />
+                </div>
+              ))}
+            </div>
             <div className="mt-6 text-center space-y-2">
-              <p className="text-ink font-bold text-lg">{uploading ? t("Uploading receipt…") : t("Reading your receipt…")}</p>
+              <p className="text-white font-bold text-lg">{uploading ? t("Uploading receipt…") : t("Reading your receipt…")}</p>
               <div className="flex items-center justify-center gap-1.5">
                 {[0, 1, 2].map(i => (
                   <div
@@ -743,9 +752,12 @@ export default function NewReceipt() {
                   />
                 ))}
               </div>
-              <p className="text-sm text-ink-2">{t("Finding every dish, the tax and the tip")}</p>
+              <p className="text-sm text-white/75">{t("Finding every dish, the tax and the tip")}</p>
             </div>
-          </div>
+          </div>,
+          // Out of the page's animated wrapper, whose transform would trap the
+          // overlay below the bottom nav whatever its z-index.
+          document.body,
         )}
 
         {step === 1 && (

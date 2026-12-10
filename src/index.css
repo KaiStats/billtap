@@ -403,6 +403,52 @@
   }
 }
 
+@utility animate-live-dot {
+  /* "This table is live": a soft ring breathing out of a small green dot. */
+  animation: live-dot 1.8s var(--ease-out) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+  }
+}
+
+@utility animate-toast-in {
+  /* Someone else's claim, dropping in from the top edge. */
+  animation: toast-in 0.42s var(--ease-out) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+@utility animate-confetti {
+  /* A few paper pieces falling once over a settled share. */
+  animation: confetti 2.6s var(--ease-in-out, ease-in-out) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+@property --ring-p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@utility table-ring {
+  /* Gold fills the ring as dishes are claimed; set --ring-p (0–100) inline. */
+  background: conic-gradient(hsl(var(--primary)) calc(var(--ring-p, 0) * 1%), hsl(var(--secondary)) 0);
+  transition: --ring-p 0.45s var(--ease-out);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+}
+
 @utility viewfinder {
   /*
    * Four gold corner brackets, the "line it up here" frame a camera app draws.
@@ -1372,6 +1418,20 @@
   @keyframes value-tick {
     from { opacity: 0.35; transform: translateY(6px); }
     to   { opacity: 1;    transform: translateY(0); }
+  }
+  @keyframes live-dot {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--money-owed) 55%, transparent); }
+    70%  { box-shadow: 0 0 0 7px color-mix(in srgb, var(--money-owed) 0%, transparent); }
+    100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--money-owed) 0%, transparent); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translate(-50%, -12px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
+  }
+  @keyframes confetti {
+    0%   { opacity: 0; transform: translateY(-12px) rotate(0deg); }
+    10%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(140px) rotate(420deg); }
   }
 }
 
