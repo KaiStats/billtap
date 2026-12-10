@@ -3406,6 +3406,80 @@ test('/restaurants is paper white, its photographs keep the ink surface, and eve
   }
 });
 
+test('another diner\'s claim is named on screen, without moving the dishes', async () => {
+  // From Devin's #159. Both dishes open, so "Claim All" stays put and only the message could move them.
+  const open = structuredClone(HOST_SESSION);
+  for (const item of open.items) item.claimed_by = [];
+  const { context, page, host, setHost } = await phone({ hostSession: open });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    const first = page.getByRole('button', { name: /Chicken Alfredo/ }).first();
+    await first.waitFor({ timeout: 15000 });
+    const y = (await first.boundingBox()).y;
+
+    const next = structuredClone(host());
+    next.items[0].claimed_by = ['p_1700000000000_aaa'];
+    setHost(next);
+
+    await page.getByText('Alice took Chicken Alfredo').waitFor({ timeout: 20000 });
+    assert.equal((await first.boundingBox()).y, y, 'the message floats; the list stays under the thumb');
+  } finally { await context.close(); }
+});
+
+test('a Claim all by another diner is named as a count, not as its first dish', async () => {
+  const open = structuredClone(HOST_SESSION);
+  for (const item of open.items) item.claimed_by = [];
+  const { context, page, host, setHost } = await phone({ hostSession: open });
+  try {
+    await asBob(page);
+    await openAsBob(page);
+    await page.getByRole('button', { name: /Chicken Alfredo/ }).first().waitFor({ timeout: 15000 });
+    const next = structuredClone(host());
+    for (const item of next.items) item.claimed_by = ['p_1700000000000_aaa'];
+    setHost(next);
+    await page.getByText(`Alice took ${next.items.length} dishes`).waitFor({ timeout: 20000 });
+  } finally { await context.close(); }
+});
+
+test('the last dish scrolls clear of the bill summary, however tall the summary grows', async () => {
+  // A long bill, so the page has to scroll and the tall Venmo follow-up sits
+  // over the end of the list.
+  const long = structuredClone(VENMO_SESSION);
+  const base0 = long.items[0];
+  for (let i = 0; i < 9; i++) long.items.push({ ...structuredClone(base0), id: `extra_${i}`, name: `Side dish ${i + 1}`, claimed_by: [] });
+  const { context, page } = await phone({ hostSession: long });
+  try {
+    await backFromVenmo(page);
+    await page.getByRole('button', { name: /No, I didn.t pay/ }).waitFor({ timeout: 15000 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(400);
+    const gap = await page.evaluate(() => {
+      const bar = document.querySelector('[role="region"][aria-label="Your bill summary"]');
+      const dishes = [...document.querySelectorAll('button[aria-pressed]')];
+      const last = dishes[dishes.length - 1];
+      return bar.getBoundingClientRect().top - last.getBoundingClientRect().bottom;
+    });
+    assert.ok(gap >= 0, `the last dish is ${-gap}px under the summary`);
+  } finally { await context.close(); }
+});
+
+test('the scan overlay sits above the bottom tabs', async () => {
+  // From Devin's #159.
+  const { context, page } = await phone({ scanDelayMs: 4000 });
+  try {
+    await page.goto(`${base}/new-receipt`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Upload receipt photo/i }).waitFor();
+    await page.locator('#file-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.getByText('Reading your receipt…').waitFor({ timeout: 10000 });
+    const covered = await page.evaluate(() => {
+      const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 20);
+      return !!hit?.closest('.fixed.inset-0')?.textContent.includes('Reading your receipt');
+    });
+    assert.ok(covered, 'the tab bar is not drawn over the receipt being read');
+  } finally { await context.close(); }
+});
+
 test('Magic UI: the hero highlight sweeps under "at the table." without changing the headline', async () => {
   for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.'], ['/restaurants', "Find out when a guest is unhappy, while they're still at the table."]]) {
     for (const reducedMotion of ['no-preference', 'reduce']) {

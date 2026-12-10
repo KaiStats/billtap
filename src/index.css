@@ -403,6 +403,15 @@
   }
 }
 
+@utility animate-toast-in {
+  /* Another diner's claim, dropping in from the top edge (Claim). */
+  animation: toast-in 0.3s var(--ease-out) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+  }
+}
+
 @utility viewfinder {
   /*
    * Four gold corner brackets, the "line it up here" frame a camera app draws.
@@ -1372,6 +1381,10 @@
   @keyframes value-tick {
     from { opacity: 0.35; transform: translateY(6px); }
     to   { opacity: 1;    transform: translateY(0); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
 }
 

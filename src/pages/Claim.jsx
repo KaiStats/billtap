@@ -431,6 +431,21 @@ export default function Claim() {
    * than assertive, so a screen reader finishes announcing the item before
    * mentioning it.
    */
+  // The summary at the bottom grows with what it has to say (a pay sheet, a
+  // finish card, the keep-tracking card). The page reserves exactly its
+  // height, so the last dish can always scroll clear of it; a fixed 8rem left
+  // it under the bar once the bar was taller. (From Devin's #159.)
+  const pageRef = useRef(null);
+  const summaryRef = useRef(null);
+  useEffect(() => {
+    const bar = summaryRef.current;
+    const page = pageRef.current;
+    if (!bar || !page || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => { page.style.paddingBottom = `${bar.offsetHeight + 16}px`; });
+    ro.observe(bar);
+    return () => ro.disconnect();
+  });
+
   const [taken, setTaken] = useState(null);
   const takenTimer = useRef(null);
 
@@ -439,6 +454,38 @@ export default function Claim() {
     clearTimeout(takenTimer.current);
     takenTimer.current = setTimeout(() => setTaken(null), 4000);
   };
+
+  // Another diner's taps, said on screen: "Alice took Onion Soup", or "Alice
+  // took 3 dishes" after a Claim all. Diffed from the live read, so only
+  // claims that arrive from someone else are named, never your own, and
+  // nothing is said on the first read. (From Devin's #159, which named only
+  // the first dish of a Claim all.)
+  const seenClaims = useRef(null);
+  useEffect(() => {
+    const list = session?.items;
+    if (!Array.isArray(list)) return;
+    const now = new Map(list.map((it) => [it.id, it.claimed_by || []]));
+    const before = seenClaims.current;
+    seenClaims.current = now;
+    if (!before) return;
+    const byPerson = new Map();
+    for (const it of list) {
+      const was = before.get(it.id) || [];
+      for (const pid of it.claimed_by || []) {
+        if (pid === myId || was.includes(pid)) continue;
+        byPerson.set(pid, [...(byPerson.get(pid) || []), it.name]);
+      }
+    }
+    const [first] = byPerson;
+    if (!first) return;
+    const [pid, dishes] = first;
+    const who = (session.participants || []).find((p) => p.participant_id === pid)?.name;
+    const what = dishes.length === 1 ? null : dishes.length;
+    announceTaken(who
+      ? (what ? t("{name} took {n} dishes", { name: who, n: what }) : t("{name} took {item}", { name: who, item: dishes[0] }))
+      : (what ? t("Someone took {n} dishes", { n: what }) : t("Someone took {item}", { item: dishes[0] })));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.items]);
 
   // Without this a pending timer fires on an unmounted component when somebody
   // navigates away mid-claim.
@@ -809,7 +856,7 @@ export default function Claim() {
   };
 
   return (
-    <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(8rem + env(safe-area-inset-bottom))" }}>
+    <div ref={pageRef} className="min-h-screen bg-background" style={{ paddingBottom: "calc(8rem + env(safe-area-inset-bottom))" }}>
       {/* Sticky Header */}
       {/* BillTap 2.0 (Figma "05 · Claim your items"): flat paper, not a
           gradient, so the gold of a claimed row is the only colour up here. */}
@@ -857,13 +904,16 @@ export default function Claim() {
       {splitMode === "itemized" && (
         <div className="max-w-lg mx-auto px-4 py-4 space-y-2">
           {/*
-            Reserved space is deliberate: appearing and disappearing text that
-            reflows the list would move the next item out from under a thumb
-            that is already on its way down.
+            A floating message, so another diner's tap never moves the list
+            under a thumb that is already on its way down. It used to keep a
+            line of empty space for this instead. (From Devin's #159.)
           */}
-          <div className="min-h-6" role="status" aria-live="polite">
+          <div role="status" aria-live="polite">
             {taken && (
-              <p className="text-sm font-semibold text-notice-ink">{taken}</p>
+              <p key={taken} className="animate-toast-in fixed inset-x-4 top-4 z-40 mx-auto flex w-fit max-w-md items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-surface">
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                <span className="truncate">{taken}</span>
+              </p>
             )}
           </div>
 
@@ -1262,6 +1312,7 @@ export default function Claim() {
 
       {/* Sticky Bottom Bar */}
       <div
+        ref={summaryRef}
         role="region"
         aria-label={t("Your bill summary")}
         className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill/95 backdrop-blur shadow-surface"
