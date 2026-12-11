@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { balances, normalizeEntry, simplifyDebts } from '../shared/group-ledger.js';
-import { groupOutstanding, groupStanding, netByCurrency, recentActivity, standingLines, totalsByCurrency } from '../shared/standing.js';
+import { entryEffect, groupOutstanding, groupStanding, netByCurrency, recentActivity, standingLines, totalsByCurrency } from '../shared/standing.js';
 
 const [ANA, BEN, CY] = ['m_ana', 'm_ben', 'm_cy'];
 const members = [{ id: ANA, name: 'Ana' }, { id: BEN, name: 'Ben' }, { id: CY, name: 'Cy' }];
@@ -103,4 +103,29 @@ test('outstanding in a group is the settle-up plan added up, and zero when squar
   const plan = simplifyDebts(balances(ids, entries), ids);
   assert.equal(groupOutstanding(flat, entries), plan.reduce((n, p) => n + p.cents, 0));
   assert.equal(groupOutstanding(flat, []), 0);
+});
+
+test('entryEffect says what one entry did to you, and agrees with balances()', () => {
+  const ids = [ANA, BEN, CY];
+  const lunch = normalizeEntry({ description: 'Lunch', amount: '90', paid_by: ANA, split: { mode: 'equal', members: ids } }, ids).entry;
+  assert.deepEqual(entryEffect(lunch, ANA), { kind: 'lent', cents: 6000 });
+  assert.deepEqual(entryEffect(lunch, BEN), { kind: 'borrowed', cents: 3000 });
+  for (const id of ids) {
+    const e = entryEffect(lunch, id);
+    const signed = e.kind === 'lent' ? e.cents : e.kind === 'borrowed' ? -e.cents : 0;
+    assert.equal(signed, balances(ids, [lunch])[id], `matches balances() for ${id}`);
+  }
+  // Paid exactly your share: nothing moves.
+  const even = normalizeEntry({ description: 'Taxi', amount: '30', paid_by: CY, split: { mode: 'equal', members: [CY] } }, ids).entry;
+  assert.deepEqual(entryEffect(even, CY), { kind: 'none', cents: 0 });
+  assert.deepEqual(entryEffect(even, ANA), { kind: 'none', cents: 0 });
+
+  const pay = normalizeEntry({ type: 'payment', amount: '30', from: BEN, to: ANA }, ids).entry;
+  assert.deepEqual(entryEffect(pay, BEN), { kind: 'paid', cents: 3000 });
+  assert.deepEqual(entryEffect(pay, ANA), { kind: 'received', cents: 3000 });
+  assert.deepEqual(entryEffect(pay, CY), { kind: 'none', cents: 0 });
+  // Reported, not confirmed: it is shown as waiting, never as money moved.
+  assert.deepEqual(entryEffect({ ...pay, status: 'reported' }, ANA), { kind: 'pending', cents: 3000 });
+  assert.deepEqual(entryEffect({ ...lunch, deleted_at: '2026-12-01' }, ANA), { kind: 'none', cents: 0 });
+  assert.deepEqual(entryEffect(lunch, null), { kind: 'none', cents: 0 });
 });

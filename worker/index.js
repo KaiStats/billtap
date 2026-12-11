@@ -140,6 +140,7 @@ const SPA_ROUTES = new Set([
   '/concepts/a',
   '/concepts/b',
   '/concepts/c',
+  '/concepts/d',
   '/login',
   '/register',
   // Both redirect to /login now — there is no password to reset. They stay

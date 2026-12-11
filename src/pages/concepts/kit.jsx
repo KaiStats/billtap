@@ -16,7 +16,7 @@ import { useMyGroups } from "@/lib/useMyGroups";
 import { useGroupsOverview } from "@/lib/useGroupsOverview";
 import { firstName as firstNameOf } from "@/lib/userName";
 import { categoryLabel, formatCents, localDate, nextDate, pendingPayments, spendingSummary } from "../../../shared/group-ledger.js";
-import { groupOutstanding, netByCurrency, standingLines, totalsByCurrency } from "../../../shared/standing.js";
+import { entryEffect, groupOutstanding, netByCurrency, standingLines, totalsByCurrency } from "../../../shared/standing.js";
 import { monthRange, periodChange, yourSpending } from "../../../shared/spending.js";
 
 export const KIND_ICON = { home: HomeIcon, trip: Plane, couple: Heart, other: Users };
@@ -82,6 +82,17 @@ export function useConceptData() {
     const lastMonth = months[4];
     const change = periodChange(thisMonth.total, lastMonth.total);
 
+    // Your share, day by day, for the last 30 days (Concept D's tick chart).
+    // Each day is one yourSpending() call over a one-day range: no arithmetic here.
+    const days = Array.from({ length: 30 }, (_, i) => {
+      const day = isoDay(Date.parse(`${today}T12:00:00Z`) - (29 - i) * DAY);
+      const by = yourSpending({ loaded, splits: mySplits, from: day, to: day }).currencies[cur];
+      return { day, total: by?.total || 0 };
+    });
+    const last7 = yourSpending({ loaded, splits: mySplits, from: days[23].day, to: today }).currencies[cur]?.total || 0;
+    const prior7 = yourSpending({ loaded, splits: mySplits, from: days[16].day, to: days[22].day }).currencies[cur]?.total || 0;
+    const weekChange = periodChange(last7, prior7);
+
     // Every entry, newest first, with names instead of ids.
     const timeline = loaded.flatMap(({ group, entries, me }) => {
       const nameOf = (id) => group.members.find((m) => m.id === id)?.name || "Someone";
@@ -105,6 +116,8 @@ export function useConceptData() {
           method: e.method || null,
           myShare: me && e.type === "expense" ? (Number(e.owed?.[me]) || 0) : null,
           split: Object.entries(e.owed || {}).map(([id, c]) => ({ id, name: nameOf(id), cents: Number(c) || 0 })),
+          // What this entry did to you (shared/standing.js), for Concept D's rows.
+          effect: entryEffect(e, me),
         };
       });
     }).sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
@@ -160,6 +173,7 @@ export function useConceptData() {
       today,
       cur, net, owed, owe,
       months, thisMonth, lastMonth, change,
+      days, last7, weekChange,
       timeline,
       spaces,
       attention,

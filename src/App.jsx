@@ -57,11 +57,12 @@ const Home        = lazy(() => import('@/pages/Home'));
 // Tablet and desktop navigation. Lazy: a guest scanning a table code on a
 // phone never draws it, so never downloads it.
 const SideNav = lazy(() => import('@/components/SideNav'));
-// Internal design concepts for review (Dec 2026), noindex: three directions
-// for the dashboard on real data. Each draws its own navigation.
+// Internal design concepts for review (Dec 2026), noindex: four directions
+// for the dashboard on real data (D, glass, added 11 Dec). Each draws its own navigation.
 const ConceptEditorial = lazyPage(() => import('@/pages/concepts/ConceptEditorial'));
 const ConceptWorkspace = lazyPage(() => import('@/pages/concepts/ConceptWorkspace'));
 const ConceptBanking = lazyPage(() => import('@/pages/concepts/ConceptBanking'));
+const ConceptGlass = lazyPage(() => import('@/pages/concepts/ConceptGlass'));
 const FrontPage   = lazyPage(() => import('@/pages/FrontPage'));
 const Restaurants = lazyPage(() => import('@/pages/Restaurants'));
 const TableEntry  = lazyPage(() => import('@/pages/TableEntry'));
@@ -325,6 +326,7 @@ const AuthenticatedApp = () => {
             <Route path="/concepts/a" element={<ConceptEditorial />} />
             <Route path="/concepts/b" element={<ConceptWorkspace />} />
             <Route path="/concepts/c" element={<ConceptBanking />} />
+            <Route path="/concepts/d" element={<ConceptGlass />} />
             <Route path="/about" element={<About />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/podium-alternative" element={<BlogPost01PodiumAlternative />} />

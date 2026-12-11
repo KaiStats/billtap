@@ -113,3 +113,35 @@ export function recentActivity(loaded, limit = 10) {
   }
   return items.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, limit);
 }
+
+/**
+ * What one entry did to member `me`'s position, for an activity row.
+ *
+ *   lent      an expense you paid more of than your share: others owe you `cents`
+ *   borrowed  an expense someone else covered: you owe `cents` more
+ *   paid      a payment you sent
+ *   received  a payment sent to you
+ *   pending   a payment reported but not confirmed, so it moves nothing yet
+ *   none      you are not in it, or it nets to zero
+ *
+ * The same arithmetic as balances() (paid minus owed), for one entry, so the
+ * row and the balance can never disagree.
+ *
+ * @param {{ type?: string, status?: string|null, deleted_at?: string|null, paid?: Record<string, number>, owed?: Record<string, number> }} e
+ * @param {string|null} me
+ * @returns {{ kind: 'lent'|'borrowed'|'paid'|'received'|'pending'|'none', cents: number }}
+ */
+export function entryEffect(e, me) {
+  if (!e || !me || e.deleted_at) return { kind: 'none', cents: 0 };
+  const paid = Number(e.paid?.[me]) || 0;
+  const owed = Number(e.owed?.[me]) || 0;
+  if (e.type === 'payment') {
+    if (!paid && !owed) return { kind: 'none', cents: 0 };
+    if (e.status === 'reported') return { kind: 'pending', cents: paid || owed };
+    return paid ? { kind: 'paid', cents: paid } : { kind: 'received', cents: owed };
+  }
+  const net = paid - owed;
+  if (net > 0) return { kind: 'lent', cents: net };
+  if (net < 0) return { kind: 'borrowed', cents: -net };
+  return { kind: 'none', cents: 0 };
+}

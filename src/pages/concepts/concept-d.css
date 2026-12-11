@@ -1,0 +1,145 @@
+/*
+ * Concept D — Glass (internal prototype, Dec 2026).
+ *
+ * Everything is scoped to [data-concept="d"] and imported only by
+ * ConceptGlass.jsx, so Vite ships it in that page's own chunk: no other page,
+ * and never the guest QR path, downloads it. The sky and the iridescent ribbon
+ * are drawn here in CSS and inline SVG (original art, no image files, no
+ * animation). Type is Outfit, already self-hosted in /fonts and only fetched by
+ * pages that use it.
+ */
+[data-concept="d"] {
+  --d-ink: #0f1113;
+  --d-ink-2: #545b62;
+  --d-ink-3: #7d848b;
+  --d-glass: rgba(255, 255, 255, 0.44);
+  --d-glass-solid: rgba(246, 249, 250, 0.94);
+  --d-glass-line: rgba(255, 255, 255, 0.78);
+  --d-glass-shadow: 0 28px 60px -30px rgba(36, 60, 82, 0.38), 0 2px 6px -2px rgba(36, 60, 82, 0.08);
+  --d-sheet: #ffffff;
+  --d-sheet-line: #eef0f2;
+  --d-chip: #f2f4f5;
+  --d-chip-hover: #e8ebed;
+  --d-up: #15803d;
+  --d-down: #c9372c;
+  --d-wait: #9a6a00;
+  --d-solid: #0f1113;
+  --d-on-solid: #ffffff;
+  --d-tick: #c9ced3;
+  --d-pill: #0f1113;
+  --d-on-pill: #ffffff;
+  --d-sky-1: #c4d8e4;
+  --d-sky-2: #dce8ee;
+  --d-sky-3: #eef2f2;
+  --d-sky-4: #f6f5f2;
+  --d-cloud: rgba(255, 255, 255, 0.85);
+  --d-cloud-soft: rgba(255, 255, 255, 0.55);
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  color: var(--d-ink);
+  font-family: 'Outfit', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.night [data-concept="d"] {
+  --d-ink: #f2f4f6;
+  --d-ink-2: #aab1b9;
+  --d-ink-3: #858d96;
+  --d-glass: rgba(255, 255, 255, 0.07);
+  --d-glass-solid: rgba(28, 33, 40, 0.95);
+  --d-glass-line: rgba(255, 255, 255, 0.13);
+  --d-glass-shadow: 0 28px 60px -30px rgba(0, 0, 0, 0.75), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
+  --d-sheet: #14171b;
+  --d-sheet-line: #23272d;
+  --d-chip: #1f2329;
+  --d-chip-hover: #2a2f36;
+  --d-up: #5fd394;
+  --d-down: #ff8a7e;
+  --d-wait: #f0c35a;
+  --d-solid: #f2f4f6;
+  --d-on-solid: #0f1113;
+  --d-tick: #3a4048;
+  --d-pill: #f2f4f6;
+  --d-on-pill: #0f1113;
+  --d-sky-1: #0c121a;
+  --d-sky-2: #121b26;
+  --d-sky-3: #18212c;
+  --d-sky-4: #12161c;
+  --d-cloud: rgba(150, 172, 200, 0.16);
+  --d-cloud-soft: rgba(150, 172, 200, 0.08);
+}
+
+/* The sky: a soft gradient and a few clouds, fixed behind everything. */
+[data-concept="d"] .d-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 16% at 78% 22%, var(--d-cloud) 0%, transparent 70%),
+    radial-gradient(30% 12% at 64% 26%, var(--d-cloud-soft) 0%, transparent 72%),
+    radial-gradient(44% 14% at 18% 46%, var(--d-cloud-soft) 0%, transparent 70%),
+    radial-gradient(60% 18% at 50% 64%, var(--d-cloud) 0%, transparent 70%),
+    radial-gradient(70% 22% at 30% 80%, var(--d-cloud-soft) 0%, transparent 72%),
+    linear-gradient(180deg, var(--d-sky-1) 0%, var(--d-sky-2) 34%, var(--d-sky-3) 62%, var(--d-sky-4) 100%);
+}
+
+/* The ribbon is quieter at night, so light text over it stays readable. */
+[data-concept="d"] .d-ribbon-glint { opacity: 0.8; }
+.night [data-concept="d"] .d-ribbon { opacity: 0.5; }
+.night [data-concept="d"] .d-ribbon-glint { opacity: 0.35; }
+
+/* Frosted glass. Only a few large surfaces use it: blur is not free. */
+[data-concept="d"] .d-glass {
+  background: var(--d-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: var(--d-glass-shadow), inset 0 0 0 1px var(--d-glass-line);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-concept="d"] .d-glass { background: var(--d-glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-concept="d"] .d-glass { background: var(--d-glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+[data-concept="d"] .d-sheet { background: var(--d-sheet); }
+[data-concept="d"] .d-chip { background: var(--d-chip); }
+[data-concept="d"] .d-chip:hover { background: var(--d-chip-hover); }
+[data-concept="d"] .d-solid { background: var(--d-solid); color: var(--d-on-solid); }
+[data-concept="d"] .d-line { border-color: var(--d-sheet-line); }
+[data-concept="d"] .d-ink { color: var(--d-ink); }
+[data-concept="d"] .d-ink-2 { color: var(--d-ink-2); }
+[data-concept="d"] .d-ink-3 { color: var(--d-ink-3); }
+[data-concept="d"] .d-up { color: var(--d-up); }
+[data-concept="d"] .d-down { color: var(--d-down); }
+[data-concept="d"] .d-wait { color: var(--d-wait); }
+[data-concept="d"] .d-pill { background: var(--d-pill); color: var(--d-on-pill); }
+
+/* Figures: tabular, light, a touch tight, like the reference's thin numerals. */
+[data-concept="d"] .d-figure {
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+[data-concept="d"] .d-num { font-variant-numeric: tabular-nums; }
+
+/* A gentle press, no motion for anyone who asked for none. */
+[data-concept="d"] .d-press { transition: transform 120ms ease, background-color 160ms ease, opacity 160ms ease; }
+[data-concept="d"] .d-press:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  [data-concept="d"] .d-press { transition: none; }
+  [data-concept="d"] .d-press:active { transform: none; }
+}
+
+[data-concept="d"] :focus-visible {
+  outline: 2px solid var(--d-ink);
+  outline-offset: 2px;
+}
+
+[data-concept="d"] .d-noscroll { scrollbar-width: none; }
+[data-concept="d"] .d-noscroll::-webkit-scrollbar { display: none; }

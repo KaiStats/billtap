@@ -138,3 +138,42 @@ Built on this branch, not merged, not deployed:
   Ask and add Members (an Expenses tab would duplicate Activity); the phone tab
   bar keeps Kai's 1 Dec labels (Home, Bills, Scan, Settle up, Profile); there is
   no Activity or Groups route, so the sidebar lists your groups instead.
+
+## Concept D, glass (11 Dec 2026, awaiting Kai's approval)
+
+- **What:** Kai's reference ("I want this"): airy glass on a soft sky, a frosted
+  balance card with an iridescent ribbon, pill actions and a black round "+",
+  a white activity sheet, a tick-bar and a wave chart with dark pills, groups
+  as a fanned stack of glass cards, a five-tab bar. Built at `/concepts/d`
+  (`src/pages/concepts/ConceptGlass.jsx`, `concept-d.css`) on the same real data
+  as A–C. A–C stay where they are.
+- **Original, not copied:** no third-party names or logos; category icons
+  instead of merchant logos; sky and ribbon are CSS and inline SVG drawn for
+  BillTap. Type is Outfit, already self-hosted.
+- **Reverses the reset rule** "no gradients as decoration": the sky and ribbon
+  are decoration by design. Needs Kai's explicit yes.
+- **Performance and guests:** the page's JS, CSS and art are one lazy chunk
+  (`ConceptGlass-*`); the entry bundle holds only its file name, and none of the
+  guest chunks (TableEntry, Claim, NewReceipt, RatingCapture) references it.
+  No animation library, no images, `backdrop-filter` on a handful of large
+  surfaces only, with solid fallbacks for no-blur and reduced transparency.
+- **Money:** new `entryEffect(entry, me)` in `shared/standing.js` (tested in
+  `src/standing.test.mjs`, agrees with `balances()`) labels each activity row
+  (you lent / you owe / paid you / waiting to confirm). The 30-day series in
+  `kit.jsx` is `yourSpending()` per day. No figure is computed in a component.
+  Settle up only opens `/people`; nothing marks anyone paid.
+
+## Must fix before any real build (found 11 Dec)
+
+- **The checkpoint's light tokens leak to the owner app and guest flow.**
+  `daf34fc` rewrote `.bright` globally (`--error-text`/`--money-owe`
+  #c93b30 → #b0443a, `--destructive`, ink, owed green). `/restaurant-dashboard`,
+  `/new`, `/r/*`, `/claim`, `/new-receipt` and the public pages are all
+  `.bright`, so their colours changed too. That breaks "restaurants later".
+  `scripts/ui.browser.mjs` "owner numbers are coloured by what they mean"
+  fails on it. Fix: scope the new consumer tokens to consumer pages only.
+- **`scripts/groups.browser.mjs` family-trip test** expects "You're owed
+  $1,000.00" in that order; the checkpoint's group header puts the figure
+  first. Update the test when the group screen's final design is approved.
+- Suites on the branch at `3580ff1` and after Concept D: unit 1575 pass,
+  boundaries 62, lint 0, typecheck 0, UI 217/219 (the two above), e2e 11/11.
