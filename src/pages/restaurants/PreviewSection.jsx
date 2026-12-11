@@ -50,8 +50,8 @@ const SAMPLE_TICKET = { table: "12", server: "Ana", number: "1047", total: "86.4
 
 function SampleLabel() {
   return (
-    <span className="text-sm font-medium px-2.5 py-1 rounded-lg"
-      style={{ background: "hsl(var(--secondary))", color: "var(--text-primary)" }}>
+    <span className="rst-eyebrow px-2.5 py-1 rounded-full"
+      style={{ background: "rgba(240,180,41,.16)", color: "var(--notice-text)", border: "1px solid rgba(240,180,41,.4)" }}>
       Sample numbers
     </span>
   );
@@ -59,11 +59,12 @@ function SampleLabel() {
 
 function Panel({ title, children, id }) {
   return (
-    <div data-sample-panel={id} className="pt-5 border-t-2" style={{ borderColor: "var(--text-primary)" }}>
+    <div data-sample-panel={id} className="h-full rounded-2xl p-5 sm:p-6"
+      style={{ background: "hsl(var(--background))", border: "1px solid var(--card-edge)", boxShadow: "var(--card-shadow)" }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-xl font-bold">{title}</h3>
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{SAMPLE_RESTAURANT}</p>
+          <p className="text-xs font-semibold" style={{ color: "var(--text-tertiary)" }}>{SAMPLE_RESTAURANT}</p>
+          <h3 className="text-lg font-bold">{title}</h3>
         </div>
         <SampleLabel />
       </div>
@@ -83,14 +84,15 @@ export default function PreviewSection() {
   return (
     <section id="screens" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
       <Reveal>
-        <h2 className="font-display text-[clamp(2.1rem,4.8vw,3.4rem)] leading-[1.05]">Your dashboard, the night it pays for itself.</h2>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+        <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>What you see</p>
+        <h2 className="mt-3 font-display text-3xl sm:text-5xl leading-[1.05]">Your dashboard, the night it pays for itself.</h2>
+        <p className="mt-4 max-w-2xl text-base font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           These are the real screens, filled in with a sample restaurant. Tap &ldquo;I&apos;m handling it&rdquo; on the card:
           that is what your manager does when the alert comes in.
         </p>
       </Reveal>
 
-      <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-12 gap-y-14 items-start">
+      <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-5">
         <Reveal>
           <Panel id="overview" title="Overview">
             <div className="mt-5 grid grid-cols-2 gap-3">

@@ -39,7 +39,7 @@ export default function GuestRecoveryAudit() {
       />
       <div className="max-w-3xl mx-auto px-5 sm:px-8 pt-20 pb-20">
         <Link to="/restaurants" className="text-sm hover:underline" style={{ color: "var(--notice-text)" }}>BillTap for restaurants</Link>
-        <p className="mt-10 text-xs font-semibold" style={{ color: "var(--error-text)" }}>The 5-minute Guest Recovery Audit</p>
+        <p className="mt-10 text-xs uppercase tracking-[.14em] font-semibold" style={{ color: "var(--error-text)" }}>The 5-minute Guest Recovery Audit</p>
         <h1 className="mt-3 font-display leading-[1.04]" style={{ fontSize: "clamp(2.2rem, 5.6vw, 3.8rem)" }}>
           How many guests is your restaurant losing without knowing it?
         </h1>
@@ -51,7 +51,7 @@ export default function GuestRecoveryAudit() {
         <ol className="mt-12 space-y-4">
           {QUESTIONS.map(([k, q], i) => (
             <li key={k} className="p-5 sm:p-6 rounded-2xl" style={{ background: "var(--card-fill)", border: `1px solid ${answers[i] === "no" ? "rgba(229,72,77,.45)" : "var(--card-edge)"}` }}>
-              <p className="text-xs font-bold" style={{ color: "var(--notice-text)" }}>{i + 1}. {k}</p>
+              <p className="text-xs font-bold uppercase tracking-[.12em]" style={{ color: "var(--notice-text)" }}>{i + 1}. {k}</p>
               <p className="mt-2 text-base leading-relaxed">{q}</p>
               <div className="mt-4 flex gap-2" role="group" aria-label={k}>
                 {[["yes", "Yes"], ["no", "No / not sure"]].map(([v, label]) => (

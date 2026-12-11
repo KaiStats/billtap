@@ -3,6 +3,7 @@ import { Check, Mail, Star } from "lucide-react";
 import { NOTE_MAX, OUTCOMES, issueLabel, outcomeLabel } from "../../../shared/guest-recovery.js";
 import { formatWhen } from "@/lib/ownerTime";
 import StatusChip from "./StatusChip.jsx";
+import { BorderBeam } from "@/components/magicui/border-beam";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Button } from "@/components/ui/button";
 
@@ -54,9 +55,14 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
     ? "border-2 border-primary"
     : settled ? "border border-card-edge" : "border border-destructive/60";
   const outcomesId = `outcomes-${r.id}`;
+  // Magic UI (BillTap 2.0, owner screens only): a beam travels the red edge
+  // while nobody has picked the guest up, and stops the moment someone taps
+  // "I'm handling it". Motion means "still waiting on you", nothing else.
+  const waiting = !settled && !r.recovery_status;
 
   return (
     <article id={`rating-${r.id}`} className={`relative p-4 sm:p-5 rounded-2xl bg-card-fill shadow-surface ${edge}`}>
+      {waiting && <BorderBeam size={90} duration={7} borderWidth={2} colorFrom="#E5484D" colorTo="#F0B429" />}
       <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
         <span className="flex items-center gap-0.5" role="img" aria-label={`${r.stars} of 5 stars`}>
           {Array.from({ length: 5 }).map((_, i) => (
@@ -71,7 +77,7 @@ export default function IssueCard({ rating: r, ticket = null, focused = false, b
         {r.issue && (
           <span className="text-sm font-bold text-ink">{issueLabel(r.issue)}</span>
         )}
-        <span className="ml-auto text-xs tabular-nums text-ink-2 whitespace-nowrap">{formatWhen(r.created_at)}</span>
+        <span className="ml-auto mono text-xs text-ink-2 whitespace-nowrap">{formatWhen(r.created_at)}</span>
       </div>
 
       {where && <p className="mt-2 text-sm text-ink-2" data-ticket>{where}</p>}
@@ -188,7 +194,7 @@ function RecoveryHistory({ ratingId, events, onAddNote }) {
           <ol className="mt-2 space-y-3">
             {events.map((ev, i) => (
               <li key={ev.id || i} className="text-sm" data-event={ev.kind}>
-                <span className="block text-xs tabular-nums text-ink-2">{formatWhen(ev.created_at)}</span>
+                <span className="block mono text-xs text-ink-2">{formatWhen(ev.created_at)}</span>
                 {ev.kind === "note"
                   ? <span className="block whitespace-pre-wrap break-words text-ink">{ev.note}</span>
                   : <span className="block text-ink-2">Marked <strong className="text-ink">{outcomeLabel(ev.status)}</strong></span>}

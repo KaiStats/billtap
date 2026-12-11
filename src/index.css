@@ -1,10 +1,7 @@
-/* Hallmark · redesign: full on /, /restaurants, /about, /blog; polish on the app screens · theme: brand (gold #f0b429 on warm paper, ink; Inter Tight, Inter, JetBrains Mono, kept from docs/THEME.md) · genre: editorial · job: sign up (diners split a bill, owners start the trial) · signature: the working table on /, the real alert card on /restaurants */
+/* Hallmark · redesign: full on /, /about, /blog; polish on the app screens; /restaurants and every [data-fluid-type] restaurant page restored to main as a separate product (Kai, 11 Dec 2026) · theme: brand (gold #f0b429 on warm paper, ink; Inter Tight, Inter, JetBrains Mono, kept from docs/THEME.md) · genre: editorial · job: sign up (diners split a bill, owners start the trial) · signature: the working table on / */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the type and palette are Kai's locked system, so the change is composition and removal */
 /* Hallmark · open 48 · the linter rejects a waiver (Floor). Every flagged literal is a custom property inside the .bright or .dark theme block the Worker sets (shared/theme.js); the linter only reads :root and [data-theme] as token blocks. Clearing it means moving the theme switch to a data-theme attribute. */
-/* Hallmark · dropped #how-it-works · the hero link to the section that starts directly under the hero */
-/* Hallmark · reworded "$149/month" to "Your Guest Recovery System" over "$149 a month" · 9: the eyebrow became the heading, the price its object */
 /* Hallmark · hero-review: none (not run on this redesign) · finish-review: subagent · 8 findings · 7 resolved 1 partial (85: the updates form moved into the footer, the linter still reads it as the close) · gap: no hero review; skip link checked by hand, on top when focused on all 5 routes */
-/* Hallmark · reworded "This isn't review software. It's how you stop losing guests you never knew were unhappy." to "Stop losing guests you never knew were unhappy." · 19 names the not-X-but-Y opener */
 /*
  * ── Self-hosted type ────────────────────────────────────────────────────────
  *
@@ -1043,11 +1040,19 @@
     letter-spacing: -0.02em;
   }
   h1, .h1 { letter-spacing: -0.035em; }
-  h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
-  p { text-wrap: pretty; }
+  /* billtap.app only. The restaurant side (every page rooted in
+     [data-fluid-type]: /restaurants, the audit, the flyer, the tent) is a
+     separate product and keeps its original look (Kai, 11 Dec 2026). */
+  :where(h1, h2, h3):not([data-fluid-type] *) { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+  p:not([data-fluid-type] *) { text-wrap: pretty; }
   html { overflow-x: clip; }
-  ::selection { background: hsl(var(--brand-muted)); color: var(--text-primary); }
-  .bright { caret-color: hsl(var(--ring)); accent-color: hsl(var(--primary)); scrollbar-color: hsl(var(--input)) transparent; }
+  body:not(:has([data-fluid-type])) ::selection { background: hsl(var(--brand-muted)); color: var(--text-primary); }
+  html.bright:not(:has([data-fluid-type])) { caret-color: hsl(var(--ring)); accent-color: hsl(var(--primary)); scrollbar-color: hsl(var(--input)) transparent; }
+
+  /* The restaurant side keeps the tokens, labels and disabled state it was
+     built with; the redesign of billtap.app does not reach it. */
+  [data-fluid-type] { --input: 41 35% 79%; --ring: 41 84% 43%; }
+  [data-fluid-type] button:disabled, [data-fluid-type] input:disabled { opacity: 0.7; cursor: auto; }
 
   /* Fluid Container Widths */
   .container {
@@ -1510,3 +1515,7 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
 .bright .kind-couple { background: hsl(var(--cat-pink)); }
 .bright .kind-other { background: hsl(var(--cat-violet)); }
 
+/* Unlayered on purpose: it has to beat the label's Tailwind utilities, which
+   live in @layer utilities. The restaurant side ([data-fluid-type]) keeps its
+   original tracked-capital labels; see SectionLabel. */
+[data-fluid-type] .section-label { font-size: 0.75rem; line-height: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }

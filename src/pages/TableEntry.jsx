@@ -387,7 +387,7 @@ export default function TableEntry({ rateFirst = false }) {
             {restaurant.name.trim().charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-ink-3">{t("You're at")}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-3">{t("You're at")}</p>
             <h1 className="truncate font-display text-xl font-bold leading-tight text-ink">{restaurant.name}</h1>
           </div>
         </header>

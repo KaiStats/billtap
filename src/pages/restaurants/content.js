@@ -23,7 +23,7 @@ export const PILLARS = [
     // print it, say it out loud, and put it in a marketplace application.
     kicker: "While they're still there",
     title: "Recover the guest before they walk out",
-    desc: "A guest recovery alert the moment someone rates you low, with the table and what went wrong, while a manager can still walk over and fix it in person.",
+    desc: "A guest recovery alert the moment someone rates you low — with the table and what went wrong — while a manager can still walk over and fix it in person.",
   },
   {
     icon: Star,
@@ -32,7 +32,7 @@ export const PILLARS = [
     alt: "A guest's hand tapping a star rating on their phone over a table set with dessert and wine.",
     kicker: "Genuine, never gated",
     title: "More genuine Google reviews",
-    desc: "Every guest gets a one-tap route to your listing the moment they finish, happy or not. No staff asking.",
+    desc: "Every guest gets a one-tap route to your listing the moment they finish — happy or not. No staff asking.",
   },
   {
     icon: Mail,
@@ -41,7 +41,7 @@ export const PILLARS = [
     alt: "A long communal table full of guests dining together by candlelight.",
     kicker: "Every service",
     title: "Build a customer list every night",
-    desc: "Guests opt in at checkout. Those emails become your list, for promos, events, and bringing them back.",
+    desc: "Guests opt in at checkout. Those emails become your list — for promos, events, and bringing them back.",
   },
   {
     icon: BarChart3,
@@ -134,7 +134,7 @@ export const REPORT_SAMPLE = [
 export const FAQ = [
   {
     q: "Does BillTap replace my POS?",
-    a: "No. BillTap runs alongside whatever you already use: Toast, Clover, Square, anything. There's no integration, no new hardware, and no changes to how your kitchen or servers ring in orders.",
+    a: "No. BillTap runs alongside whatever you already use — Toast, Clover, Square, anything. There's no integration, no new hardware, and no changes to how your kitchen or servers ring in orders.",
   },
   {
     q: "What does my staff have to do differently?",
@@ -153,24 +153,24 @@ export const FAQ = [
      * BillTap is not for them and closes the tab — and they are wrong, but
      * nothing here was telling them so.
      */
-    q: "We're counter service: guests pay before they get their food. Does this work?",
-    a: "Yes, and it's the simpler half of what we do. There's no check to split, so the code doesn't go on a table tent. It goes where the meal ends: the order-number card, the cup, the takeout bag, the receipt footer, a sticker by the bins on the way out. One scan, five stars, done. Put it anywhere except the register: ask at the register and you're asking about food nobody has eaten yet. And the alert matters more in your room than in a dining room: you have no server walking back to ask how everything is, so an unhappy guest usually leaves without a word. This is the thing that tells you right away: usually before they've left.",
+    q: "We're counter service — guests pay before they get their food. Does this work?",
+    a: "Yes, and it's the simpler half of what we do. There's no check to split, so the code doesn't go on a table tent — it goes where the meal ends: the order-number card, the cup, the takeout bag, the receipt footer, a sticker by the bins on the way out. One scan, five stars, done. Put it anywhere except the register: ask at the register and you're asking about food nobody has eaten yet. And the alert matters more in your room than in a dining room — you have no server walking back to ask how everything is, so an unhappy guest usually leaves without a word. This is the thing that tells you right away — usually before they've left.",
   },
   {
     q: "Isn't this just another review tool?",
-    a: "No. Review tools ask for reviews after the guest has gone. BillTap is a guest recovery system: it asks every guest as they finish, and when someone has a bad experience it alerts your manager with the table and what went wrong while they're still in the room: so you can recover the guest before it becomes a bad review or a lost regular. The genuine Google reviews are a by-product, and every guest gets the same button whatever they rated.",
+    a: "No. Review tools ask for reviews after the guest has gone. BillTap is a guest recovery system: it asks every guest as they finish, and when someone has a bad experience it alerts your manager with the table and what went wrong while they're still in the room — so you can recover the guest before it becomes a bad review or a lost regular. The genuine Google reviews are a by-product, and every guest gets the same button whatever they rated.",
   },
   {
     q: "Does this actually help us turn tables faster?",
-    a: "At a table-service restaurant, yes: here's how. The slowest stretch of a table is usually the end: guests wait to flag the server, wait for the check, work out who owes what, wait for cards to be run, and wait again to sign. With BillTap they split on their own phones the moment they're ready, so the check doesn't sit on the table and nobody holds the server up doing math. How many minutes that frees depends on your room, so we won't quote you a number we haven't timed: the calculator on this page runs it on yours. It matters most on a busy night with a wait at the door. Counter service already turns on its own, so there it's all about the reviews.",
+    a: "At a table-service restaurant, yes — here's how. The slowest stretch of a table is usually the end: guests wait to flag the server, wait for the check, work out who owes what, wait for cards to be run, and wait again to sign. With BillTap they split on their own phones the moment they're ready, so the check doesn't sit on the table and nobody holds the server up doing math. How many minutes that frees depends on your room, so we won't quote you a number we haven't timed — the calculator on this page runs it on yours. It matters most on a busy night with a wait at the door. Counter service already turns on its own, so there it's all about the reviews.",
   },
   {
     q: "Where do the reviews actually go?",
-    a: "Straight to your Google Business Profile: the same place customers already look you up. Every guest gets a one-tap link the moment they finish, not just the happy ones.",
+    a: "Straight to your Google Business Profile — the same place customers already look you up. Every guest gets a one-tap link the moment they finish — not just the happy ones.",
   },
   {
     q: "What happens if a guest leaves a bad rating?",
-    a: "Every guest gets the same Google link: nothing is gated or hidden by rating. A low rating instead emails you right away, often while the guest is still there, so a manager can walk over and make it right in person.",
+    a: "Every guest gets the same Google link — nothing is gated or hidden by rating. A low rating instead emails you right away, often while the guest is still there, so a manager can walk over and make it right in person.",
   },
   {
     q: "I have more than one location. How does pricing work?",
@@ -178,7 +178,7 @@ export const FAQ = [
   },
   {
     q: "Can I cancel anytime?",
-    a: "Yes. Start with a 30-day free trial, and once you're on a plan, $149, $249 or $349 a month, you can cancel whenever: click \"Manage billing or cancel\" on your dashboard, or email hello@billtap.app or call (702) 844-0938 and it's done the same day. No contract, no cancellation fee.",
+    a: "Yes. Start with a 30-day free trial, and once you're on a plan — $149, $249 or $349 a month — you can cancel whenever: click \"Manage billing or cancel\" on your dashboard, or email hello@billtap.app or call (702) 844-0938 and it's done the same day. No contract, no cancellation fee.",
   },
   {
     q: "What is Financial Intelligence?",
@@ -186,7 +186,7 @@ export const FAQ = [
   },
   {
     q: "What happens to the financial files I upload?",
-    a: "They're stored privately to your account: only you see them. You can delete any file yourself, and the originals are deleted automatically after 90 days. The figures you confirmed stay.",
+    a: "They're stored privately to your account — only you see them. You can delete any file yourself, and the originals are deleted automatically after 90 days. The figures you confirmed stay.",
   },
   {
     q: "Do guests pay you through BillTap?",
@@ -223,7 +223,7 @@ export const ROLES = {
       "Hear about a bad experience while you can still fix it",
       "A monthly report: recovery rate, top problems, worst shift",
       "A guest email list, built every service",
-      "$149 flat a month: no contract, no new hardware",
+      "$149 flat a month — no contract, no new hardware",
       "Add Financial Intelligence: prime cost, labor and margin from your P&L",
     ],
   },
@@ -235,12 +235,24 @@ export const ROLES = {
  * comparison lives in /blog/podium-alternative.
  */
 export const COMPARE = [
-  ["Can catch the problem while the guest is still there", "Rarely: they ask after the visit", "Yes, often"],
+  ["Can catch the problem while the guest is still there", "Rarely — they ask after the visit", "Yes, often"],
   ["Real-time alert with the table number", "No", "Yes"],
   ["Staff has to do something new", "Often", "No"],
   ["Hides the Google link from unhappy guests", "Some still do", "Never"],
-  ["Needs a POS integration", "Often", "No: works beside any POS"],
+  ["Needs a POS integration", "Often", "No — works beside any POS"],
   ["Price", "Varies, often with a contract", "$149/month flat"],
+];
+
+/**
+ * The 20-second demo, as a looping animation rather than a video file: four
+ * frames — scan, split, rate, owner alert — cycling on a phone. No download,
+ * no autoplay-policy fights, and it stops cycling for reduced-motion users.
+ */
+export const DEMO_STEPS = [
+  { label: "1 · Scan", title: "Guest scans the table tent", body: "No app. The check opens on their phone." },
+  { label: "2 · Split", title: "Everyone pays their share", body: "They split and settle the moment they're ready — no waiting on the folder." },
+  { label: "3 · Rate", title: "One tap: how was it?", body: "Every guest gets the same one-tap route to your Google listing." },
+  { label: "4 · Recover", title: "Your manager gets a recovery alert", body: "Table 12 — 2★ — \u201cWaited 25 minutes for mains.\u201d A manager walks over while the guest is still there." },
 ];
 
 /**
@@ -274,7 +286,7 @@ export const FINANCE_SAMPLE = [
 ];
 
 export const FINANCE_STEPS = [
-  { t: "Upload", d: "A month's P&L, payroll report or bank export: PDF, CSV or Excel. Several files for one month are fine." },
+  { t: "Upload", d: "A month's P&L, payroll report or bank export — PDF, CSV or Excel. Several files for one month are fine." },
   { t: "Confirm", d: "BillTap's AI reads it into a draft. You check the figures and confirm. Nothing counts until you do." },
-  { t: "See it", d: "Prime cost, labor and margin, month over month, next to your guest ratings, and in your first-of-the-month email." },
+  { t: "See it", d: "Prime cost, labor and margin, month over month, next to your guest ratings — and in your first-of-the-month email." },
 ];
