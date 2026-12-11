@@ -165,7 +165,12 @@ Built on this branch, not merged, not deployed:
 
 ## Must fix before any real build (found 11 Dec)
 
-- **The checkpoint's light tokens leak to the owner app and guest flow.**
+- **FIXED 11 Dec (after Kai approved Concept D):** `.bright` is back to main's
+  values for every page; the redesign's values live in `.bright.consumer`,
+  and `<html>` carries `consumer` only where `nightCapable()` is true (Worker
+  first paint, ThemeProvider, RouteTheme). Locked by a new test in
+  `src/theme.test.mjs`; the owner colour browser test passes again.
+- **(was) The checkpoint's light tokens leak to the owner app and guest flow.**
   `daf34fc` rewrote `.bright` globally (`--error-text`/`--money-owe`
   #c93b30 → #b0443a, `--destructive`, ink, owed green). `/restaurant-dashboard`,
   `/new`, `/r/*`, `/claim`, `/new-receipt` and the public pages are all

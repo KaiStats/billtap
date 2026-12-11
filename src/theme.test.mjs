@@ -45,7 +45,7 @@ test('the first-paint rewrite matches the shell exactly, swaps class and colour,
   const res = new Response(html, { status: 200, headers: { 'content-type': 'text/html', etag: '"abc"' } });
   const out = await withPageTheme(res, '/groups');
   const body = await out.text();
-  assert.ok(body.includes('<html lang="en" class="bright">'));
+  assert.ok(body.includes('<html lang="en" class="bright consumer">'));
   assert.ok(body.includes(`<meta name="theme-color" content="${THEME_COLOR.bright}" />`));
   assert.equal(out.headers.get('etag'), null, 'one asset, two bodies: no ETag');
 
@@ -128,12 +128,26 @@ test('first paint: dark when chosen on an app page, light on a guest page whatev
 
   const dark = await page('/home', 'bt_theme=dark');
   const body = await dark.text();
-  assert.ok(body.includes('<html lang="en" class="bright night">'));
+  assert.ok(body.includes('<html lang="en" class="bright consumer night">'));
   assert.ok(body.includes(`<meta name="theme-color" content="${THEME_COLOR.night}" />`));
   assert.match(dark.headers.get('vary') || '', /Cookie/i, 'one URL, two bodies: caches must key on the cookie');
 
-  assert.ok((await (await page('/home', 'bt_theme=light')).text()).includes('<html lang="en" class="bright">'));
-  assert.ok((await (await page('/g/g_abc', null)).text()).includes('<html lang="en" class="bright">'));
+  assert.ok((await (await page('/home', 'bt_theme=light')).text()).includes('<html lang="en" class="bright consumer">'));
+  assert.ok((await (await page('/g/g_abc', null)).text()).includes('<html lang="en" class="bright consumer">'));
   // A guest who once chose dark in the app still gets the light split at a restaurant.
   assert.ok((await (await page('/claim', 'bt_theme=dark')).text()).includes('<html lang="en" class="bright">'));
+});
+
+test('the consumer redesign colours stay on consumer pages: owner app, guest flow and public pages get plain bright', async () => {
+  // .bright.consumer in src/index.css restyles the consumer app (Dec 2026). The
+  // owner app, the split at a restaurant and the public pages keep .bright as it
+  // was until their own phase, so their first paint must not carry "consumer".
+  const html = read('index.html');
+  const page = async (route) => (await withPageTheme(new Response(html, { status: 200 }), route, new Request('https://billtap.app/x'))).text();
+  for (const route of ['/restaurant-dashboard', '/new', '/r/some-place', '/claim', '/new-receipt', '/', '/login']) {
+    assert.ok((await page(route)).includes('<html lang="en" class="bright">'), route);
+  }
+  for (const route of ['/home', '/groups', '/people', '/g/g_abc', '/concepts/d']) {
+    assert.ok((await page(route)).includes('<html lang="en" class="bright consumer">'), route);
+  }
 });

@@ -355,10 +355,14 @@ const HTML_SECURITY_HEADERS = {
 export async function withPageTheme(response, route, request = null) {
   if (themeForPath(route) !== 'bright' || response.status !== 200) return response;
   // The person's dark-theme choice, on the pages that have one (shared/theme.js).
-  const night = nightCapable(route) && prefersNight(request?.headers?.get('cookie'));
+  const consumer = nightCapable(route);
+  const night = consumer && prefersNight(request?.headers?.get('cookie'));
+  // "consumer" carries the redesign's light values (.bright.consumer): the
+  // consumer app only, never the owner app or the guest flow at a restaurant.
+  const cls = ['bright', consumer && 'consumer', night && 'night'].filter(Boolean).join(' ');
   const html = await response.text();
   const body = html
-    .replace('<html lang="en" class="dark">', `<html lang="en" class="${night ? 'bright night' : 'bright'}">`)
+    .replace('<html lang="en" class="dark">', `<html lang="en" class="${cls}">`)
     .replace(`<meta name="theme-color" content="${THEME_COLOR.dark}" />`, `<meta name="theme-color" content="${night ? THEME_COLOR.night : THEME_COLOR.bright}" />`);
   const headers = new Headers(response.headers);
   headers.delete('content-length');

@@ -18,7 +18,7 @@ export default function RouteTheme() {
   const [pref, setPref] = useState(getThemePreference);
   useEffect(() => onThemePreferenceChange(() => setPref(getThemePreference())), []);
   useLayoutEffect(() => {
-    applyTheme(themeForPath(pathname), pref === "dark" && nightCapable(pathname));
+    applyTheme(themeForPath(pathname), pref === "dark" && nightCapable(pathname), nightCapable(pathname));
   }, [pathname, pref]);
   return null;
 }

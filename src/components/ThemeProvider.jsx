@@ -24,11 +24,14 @@ import { getThemePreference } from "@/lib/themePreference";
  * correct before React mounts; this keeps it correct afterwards, and
  * RouteTheme keeps it correct on navigation.
  */
-export function applyTheme(theme, night = false) {
+export function applyTheme(theme, night = false, consumer = false) {
   const root = document.documentElement;
   const isNight = theme === "bright" && night;
   root.classList.toggle("bright", theme === "bright");
   root.classList.toggle("dark", theme !== "bright");
+  // The consumer redesign's light values (.bright.consumer in src/index.css):
+  // only on the consumer app, so the owner app and the guest flow keep theirs.
+  root.classList.toggle("consumer", theme === "bright" && consumer);
   // The consumer app's dark theme (premium redesign): .bright.night in
   // src/index.css, only where shared/theme.js says the page has one.
   root.classList.toggle("night", isNight);
@@ -51,7 +54,7 @@ export default /** @param {{ children?: any, [key: string]: any }} props */
 function ThemeProvider({ children }) {
   useEffect(() => {
     const path = window.location.pathname;
-    applyTheme(themeForPath(path), nightCapable(path) && getThemePreference() === "dark");
+    applyTheme(themeForPath(path), nightCapable(path) && getThemePreference() === "dark", nightCapable(path));
   }, []);
 
   return children;
