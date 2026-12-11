@@ -1,15 +1,15 @@
 /**
  * Concept D — Glass (internal prototype, Dec 2026).
  *
- * Kai's reference: an airy, frosted money app on a soft sky. A glass balance
+ * Kai's reference: an airy, frosted money app on a soft sky. A frosted balance
  * card with an iridescent ribbon, pill actions and a black round "+", a white
  * activity sheet, a tick-bar and a wave chart with dark pills, and groups as a
- * fanned stack of glass cards. This is BillTap's own version of that idea: no
+ * fanned stack of frosted cards. This is BillTap's own version of that idea: no
  * borrowed names or logos, original sky and ribbon art (concept-d.css, inline
  * SVG), and BillTap's words for BillTap's money (what comes back, what you owe).
  *
  * Phone: three views (Home, Insights, Groups) under a five-tab bar. Tablet and
- * desktop: one composed page with a floating glass pill nav.
+ * desktop: one composed page with a floating frosted pill nav.
  *
  * Real data through ./kit.jsx and shared/; nothing here writes, and no button
  * here records a payment: Settle up only opens the screen where you choose to.
@@ -24,41 +24,10 @@ import Seo from "@/components/Seo";
 import ThemeSwitcher from "@/components/ui/theme-switcher";
 import { Avatar } from "@/components/groups/ui";
 import { CAT_ICON, KIND_ICON, KIND_LABEL, byDay, money, shortDate, useConceptData } from "./kit";
+import GlassRibbon from "@/components/glass/GlassRibbon";
 import "./concept-d.css";
 
 const HIDDEN = "••••••";
-
-/** The iridescent ribbon: soft pastel bands, blurred. Original art, inline. */
-function Ribbon({ className = "", id }) {
-  return (
-    <svg viewBox="0 0 320 220" className={`d-ribbon ${className}`} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`${id}-a`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#ffd1a8" />
-          <stop offset="0.45" stopColor="#f7a8cf" />
-          <stop offset="1" stopColor="#c9b8ff" />
-        </linearGradient>
-        <linearGradient id={`${id}-b`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#bfeedd" />
-          <stop offset="0.5" stopColor="#fbe4a6" />
-          <stop offset="1" stopColor="#f6a6c4" />
-        </linearGradient>
-        <filter id={`${id}-blur`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" /></filter>
-        <filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" /></filter>
-      </defs>
-      <g filter={`url(#${id}-blur)`} opacity="0.75">
-        <path d="M40 210 C 120 150, 170 120, 300 30 L 320 60 C 210 140, 150 180, 90 220 Z" fill={`url(#${id}-a)`} />
-        <path d="M110 220 C 170 170, 230 120, 320 90 L 320 130 C 250 160, 200 190, 160 220 Z" fill={`url(#${id}-b)`} />
-      </g>
-      <g filter={`url(#${id}-soft)`} opacity="0.9" fill="none" strokeLinecap="round">
-        <path d="M70 214 C 150 156, 200 118, 306 44" stroke={`url(#${id}-a)`} strokeWidth="5" />
-        <path d="M96 218 C 170 164, 222 128, 314 74" stroke={`url(#${id}-b)`} strokeWidth="3.5" />
-        <path d="M128 220 C 190 176, 240 142, 318 106" stroke={`url(#${id}-a)`} strokeWidth="2.5" />
-        <path d="M58 206 C 132 152, 186 108, 296 22" stroke="#ffffff" strokeWidth="1.6" className="d-ribbon-glint" />
-      </g>
-    </svg>
-  );
-}
 
 /** A round category tile, no brand logos: the category's icon on a soft chip. */
 function CatDot({ category, size = 44 }) {
@@ -86,7 +55,7 @@ function effectLabel(effect, currency) {
 function IconButton({ label, onClick = undefined, children, solid = false, size = 44 }) {
   return (
     <button type="button" aria-label={label} onClick={onClick} data-no-constraint
-      className={`d-press flex shrink-0 items-center justify-center rounded-full ${solid ? "d-solid" : "d-glass d-ink"}`} style={{ width: size, height: size }}>
+      className={`frost-press flex shrink-0 items-center justify-center rounded-full ${solid ? "d-solid" : "frost d-ink"}`} style={{ width: size, height: size }}>
       {children}
     </button>
   );
@@ -99,20 +68,20 @@ function BalanceCard({ d, hidden, onToggle }) {
   return (
     <div className="relative">
       {/* A second card peeking behind, as in a wallet: purely decorative. */}
-      <div aria-hidden="true" className="d-glass absolute inset-y-4 -right-3 left-8 rounded-[30px] opacity-70" />
-      <section aria-label="Your balance" className="d-glass relative overflow-hidden rounded-[30px] p-6">
-        <Ribbon id="ribbon-home" className="pointer-events-none absolute -bottom-6 -right-10 h-[230px] w-[330px]" />
+      <div aria-hidden="true" className="frost absolute inset-y-4 -right-3 left-8 rounded-[30px] opacity-70" />
+      <section aria-label="Your balance" className="frost relative overflow-hidden rounded-[30px] p-6">
+        <GlassRibbon id="ribbon-home" className="pointer-events-none absolute -bottom-6 -right-10 h-[230px] w-[330px]" />
         <div className="relative flex items-center gap-2.5">
           <span className="d-solid flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-medium">$</span>
           <span className="text-[15px] font-medium">{d.cur}</span>
         </div>
         <p className="d-ink-2 relative mt-7 text-[15px]">Your position</p>
         <div className="relative mt-1 flex items-center gap-3">
-          <p className="d-figure text-[40px] leading-[1.05]">
+          <p className="frost-figure text-[40px] leading-[1.05]">
             {hidden ? HIDDEN : d.loading ? "—" : money(d.net, d.cur, true)}
           </p>
           <button type="button" onClick={onToggle} aria-label={hidden ? "Show amounts" : "Hide amounts"} aria-pressed={hidden} data-no-constraint
-            className="d-press d-ink-2 flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/30">
+            className="frost-press d-ink-2 flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/30">
             {hidden ? <EyeOff className="h-[19px] w-[19px]" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="h-[19px] w-[19px]" strokeWidth={1.6} aria-hidden="true" />}
           </button>
         </div>
@@ -128,7 +97,7 @@ function BalanceCard({ d, hidden, onToggle }) {
 
 function ActionRow({ navigate }) {
   const [open, setOpen] = useState(false);
-  const pill = "d-press d-glass d-ink flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[15px]";
+  const pill = "frost-press frost d-ink flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[15px]";
   return (
     <div className="relative mt-5 flex items-center gap-2.5">
       {/* Opens the settle-up screen. Opening it, or a payment app from it, never marks anyone paid. */}
@@ -140,9 +109,9 @@ function ActionRow({ navigate }) {
         <Plus className={`h-[22px] w-[22px] transition-transform ${open ? "rotate-45" : ""}`} strokeWidth={2} aria-hidden="true" />
       </IconButton>
       {open && (
-        <div role="menu" aria-label="Add" className="d-glass absolute right-0 top-[56px] z-20 w-56 overflow-hidden rounded-[22px] p-1.5">
+        <div role="menu" aria-label="Add" className="frost absolute right-0 top-[56px] z-20 w-56 overflow-hidden rounded-[22px] p-1.5">
           {/** @type {any[]} */ ([[ScanLine, "Scan a receipt", "/new-receipt"], [ReceiptText, "Add an expense", "/add"], [Users, "New group", "/home?new=1"]]).map(([Icon, label, to]) => (
-            <button key={label} role="menuitem" type="button" data-no-constraint onClick={() => navigate(to)} className="d-press flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left text-[15px] hover:bg-white/30">
+            <button key={label} role="menuitem" type="button" data-no-constraint onClick={() => navigate(to)} className="frost-press flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left text-[15px] hover:bg-white/30">
               <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />{label}
             </button>
           ))}
@@ -164,9 +133,9 @@ function ActivitySheet({ d, navigate, hidden, className = "" }) {
     <section aria-label="Activity" className={`d-sheet rounded-t-[32px] px-5 pb-8 pt-3 shadow-[0_-10px_40px_-20px_rgba(20,40,60,0.25)] ${className}`}>
       <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-[var(--d-sheet-line)]" />
       <div className="mt-3 flex items-center justify-between">
-        <button type="button" aria-label="Filter" data-no-constraint className="d-press d-chip d-ink-2 flex h-10 w-10 items-center justify-center rounded-full"><SlidersHorizontal className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" /></button>
+        <button type="button" aria-label="Filter" data-no-constraint className="frost-press d-chip d-ink-2 flex h-10 w-10 items-center justify-center rounded-full"><SlidersHorizontal className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" /></button>
         <h2 className="text-[20px] font-normal">Activity</h2>
-        <button type="button" aria-label="Search activity" aria-expanded={searching} data-no-constraint onClick={() => setSearching((s) => !s)} className="d-press d-chip d-ink-2 flex h-10 w-10 items-center justify-center rounded-full"><Search className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" /></button>
+        <button type="button" aria-label="Search activity" aria-expanded={searching} data-no-constraint onClick={() => setSearching((s) => !s)} className="frost-press d-chip d-ink-2 flex h-10 w-10 items-center justify-center rounded-full"><Search className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" /></button>
       </div>
       {searching && (
         <label className="d-chip mt-4 flex h-11 items-center gap-2 rounded-full px-4">
@@ -185,7 +154,7 @@ function ActivitySheet({ d, navigate, hidden, className = "" }) {
               return (
                 <li key={x.id}>
                   <button type="button" data-no-constraint onClick={() => navigate(`/g/${x.groupId}`)}
-                    className="d-press -mx-2 flex w-[calc(100%+1rem)] items-center gap-3.5 rounded-[18px] px-2 py-2.5 text-left hover:bg-[var(--d-chip)]">
+                    className="frost-press -mx-2 flex w-[calc(100%+1rem)] items-center gap-3.5 rounded-[18px] px-2 py-2.5 text-left hover:bg-[var(--d-chip)]">
                     <CatDot category={x.category} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[16px]">{x.title}</span>
@@ -304,7 +273,7 @@ function WaveChart({ months, cur, hidden }) {
         {months.map((m, i) => (
           <button key={m.month} type="button" data-no-constraint onClick={() => setSel(i)} aria-pressed={i === sel}
             aria-label={`${m.long}: ${money(m.total, cur)}`}
-            className={`d-press h-8 rounded-full px-2 text-[12px] ${i === sel ? "d-ink font-medium" : "d-ink-3"}`}>{m.label}</button>
+            className={`frost-press h-8 rounded-full px-2 text-[12px] ${i === sel ? "d-ink font-medium" : "d-ink-3"}`}>{m.label}</button>
         ))}
       </div>
     </div>
@@ -315,15 +284,15 @@ function Insights({ d, hidden }) {
   const cats = d.thisMonth.byCategory.slice(0, 4);
   return (
     <>
-      <section aria-label="This week" className="d-glass rounded-[30px] p-6">
+      <section aria-label="This week" className="frost rounded-[30px] p-6">
         <div className="flex items-center justify-between"><h2 className="text-[17px] font-normal">Your share</h2><PeriodChip>Last 30 days</PeriodChip></div>
-        <p className="d-figure mt-4 text-[34px] leading-none">{hidden ? HIDDEN : money(d.last7, d.cur)}<span className="d-ink-3 ml-2 text-[14px] font-normal tracking-normal">this week</span></p>
+        <p className="frost-figure mt-4 text-[34px] leading-none">{hidden ? HIDDEN : money(d.last7, d.cur)}<span className="d-ink-3 ml-2 text-[14px] font-normal tracking-normal">this week</span></p>
         <Change value={d.weekChange} label="last week" />
         <TickChart days={d.days} cur={d.cur} hidden={hidden} />
       </section>
-      <section aria-label="By month" className="d-glass rounded-[30px] p-6">
+      <section aria-label="By month" className="frost rounded-[30px] p-6">
         <div className="flex items-center justify-between"><h2 className="text-[17px] font-normal">Spending</h2><PeriodChip>6 months</PeriodChip></div>
-        <p className="d-figure mt-4 text-[34px] leading-none">{hidden ? HIDDEN : money(d.thisMonth.total, d.cur)}<span className="d-ink-3 ml-2 text-[14px] font-normal tracking-normal">in {d.thisMonth.long}</span></p>
+        <p className="frost-figure mt-4 text-[34px] leading-none">{hidden ? HIDDEN : money(d.thisMonth.total, d.cur)}<span className="d-ink-3 ml-2 text-[14px] font-normal tracking-normal">in {d.thisMonth.long}</span></p>
         <Change value={d.change} label={d.lastMonth.long} />
         <WaveChart months={d.months} cur={d.cur} hidden={hidden} />
         {cats.length > 0 && (
@@ -348,8 +317,8 @@ function GroupCard({ s, hidden }) {
   const Icon = KIND_ICON[s.kind] || KIND_ICON.other;
   const tone = s.myNet > 0 ? "d-up" : s.myNet < 0 ? "d-down" : "d-ink-2";
   return (
-    <div className="d-glass relative h-[208px] overflow-hidden rounded-[26px] p-5">
-      <Ribbon id={`ribbon-${s.id}`} className="pointer-events-none absolute -bottom-4 -right-2 h-[230px] w-[320px] opacity-95" />
+    <div className="frost relative h-[208px] overflow-hidden rounded-[26px] p-5">
+      <GlassRibbon id={`ribbon-${s.id}`} className="pointer-events-none absolute -bottom-4 -right-2 h-[230px] w-[320px] opacity-95" />
       <div className="relative flex items-start justify-between">
         <span className="flex items-center gap-2.5"><Icon className="h-[20px] w-[20px]" strokeWidth={1.6} aria-hidden="true" /><span className="max-w-[200px] truncate text-[19px]">{s.name}</span></span>
         <span className="flex -space-x-2">{s.members.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-white/70"><Avatar id={m.id} name={m.name} size={26} /></span>)}</span>
@@ -357,7 +326,7 @@ function GroupCard({ s, hidden }) {
       <div className="absolute inset-x-5 bottom-5 flex items-end justify-between">
         <div>
           <p className="d-ink-2 text-[12.5px]">{s.myNet === null ? "Pick who you are" : s.myNet > 0 ? "Coming back to you" : s.myNet < 0 ? "You owe here" : "Your position"}</p>
-          <p className={`d-figure mt-0.5 text-[24px] ${tone}`}>{s.myNet === null ? "—" : s.myNet === 0 ? "Settled" : hidden ? HIDDEN : money(Math.abs(s.myNet), s.currency)}</p>
+          <p className={`frost-figure mt-0.5 text-[24px] ${tone}`}>{s.myNet === null ? "—" : s.myNet === 0 ? "Settled" : hidden ? HIDDEN : money(Math.abs(s.myNet), s.currency)}</p>
         </div>
         <p className="d-ink-2 text-[12px] font-medium uppercase tracking-[0.14em]">{KIND_LABEL[s.kind]} · {s.members.length}</p>
       </div>
@@ -373,10 +342,10 @@ function GroupsView({ d, navigate, hidden, compact = false }) {
   const after = d.spaces.slice(at + 1, at + 4);
   if (!s) {
     return (
-      <section aria-label="Groups" className="d-glass rounded-[30px] p-6 text-center">
+      <section aria-label="Groups" className="frost rounded-[30px] p-6 text-center">
         <p className="text-[17px]">No groups yet</p>
         <p className="d-ink-3 mt-1 text-[14px]">Start one for a trip, a flat or a couple.</p>
-        <button type="button" data-no-constraint onClick={() => navigate("/home?new=1")} className="d-press d-solid mt-5 h-12 rounded-full px-6 text-[15px]">New group</button>
+        <button type="button" data-no-constraint onClick={() => navigate("/home?new=1")} className="frost-press d-solid mt-5 h-12 rounded-full px-6 text-[15px]">New group</button>
       </section>
     );
   }
@@ -384,7 +353,7 @@ function GroupsView({ d, navigate, hidden, compact = false }) {
     <section aria-label="Groups">
       <div className="flex items-center justify-between">
         <h2 className={`${compact ? "text-[22px]" : "text-[30px]"} font-light tracking-[-0.02em]`}>Groups</h2>
-        <button type="button" data-no-constraint onClick={() => navigate("/home?new=1")} className="d-press d-sheet h-10 rounded-full px-4 text-[14px] shadow-sm">New group</button>
+        <button type="button" data-no-constraint onClick={() => navigate("/home?new=1")} className="frost-press d-sheet h-10 rounded-full px-4 text-[14px] shadow-sm">New group</button>
       </div>
 
       {/* The fanned stack: earlier groups peek above with their names, later ones below with their positions. */}
@@ -393,7 +362,7 @@ function GroupsView({ d, navigate, hidden, compact = false }) {
           const depth = before.length - i;
           return (
             <button key={g.id} type="button" data-no-constraint onClick={() => setAt(d.spaces.indexOf(g))} aria-label={`Show ${g.name}`}
-              className="d-glass d-press d-ink-2 relative block h-[38px] w-full rounded-t-[22px] px-5 text-left text-[13px]"
+              className="frost frost-press d-ink-2 relative block h-[38px] w-full rounded-t-[22px] px-5 text-left text-[13px]"
               style={{ marginInline: `${depth * 14}px`, width: `calc(100% - ${depth * 28}px)`, marginBottom: -8, opacity: 1 - depth * 0.18 }}>
               <span className="relative top-1.5">{g.name}</span>
             </button>
@@ -404,7 +373,7 @@ function GroupsView({ d, navigate, hidden, compact = false }) {
           const depth = i + 1;
           return (
             <button key={g.id} type="button" data-no-constraint onClick={() => setAt(d.spaces.indexOf(g))} aria-label={`Show ${g.name}`}
-              className="d-glass d-press d-ink-2 relative flex h-[40px] items-end justify-between rounded-b-[22px] px-5 pb-2.5 text-[13px]"
+              className="frost frost-press d-ink-2 relative flex h-[40px] items-end justify-between rounded-b-[22px] px-5 pb-2.5 text-[13px]"
               style={{ marginInline: `${depth * 14}px`, width: `calc(100% - ${depth * 28}px)`, marginTop: -6, opacity: 1 - depth * 0.2, zIndex: 9 - i }}>
               <span className="truncate">{g.name}</span>
               <span className={`d-num ${g.myNet > 0 ? "d-up" : g.myNet < 0 ? "d-down" : ""}`}>{g.myNet === null ? "—" : g.myNet === 0 ? "Settled" : hidden ? HIDDEN : money(Math.abs(g.myNet), g.currency)}</span>
@@ -415,7 +384,7 @@ function GroupsView({ d, navigate, hidden, compact = false }) {
 
       <div className="mt-8 grid grid-cols-3 gap-2" role="group" aria-label={`Actions for ${s.name}`}>
         {/** @type {any[]} */ ([[ReceiptText, "Add expense", `/add?group=${s.id}`], [ScanLine, "Scan receipt", "/new-receipt"], [Wallet, "Settle up", `/g/${s.id}`]]).map(([Icon, label, to]) => (
-          <button key={label} type="button" data-no-constraint onClick={() => navigate(to)} className="d-press flex flex-col items-center gap-2.5 text-[14px]">
+          <button key={label} type="button" data-no-constraint onClick={() => navigate(to)} className="frost-press flex flex-col items-center gap-2.5 text-[14px]">
             <span className="d-sheet flex h-16 w-16 items-center justify-center rounded-full shadow-[0_10px_30px_-14px_rgba(20,40,60,0.35)]"><Icon className="h-[22px] w-[22px]" strokeWidth={1.6} aria-hidden="true" /></span>
             {label}
           </button>
@@ -423,8 +392,8 @@ function GroupsView({ d, navigate, hidden, compact = false }) {
       </div>
 
       <div className="mt-7 space-y-3">
-        <button type="button" data-no-constraint onClick={() => navigate(`/g/${s.id}`)} className="d-press d-solid flex h-14 w-full items-center justify-center gap-2 rounded-full text-[16px]">Open {s.name}</button>
-        <button type="button" data-no-constraint onClick={() => navigate(`/g/${s.id}`)} className="d-press d-sheet flex h-14 w-full items-center justify-center gap-2 rounded-full text-[16px]"><UserPlus className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />Invite people</button>
+        <button type="button" data-no-constraint onClick={() => navigate(`/g/${s.id}`)} className="frost-press d-solid flex h-14 w-full items-center justify-center gap-2 rounded-full text-[16px]">Open {s.name}</button>
+        <button type="button" data-no-constraint onClick={() => navigate(`/g/${s.id}`)} className="frost-press d-sheet flex h-14 w-full items-center justify-center gap-2 rounded-full text-[16px]"><UserPlus className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />Invite people</button>
       </div>
     </section>
   );
@@ -460,17 +429,16 @@ export default function ConceptGlass() {
   const title = tab === "insights" ? "Insights" : null;
 
   return (
-    <div data-concept="d" className="min-h-screen">
+    <div data-concept="d" className="frost-page">
       <Seo title="Concept D · Glass · BillTap" description="Internal design concept." path="/concepts/d" noindex />
-      <div className="d-sky" aria-hidden="true" />
 
       {/* Header */}
       <header className="mx-auto flex max-w-[1320px] items-center gap-3 px-5 pt-5 md:px-8 md:pt-7">
         <Brand />
-        <nav aria-label="Main navigation" className="d-glass mx-auto hidden items-center gap-1 rounded-full p-1.5 md:flex">
+        <nav aria-label="Main navigation" className="frost mx-auto hidden items-center gap-1 rounded-full p-1.5 md:flex">
           {TABS.map((t) => (
             <button key={t.key} type="button" data-no-constraint onClick={() => go(t)} aria-current={!t.to && t.key === "home" ? "page" : undefined}
-              className={`d-press flex h-10 items-center gap-2 rounded-full px-3.5 text-[14.5px] lg:px-4 ${!t.to && t.key === "home" ? "d-solid" : "d-ink-2 hover:bg-white/30"}`}>
+              className={`frost-press flex h-10 items-center gap-2 rounded-full px-3.5 text-[14.5px] lg:px-4 ${!t.to && t.key === "home" ? "d-solid" : "d-ink-2 hover:bg-white/30"}`}>
               <t.Icon className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" /><span className="sr-only lg:not-sr-only">{t.label}</span>
             </button>
           ))}
@@ -478,7 +446,7 @@ export default function ConceptGlass() {
         <span className="flex-1 md:hidden" />
         <ThemeSwitcher compact />
         <IconButton label="Notifications"><Bell className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" /></IconButton>
-        <button type="button" data-no-constraint onClick={() => navigate("/profile")} aria-label="Profile" className="d-press rounded-full ring-2 ring-white/70"><Avatar id={d.user?.id || "me"} name={d.firstName || "You"} size={42} /></button>
+        <button type="button" data-no-constraint onClick={() => navigate("/profile")} aria-label="Profile" className="frost-press rounded-full ring-2 ring-white/70"><Avatar id={d.user?.id || "me"} name={d.firstName || "You"} size={42} /></button>
       </header>
 
       <main className="mx-auto max-w-[1320px] px-5 pb-32 md:px-8 md:pb-16 md:pt-4">
@@ -511,12 +479,12 @@ export default function ConceptGlass() {
 
       {/* Phone: five tabs on a frosted bar */}
       <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-30 md:hidden" style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}>
-        <div className="d-glass mx-3 flex items-center justify-around rounded-[26px] px-1 py-1.5" style={{ background: "var(--d-glass-solid)" }}>
+        <div className="frost mx-3 flex items-center justify-around rounded-[26px] px-1 py-1.5" style={{ background: "var(--glass-solid)" }}>
           {TABS.map((t) => {
             const on = !t.to && tab === t.key;
             return (
               <button key={t.key} type="button" data-no-constraint onClick={() => go(t)} aria-current={on ? "page" : undefined}
-                className={`d-press flex h-[54px] flex-1 flex-col items-center justify-center gap-1 text-[11.5px] ${on ? "d-ink font-medium" : "d-ink-3"}`}>
+                className={`frost-press flex h-[54px] flex-1 flex-col items-center justify-center gap-1 text-[11.5px] ${on ? "d-ink font-medium" : "d-ink-3"}`}>
                 <span className={`flex h-7 w-7 items-center justify-center rounded-full ${on ? "d-solid" : ""}`}><t.Icon className="h-[17px] w-[17px]" strokeWidth={on ? 2 : 1.6} aria-hidden="true" /></span>
                 {t.label}
               </button>

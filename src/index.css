@@ -165,6 +165,12 @@
   --color-gold-ink: var(--accent-gold-text);
   --color-hairline: var(--hairline);
   --color-canvas-2: var(--canvas-2);
+  /* Glass (approved Concept D): frosted surface, list sheet, small chips, chart ticks. */
+  --color-glass: var(--glass);
+  --color-sheet: var(--sheet);
+  --color-chip: var(--chip);
+  --color-chip-hover: var(--chip-hover);
+  --color-tick: var(--tick);
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -1116,6 +1122,25 @@
     --aurora-a: 37 35% 52%;
     --aurora-b: 334 40% 62%;
     --aurora-c: 218 45% 55%;
+
+    /* Glass (approved Concept D, 11 Dec 2026): a soft sky behind frosted
+       surfaces, a white sheet for lists, quiet chart ticks. Used through
+       .frost-page / .frost / .frost-sheet below and the bg-glass, bg-chip,
+       bg-sheet classes. Money and ink stay the tokens above. */
+    --glass: rgba(255, 255, 255, 0.44);
+    --glass-solid: rgba(246, 249, 250, 0.94);
+    --glass-line: rgba(255, 255, 255, 0.78);
+    --glass-shadow: 0 28px 60px -30px rgba(36, 60, 82, 0.38), 0 2px 6px -2px rgba(36, 60, 82, 0.08);
+    --sheet: #ffffff;
+    --chip: #f2f4f5;
+    --chip-hover: #e8ebed;
+    --tick: #c9ced3;
+    --sky-1: #c4d8e4;
+    --sky-2: #dce8ee;
+    --sky-3: #eef2f2;
+    --sky-4: #f6f5f2;
+    --cloud: rgba(255, 255, 255, 0.85);
+    --cloud-soft: rgba(255, 255, 255, 0.55);
   }
 
 
@@ -1230,6 +1255,22 @@
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /* Glass at night (see .bright.consumer). */
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-solid: rgba(28, 33, 40, 0.95);
+    --glass-line: rgba(255, 255, 255, 0.13);
+    --glass-shadow: 0 28px 60px -30px rgba(0, 0, 0, 0.75), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
+    --sheet: #14171b;
+    --chip: #1f2329;
+    --chip-hover: #2a2f36;
+    --tick: #3a4048;
+    --sky-1: #0c121a;
+    --sky-2: #121b26;
+    --sky-3: #18212c;
+    --sky-4: #12161c;
+    --cloud: rgba(150, 172, 200, 0.16);
+    --cloud-soft: rgba(150, 172, 200, 0.08);
   }
 }
 
@@ -1764,3 +1805,67 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
 @media (pointer: coarse) {
   [data-concept] :is(button, [role="button"], [role="tab"]) { min-height: 44px; }
 }
+
+
+/*
+ * ── Glass (BillTap Premium, approved 11 Dec 2026 as Concept D) ────────────
+ * The consumer app's look: a soft sky, frosted surfaces, a white sheet for
+ * lists, light figures in Outfit. Tokens live in .bright.consumer and
+ * .bright.night; these classes are how screens use them. No images and no
+ * animation: the sky is gradients, the frost is one backdrop blur, used on a
+ * handful of large surfaces only. Never on the guest flow (it has no
+ * "consumer" class, so the tokens are unset there and nothing paints).
+ */
+.frost-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  font-family: 'Outfit', var(--font-sans);
+  letter-spacing: -0.005em;
+}
+.frost-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 16% at 78% 22%, var(--cloud) 0%, transparent 70%),
+    radial-gradient(30% 12% at 64% 26%, var(--cloud-soft) 0%, transparent 72%),
+    radial-gradient(44% 14% at 18% 46%, var(--cloud-soft) 0%, transparent 70%),
+    radial-gradient(60% 18% at 50% 64%, var(--cloud) 0%, transparent 70%),
+    radial-gradient(70% 22% at 30% 80%, var(--cloud-soft) 0%, transparent 72%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 34%, var(--sky-3) 62%, var(--sky-4) 100%);
+}
+/* Every frost value falls back to the plain theme, so a shared piece (the tab
+   bar) drawn on a page without frost tokens is the old paper, never see-through. */
+.frost {
+  background: var(--glass, hsl(var(--background) / 0.94));
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: var(--glass-shadow, 0 1px 2px rgb(0 0 0 / 0.04)), inset 0 0 0 1px var(--glass-line, var(--hairline, transparent));
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .frost { background: var(--glass-solid, hsl(var(--background))); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .frost { background: var(--glass-solid, hsl(var(--background))); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.frost-solid { background: var(--glass-solid, hsl(var(--background) / 0.97)); }
+.frost-sheet { background: var(--sheet, var(--card-fill)); box-shadow: 0 -10px 40px -20px rgba(20, 40, 60, 0.25); }
+.frost-figure { font-variant-numeric: tabular-nums; font-weight: 300; letter-spacing: -0.02em; }
+.frost-press { transition: transform 120ms ease, background-color 160ms ease, opacity 160ms ease; }
+.frost-press:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .frost-press { transition: none; }
+  .frost-press:active { transform: none; }
+}
+/* The ribbon art is quieter at night, so light words over it stay readable. */
+.frost-ribbon-glint { opacity: 0.8; }
+.night .frost-ribbon { opacity: 0.5; }
+.night .frost-ribbon-glint { opacity: 0.35; }
+/* Inside frost pages, the shared type pieces take the frost voice: Outfit,
+   lighter titles and figures (PageHeader, FinancialMetric, section heads). */
+.frost-page :is(.font-display, .figure) { font-family: 'Outfit', var(--font-sans); }
+.frost-page h1.font-display { font-weight: 300; letter-spacing: -0.025em; }
+.frost-page .figure { font-weight: 400; letter-spacing: -0.015em; }
