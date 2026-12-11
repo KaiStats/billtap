@@ -7,6 +7,7 @@
  */
 import { Link } from "react-router";
 
+import { GOLD } from "./content";
 import { DemoLoop, Reveal } from "./widgets";
 
 export default function StorySection() {
@@ -14,7 +15,7 @@ export default function StorySection() {
     <>
       {/* ── Demo loop ── */}
       <section id="demo" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20">
-        <p className="rst-eyebrow mb-6" style={{ color: "var(--notice-text)" }}>See it in 20 seconds</p>
+        <p className="rst-eyebrow mb-6" style={{ color: GOLD }}>See it in 20 seconds</p>
         <DemoLoop />
       </section>
 
@@ -24,13 +25,13 @@ export default function StorySection() {
           the table and the guest's own words (worker/routes/rating-alert.js).
           The outcome step is the dashboard's "I'm handling it" and outcome
           buttons (updateGuestRecovery, migration 0027). */}
-      <section id="recovery" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 pb-16 sm:pb-24">
+      <section id="recovery" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>The Guest Recovery Loop</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The Guest Recovery Loop</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             This isn&apos;t review software. It&apos;s how you stop losing guests you never knew were unhappy.
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
             Slow mains, a cold plate, a missing side, a rough interaction. Most unhappy guests
             don&apos;t complain. They pay, they leave — and then they never come back, post it
             online, or tell their friends. You can&apos;t personally watch every table in a
@@ -48,18 +49,18 @@ export default function StorySection() {
               ["Every guest can still review you", "Same Google button for everyone. Genuine, never gated."],
               ["You see what keeps going wrong", "Top problems and your recovery rate, in the dashboard and the monthly report."],
             ].map(([t, d], n) => (
-              <li key={t} className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-                <p className="text-xs font-bold" style={{ color: "var(--notice-text)" }}>{String(n + 1).padStart(2, "0")}</p>
+              <li key={t} className="p-5 rounded-2xl" style={{ background: "rgba(255,255,255,.03)", border: "1px solid rgba(255,255,255,.08)" }}>
+                <p className="text-xs font-bold" style={{ color: GOLD }}>{String(n + 1).padStart(2, "0")}</p>
                 <p className="mt-2 font-semibold leading-snug">{t}</p>
-                <p className="mt-2 text-sm font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>{d}</p>
+                <p className="mt-2 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.6)" }}>{d}</p>
               </li>
             ))}
           </ol>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="mt-10 p-7 sm:p-9 rounded-2xl" style={/** @type {any} */ ({ background: "rgba(229,72,77,.06)", border: "1px solid rgba(229,72,77,.22)", "--error-text": "hsl(var(--danger-muted-foreground))" })}>
-            <p className="rst-eyebrow" style={{ color: "var(--error-text)" }}>Ask yourself</p>
+          <div className="mt-10 p-7 sm:p-9 rounded-2xl" style={{ background: "rgba(229,72,77,.06)", border: "1px solid rgba(229,72,77,.22)" }}>
+            <p className="rst-eyebrow" style={{ color: "#e5484d" }}>Ask yourself</p>
             <ul className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-3">
               {[
                 "How many guests left unhappy last week without telling anyone?",
@@ -67,12 +68,12 @@ export default function StorySection() {
                 "Which complaint keeps coming back — and on which shift?",
                 "How did you find out about your last 1-star review?",
               ].map((q) => (
-                <li key={q} className="font-display text-[1.25rem] leading-snug" style={{ color: "var(--text-primary)" }}>{q}</li>
+                <li key={q} className="font-display text-[1.25rem] leading-snug" style={{ color: "#f5f5f4" }}>{q}</li>
               ))}
             </ul>
-            <p className="mt-6 text-sm font-light" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-6 text-sm font-light" style={{ color: "rgba(245,245,244,.66)" }}>
               If the honest answer is &ldquo;I don&apos;t know,&rdquo; that&apos;s the leak.{" "}
-              <Link to="/guest-recovery-audit" className="underline underline-offset-4" style={{ color: "var(--notice-text)" }}>
+              <Link to="/guest-recovery-audit" className="underline underline-offset-4" style={{ color: GOLD }}>
                 Take the 5-minute Guest Recovery Audit →
               </Link>
             </p>

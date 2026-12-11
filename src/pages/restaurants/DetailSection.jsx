@@ -8,7 +8,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { Check, X, Star, Bell, ExternalLink, ChevronDown,
 } from "lucide-react";
-import { GOLD, PILLARS, BULLETS, PERFECT_FOR, WITHOUT, WITH, REPORT_SAMPLE, FIRST_30, COMPARE, SAMPLE_RESTAURANT } from "./content";
+import { GOLD, INK, PILLARS, BULLETS, PERFECT_FOR, WITHOUT, WITH, REPORT_SAMPLE, FIRST_30, COMPARE, SAMPLE_RESTAURANT } from "./content";
 import { RegularCalculator, RoleTabs, Flywheel, Img, PhoneFrame, Reveal } from "./widgets";
 
 export default function DetailSection() {
@@ -20,11 +20,11 @@ export default function DetailSection() {
           still here, one click away, so an owner who wants the detail gets it
           and one who doesn't reaches the price without scrolling past it. */}
       <section id="detail" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
-        <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>The detail, for owners who want it</p>
+        <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The detail, for owners who want it</p>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             How splitting the check works for your guests
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── How the split actually works ──
@@ -34,11 +34,11 @@ export default function DetailSection() {
           manager. No money passes through BillTap. */}
       <section id="how-split-works" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>No POS connection</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>No POS connection</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             How the split actually works
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
             Your server runs the check exactly like tonight. Nothing changes at the register.
           </p>
         </Reveal>
@@ -52,21 +52,21 @@ export default function DetailSection() {
             <li key={title} className="h-full">
               <Reveal delay={i * 0.06} className="h-full">
                 <div className="rst-card h-full p-6">
-                  <p className="font-display text-3xl" style={{ color: "var(--notice-text)" }}>{i + 1}</p>
-                  <h3 className="mt-3 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>{desc}</p>
+                  <p className="font-display text-3xl" style={{ color: GOLD }}>{i + 1}</p>
+                  <h3 className="mt-3 font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
                 </div>
               </Reveal>
             </li>
           ))}
         </ol>
         <Reveal delay={0.1}>
-          <p className="mt-8 max-w-3xl text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>What this means for your staff:</span>{" "}
+          <p className="mt-8 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>What this means for your staff:</span>{" "}
             no more &ldquo;can you split this five ways?&rdquo; at 9pm on a Friday. One check, one card, and the table sorts it out on their phones.
           </p>
-          <p className="mt-4 max-w-3xl text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Splitting is optional.</span>{" "}
+          <p className="mt-4 max-w-3xl text-base leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Splitting is optional.</span>{" "}
             Guests who&apos;d rather pay the usual way just do. Your restaurant is paid through your own
             POS exactly as it is today; any paying back happens between friends, so there&apos;s no payment
             dispute for your manager to sort out.
@@ -76,22 +76,22 @@ export default function DetailSection() {
           <div className="mt-8 rst-card p-6" role="img"
             aria-label="Payment flow: the table pays your POS as usual. Friends pay the person who paid back through Venmo, Cash App, Zelle or cash. BillTap only does the math.">
             <div className="grid sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3 text-center text-sm">
-              <div className="rounded-xl p-4" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-                <p className="font-semibold" style={{ color: "var(--text-primary)" }}>Friends at the table</p>
-                <p className="mt-1 font-light" style={{ color: "var(--text-secondary)" }}>See their share on BillTap</p>
+              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)" }}>
+                <p className="font-semibold" style={{ color: "#f5f5f4" }}>Friends at the table</p>
+                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>See their share on BillTap</p>
               </div>
-              <p aria-hidden="true" style={{ color: "var(--notice-text)" }}>Venmo · Cash App · Zelle · cash →</p>
-              <div className="rounded-xl p-4" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-                <p className="font-semibold" style={{ color: "var(--text-primary)" }}>The guest who paid</p>
-                <p className="mt-1 font-light" style={{ color: "var(--text-secondary)" }}>Gets paid back</p>
+              <p aria-hidden="true" style={{ color: GOLD }}>Venmo · Cash App · Zelle · cash →</p>
+              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)" }}>
+                <p className="font-semibold" style={{ color: "#f5f5f4" }}>The guest who paid</p>
+                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>Gets paid back</p>
               </div>
-              <p aria-hidden="true" style={{ color: "var(--notice-text)" }}>one or several cards →</p>
+              <p aria-hidden="true" style={{ color: GOLD }}>one or several cards →</p>
               <div className="rounded-xl p-4" style={{ background: "rgba(240,180,41,.1)", border: "1px solid rgba(240,180,41,.35)" }}>
-                <p className="font-semibold" style={{ color: "var(--text-primary)" }}>Your POS</p>
-                <p className="mt-1 font-light" style={{ color: "var(--text-secondary)" }}>Paid in full, as today</p>
+                <p className="font-semibold" style={{ color: "#f5f5f4" }}>Your POS</p>
+                <p className="mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>Paid in full, as today</p>
               </div>
             </div>
-            <p className="mt-4 text-xs text-center font-light" style={{ color: "var(--text-tertiary)" }}>
+            <p className="mt-4 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.5)" }}>
               No money passes through BillTap. It only does the math.
             </p>
           </div>
@@ -99,15 +99,15 @@ export default function DetailSection() {
         <Reveal delay={0.14}>
           <dl className="mt-6 grid sm:grid-cols-2 gap-4 max-w-4xl">
             <div>
-              <dt className="font-semibold" style={{ color: "var(--text-primary)" }}>Someone taps the wrong item?</dt>
-              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <dt className="font-semibold" style={{ color: "#f5f5f4" }}>Someone taps the wrong item?</dt>
+              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>
                 They tap it again to take it back, and everyone&apos;s totals update live. Anything nobody claims
                 shows as unclaimed, so the table can see what&apos;s left. Your server isn&apos;t involved.
               </dd>
             </div>
             <div>
-              <dt className="font-semibold" style={{ color: "var(--text-primary)" }}>A guest doesn&apos;t have a payment app?</dt>
-              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <dt className="font-semibold" style={{ color: "#f5f5f4" }}>A guest doesn&apos;t have a payment app?</dt>
+              <dd className="mt-1 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.62)" }}>
                 They still see exactly what they owe and can pay their friend in cash. The split works without
                 any payment app.
               </dd>
@@ -118,20 +118,20 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             What one unhappy regular costs you (calculator)
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── One recovered regular ── */}
       <section id="roi" className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <Reveal>
-            <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>The math</p>
+            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The math</p>
             <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
               A guest who leaves unhappy doesn&apos;t cost you one check. It costs you every visit after it.
             </h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
               BillTap costs $149 a month. For most rooms, keeping one or two tables that would
               have walked out unhappy covers it.
             </p>
@@ -146,9 +146,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             Everything BillTap does, in four parts
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── Four pillars ────────────────────────────────────── */}
@@ -160,23 +160,23 @@ export default function DetailSection() {
                 <div className="relative overflow-hidden" style={{ aspectRatio: "3 / 2" }}>
                   {/* Gradient sits underneath, so a failed image still looks composed. */}
                   <div className="absolute inset-0" aria-hidden="true"
-                    style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${p.tone} 22%, transparent) 0%, var(--card-edge) 70%)` }} />
+                    style={{ background: `linear-gradient(150deg, ${p.tone}22 0%, rgba(11,11,13,.9) 70%)` }} />
                   <Img name={p.img} alt={p.alt}
                     className="rst-zoom absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute inset-0" aria-hidden="true"
-                    style={{ background: "linear-gradient(180deg, rgba(11,11,13,0) 55%, rgba(11,11,13,.28) 100%)" }} />
+                    style={{ background: "linear-gradient(180deg, rgba(11,11,13,.1) 40%, rgba(11,11,13,.92) 100%)" }} />
                   <div className="absolute left-5 -bottom-5 w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-md"
-                    style={{ background: `color-mix(in srgb, ${p.tone} 15%, transparent)`, border: `1px solid color-mix(in srgb, ${p.tone} 33%, transparent)` }}>
+                    style={{ background: `${p.tone}26`, border: `1px solid ${p.tone}55` }}>
                     <p.icon className="w-[18px] h-[18px]" style={{ color: p.tone }} aria-hidden="true" />
                   </div>
                 </div>
 
                 <div className="flex-1 p-6 pt-9">
-                  <p className="rst-eyebrow mb-3" style={{ color: p.tone }}>{p.kicker}</p>
+                  <p className="rst-eyebrow mb-3" style={{ color: `${p.tone}cc` }}>{p.kicker}</p>
                   {/* h2, not h3: these are the page's top-level claims and sit
                       directly under the h1 with no intervening section heading. */}
                   <h2 className="font-display text-[1.4rem] leading-[1.12] tracking-[-0.005em]">{p.title}</h2>
-                  <p className="mt-3 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>{p.desc}</p>
+                  <p className="mt-3 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{p.desc}</p>
                 </div>
               </article>
             </Reveal>
@@ -188,10 +188,10 @@ export default function DetailSection() {
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px rounded-2xl overflow-hidden"
             style={{ background: "rgba(240,180,41,.16)", border: "1px solid rgba(240,180,41,.3)" }}>
             {BULLETS.map((b) => (
-              <div key={b.title} className="p-5 flex flex-col justify-end" style={{ background: "var(--card-fill)", minHeight: 148 }}>
-                <b.icon className="w-4 h-4 mb-3" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
-                <p className="rst-eyebrow leading-normal" style={{ color: "var(--text-primary)" }}>{b.title}</p>
-                <p className="mt-2 text-xs font-light" style={{ color: "var(--text-tertiary)" }}>{b.desc}</p>
+              <div key={b.title} className="p-5 flex flex-col justify-end" style={{ background: INK, minHeight: 148 }}>
+                <b.icon className="w-4 h-4 mb-3" style={{ color: GOLD }} aria-hidden="true" />
+                <p className="rst-eyebrow leading-normal" style={{ color: "#f5f5f4" }}>{b.title}</p>
+                <p className="mt-2 text-xs font-light" style={{ color: "rgba(245,245,244,.55)" }}>{b.desc}</p>
               </div>
             ))}
           </div>
@@ -201,9 +201,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             The actual screens
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── What it actually looks like ──────────────────────
@@ -212,11 +212,11 @@ export default function DetailSection() {
           month had not, at any point on this page, been shown the product. */}
       <section id="product" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>Start to finish</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Start to finish</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             What your guest sees. What you get.
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
             Three screens, start to finish. These are the real ones, filled in with a
             sample restaurant — there is no customer account to screenshot yet, and
             this page is not going to invent one.
@@ -241,15 +241,15 @@ export default function DetailSection() {
               label="On the table"
               caption="A printed tent, included. The guest scans it with their own camera — no app, no download, nothing to install.">
               <div className="flex-1 flex flex-col items-center justify-center px-5 text-center">
-                <p className="rst-eyebrow" style={{ color: "var(--notice-text)" }}>Scan to split</p>
+                <p className="rst-eyebrow" style={{ color: GOLD }}>Scan to split</p>
                 <div className="mt-4 p-2.5 rounded-xl" style={{ background: "#fff" }}>
                   {/* A real code, pointing at this page — scannable off the screen. */}
-                  <QRCodeSVG value="https://billtap.app/restaurants" size={96} level="M" fgColor="#0b0b0d" title="QR code that opens billtap.app/restaurants" />
+                  <QRCodeSVG value="https://billtap.app/restaurants" size={96} level="M" fgColor="#0b0b0d" />
                 </div>
-                <p className="mt-4 font-display text-[1.05rem] leading-tight" style={{ color: "var(--text-primary)" }}>
+                <p className="mt-4 font-display text-[1.05rem] leading-tight" style={{ color: "#f5f5f4" }}>
                   {SAMPLE_RESTAURANT}
                 </p>
-                <p className="mt-1.5 text-[10px] font-light" style={{ color: "var(--text-secondary)" }}>
+                <p className="mt-1.5 text-[10px] font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                   Split the check · Pay your share
                 </p>
               </div>
@@ -265,11 +265,11 @@ export default function DetailSection() {
                 <p className="text-[15px] font-black" style={{ color: "#fff" }}>
                   How was {SAMPLE_RESTAURANT}?
                 </p>
-                <p className="mt-1.5 text-[11px]" style={{ color: "var(--card-edge)" }}>Takes one tap.</p>
+                <p className="mt-1.5 text-[11px]" style={{ color: "rgba(255,255,255,.55)" }}>Takes one tap.</p>
                 <div className="mt-6 flex justify-center gap-1" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star key={n} className="w-[26px] h-[26px]"
-                      style={{ color: n <= 5 ? GOLD : "var(--card-edge)", fill: n <= 5 ? GOLD : "transparent" }} />
+                      style={{ color: n <= 5 ? GOLD : "rgba(255,255,255,.22)", fill: n <= 5 ? GOLD : "transparent" }} />
                   ))}
                 </div>
                 <div className="mt-7 py-3 rounded-2xl flex items-center justify-center gap-2"
@@ -277,7 +277,7 @@ export default function DetailSection() {
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   <span className="text-[12px] font-black">Review us on Google</span>
                 </div>
-                <p className="mt-4 text-[10px] leading-relaxed font-light" style={{ color: "var(--card-edge)" }}>
+                <p className="mt-4 text-[10px] leading-relaxed font-light" style={{ color: "rgba(255,255,255,.42)" }}>
                   Every guest reaches this button, whatever they rated.
                 </p>
               </div>
@@ -293,21 +293,21 @@ export default function DetailSection() {
                 <div className="rounded-2xl p-3.5 backdrop-blur-md"
                   style={{ background: "rgba(229,72,77,.13)", border: "1px solid rgba(229,72,77,.4)" }}>
                   <div className="flex items-center gap-1.5">
-                    <Bell className="w-3 h-3" style={{ color: "var(--error-text)" }} aria-hidden="true" />
-                    <span className="rst-eyebrow" style={{ color: "var(--error-text)", fontSize: 9 }}>BillTap · now</span>
+                    <Bell className="w-3 h-3" style={{ color: "#e5484d" }} aria-hidden="true" />
+                    <span className="rst-eyebrow" style={{ color: "#e5484d", fontSize: 9 }}>BillTap · now</span>
                   </div>
                   <p className="mt-2.5 text-[12px] font-black leading-snug" style={{ color: "#fff" }}>
                     TABLE 12 — 2★ at {SAMPLE_RESTAURANT}
                   </p>
-                  <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--card-edge)" }}>
+                  <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "rgba(255,255,255,.72)" }}>
                     &ldquo;Waited 25 min for the mains and nobody checked on us.&rdquo;
                   </p>
-                  <p className="mt-2 text-[10px]" style={{ color: "var(--card-edge)" }}>
+                  <p className="mt-2 text-[10px]" style={{ color: "rgba(255,255,255,.45)" }}>
                     Reply: guest@example.com
                   </p>
                 </div>
                 <p className="mt-5 text-[10px] text-center leading-relaxed font-light"
-                  style={{ color: "var(--card-edge)" }}>
+                  style={{ color: "rgba(255,255,255,.4)" }}>
                   Email, the moment it lands. Often while the guest is still there.
                 </p>
               </div>
@@ -319,9 +319,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             Your guest email list
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── Your guest list is clean ──
@@ -338,11 +338,11 @@ export default function DetailSection() {
           - CSV export is on /restaurant-dashboard. */}
       <section id="guest-list" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>Consent, built in</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Consent, built in</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             Your guest list is clean. Here&apos;s why.
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
             Every contact on your BillTap list asked to be there.
           </p>
         </Reveal>
@@ -356,16 +356,16 @@ export default function DetailSection() {
             <li key={title} className="h-full">
               <Reveal delay={i * 0.05} className="h-full">
                 <div className="rst-card h-full p-6">
-                  <h3 className="font-semibold text-lg" style={{ color: "var(--text-primary)" }}>{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>{desc}</p>
+                  <h3 className="font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
                 </div>
               </Reveal>
             </li>
           ))}
         </ul>
         <Reveal delay={0.1}>
-          <p className="mt-8 max-w-3xl text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
-            <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Why this matters:</span>{" "}
+          <p className="mt-8 max-w-3xl text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
+            <span style={{ color: "#f5f5f4", fontWeight: 600 }}>Why this matters:</span>{" "}
             texting a guest without proper written consent can cost $500 to $1,500 per message under the TCPA. Tools that collect phone numbers at checkout can leave that risk on you. BillTap was built by a compliance professional and asks guests for an email address only, never a number to text.
           </p>
         </Reveal>
@@ -374,9 +374,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             The monthly report
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── The monthly report ───────────────────────────────
@@ -389,11 +389,11 @@ export default function DetailSection() {
       <section id="report" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <Reveal>
-            <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>First of every month</p>
+            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>First of every month</p>
             <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
               Your month, in one email.
             </h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
               No dashboard to log into. On the first of the month you get the numbers that
               matter — your rating, how many guests you asked, how many went on to Google,
               how many unhappy guests you heard from in time, and how big your guest list
@@ -407,8 +407,8 @@ export default function DetailSection() {
                 <div className="rounded-xl p-5 mb-4" style={{ background: "#111827" }}>
                   {/* The caption under this card was missed by an outside reviewer,
                       who read these as claimed results. The tag sits with the numbers. */}
-                  <span className="float-right text-[10px] font-bold tracking-[.14em] px-2 py-0.5 rounded-full" style={{ background: "rgba(240,180,41,.18)", color: "var(--notice-text)", border: "1px solid rgba(240,180,41,.4)" }}>SAMPLE</span>
-                  <p className="text-[11px] uppercase tracking-[.12em]" style={{ color: "var(--notice-text)" }}>September</p>
+                  <span className="float-right text-[10px] font-bold tracking-[.14em] px-2 py-0.5 rounded-full" style={{ background: "rgba(240,180,41,.18)", color: GOLD, border: "1px solid rgba(240,180,41,.4)" }}>SAMPLE</span>
+                  <p className="text-[11px] uppercase tracking-[.12em]" style={{ color: GOLD }}>September</p>
                   <p className="mt-1 text-xl font-bold" style={{ color: "#fff" }}>{SAMPLE_RESTAURANT}</p>
                 </div>
                 <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}>
@@ -425,7 +425,7 @@ export default function DetailSection() {
                   3 unhappy guests reached you the moment they rated, while there was still time to make it right.
                 </p>
               </div>
-              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "var(--text-secondary)" }}>
+              <figcaption className="mt-3 text-xs text-center font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                 Sample report for a sample restaurant — illustrative numbers, not a customer&apos;s results.
               </figcaption>
             </figure>
@@ -437,9 +437,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             The problems it does and doesn&apos;t solve
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── What keeps owners up at night ─────────────────────
@@ -450,11 +450,11 @@ export default function DetailSection() {
           on purpose rather than promised indirectly. */}
       <section id="pains" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>What keeps owners and GMs up at night</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>What keeps owners and GMs up at night</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             When a guest has a bad experience during a busy shift, how do you find out?
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
             And is there still time to fix it before they leave? For most rooms the honest answer is
             &ldquo;a review, days later.&rdquo; That&apos;s the gap BillTap closes.
           </p>
@@ -462,21 +462,21 @@ export default function DetailSection() {
         <div className="mt-10 grid md:grid-cols-3 gap-4">
           {[
             {
-              tone: "var(--error-text)",
+              tone: "#e5484d",
               pain: "\u201cHow many will tell the internet before they tell me?\u201d",
               title: "Unhappy guests and bad reviews",
               fix: "A low rating alerts your manager with the table and what went wrong, often while the guest is still there. Every guest still gets the same Google button: no gating, just a chance to make it right first.",
               proof: "Real-time alert · \u201cI\u2019m handling it\u201d · recovery outcome",
             },
             {
-              tone: "var(--notice-text)",
+              tone: GOLD,
               pain: "\u201cI can\u2019t fix a problem I don\u2019t know about.\u201d",
               title: "Finding out too late",
               fix: "Every alert, every recovery and every guest\u2019s pick of what went wrong adds up. Your dashboard and monthly report show the top problems, your recovery rate, and the day and shift where things go wrong most.",
               proof: "Top problems · recovery rate · most affected shift",
             },
             {
-              tone: "hsl(var(--info-muted-foreground))",
+              tone: "#3b82f6",
               pain: "\u201cI can\u2019t be everywhere, and my team isn\u2019t consistent.\u201d",
               title: "Inconsistent service",
               fix: "BillTap won\u2019t hire or train your staff. It will tell you when service slips on a night you\u2019re not on the floor, and which shift keeps slipping, so you know where to put your best people.",
@@ -484,11 +484,11 @@ export default function DetailSection() {
             },
           ].map((c, i) => (
             <Reveal key={c.title} delay={0.05 * (i + 1)} className="h-full">
-              <div className="h-full p-7 rounded-2xl flex flex-col" style={{ background: "var(--card-fill)", border: `1px solid color-mix(in srgb, ${c.tone} 33%, transparent)` }}>
-                <p className="font-display text-[1.15rem] leading-snug italic" style={{ color: "var(--text-primary)" }}>{c.pain}</p>
+              <div className="h-full p-7 rounded-2xl flex flex-col" style={{ background: "rgba(255,255,255,.03)", border: `1px solid ${c.tone}55` }}>
+                <p className="font-display text-[1.15rem] leading-snug italic" style={{ color: "rgba(245,245,244,.85)" }}>{c.pain}</p>
                 <h3 className="mt-5 rst-eyebrow" style={{ color: c.tone }}>{c.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed font-light flex-1" style={{ color: "var(--text-secondary)" }}>{c.fix}</p>
-                <p className="mt-5 pt-4 text-xs font-semibold" style={{ color: "var(--text-tertiary)", borderTop: "1px solid var(--card-edge)" }}>{c.proof}</p>
+                <p className="mt-3 text-sm leading-relaxed font-light flex-1" style={{ color: "rgba(245,245,244,.7)" }}>{c.fix}</p>
+                <p className="mt-5 pt-4 text-xs font-semibold" style={{ color: "rgba(245,245,244,.55)", borderTop: "1px solid rgba(255,255,255,.08)" }}>{c.proof}</p>
               </div>
             </Reveal>
           ))}
@@ -498,20 +498,20 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             How it compounds over time
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── The flywheel ── */}
       <section id="flywheel" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <Reveal>
-            <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>The BillTap flywheel</p>
+            <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The BillTap flywheel</p>
             <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
               Every guest makes the next one better.
             </h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+            <p className="mt-5 max-w-xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
               Happy guests build your reputation on Google. Unhappy guests reach your manager
               while they&apos;re still there, and every recovery is recorded. Over a month that
               becomes a clear picture of what keeps going wrong and when, so you fix the cause,
@@ -528,9 +528,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             New restaurant, or one that&apos;s struggling
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── Openers and strugglers ───────────────────────────
@@ -539,7 +539,7 @@ export default function DetailSection() {
           a goal an owner sets, not a result BillTap claims. */}
       <section id="stage" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>Wherever you are right now</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Wherever you are right now</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             Your Google listing decides who walks in.
           </h2>
@@ -547,14 +547,14 @@ export default function DetailSection() {
         <div className="mt-10 grid md:grid-cols-2 gap-4">
           {[
             {
-              tone: "var(--money-owed)",
+              tone: "#30a46c",
               kicker: "Just opened?",
               title: "Get to your first 50 reviews faster.",
               body: "A new place with a handful of reviews looks like a gamble next to the one down the street with hundreds. Every guest you serve is a chance at a review — BillTap asks every one of them, from your first night, with one tap to your listing. No waiting for regulars to remember.",
               points: ["Ask every guest from day one", "Catch opening-week hiccups before they're posted", "Start your guest list before your first slow week"],
             },
             {
-              tone: "var(--error-text)",
+              tone: "#e5484d",
               kicker: "Rating slipping?",
               title: "Find out what's wrong while you can still fix it.",
               body: "A few bad nights can drag a rating down fast, and the guests who post them usually never said a word in the room. BillTap emails you the moment someone rates you low — with the table — so a manager can walk over tonight, not answer a review next week.",
@@ -562,13 +562,13 @@ export default function DetailSection() {
             },
           ].map((c, i) => (
             <Reveal key={c.kicker} delay={0.05 * (i + 1)}>
-              <div className="h-full p-7 rounded-2xl" style={{ background: "var(--card-fill)", border: `1px solid color-mix(in srgb, ${c.tone} 25%, transparent)` }}>
+              <div className="h-full p-7 rounded-2xl" style={{ background: "rgba(255,255,255,.03)", border: `1px solid ${c.tone}40` }}>
                 <p className="rst-eyebrow" style={{ color: c.tone }}>{c.kicker}</p>
                 <h3 className="mt-3 font-display text-[1.6rem] leading-tight">{c.title}</h3>
-                <p className="mt-4 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>{c.body}</p>
+                <p className="mt-4 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.66)" }}>{c.body}</p>
                 <ul className="mt-5 space-y-2.5">
                   {c.points.map((t) => (
-                    <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-primary)" }}>
+                    <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
                       <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: c.tone }} aria-hidden="true" />
                       {t}
                     </li>
@@ -584,15 +584,15 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             Your first 30 days
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── The first 30 days ── */}
       <section id="first-30-days" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>What happens in the first 30 days</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>What happens in the first 30 days</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             No vague promises. Here&apos;s the month.
           </h2>
@@ -600,9 +600,9 @@ export default function DetailSection() {
         <Reveal delay={0.06}>
           <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {FIRST_30.map(([t, d]) => (
-              <li key={t} className="p-5 rounded-2xl" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)" }}>
-                <p className="text-xs font-bold" style={{ color: "var(--notice-text)" }}>{t}</p>
-                <p className="mt-2 text-sm font-light leading-relaxed" style={{ color: "var(--text-secondary)" }}>{d}</p>
+              <li key={t} className="p-5 rounded-2xl" style={{ background: "rgba(255,255,255,.03)", border: "1px solid rgba(255,255,255,.08)" }}>
+                <p className="text-xs font-bold" style={{ color: GOLD }}>{t}</p>
+                <p className="mt-2 text-sm font-light leading-relaxed" style={{ color: "rgba(245,245,244,.75)" }}>{d}</p>
               </li>
             ))}
           </ol>
@@ -612,9 +612,9 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             Getting guests to actually use it
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── Getting guests to use it ──
@@ -624,11 +624,11 @@ export default function DetailSection() {
           code at /r/<slug>/rate for counters. Nothing here is a measured rate. */}
       <section id="adoption" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>The part that decides whether it works</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>The part that decides whether it works</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             Getting guests to actually use it
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed font-light" style={{ color: "rgba(245,245,244,.62)" }}>
             A table tent nobody scans catches nothing. Four things make the difference, and none of them slow service down.
           </p>
         </Reveal>
@@ -642,8 +642,8 @@ export default function DetailSection() {
             <li key={title} className="h-full">
               <Reveal delay={i * 0.05} className="h-full">
                 <div className="rst-card h-full p-6">
-                  <h3 className="font-semibold text-lg" style={{ color: "var(--text-primary)" }}>{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>{desc}</p>
+                  <h3 className="font-semibold text-lg" style={{ color: "#f5f5f4" }}>{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>{desc}</p>
                 </div>
               </Reveal>
             </li>
@@ -654,15 +654,15 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             For GMs and for owners
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── GM view / Owner view ── */}
       <section id="roles" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>Who it&apos;s for</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>Who it&apos;s for</p>
           <h2 className="font-display mb-8" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             Your GM runs the floor. You run the business. It works for both.
           </h2>
@@ -673,35 +673,35 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             BillTap compared with the alternatives
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── Comparison ── */}
       <section id="compare" className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <Reveal>
-          <p className="rst-eyebrow mb-4" style={{ color: "var(--notice-text)" }}>BillTap vs. typical review tools</p>
+          <p className="rst-eyebrow mb-4" style={{ color: GOLD }}>BillTap vs. typical review tools</p>
           <h2 className="font-display" style={{ fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", lineHeight: 1.05 }}>
             They collect reviews. BillTap saves the table.
           </h2>
         </Reveal>
         <Reveal delay={0.06}>
-          <div className="mt-10 overflow-x-auto rounded-2xl" style={{ border: "1px solid var(--card-edge)" }}>
+          <div className="mt-10 overflow-x-auto rounded-2xl" style={{ border: "1px solid rgba(255,255,255,.08)" }}>
             <table className="w-full text-sm text-left min-w-[520px]">
               <thead>
-                <tr style={{ background: "var(--card-fill)" }}>
+                <tr style={{ background: "rgba(255,255,255,.04)" }}>
                   <th scope="col" className="p-4 font-semibold"><span className="sr-only">Feature</span></th>
-                  <th scope="col" className="p-4 font-semibold" style={{ color: "var(--text-secondary)" }}>Typical review tools</th>
-                  <th scope="col" className="p-4 font-semibold" style={{ color: "var(--notice-text)" }}>BillTap</th>
+                  <th scope="col" className="p-4 font-semibold" style={{ color: "rgba(245,245,244,.6)" }}>Typical review tools</th>
+                  <th scope="col" className="p-4 font-semibold" style={{ color: GOLD }}>BillTap</th>
                 </tr>
               </thead>
               <tbody>
                 {COMPARE.map(([f, them, us]) => (
-                  <tr key={f} style={{ borderTop: "1px solid var(--card-edge)" }}>
-                    <th scope="row" className="p-4 font-light" style={{ color: "var(--text-primary)" }}>{f}</th>
-                    <td className="p-4 font-light" style={{ color: "var(--text-tertiary)" }}>{them}</td>
-                    <td className="p-4 font-semibold" style={{ color: "var(--text-primary)" }}>{us}</td>
+                  <tr key={f} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
+                    <th scope="row" className="p-4 font-light" style={{ color: "rgba(245,245,244,.85)" }}>{f}</th>
+                    <td className="p-4 font-light" style={{ color: "rgba(245,245,244,.55)" }}>{them}</td>
+                    <td className="p-4 font-semibold" style={{ color: "#f5f5f4" }}>{us}</td>
                   </tr>
                 ))}
               </tbody>
@@ -713,29 +713,29 @@ export default function DetailSection() {
           </div>
         </details>
         <details className="rst-card mb-4 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "var(--text-primary)" }}>
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-6 font-semibold text-lg" style={{ color: "#f5f5f4" }}>
             A night without BillTap, and with it
-            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: "var(--notice-text)" }} aria-hidden="true" />
+            <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: GOLD }} aria-hidden="true" />
           </summary>
           <div className="pt-2">
       {/* ── Without / With ──────────────────────────────────── */}
       <section className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-20 sm:pb-28">
         <div className="grid lg:grid-cols-3 gap-6">
           <Reveal>
-            <div className="relative h-full overflow-hidden rst-card rst-ink">
+            <div className="relative h-full overflow-hidden rst-card">
               <Img name="strip-setup" alt="" to={0.16}
                 className="absolute inset-0 w-full h-full object-cover" />
               <div className="absolute inset-0" aria-hidden="true"
                 style={{ background: "linear-gradient(180deg, rgba(11,11,13,.82) 0%, rgba(11,11,13,.97) 70%)" }} />
               <div className="relative p-7">
-                <h3 className="font-display text-2xl" style={{ color: "var(--notice-text)" }}>Perfect for</h3>
+                <h3 className="font-display text-2xl" style={{ color: GOLD }}>Perfect for</h3>
                 <ul className="mt-5 space-y-2.5">
                   {PERFECT_FOR.map((t) => (
-                    <li key={t} className="text-sm font-light" style={{ color: "var(--text-primary)" }}>{t}</li>
+                    <li key={t} className="text-sm font-light" style={{ color: "rgba(245,245,244,.8)" }}>{t}</li>
                   ))}
                 </ul>
                 <hr className="rst-rule my-6" />
-                <p className="text-sm leading-relaxed font-light" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm leading-relaxed font-light" style={{ color: "rgba(245,245,244,.6)" }}>
                   Built for independent restaurants that want more repeat customers
                   without changing their POS.
                 </p>
@@ -745,23 +745,23 @@ export default function DetailSection() {
 
           <Reveal delay={0.08} className="lg:col-span-2">
             <div className="h-full grid sm:grid-cols-2 gap-4">
-              <div className="p-7 rounded-2xl" style={/** @type {any} */ ({ background: "rgba(229,72,77,.06)", border: "1px solid rgba(229,72,77,.22)", "--error-text": "hsl(var(--danger-muted-foreground))" })}>
-                <h3 className="rst-eyebrow" style={{ color: "var(--error-text)" }}>Without BillTap</h3>
+              <div className="p-7 rounded-2xl" style={{ background: "rgba(229,72,77,.06)", border: "1px solid rgba(229,72,77,.22)" }}>
+                <h3 className="rst-eyebrow" style={{ color: "#e5484d" }}>Without BillTap</h3>
                 <ul className="mt-5 space-y-3">
                   {WITHOUT.map((t) => (
-                    <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-secondary)" }}>
-                      <X className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--error-text)" }} aria-hidden="true" />
+                    <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.72)" }}>
+                      <X className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#e5484d" }} aria-hidden="true" />
                       {t}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="p-7 rounded-2xl" style={/** @type {any} */ ({ background: "rgba(48,164,108,.07)", border: "1px solid rgba(48,164,108,.25)", "--money-owed": "hsl(var(--success-muted-foreground))" })}>
-                <h3 className="rst-eyebrow" style={{ color: "var(--money-owed)" }}>With BillTap</h3>
+              <div className="p-7 rounded-2xl" style={{ background: "rgba(48,164,108,.07)", border: "1px solid rgba(48,164,108,.25)" }}>
+                <h3 className="rst-eyebrow" style={{ color: "#30a46c" }}>With BillTap</h3>
                 <ul className="mt-5 space-y-3">
                   {WITH.map((t) => (
-                    <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "var(--text-primary)" }}>
-                      <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--money-owed)" }} aria-hidden="true" />
+                    <li key={t} className="flex items-start gap-2.5 text-sm font-light" style={{ color: "rgba(245,245,244,.85)" }}>
+                      <Check className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#30a46c" }} aria-hidden="true" />
                       {t}
                     </li>
                   ))}

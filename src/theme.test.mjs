@@ -21,10 +21,10 @@ import { withPageTheme } from '../worker/index.js';
 const ROOT = join(import.meta.dirname, '..');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 
-test('every page is bright, a 404 included; only the internal icon generator is dark', () => {
+test('every page is bright, a 404 included; only the icon generator and the /restaurants website are dark', () => {
   for (const p of ['/restaurant-dashboard', '/new', '/home', '/groups', '/g/g_abcdefghijklmnop', '/claim', '/new-receipt', '/receipt-detail', '/session-host', '/dashboard', '/profile', '/reminders', '/r/mariposa', '/r/mariposa/rate', '/groups/', '/', '/about', '/blog', '/blog/podium-alternative', '/changelog', '/privacy', '/terms', '/security', '/login', '/register',
     // Phase 5 (26 Nov 2026): the pages an owner is sold with, and the prints.
-    '/restaurants', '/new-restaurants', '/flyer', '/tent/x', '/guest-recovery-audit', '/restaurants/']) {
+    '/new-restaurants', '/flyer', '/tent/x', '/guest-recovery-audit']) {
     assert.equal(themeForPath(p), 'bright', p);
   }
   // Phase 6 (29 Nov 2026): an unlisted path is a 404 or a redirect to a
@@ -33,6 +33,8 @@ test('every page is bright, a 404 included; only the internal icon generator is 
     assert.equal(themeForPath(p), 'bright', p);
   }
   assert.equal(themeForPath('/icon-generator'), 'dark', 'internal tool, never restyled');
+  // 11 Dec 2026 (Kai): the restaurant website went back to its 20 Nov look.
+  for (const p of ['/restaurants', '/restaurants/']) assert.equal(themeForPath(p), 'dark', p);
 });
 
 test('the first-paint rewrite matches the shell exactly, swaps class and colour, and drops the ETag', async () => {

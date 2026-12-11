@@ -14,7 +14,7 @@ export const INK = "#0b0b0d";
 export const PILLARS = [
   {
     icon: Bell,
-    tone: "var(--error-text)",
+    tone: "#e5484d",
     img: "pillar-alert",
     alt: "A restaurant owner on the dining room floor checking an alert on her phone mid-service.",
     // Was "Stop 1-star reviews before they happen", which described a product
@@ -27,7 +27,7 @@ export const PILLARS = [
   },
   {
     icon: Star,
-    tone: "var(--notice-text)",
+    tone: GOLD,
     img: "pillar-reviews",
     alt: "A guest's hand tapping a star rating on their phone over a table set with dessert and wine.",
     kicker: "Genuine, never gated",
@@ -36,7 +36,7 @@ export const PILLARS = [
   },
   {
     icon: Mail,
-    tone: "var(--money-owed)",
+    tone: "#30a46c",
     img: "pillar-list",
     alt: "A long communal table full of guests dining together by candlelight.",
     kicker: "Every service",
@@ -45,7 +45,7 @@ export const PILLARS = [
   },
   {
     icon: BarChart3,
-    tone: "hsl(var(--info-muted-foreground))",
+    tone: "#3b82f6",
     img: "pillar-report",
     alt: "An owner sitting alone at the bar after close, reviewing the night on his phone.",
     kicker: "Once a month",
