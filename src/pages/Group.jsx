@@ -41,6 +41,7 @@ import AskTab from "@/components/groups/AskTab";
 import RemindersCard from "@/components/groups/RemindersCard";
 import { Avatar, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
+import GlassRibbon from "@/components/glass/GlassRibbon";
 import { t } from "../../shared/i18n.js";
 import { Button } from "@/components/ui/button";
 
@@ -393,9 +394,10 @@ export default function Group() {
     setTab(TABS[next][0]);
     document.getElementById(`group-tab-${TABS[next][0]}`)?.focus();
   };
-  const iconButton = "press w-11 h-11 rounded-full flex items-center justify-center text-ink-2 hover:text-ink hover:bg-canvas-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  const iconButton = "press frost w-11 h-11 rounded-full flex items-center justify-center text-ink-2 hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
+    <div className="frost-page">
     <div className="mx-auto w-full max-w-[880px] px-5 pb-32 pt-4 sm:px-8 sm:pt-8 lg:pb-20 lg:pt-12">
       <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
       {(offline || queued > 0) && (
@@ -455,8 +457,8 @@ export default function Group() {
         <div className="space-y-6 min-w-0">
           {/* Who are you? */}
           {!meValid ? (
-            <div className="space-y-3 border-y border-hairline py-5">
-              <p className="font-display text-lg font-semibold tracking-tight text-ink">{t("Which one are you?")}</p>
+            <div className="frost space-y-3 rounded-[26px] p-5">
+              <p className="text-[19px] font-normal tracking-[-0.01em] text-ink">{t("Which one are you?")}</p>
               <p className="text-sm text-ink-2 -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
               <div className="flex flex-wrap gap-2">
                 {active.map((m) => (
@@ -497,37 +499,39 @@ export default function Group() {
           ) : (
             // Where you stand in this group, set as type like Home's overview.
             // Every figure is the ledger's (bal, spendingSummary).
-            <section aria-labelledby="group-position">
-              <p className="text-[13px] font-medium text-ink-2">
+            <section aria-labelledby="group-position" className="frost relative overflow-hidden rounded-[30px] p-6 sm:p-8">
+              <GlassRibbon id={`group-ribbon-${id}`} className="pointer-events-none absolute -bottom-6 -right-10 h-[230px] w-[330px] sm:h-[260px] sm:w-[380px]" />
+              <div className="relative">
+              <p className="text-[14px] text-ink-2">
                 <span id="group-position">{t("Your position")}</span>
                 {" · "}{nameOf(meValid)} · <button type="button" className="underline decoration-hairline underline-offset-4 hover:text-ink hover:decoration-current focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded" onClick={() => setMeState(null)}>{t("not you?")}</button>
               </p>
-              <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span key={myBal} className={`figure inline-block animate-value-tick text-[40px] font-medium leading-none sm:text-[48px] ${myBal > 0 ? "text-owed" : myBal < 0 ? "text-owe" : "text-ink"}`}>{money(Math.abs(myBal))}</span>
-                <span className="text-[14px] font-medium text-ink-2">
-                  {myBal === 0 && t("You're all settled up")}
-                  {myBal > 0 && t("You're owed")}
-                  {myBal < 0 && t("You owe")}
-                </span>
+              {/* One sentence, the figure inside it: "You're owed $1,000.00". */}
+              <p className="mt-3 text-[15px] text-ink-2">
+                {myBal === 0 && <span className="frost-figure text-[34px] leading-none text-ink sm:text-[40px]">{t("You're all settled up")}</span>}
+                {myBal > 0 && <span className="text-owed">{t("You're owed")}{" "}<span key={myBal} className="frost-figure ml-1 inline-block animate-value-tick text-[42px] leading-none sm:text-[52px]">{money(myBal)}</span></span>}
+                {myBal < 0 && <span className="text-owe">{t("You owe")}{" "}<span key={myBal} className="frost-figure ml-1 inline-block animate-value-tick text-[42px] leading-none sm:text-[52px]">{money(-myBal)}</span></span>}
               </p>
-              <div className="mt-6 grid grid-cols-3 divide-x divide-hairline border-t border-hairline pt-5">
-                <FinancialMetric size="sm" className="pr-3" label={t("Group total")} figure={money(summary.spent)} />
-                <FinancialMetric size="sm" className="px-3 sm:px-5" label={t("You paid")} figure={money(mine.paid)} />
-                <FinancialMetric size="sm" className="pl-3 sm:pl-5" label={t("Your share")} figure={money(mine.share)} />
+              {/* Three figures side by side on a phone: a touch smaller there, so none is cut. */}
+              <div className="mt-7 grid grid-cols-3 pt-1 [&_.figure]:text-[16px] sm:[&_.figure]:text-lg">
+                <FinancialMetric size="sm" className="pr-2" label={t("Group total")} figure={money(summary.spent)} />
+                <FinancialMetric size="sm" className="px-2 sm:px-5" label={t("You paid")} figure={money(mine.paid)} />
+                <FinancialMetric size="sm" className="pl-2 sm:pl-5" label={t("Your share")} figure={money(mine.share)} />
+              </div>
               </div>
               {(canEdit || myBal < 0) && (
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="relative mt-7 flex flex-wrap gap-3">
                   {canEdit && (
-                    <Button type="button" variant="ink" size="action" className="flex-1 gap-2 sm:flex-none" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }}>
+                    <Button type="button" variant="ink" size="action" className="frost-press flex-1 gap-2 rounded-full sm:flex-none" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }}>
                       <Plus aria-hidden="true" />{t("Add expense")}
                     </Button>
                   )}
                   {canEdit ? (
-                    <Button type="button" variant="quiet" size="action" className="flex-1 gap-2 sm:flex-none" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }}>
+                    <Button type="button" variant="quiet" size="action" className="frost-sheet frost-press flex-1 gap-2 rounded-full border-0 shadow-none sm:flex-none" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }}>
                       <Wallet aria-hidden="true" />{t("Settle up")}
                     </Button>
                   ) : (
-                    <Button type="button" variant="ink" size="action" className="flex-1 sm:flex-none" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }}>{t("Pay now")}</Button>
+                    <Button type="button" variant="ink" size="action" className="frost-press flex-1 rounded-full sm:flex-none" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }}>{t("Pay now")}</Button>
                   )}
                 </div>
               )}
@@ -553,7 +557,7 @@ export default function Group() {
                   key={q.label}
                   type="button"
                   onClick={() => { setEditing(null); setPreset(q.preset); setSheet("expense"); }}
-                  className="press shrink-0 px-3.5 h-9 rounded-full text-[13px] font-medium border border-hairline text-ink-2 hover:text-ink hover:border-ink/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="press frost shrink-0 px-4 h-10 rounded-full text-[14px] text-ink hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   + {q.label}
                 </button>
@@ -575,14 +579,14 @@ export default function Group() {
         <div className="min-w-0">
           {/* Tabs: words on a hairline, the picked one underlined in ink. */}
           <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-            <div className="flex min-w-max gap-6 border-b border-hairline sm:min-w-0" role="tablist" aria-label={t("Group sections")} onKeyDown={onTabKey}>
+            <div className="frost inline-flex min-w-max gap-1 rounded-full p-1.5" role="tablist" aria-label={t("Group sections")} onKeyDown={onTabKey}>
               {TABS.map(([key, label]) => (
-                <button key={key} id={`group-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls="group-tabpanel" tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)} className={`press relative -mb-px h-11 border-b-2 px-0.5 text-[14px] font-medium whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-t ${tab === key ? "border-ink text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}>
+                <button key={key} id={`group-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls="group-tabpanel" tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)} className={`press relative h-10 rounded-full px-4 text-[14px] whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? "bg-ink-fill text-on-ink" : "text-ink-2 hover:text-ink"}`}>
                   {label}
                   {/* The dot is for the eye; the count is for a screen reader. */}
                   {key === "balances" && pending.length > 0 && (
                     <>
-                      <span className="absolute top-2 -right-2 w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
+                      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
                       <span className="sr-only">{" "}({t("{length} waiting", { length: pending.length })})</span>
                     </>
                   )}
@@ -591,7 +595,7 @@ export default function Group() {
             </div>
           </div>
 
-          <div id="group-tabpanel" role="tabpanel" aria-labelledby={`group-tab-${tab}`} className="pt-6">
+          <div id="group-tabpanel" role="tabpanel" aria-labelledby={`group-tab-${tab}`} className="frost-sheet -mx-5 mt-5 rounded-t-[32px] px-5 pb-8 pt-6 sm:mx-0 sm:rounded-[32px] sm:px-7">
             {tab === "balances" && (
               <BalancesTab
                 plan={plan} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
@@ -708,6 +712,7 @@ export default function Group() {
         onSave={toggleSave}
         onSignIn={() => navigate(`/login?redirect=${encodeURIComponent(`/g/${id}`)}`)}
       />
+    </div>
     </div>
   );
 }

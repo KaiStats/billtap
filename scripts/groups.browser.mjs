@@ -153,11 +153,16 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await page.getByRole('button', { name: 'Add expense', exact: true }).last().click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
 
-    // Balances: the newborns owe nothing.
+    // Balances: the newborns owe nothing. Each person's position is on the
+    // Members tab since the premium redesign (Dec 2026); Balances keeps the
+    // payments that settle everyone up.
+    await page.getByRole('tab', { name: 'Members' }).click();
     const balances = await page.locator('body').innerText();
     assert.doesNotMatch(balances, /Baby (Leo|Mia) owes/);
-    assert.match(balances, /Baby Leo\s*settled/);
+    // Name, then what they paid and their share (both nothing), then where they stand.
+    assert.match(balances, /Baby Leo\s*Paid \$0\.00 · share \$0\.00\s*settled/);
     await shot(page, '06-balances');
+    await page.getByRole('tab', { name: 'Balances' }).click();
 
     // Marco settles up with Daniela.
     await page.getByRole('button', { name: 'Record' }).first().click();

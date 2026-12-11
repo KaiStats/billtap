@@ -45,6 +45,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { TransactionRow } from "@/components/ui/transaction-row";
 import ThemeSwitcher from "@/components/ui/theme-switcher";
 import { Avatar } from "@/components/groups/ui";
+import GlassRibbon from "@/components/glass/GlassRibbon";
 
 /**
  * A section's heading: one size, sentence case, with an optional action on the right.
@@ -53,7 +54,7 @@ import { Avatar } from "@/components/groups/ui";
 function SectionHead({ id, title, action = null }) {
   return (
     <div className="flex min-h-11 items-end justify-between gap-3 pb-2">
-      <h2 id={id} className="font-display text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
+      <h2 id={id} className="text-[19px] font-normal tracking-[-0.01em] text-ink">{title}</h2>
       {action}
     </div>
   );
@@ -168,17 +169,17 @@ export default function Home() {
 
   const actions = (
     <>
-      <Button type="button" variant="quiet" size="action" onClick={() => navigate("/new-receipt")} className="gap-2">
+      <Button type="button" variant="quiet" size="action" onClick={() => navigate("/new-receipt")} className="frost frost-press gap-2 rounded-full border-0 text-ink">
         <ScanLine aria-hidden="true" />{t("Scan receipt")}
       </Button>
-      <Button type="button" variant="ink" size="action" onClick={() => navigate("/add")} className="gap-2">
+      <Button type="button" variant="ink" size="action" onClick={() => navigate("/add")} className="frost-press gap-2 rounded-full">
         <Plus aria-hidden="true" />{t("Add expense")}
       </Button>
     </>
   );
 
   return (
-    <ListLayout onRefresh={refetch} className="bg-background">
+    <ListLayout onRefresh={refetch} className="frost-page">
       <Seo title={t("Home · BillTap")} description="Split, track and settle shared expenses with roommates, partners, trips and dinners." path="/home" noindex />
       <div className="mx-auto w-full max-w-[1120px] px-5 pb-32 pt-6 sm:px-8 sm:pt-8 lg:px-12 lg:pb-20 lg:pt-12">
 
@@ -186,7 +187,7 @@ export default function Home() {
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[13px] font-medium text-ink-3 first-letter:uppercase">{dateLine}</p>
-            <h1 className="mt-1 font-display text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-[32px]">
+            <h1 className="mt-1 text-[32px] font-light leading-[1.1] tracking-[-0.025em] text-ink sm:text-[38px]">
               {firstName ? t("Hi, {name}", { name: firstName }) : t("Hi there")}
             </h1>
           </div>
@@ -198,7 +199,7 @@ export default function Home() {
               type="button"
               onClick={() => navigate("/profile")}
               aria-label={t("Profile")}
-              className="press inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-canvas-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="press frost inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {user ? <Avatar id={user.id || user.email || "me"} name={firstName || user.email || "?"} size={36} /> : <UserCircle className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />}
             </button>
@@ -226,8 +227,12 @@ export default function Home() {
         ) : (
           <>
             {/* Where you stand: set as type, no box. Labelled for the browser suite. */}
-            <section aria-label={t("Settlement center")} className="mt-10 sm:mt-12">
-              {groups.length > 0 && (overview.loading ? (
+            <section aria-label={t("Settlement center")} className="mt-8 sm:mt-10">
+              {groups.length > 0 && (
+              <div className="frost relative overflow-hidden rounded-[30px] p-6 sm:p-8 md:max-w-[640px]">
+                <GlassRibbon id="home-ribbon" className="pointer-events-none absolute -bottom-6 -right-10 h-[230px] w-[330px] sm:h-[260px] sm:w-[380px]" />
+                <div className="relative">
+              {overview.loading ? (
                 <div className="space-y-3" aria-busy="true">
                   <span className="sr-only">{t("Loading your balances")}</span>
                   <div className="h-4 w-24 rounded bg-canvas-2" />
@@ -235,9 +240,9 @@ export default function Home() {
                 </div>
               ) : (
                 <>
-                  <p className="text-[13px] font-medium text-ink-2">{t("Net balance")}</p>
+                  <p className="text-[15px] text-ink-2">{t("Net balance")}</p>
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span key={`${cur}:${net}`} className="figure inline-block animate-value-tick text-[44px] font-medium leading-none text-ink sm:text-[56px]">
+                    <span key={`${cur}:${net}`} className="frost-figure inline-block animate-value-tick text-[42px] leading-none text-ink sm:text-[52px]">
                       {formatCents(net, { sign: true, currency: cur })}
                     </span>
                     <span className={`text-[14px] font-medium ${net > 0 ? "text-owed" : net < 0 ? "text-owe" : "text-ink-2"}`}>
@@ -245,9 +250,9 @@ export default function Home() {
                     </span>
                   </p>
 
-                  <div className="mt-8 grid grid-cols-2 gap-y-6 border-t border-hairline pt-6 sm:grid-cols-3 sm:divide-x sm:divide-hairline">
+                  <div className="mt-7 grid grid-cols-2 gap-y-6 pt-1 sm:grid-cols-3">
                     <FinancialMetric className="pr-4" label={t("Owed to you")} figure={formatCents(totals[cur]?.owed || 0, { currency: cur })} tone={totals[cur]?.owed ? "owed" : "muted"} />
-                    <FinancialMetric className="pl-4 sm:px-6 border-l border-hairline sm:border-l-0" label={t("You owe")} figure={formatCents(totals[cur]?.owe || 0, { currency: cur })} tone={totals[cur]?.owe ? "owe" : "muted"} />
+                    <FinancialMetric className="pl-4 sm:px-6" label={t("You owe")} figure={formatCents(totals[cur]?.owe || 0, { currency: cur })} tone={totals[cur]?.owe ? "owe" : "muted"} />
                     <FinancialMetric className="col-span-2 sm:col-span-1 sm:pl-6" label={t("Spent this month")} figure={formatCents(month?.total || 0, { currency: cur })} hint={<button type="button" onClick={() => navigate("/spending")} className="press inline-flex min-h-6 items-center gap-0.5 rounded font-medium text-gold-ink hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{t("Your share · details")}<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></button>} />
                   </div>
 
@@ -257,14 +262,17 @@ export default function Home() {
                     </p>
                   )}
                 </>
-              ))}
+              )}
+                </div>
+              </div>
+              )}
 
               {/* The phone's primary action sits under the numbers; desktops have it in the header. */}
-              <div className="mt-8 grid grid-cols-2 gap-3 md:hidden">{actions}</div>
+              <div className="mt-5 grid grid-cols-2 gap-3 md:hidden">{actions}</div>
 
               {/* What needs you, in one compact line each. */}
               {(toConfirm.length > 0 || unknown.length > 0) && (
-                <ul className="mt-8 divide-y divide-hairline border-y border-hairline" aria-label={t("Needs your attention")}>
+                <ul className="frost mt-5 divide-y divide-hairline rounded-[22px] px-4 md:max-w-[640px]" aria-label={t("Needs your attention")}>
                   {toConfirm.map((r) => (
                     <li key={r.group.id}>
                       <button type="button" data-no-constraint onClick={() => navigate(`/g/${r.group.id}`)} className="press flex w-full items-center gap-3 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
@@ -289,9 +297,10 @@ export default function Home() {
               )}
             </section>
 
-            <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
-              {/* Activity: the newest money, by day */}
-              <section aria-labelledby="home-activity" className="min-w-0">
+            <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+              {/* Activity: the newest money, by day, on the white sheet */}
+              <section aria-labelledby="home-activity" className="frost-sheet -mx-5 min-w-0 rounded-t-[32px] px-5 pb-8 pt-4 sm:mx-0 sm:rounded-[32px] sm:px-6">
+                <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-hairline sm:hidden" />
                 <SectionHead id="home-activity" title={t("Recent activity")} />
                 {activity.length > 0 && (
                   <SearchInput className="mb-2" value={query} onChange={setQuery} label={t("Search all your expenses")} placeholder={t("Search every group: tacos, Ana, $45…")} />
@@ -340,9 +349,9 @@ export default function Home() {
               </section>
 
               {/* Beside it on a desktop, below it on a phone */}
-              <div className="min-w-0 space-y-12">
+              <div className="min-w-0 space-y-6">
                 {groups.length > 0 && (
-                  <section aria-labelledby="home-groups">
+                  <section aria-labelledby="home-groups" className="frost rounded-[26px] px-5 pb-3 pt-3">
                     <SectionHead id="home-groups" title={t("Your groups")} action={<TextLink onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" />{t("New group")}</TextLink>} />
                     <ul className="divide-y divide-hairline border-t border-hairline">
                       {groups.map((g) => (
@@ -361,7 +370,7 @@ export default function Home() {
                 )}
 
                 {upcoming.length > 0 && (
-                  <section aria-labelledby="home-upcoming">
+                  <section aria-labelledby="home-upcoming" className="frost rounded-[26px] px-5 pb-3 pt-3">
                     <SectionHead id="home-upcoming" title={t("Coming up")} />
                     <ul className="divide-y divide-hairline border-t border-hairline">
                       {upcoming.map(({ r, group, on }) => (
@@ -380,7 +389,7 @@ export default function Home() {
                 )}
 
                 {isPro && tab.count > 0 && (
-                  <section aria-labelledby="home-tab">
+                  <section aria-labelledby="home-tab" className="frost rounded-[26px] px-5 pb-3 pt-3">
                     <SectionHead id="home-tab" title={t("Bills still settling")} action={<span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-gold-ink">{t("PRO")}</span>} />
                     <p className="pb-2 text-[13px] text-ink-2">
                       {tx(tab.count === 1 ? "1 bill · {total} in all" : "{n} bills · {total} across them", { n: tab.count, total: <span key="t" className="amount font-medium text-ink">{formatMoney(tab.billsTotal)}</span> })}{tab.asHost > 0 && <>{" "}{t("· you hosted {asHost}", { asHost: tab.asHost })}</>}
@@ -408,7 +417,7 @@ export default function Home() {
                 )}
 
                 {splits.length > 0 && (
-                  <section aria-labelledby="home-splits">
+                  <section aria-labelledby="home-splits" className="frost rounded-[26px] px-5 pb-3 pt-3">
                     <SectionHead id="home-splits" title={t("Recent bills")} action={<TextLink onClick={() => navigate("/dashboard")}>{t("All bills")}</TextLink>} />
                     <ul className="divide-y divide-hairline border-t border-hairline">
                       {splits.slice(0, 3).map((e) => (
