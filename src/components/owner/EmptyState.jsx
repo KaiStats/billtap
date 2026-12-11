@@ -14,7 +14,7 @@ import React from "react";
 export default function EmptyState({ children, icon: Icon = null, action = null, className = "" }) {
   return (
     <div
-      className={`rounded-2xl px-4 py-5 flex items-start gap-3 bg-card-fill border border-dashed border-card-edge ${className}`}
+      className={`rounded-2xl px-4 py-5 flex items-start gap-3 bg-card-fill border border-dashed border-input ${className}`}
     >
       {Icon ? <Icon className="w-5 h-5 shrink-0 mt-0.5 text-ink-3" aria-hidden="true" /> : null}
       <div className="min-w-0">

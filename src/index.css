@@ -1,4 +1,4 @@
-/* Hallmark · redesign: full on /, /about, /blog; polish on the app screens; /restaurants and every [data-fluid-type] restaurant page restored to main as a separate product (Kai, 11 Dec 2026) · theme: brand (gold #f0b429 on warm paper, ink; Inter Tight, Inter, JetBrains Mono, kept from docs/THEME.md) · genre: editorial · job: sign up (diners split a bill, owners start the trial) · signature: the working table on / */
+/* Hallmark · redesign: full on /, /about, /blog; polish on the app screens; /restaurants every [data-fluid-type] restaurant page and the owner dashboard ([data-restaurant-side]) restored to main as a separate product (Kai, 11 Dec 2026) · theme: brand (gold #f0b429 on warm paper, ink; Inter Tight, Inter, JetBrains Mono, kept from docs/THEME.md) · genre: editorial · job: sign up (diners split a bill, owners start the trial) · signature: the working table on / */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the type and palette are Kai's locked system, so the change is composition and removal */
 /* Hallmark · open 48 · the linter rejects a waiver (Floor). Every flagged literal is a custom property inside the .bright or .dark theme block the Worker sets (shared/theme.js); the linter only reads :root and [data-theme] as token blocks. Clearing it means moving the theme switch to a data-theme attribute. */
 /* Hallmark · hero-review: none (not run on this redesign) · finish-review: subagent · 8 findings · 7 resolved 1 partial (85: the updates form moved into the footer, the linter still reads it as the close) · gap: no hero review; skip link checked by hand, on top when focused on all 5 routes */
@@ -1043,16 +1043,17 @@
   /* billtap.app only. The restaurant side (every page rooted in
      [data-fluid-type]: /restaurants, the audit, the flyer, the tent) is a
      separate product and keeps its original look (Kai, 11 Dec 2026). */
-  :where(h1, h2, h3):not([data-fluid-type] *) { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
-  p:not([data-fluid-type] *) { text-wrap: pretty; }
-  html { overflow-x: clip; }
-  body:not(:has([data-fluid-type])) ::selection { background: hsl(var(--brand-muted)); color: var(--text-primary); }
-  html.bright:not(:has([data-fluid-type])) { caret-color: hsl(var(--ring)); accent-color: hsl(var(--primary)); scrollbar-color: hsl(var(--input)) transparent; }
+  :where(h1, h2, h3):not(:is([data-fluid-type], [data-restaurant-side]) *) { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+  p:not(:is([data-fluid-type], [data-restaurant-side]) *) { text-wrap: pretty; }
+  html:not(:has([data-fluid-type], [data-restaurant-side])) { overflow-x: clip; }
+  body:has([data-fluid-type], [data-restaurant-side]) { overflow-x: hidden; }
+  body:not(:has([data-fluid-type], [data-restaurant-side])) ::selection { background: hsl(var(--brand-muted)); color: var(--text-primary); }
+  html.bright:not(:has([data-fluid-type], [data-restaurant-side])) { caret-color: hsl(var(--ring)); accent-color: hsl(var(--primary)); scrollbar-color: hsl(var(--input)) transparent; }
 
   /* The restaurant side keeps the tokens, labels and disabled state it was
      built with; the redesign of billtap.app does not reach it. */
-  [data-fluid-type] { --input: 41 35% 79%; --ring: 41 84% 43%; }
-  [data-fluid-type] button:disabled, [data-fluid-type] input:disabled { opacity: 0.7; cursor: auto; }
+  :is([data-fluid-type], [data-restaurant-side]) { --input: 41 35% 79%; --ring: 41 84% 43%; --color-input: hsl(var(--input)); --color-ring: hsl(var(--ring)); }
+  :is([data-fluid-type], [data-restaurant-side]) :is(button, input):disabled { opacity: 0.7; cursor: auto; }
 
   /* Fluid Container Widths */
   .container {
@@ -1518,4 +1519,4 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
 /* Unlayered on purpose: it has to beat the label's Tailwind utilities, which
    live in @layer utilities. The restaurant side ([data-fluid-type]) keeps its
    original tracked-capital labels; see SectionLabel. */
-[data-fluid-type] .section-label { font-size: 0.75rem; line-height: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+:is([data-fluid-type], [data-restaurant-side]) .section-label { font-size: 0.75rem; line-height: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
