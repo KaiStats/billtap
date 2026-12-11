@@ -101,8 +101,7 @@ export default function Login() {
         <div className="w-full max-w-sm rounded-2xl p-8 text-center bg-card-fill border border-card-edge shadow-surface">
           <h1 className="font-display text-xl font-bold text-ink mb-2">Sign-in is not available</h1>
           <p className="text-sm text-ink-2">
-            This build has no authentication configured. Splitting a bill still works —
-            it never needed an account.
+            This build has no authentication configured. Splitting a bill still works: it never needed an account.
           </p>
           <Link to="/" className="inline-block mt-6 text-sm font-semibold text-link">
             Back to BillTap
@@ -137,7 +136,7 @@ export default function Login() {
                 account, a sign-in link is on its way. It expires shortly, so use it soon.
               </p>
               <p className="text-base leading-relaxed text-ink-2">
-                Open it on this device — the link signs in whichever browser opens it.
+                Open it on this device: the link signs in whichever browser opens it.
               </p>
               <button
                 type="button"
@@ -151,7 +150,7 @@ export default function Login() {
             <>
               <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-ink mb-1">Welcome back</h1>
               <p className="text-base mb-6 text-ink-2">
-                No password needed — we&apos;ll email you a link.
+                No password needed: we&apos;ll email you a link.
               </p>
 
               <button

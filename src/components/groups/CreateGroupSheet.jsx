@@ -67,7 +67,7 @@ export default function CreateGroupSheet({ open, onClose, onCreated }) {
       onClose={onClose}
       title={t("New group")}
       footer={
-        <button type="button" onClick={create} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
+        <button type="button" onClick={create} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold disabled:opacity-60">
           {busy ? t("Creating…") : t("Create group")}
         </button>
       }

@@ -32,7 +32,7 @@ export default function WhoIsJoining({ participants, myId, showAmounts = true })
 
   return (
     <section aria-labelledby="who-joining-title" className="rounded-2xl p-3" style={{ background: "var(--card-fill)", border: "1px solid var(--card-edge)", boxShadow: "var(--card-shadow)" }}>
-      <h2 id="who-joining-title" className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <h2 id="who-joining-title" className="px-1 text-xs font-semibold text-muted-foreground">
         {people.length === 1 ? t("At the table") : t("At the table · {n}", { n: people.length })}
       </h2>
       {/* tabIndex: a row that scrolls must be reachable from the keyboard,

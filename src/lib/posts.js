@@ -49,7 +49,7 @@ export const POSTS = [
     date: 'August 2026',
     published: '2026-08',
     excerpt:
-      'A low rating pings you while the guest is still in the dining room — two minutes to make it right in person.',
+      'A low rating pings you while the guest is still in the dining room: two minutes to make it right in person.',
   },
   {
     slug: 'cost-of-one-lost-regular',

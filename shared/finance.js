@@ -33,6 +33,15 @@ export const TIERS = [
   { id: 'platform', label: 'Full platform', price: 349, env: 'STRIPE_PLATFORM_PRICE_ID', modules: ['guest_recovery', 'finance'] },
 ];
 export const tierById = (id) => TIERS.find((t) => t.id === id) || null;
+/**
+ * The tier a restaurant's switched-on modules add up to: Guest Recovery $149,
+ * Financial Intelligence $249, both together the Full platform at $349. A row
+ * with no modules is Guest Recovery, the same default hasModule uses.
+ */
+export const tierForModules = (modules) => {
+  const on = new Set(Array.isArray(modules) && modules.length ? modules : ['guest_recovery']);
+  return TIERS.find((t) => t.modules.length === on.size && t.modules.every((m) => on.has(m))) || TIERS[0];
+};
 
 export const UPLOAD_KINDS = [
   { id: 'pnl', label: 'Profit & loss statement' },

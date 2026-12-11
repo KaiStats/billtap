@@ -70,8 +70,8 @@ test('"No daily limit": no daily budget meters adding an expense', () => {
   for (const bucket of Object.keys(BUDGETS)) assert.ok(!/entr|expense/.test(bucket), `budget ${bucket} would cap expenses`);
 });
 
-test('"Receipt scanning, free": the scan route has no Pro check', () => {
-  assert.match(page, /Receipt scanning, free/);
+test('"Receipt scanning included": the scan route has no separate Pro check', () => {
+  assert.match(page, /Receipt scanning included/);
   const scan = read('../worker/routes/scan-receipt.js');
   assert.ok(!/isPro|plan === 'pro'|requirePro|groupPro/.test(scan), 'scan-receipt checks Pro');
 });

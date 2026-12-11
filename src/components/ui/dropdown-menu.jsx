@@ -64,7 +64,7 @@ DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;
 const DropdownMenuLabel = React.forwardRef(/** @param {any} props */ ({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn("px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-ink-3", className)}
+    className={cn("px-3 pb-1 pt-2 text-xs font-semibold text-ink-3", className)}
     {...props}
   />
 ));

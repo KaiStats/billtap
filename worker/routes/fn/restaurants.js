@@ -13,7 +13,6 @@ import { ACTIONS } from '../../lib/audit.js';
 import { consumeDailyBudget } from '../../lib/budget.js';
 import { currentUser, serviceRole } from '../../lib/data.js';
 import { json, sendEmail, sendSms } from '../../lib/email.js';
-import { verifyAnnualPrice } from '../../lib/pro-annual-price.js';
 import { DEFAULT_RATING_THRESHOLD, TRIAL_DAYS, findOrAdoptRestaurant, ownerView, ratingThreshold, reserveSlug, restaurantPatch, serviceStyle } from './restaurant-model.js';
 import { DASHBOARD_MAX, EMAIL_RE, NO_AUDIT, clean, escHtml, readAll, recentRows } from './shared.js';
 
@@ -475,24 +474,12 @@ export const RESTAURANT_HANDLERS = {
   },
 
   /**
-   * What the pricing card is allowed to offer.
-   *
-   * The annual plan is a distinct Stripe price, and it exists only once
-   * STRIPE_PRO_ANNUAL_PRICE_ID is bound. The Landing page asks this on mount so
-   * it shows the yearly toggle only when a checkout for it would actually
-   * succeed — the alternative is a button that looks live and answers
-   * 'not_configured', which is a worse thing to ship than no button.
-   *
-   * Public and unauthenticated: it reveals a boolean about our own pricing, not
-   * anything about a person. Returns only the flag — never the price id itself,
-   * which the client has no use for and which belongs on the server.
+   * What the pricing card is allowed to offer. BillTap Pro is $3.99 a month
+   * only, so there is never a yearly plan to offer. Kept, answering false, for
+   * any page still cached from when the yearly toggle existed.
    */
-  async getBillingConfig({ env }) {
-    // Bound is not enough: the price must be the one the page advertises.
-    // See worker/lib/pro-annual-price.js for the day that mattered.
-    if (!env?.STRIPE_PRO_ANNUAL_PRICE_ID) return json({ annual_available: false });
-    const { ok } = await verifyAnnualPrice(env);
-    return json({ annual_available: ok });
+  async getBillingConfig() {
+    return json({ annual_available: false });
   },
 
   /**

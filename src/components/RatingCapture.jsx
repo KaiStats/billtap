@@ -362,7 +362,7 @@ function RatingCapture({ restaurantId, sessionId, onDismiss, initialStars = 0, i
   const sheetStyle = { background: "var(--rating-sheet, #111827)", border: "1px solid var(--card-edge)" };
 
   return (
-    <div className={`${wrap} bg-ink/60 backdrop-blur-sm`}>
+    <div className={`${wrap} bg-ink/60`}>
       <div className={sheet} style={sheetStyle} role="dialog" aria-modal="true" aria-label={t("Rate your visit")}>
 
         {/*

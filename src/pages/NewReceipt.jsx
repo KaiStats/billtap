@@ -730,8 +730,8 @@ export default function NewReceipt() {
                 <img src={imageUrl} alt={t("Receipt being scanned")} className="w-full object-cover opacity-80" style={{ maxHeight: 300 }} />
                 <div
                   aria-hidden="true"
-                  className="animate-scanline absolute left-0 right-0 h-0.5"
-                  style={{ background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)', boxShadow: '0 0 12px hsl(var(--primary) / 0.8)' }}
+                  className="animate-scanline absolute inset-0"
+                  style={{ background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent) top / 100% 2px no-repeat' }}
                 />
               </div>
             </div>
@@ -872,7 +872,7 @@ export default function NewReceipt() {
             onClick={() => setShowQuickEven(v => !v)}
             aria-expanded={showQuickEven}
             aria-controls="quick-even-panel"
-            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.99] bg-card-fill border border-card-edge shadow-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left transition-transform active:scale-[0.99] bg-card-fill border border-card-edge shadow-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-secondary border border-card-edge">
               <Zap className="w-5 h-5 text-notice-ink" aria-hidden="true" />
@@ -971,7 +971,7 @@ export default function NewReceipt() {
                     aria-label={t("Not a restaurant")}
                     className="min-h-12 min-w-12 rounded-xl px-3 text-ink-2 transition hover:text-ink"
                   >
-                    ✕
+                    <X className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
 

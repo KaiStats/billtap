@@ -119,7 +119,7 @@ export default function SettleSheet({ open, onClose, onSave, members, suggestion
       title={t("Settle up")}
       footer={
         <div className="space-y-2">
-          <button type="button" onClick={record} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
+          <button type="button" onClick={record} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold disabled:opacity-60">
             {saving ? t("Saving…") : canEdit ? t("Record {amountText} as received", { amountText }) : t("I've sent {amountText}", { amountText })}
           </button>
           <p className="text-[11px] text-center text-muted-foreground">

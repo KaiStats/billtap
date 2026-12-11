@@ -1,16 +1,17 @@
 import { QRCodeSVG } from 'qrcode.react';
+import { Smartphone } from "lucide-react";
 import { t } from "../../shared/i18n.js";
 
 export default function DesktopWarningModal({ url, onDismiss }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="desktop-modal-title"
     >
       <div className="glass-strong rounded-3xl shadow-float max-w-sm w-full p-8 text-center">
-        <div className="text-5xl mb-4">📱</div>
+        <Smartphone className="mx-auto mb-4 w-10 h-10 text-ink" aria-hidden="true" />
         <h2 id="desktop-modal-title" className="font-display text-xl font-bold text-foreground mb-2">
           {t("BillTap works best on mobile")}
         </h2>
@@ -18,7 +19,7 @@ export default function DesktopWarningModal({ url, onDismiss }) {
           {t("Scan this QR code with your phone to continue")}
         </p>
         <div className="flex justify-center mb-6">
-          <div className="p-3 bg-white rounded-2xl shadow-glow inline-block">
+          <div className="p-3 bg-white rounded-2xl inline-block">
             <QRCodeSVG
               value={url}
               size={160}

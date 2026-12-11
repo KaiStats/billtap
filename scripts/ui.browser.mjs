@@ -3480,8 +3480,38 @@ test('the scan overlay sits above the bottom tabs', async () => {
   } finally { await context.close(); }
 });
 
-test('Magic UI: the hero highlight sweeps under "at the table." without changing the headline', async () => {
-  for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.'], ['/restaurants', "Find out when a guest is unhappy, while they're still at the table."]]) {
+// Hallmark overhaul (Dec 2026): the Magic UI effects (highlighter swipe, dot
+// grid, blur-fade, border beam) read as generated and were removed. These
+// guard that they stay gone, and keep the two promises that outlive them: the
+// headline is one plain sentence, and nothing on a page ships hidden.
+test('the billtap.app hero headline is a plain sentence, with no highlighter, dot grid or beam', async () => {
+  for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.']]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    try {
+      await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+      await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+      const h1 = page.getByRole('heading', { level: 1 });
+      await h1.waitFor({ timeout: 15000 });
+      assert.equal((await h1.textContent()).trim(), text);
+      assert.equal(await page.locator('[data-highlighter], [data-dot-pattern], [data-border-beam], [data-blur-fade]').count(), 0, `${path}: no Magic UI effects`);
+    } finally { await context.close(); }
+  }
+  for (const file of ['index-prerendered.html']) {
+    const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
+    assert.ok(!/data-(highlighter|dot-pattern|border-beam|blur-fade)/.test(html), `${file} ships no Magic UI effect`);
+  }
+});
+
+test('the shipped home snapshot is fully visible: no section frozen at opacity 0', async () => {
+  // (dist/index.html is the SPA shell; the prerendered home is its own file.)
+  const html = readFileSync(new URL('../dist/index-prerendered.html', import.meta.url), 'utf8');
+  assert.match(html, /Friends join free\./, 'this is the prerendered home');
+  assert.ok(!/opacity:\s*0(?![.\d])/.test(html), 'prerendered home has no hidden sections');
+});
+
+test('/restaurants, as it was: the hero highlight sweeps under "at the table." without changing the headline', async () => {
+  for (const [path, text] of [['/restaurants', "Find out when a guest is unhappy, while they're still at the table."]]) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion });
       const page = await context.newPage();
@@ -3502,47 +3532,10 @@ test('Magic UI: the hero highlight sweeps under "at the table." without changing
     }
   }
   // The shipped snapshots already carry the finished stroke.
-  for (const file of ['index-prerendered.html', 'restaurants.html']) {
+  for (const file of ['restaurants.html']) {
     const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
     assert.match(html, /data-highlighter[^>]*background-size: 100%/, `${file} ships the stroke drawn`);
   }
-});
-
-test('Magic UI: home sections below the fold fade in once, nothing on screen at load is hidden, and reduced motion turns it off', async () => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const page = await context.newPage();
-  try {
-    await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
-    // The hero is never wrapped: it paints at once.
-    assert.equal(await page.locator('h1').evaluate((h) => !!h.closest('[data-blur-fade]')), false);
-    const faq = page.locator('[data-blur-fade]').filter({ has: page.getByRole('heading', { name: 'Questions' }) });
-    await page.waitForTimeout(300);
-    assert.equal(await faq.getAttribute('data-blur-fade'), 'waiting', 'the FAQ starts below the fold');
-    assert.equal(await faq.evaluate((el) => getComputedStyle(el).opacity), '0');
-    await faq.scrollIntoViewIfNeeded();
-    await page.waitForFunction((el) => getComputedStyle(el).opacity === '1', await faq.elementHandle(), { timeout: 5000 });
-    // Scrolling away does not hide it again.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(400);
-    assert.equal(await faq.evaluate((el) => getComputedStyle(el).opacity), '1');
-  } finally { await context.close(); }
-
-  const calm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
-  const still = await calm.newPage();
-  try {
-    await still.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await still.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await still.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
-    assert.equal(await still.locator('[data-blur-fade]').count(), 0, 'reduced motion: no fades');
-  } finally { await calm.close(); }
-
-  // The shipped snapshot is fully visible: no section frozen at opacity 0.
-  // (dist/index.html is the SPA shell; the prerendered home is its own file.)
-  const html = readFileSync(new URL('../dist/index-prerendered.html', import.meta.url), 'utf8');
-  assert.match(html, /Splitting at the table is free\./, 'this is the prerendered home');
-  assert.ok(!/opacity:\s*0(?![.\d])/.test(html), 'prerendered home has no hidden sections');
 });
 
 test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {

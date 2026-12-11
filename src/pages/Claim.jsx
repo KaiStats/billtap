@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import * as Sentry from "@sentry/react";
 import { invoke } from "@/api/functions";
-import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck, Plus } from "lucide-react";
+import { Check, Loader2, ExternalLink, Copy, Smartphone, Search, CheckCheck, Plus, Scale, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -860,20 +860,20 @@ export default function Claim() {
       {/* Sticky Header */}
       {/* BillTap 2.0 (Figma "05 · Claim your items"): flat paper, not a
           gradient, so the gold of a claimed row is the only colour up here. */}
-      <div className="sticky top-0 z-10 border-b border-card-edge bg-background/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 border-b border-card-edge bg-background px-4 py-3">
         <div className="max-w-lg mx-auto space-y-2">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-lg font-bold leading-tight text-ink">{session.title}</h1>
               <p className="text-sm text-ink-2">
-                {splitMode === "itemized" ? t("Tap what you ordered 👆") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
+                {splitMode === "itemized" ? t("Tap what you ordered") : splitMode === "even" ? t("Split equally among guests") : t("Custom split")}
               </p>
             </div>
             {splitMode === "itemized" && (
               <div className="text-right">
                 <div className="text-xs font-semibold text-ink-2">{t("{claimedCount}/{length} claimed", { claimedCount: claimedCount, length: items.length })}</div>
                 <div role="progressbar" aria-valuenow={claimedCount} aria-valuemin={0} aria-valuemax={items.length} aria-label={t("Items claimed")} className="w-24 bg-secondary rounded-full h-1.5 mt-1">
-                  <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%` }} />
+                  <div className="h-1.5 rounded-full bg-primary" style={{ width: `${items.length > 0 ? (claimedCount / items.length) * 100 : 0}%` }} />
                 </div>
               </div>
             )}
@@ -949,7 +949,7 @@ export default function Claim() {
               <button
                 onClick={claimAll}
                 aria-label={t("Claim all unclaimed items")}
-                className="flex items-center gap-1.5 px-3 h-11 rounded-xl text-sm font-bold text-ink whitespace-nowrap shrink-0 transition-all active:scale-95 bg-card-fill border border-card-edge shadow-surface"
+                className="flex items-center gap-1.5 px-3 h-11 rounded-xl text-sm font-bold text-ink whitespace-nowrap shrink-0 transition-transform active:scale-95 bg-card-fill border border-card-edge shadow-surface"
               >
                 <CheckCheck className="w-4 h-4" aria-hidden="true" />
                 {t("Claim All")}
@@ -1113,7 +1113,7 @@ export default function Claim() {
           {/* Guest-only notice */}
           {qrToken && (
             <div className="mt-4 p-3 rounded-xl bg-info-muted border border-info/20 text-info-muted-foreground text-sm space-y-1">
-              <p className="font-semibold">{t("🔒 Guest Mode")}</p>
+              <p className="font-semibold">{t("Guest mode")}</p>
               <p>{t("You're claiming items from this bill. Only the host can add or edit items.")}</p>
             </div>
           )}
@@ -1125,7 +1125,7 @@ export default function Claim() {
       {splitMode !== "itemized" && (
         <div className="max-w-lg mx-auto px-4 py-6">
           <div className="rounded-2xl p-6 text-center bg-card-fill border border-card-edge shadow-surface">
-            <div className="text-5xl mb-4">{splitMode === "even" ? "⚖️" : "📊"}</div>
+            <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center" aria-hidden="true">{splitMode === "even" ? <Scale className="w-6 h-6 text-ink" /> : <SlidersHorizontal className="w-6 h-6 text-ink" />}</div>
             <h2 className="font-display text-xl font-bold text-ink mb-2">
               {splitMode === "even" ? t("Even Split") : t("Custom Split")}
             </h2>
@@ -1152,16 +1152,16 @@ export default function Claim() {
 
       {/* Name Gate Modal */}
       {showNameGate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: 'linear-gradient(165deg, hsl(var(--background)) 0%, hsl(var(--card)) 100%)' }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: 'hsl(var(--background))' }}>
           <div className="w-full max-w-sm space-y-6 text-center">
             <div className="flex justify-center">
-              <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl text-primary-foreground bg-primary shadow-glow">
+              <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl text-primary-foreground bg-primary">
                 BT
               </div>
             </div>
             <div className="space-y-2">
               <h1 className="text-2xl font-black text-foreground">{t("What's your name?")}</h1>
-              <p className="text-sm text-foreground/50">{t("The host wants to know who's paying for what 👀")}</p>
+              <p className="text-sm text-foreground/50">{t("The host wants to know who's paying for what")}</p>
             </div>
             <input
               autoFocus
@@ -1176,7 +1176,7 @@ export default function Claim() {
             <button
               onClick={handleNameGateSubmit}
               disabled={nameGateInput.trim().length < 2}
-              className="press w-full h-14 rounded-2xl font-bold bg-primary text-primary-foreground text-lg shadow-glow transition hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
+              className="press w-full h-14 rounded-2xl font-bold bg-primary text-primary-foreground text-lg transition hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
             >
               {t("Join the Split →")}
             </button>
@@ -1195,7 +1195,7 @@ export default function Claim() {
         // BillTap 2.0 (Figma "06 · Pay the host"). Still a sheet over the
         // claim screen rather than its own page: the claim list is where a
         // diner checks the number, and closing this puts them back on it.
-        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
+        <div className="fixed inset-0 bg-ink/60 flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setPaySheetOpen(false)}>
           <Card
             role="dialog"
             aria-modal="true"
@@ -1276,7 +1276,7 @@ export default function Claim() {
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
+        <div className="fixed inset-0 bg-ink/60 flex items-end sm:items-center justify-center p-4 z-50" onClick={() => setShowPaymentModal(false)}>
           <Card className="w-full max-w-sm rounded-2xl bg-card-fill border-card-edge shadow-surface" onClick={e => e.stopPropagation()}>
             <CardHeader className="pb-2">
               <CardTitle className="font-display text-xl font-bold text-ink flex items-center gap-2"><Smartphone className="w-5 h-5 text-ink-2" aria-hidden="true" />{" "}{t("Payment")}</CardTitle>
@@ -1315,7 +1315,7 @@ export default function Claim() {
         ref={summaryRef}
         role="region"
         aria-label={t("Your bill summary")}
-        className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill/95 backdrop-blur shadow-surface"
+        className="fixed bottom-0 left-0 right-0 p-4 border-t border-card-edge bg-card-fill shadow-surface"
         style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       >
         <div className="max-w-lg mx-auto space-y-3">
@@ -1520,7 +1520,7 @@ export default function Claim() {
           {isHostOf(sessionId) && (
             <button
               onClick={() => navigate(sessionPath('/receipt-detail', sessionId))}
-              className="w-full h-12 rounded-2xl font-semibold text-sm bg-foreground/6 border border-foreground/12 text-foreground active:scale-[0.99] transition-all"
+              className="w-full h-12 rounded-2xl font-semibold text-sm bg-foreground/6 border border-foreground/12 text-foreground active:scale-[0.99] transition-transform"
             >
               {t("Who's paid? →")}
             </button>

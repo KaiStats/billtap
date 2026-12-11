@@ -101,7 +101,7 @@ export default function AddToGroupSheet({ open, onClose, session, guestName = nu
       footer={done ? (
         <a href={`/g/${done}`} className="press flex items-center justify-center w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold">{t("Open the group")}</a>
       ) : (
-        <button type="button" onClick={add} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
+        <button type="button" onClick={add} disabled={busy} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold disabled:opacity-60">
           {busy ? t("Adding…") : t("Add this bill")}
         </button>
       )}

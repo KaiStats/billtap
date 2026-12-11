@@ -289,7 +289,7 @@ const AuthenticatedApp = () => {
       */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:font-semibold bg-primary text-primary-foreground shadow-glow"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:font-semibold bg-primary text-primary-foreground"
       >
         {/* Was hard-coded English in the pre-2.0 mint-on-navy colours. */}
         {t("Skip to main content")}

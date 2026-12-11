@@ -128,7 +128,7 @@ export default function PeopleSheet({ open, onClose, group, onSave, onDeleteGrou
       onClose={onClose}
       title={t("People & settings")}
       footer={
-        <button type="button" onClick={save} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-glow disabled:opacity-60">
+        <button type="button" onClick={save} disabled={saving} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold disabled:opacity-60">
           {saving ? t("Saving…") : t("Save")}
         </button>
       }

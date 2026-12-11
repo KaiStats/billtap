@@ -3,7 +3,7 @@
  * every group and the meals saved to your account (shared/spending.js).
  *
  * Free: this month and last month, by category and by group. Pro ($3.99/mo or
- * $29.99/yr): the last 12 months and all time, month by month, monthly budgets
+ * no yearly plan): the last 12 months and all time, month by month, monthly budgets
  * per category, and a download of everything as a backup. The free months are
  * the useful ones; Pro is for people who want the long view.
  */
@@ -121,7 +121,7 @@ export default function Spending() {
       ) : locked ? (
         <section className="rounded-2xl p-5 space-y-3 bg-linear-135 from-primary/14 to-primary/2 border border-primary/30">
           <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("The long view is part of Pro")}</p>
-          <p className="text-sm text-muted-foreground">{t("Twelve months and all time, month by month, monthly budgets per category, and a download of everything. $3.99/month or $29.99/year. This month and last month stay free.")}</p>
+          <p className="text-sm text-muted-foreground">{t("Twelve months and all time, month by month, monthly budgets per category, and a download of everything. $3.99/month. This month and last month stay free.")}</p>
           <button type="button" onClick={() => navigate("/#pricing")} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>
         </section>
       ) : !data ? (

@@ -28,7 +28,7 @@ export default function EmptyState({ title, children, icon: Icon = null, art = n
     <div
       role="status"
       className={cn(
-        "rounded-2xl border border-dashed border-input bg-card-fill text-center",
+        "rounded-2xl border border-dashed border-card-edge bg-card-fill text-center",
         compact ? "px-4 py-5" : "px-6 py-10",
         className,
       )}

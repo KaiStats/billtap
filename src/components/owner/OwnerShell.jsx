@@ -87,7 +87,7 @@ export default function OwnerShell({ name, subline = null, current, children, sw
   const moreActive = phoneMore.some((s) => s.id === current);
 
   return (
-    <div className="min-h-screen lg:flex bg-background text-ink">
+    <div data-restaurant-side className="min-h-screen lg:flex bg-background text-ink">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r px-4 py-8 sticky top-0 h-screen bg-card-fill border-card-edge">
         <div className="px-3">

@@ -6,16 +6,16 @@ import { Link } from "react-router";
 // GOLD is a page-level const over there, not an exported module.
 // Links only: a darker gold that reads on the light page (the 20 Nov 2026
 // white, black and gold look). Plain #f0b429 text fails contrast on white.
-const GOLD = "#7A5A00";
+const GOLD = "var(--notice-text)";
 
 const LEAD = { color: "rgba(20,24,31,.86)", fontSize: "1.125rem", lineHeight: 1.7, marginBottom: "1.5rem" };
 const P = { color: "rgba(20,24,31,.76)", lineHeight: 1.75, marginBottom: "1rem" };
-const H2 = { color: "#14181f", fontSize: "1.6rem", fontWeight: 600, marginTop: "2.5rem", marginBottom: ".75rem" };
-const H3 = { color: "#14181f", fontSize: "1.1rem", fontWeight: 600, marginTop: "1.75rem", marginBottom: ".5rem" };
+const H2 = { color: "var(--text-primary)", fontSize: "1.6rem", fontWeight: 600, marginTop: "2.5rem", marginBottom: ".75rem" };
+const H3 = { color: "var(--text-primary)", fontSize: "1.1rem", fontWeight: 600, marginTop: "1.75rem", marginBottom: ".5rem" };
 
 export default function BlogPost03QRWithoutPOS() {
   return (
-    <main className="min-h-screen" style={{ background: "#F6F3EC" }}>
+    <main className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Seo
         path="/blog/qr-without-pos-change"
         title="QR Code Bill Splitting Without Changing Your POS | BillTap"
@@ -29,7 +29,7 @@ export default function BlogPost03QRWithoutPOS() {
           ← All posts
         </Link>
 
-        <h1 className="font-display mt-6 mb-8" style={{ color: "#14181f", fontSize: "2.5rem", lineHeight: 1.15 }}>
+        <h1 className="font-display mt-6 mb-8" style={{ color: "var(--text-primary)", fontSize: "2.5rem", lineHeight: 1.15 }}>
           QR Code Bill Splitting Without Changing Your POS
         </h1>
 
@@ -89,7 +89,7 @@ export default function BlogPost03QRWithoutPOS() {
           <p style={{ color: "rgba(20,24,31,.66)", fontSize: ".875rem" }}>
             BillTap is $149/month after a 30-day free trial. No contract, cancel anytime.{" "}
             <Link to="/restaurants" style={{ color: GOLD }} className="underline underline-offset-2">
-              See how it works →
+              See how it works
             </Link>
           </p>
         </div>

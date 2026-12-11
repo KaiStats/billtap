@@ -42,7 +42,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
     <div className="space-y-5">
       {rules.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{t("Repeating")}</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground">{t("Repeating")}</h2>
           {rules.map((r) => (
             <div key={r.id} className="rounded-2xl p-4 flex items-center gap-3 bg-card-fill border border-card-edge shadow-surface">
               <Repeat className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
@@ -65,7 +65,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
       {entries.length > 0 && !shown.length && <p className="text-sm text-muted-foreground text-center py-6">{t("Nothing matches “{query}”.", { query: query })}</p>}
       {byMonth.map(([month, list]) => (
         <section key={month} className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{monthLabel(month)}</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground">{monthLabel(month)}</h2>
           <div className="rounded-2xl divide-y divide-foreground/5 bg-card-fill border border-card-edge shadow-surface">
             {list.map((e) => {
               const Icon = e.type === "payment" ? Wallet : (CATEGORY_ICON[e.category] || Receipt);

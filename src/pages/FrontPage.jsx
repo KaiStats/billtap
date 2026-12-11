@@ -1,11 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Plus } from "lucide-react";
 import Seo from "@/components/Seo";
 import { Logo } from "@/components/MarketingChrome";
-import { BorderBeam } from "@/components/magicui/border-beam";
-import { DotPattern } from "@/components/magicui/dot-pattern";
-import { Highlighter } from "@/components/magicui/highlighter";
-import { BlurFade } from "@/components/magicui/blur-fade";
 import { accessToken } from "@/lib/supabase";
 import LivingTable from "@/components/split-v2/LivingTable";
 import { Button } from "@/components/ui/button";
@@ -87,48 +84,38 @@ const lifecycle = [
  */
 const comparison = [
   { what: "Expenses you can add", them: "4 a day on the free plan", us: "Unlimited" },
-  { what: "Scan and itemize a receipt", them: "Pro", us: "Free" },
-  { what: "Keep the receipt photo", them: "Pro", us: "Free" },
-  { what: "Search every expense", them: "Pro", us: "Free" },
-  { what: "Currency conversion", them: "Pro", us: "Free" },
-  { what: "Spending by category", them: "Pro", us: "Free for this month and last; all time with Pro" },
+  { what: "Scan and itemize a receipt", them: "Pro", us: "Included" },
+  { what: "Keep the receipt photo", them: "Pro", us: "Included" },
+  { what: "Search every expense", them: "Pro", us: "Included" },
+  { what: "Currency conversion", them: "Pro", us: "Included" },
+  { what: "Spending by category", them: "Pro", us: "Included" },
 ];
 
-const freeFeatures = [
-  "Unlimited bill splits",
-  "All 3 split modes",
-  "QR code generation",
+/** Everything BillTap does, on the one plan. Fifty, not "unlimited": MAX_PARTY is a hard 50. */
+const features = [
+  "Unlimited bill splits, all 3 split modes, and QR code sharing",
   "AI receipt scanning",
-  "Up to 10 people per session",
-  "Basic settlement via payment links",
-  "Venmo, Cash App, Zelle and PayPal",
-  "Guest access (no account)",
+  "Up to 50 people per split",
+  "Venmo, Cash App, Zelle and PayPal, with payment links",
+  "Friends you split with never pay and never need an account",
   "Groups for roommates, couples and trips: unlimited expenses, no sign-up for anyone in them",
   "Split by amount, %, shares or item, plus repeating rent and bills",
+  "Your running tab: every bill still settling, across all your meals, in one place",
   "Travel in any currency, a settlement center across all your groups, and answers to \"who owes me?\" from your own records",
   "Several people can pay one expense, and every group exports to a spreadsheet",
-  "Your spending this month and last, by category and group, across everything you split",
   "Every expense keeps its receipt photo, its history and a conversation",
-  "People: where you stand with each person across all your groups",
-];
-
-/** Fifty, not "unlimited": MAX_PARTY is a hard 50. */
-const proFeatures = [
-  "Everything in Free",
-  "Your running tab — every bill still settling, across all your meals, in one place",
-  "Up to 50 people per split — five times the free limit",
-  "Group insights: every month side by side and all-time totals",
   "Your spending over 12 months and all time, monthly budgets by category, and a download of everything",
+  "Group insights: every month side by side and all-time totals",
   "Covers everyone in the groups you create, so they never need their own subscription",
 ];
 
 const faqs = [
-  { q: "Do I need to download an app?", a: "No. BillTap works in any mobile browser. Guests join by scanning a QR code — no download, no account required." },
-  { q: "Is BillTap really free?", a: "Yes. The free plan covers unlimited splits, up to 10 people per session, all 3 split modes, AI receipt scanning, and settlement via payment links — no credit card required. Pro ($3.99/mo) adds your running tab — every bill still settling in one place — and raises the limit to 50 people per split." },
+  { q: "Do I need to download an app?", a: "No. BillTap works in any mobile browser. Guests join by scanning a QR code: no download, no account required." },
+  { q: "How much does BillTap cost?", a: "$3.99 a month after a 14-day free trial, and that is the only plan. It covers unlimited splits, all 3 split modes, AI receipt scanning, your running tab and up to 50 people per split. Friends you split with never pay and never need an account." },
   { q: "What is the difference between BillTap Social and BillTap Home?", a: "They are the same app. Social is for one-off and occasional spending with friends: a dinner check, a birthday, a trip. Home is for people who share money every month: rent, utilities, internet, groceries and subscriptions, with a usual split such as 60/40. You can be in both." },
   { q: "How does the QR code work?", a: "The host generates a unique QR code after scanning the receipt. Guests scan it to join the split instantly. Tokens refresh every 25 minutes for security." },
   { q: "What payment apps are supported?", a: "Venmo, Cash App, Zelle and PayPal. Guests tap their preferred method and pay in one tap. Hosts see who's paid in real time." },
-  { q: "Is there a limit on group size?", a: "Free supports up to 10 people per session — enough for most dinners. An 11th person is told the split is full, and you're told on your own screen once the table hits 10. Pro ($3.99/mo) raises it, and keeps every unsettled bill in one running tab." },
+  { q: "Is there a limit on group size?", a: "Up to 50 people per split." },
   { q: "Is my data secure?", a: "Yes. QR tokens are HMAC-signed and time-limited. We don't sell data. Receipts and split history are private to session participants." },
 ];
 
@@ -144,17 +131,6 @@ export default function FrontPage() {
   /* ── Pro checkout (moved from the old /split-bills page unchanged) ── */
   const [proBusy, setProBusy] = useState(false);
   const [proError, setProError] = useState(null);
-  const [billingInterval, setBillingInterval] = useState("monthly");
-  const [annualAvailable, setAnnualAvailable] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    // Yearly appears only when the server says a checkout for it would succeed.
-    fetch("/api/fn/getBillingConfig", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-      .then((r) => r.json())
-      .then((d) => { if (alive) setAnnualAvailable(Boolean(d?.annual_available)); })
-      .catch(() => { /* no toggle, monthly only — the safe default */ });
-    return () => { alive = false; };
-  }, []);
 
   const startProCheckout = async () => {
     if (proBusy) return;
@@ -167,9 +143,9 @@ export default function FrontPage() {
       const res = await fetch("/api/create-pro-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        // The server treats anything but 'annual' as monthly, so a stale value
-        // can only ever undersell, never overcharge.
-        body: JSON.stringify({ plan: billingInterval }),
+        // BillTap Pro is $3.99 a month and nothing else; the server refuses any
+        // other plan.
+        body: JSON.stringify({ plan: "monthly" }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) { window.location.href = data.url; return; }
@@ -177,10 +153,10 @@ export default function FrontPage() {
         navigate("/login?redirect=" + encodeURIComponent("/#pricing"));
         return;
       }
-      if (data.code === "already_pro") { setProError("You're already on Pro — nothing more to do."); return; }
+      if (data.code === "already_pro") { setProError("You're already on Pro: nothing more to do."); return; }
       setProError(
         data.code === "not_configured"
-          ? "Pro isn't open for sign-ups yet — check back shortly."
+          ? "Pro isn't open for sign-ups yet: check back shortly."
           : (data.error || "Could not open checkout. Try again in a moment."),
       );
     } catch {
@@ -237,7 +213,7 @@ export default function FrontPage() {
       <Seo
         path="/"
         title="BillTap — One bill. Every expense. Everyone settled."
-        description="Split the dinner check by the dish, run a trip in any currency, and share rent and bills with roommates. Free: no daily limit, no app, no sign-up for anyone. Settle by Venmo, Cash App, Zelle or PayPal."
+        description="Split the dinner check by the dish, run a trip in any currency, and share rent and bills with roommates. $3.99 a month after a 14-day free trial: no daily limit, no app, no sign-up for anyone you split with. Settle by Venmo, Cash App, Zelle or PayPal."
         schema={[
           {
             "@context": "https://schema.org",
@@ -250,20 +226,12 @@ export default function FrontPage() {
             offers: [
               {
                 "@type": "Offer",
-                name: "Free",
-                price: "0",
-                priceCurrency: "USD",
-                availability: "https://schema.org/InStock",
-                description: "Unlimited bill splits for up to 10 people per split, all three split modes, receipt scanning and QR sharing, and unlimited groups. No credit card.",
-              },
-              {
-                "@type": "Offer",
-                name: "Pro",
+                name: "BillTap Pro",
                 price: "3.99",
                 priceCurrency: "USD",
                 availability: "https://schema.org/InStock",
                 url: "https://billtap.app/#pricing",
-                description: "$3.99 per month after a 14-day free trial. Adds a running tab across meals and raises the limit to 50 people per split.",
+                description: "$3.99 per month after a 14-day free trial, the only plan. Unlimited splits, receipt scanning, a running tab across meals and up to 50 people per split.",
                 priceSpecification: {
                   "@type": "UnitPriceSpecification",
                   price: "3.99",
@@ -302,24 +270,23 @@ export default function FrontPage() {
       </header>
 
       <main id="main">
-        {/* Hero. Magic UI DotPattern behind it, faded out toward the edges. */}
-        <div className="relative isolate overflow-hidden">
-        <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_65%_at_30%_45%,#000_30%,transparent_75%)]" />
+        {/* Hero: the headline and the working table. No pattern behind it. */}
+        <div>
         <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-12 pb-16 lg:pt-16 lg:pb-20 flex flex-wrap items-center gap-12">
           <div className="flex-[999_1_460px] min-w-0 flex flex-col gap-6">
             <h1 className="m-0 font-display font-bold tracking-[-0.035em] leading-[1.02] text-ink text-[clamp(40px,5.2vw,64px)]">
-              Split the bill <Highlighter>at the table.</Highlighter> Settle up later.
+              Split the bill at the table. Settle up later.
             </h1>
             <p className="m-0 max-w-[560px] text-lg leading-relaxed text-ink-2">
               One phone scans the check and everyone taps their own dishes, so tax and tip follow what each person actually had. Friends join from a link: no app, no account. Then everyone pays their share in Venmo, Cash App, Zelle or PayPal.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button asChild variant="gold" size="cta"><Link to="/new-receipt">Split a bill, free</Link></Button>
+              <Button asChild variant="gold" size="cta"><Link to="/new-receipt">Split a bill</Link></Button>
               <Button asChild variant="white" size="cta"><Link to="/home?new=1">Start a group</Link></Button>
             </div>
             <ul className="m-0 p-0 list-none flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink-2">
               <li className="inline-flex items-center gap-2"><Tick />No download for friends</li>
-              <li className="inline-flex items-center gap-2"><Tick />Receipt scanning, free</li>
+              <li className="inline-flex items-center gap-2"><Tick />Receipt scanning included</li>
               <li className="inline-flex items-center gap-2"><Tick />No daily limit</li>
             </ul>
           </div>
@@ -335,15 +302,15 @@ export default function FrontPage() {
         </div>
 
         {/* Three steps */}
-        <section id="how" aria-labelledby="how-title" className="border-y border-card-edge bg-card-fill/60 scroll-mt-6">
+        <section id="how" aria-labelledby="how-title" className="border-y border-card-edge bg-card-fill scroll-mt-6">
           <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-12">
             <h2 id="how-title" className="sr-only">How it works</h2>
-            <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-3">
+            <ol className="m-0 p-0 list-none grid gap-8 sm:gap-0 sm:grid-cols-3 sm:divide-x sm:divide-card-edge">
               {STEPS.map(([n, title, body], i) => (
-                <li key={n} className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-2">
-                  <span aria-hidden="true" className="w-7 h-7 rounded-full bg-secondary border border-card-edge text-ink text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
+                <li key={n} className="flex flex-col gap-2 sm:px-8 first:sm:pl-0 last:sm:pr-0">
+                  <span aria-hidden="true" className="font-display font-bold text-notice-ink">{i + 1}</span>
                   <h3 className="m-0 font-display font-bold text-xl text-ink">{title}</h3>
-                  <p className="m-0 text-[15px] leading-relaxed text-ink-2">{body}</p>
+                  <p className="m-0 max-w-[36ch] text-base leading-relaxed text-ink-2">{body}</p>
                 </li>
               ))}
             </ol>
@@ -351,17 +318,16 @@ export default function FrontPage() {
         </section>
 
         {/* Social and Home */}
-        <BlurFade>
         <section aria-labelledby="two-ways" className="max-w-[1200px] mx-auto px-5 sm:px-6 py-16 flex flex-col gap-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="two-ways" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Keep running tabs with roommates and trips.</h2>
             <p className="m-0 max-w-[420px] text-base leading-relaxed text-ink-2">BillTap Social for nights out and trips. BillTap Home for the people you live with. Same balances, same settle-up, and you can be in both.</p>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <article id="social" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+            <article id="social" className="pt-6 border-t-2 border-ink flex flex-col gap-5 scroll-mt-6">
               <div className="flex flex-col gap-2">
-                <span className="self-start text-xs font-bold tracking-[0.06em] uppercase text-ink-2">BillTap Social</span>
-                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Dinners, friends and trips.</h3>
+                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">BillTap Social</h3>
+                <p className="m-0 font-semibold text-lg text-ink">Dinners, friends and trips.</p>
                 <p className="m-0 text-base leading-relaxed text-ink-2">For the check that just landed and the weekend you are planning. Everyone pays for what they had, wherever they had it.</p>
               </div>
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[15px] leading-snug text-ink">
@@ -371,20 +337,20 @@ export default function FrontPage() {
                 <li className="flex gap-2.5"><Tick />Settle in Venmo, Cash App or PayPal with the amount filled in, or Zelle.</li>
               </ul>
               <div className="flex-1" />
-              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
-                <span className="font-display font-bold text-base text-ink">Tahoe trip · settle in 3</span>
-                <span className="flex justify-between"><span>Maya → Ari</span><span className="mono font-bold">$312.00</span></span>
-                <span className="flex justify-between"><span>Dev → You</span><span className="mono font-bold text-owed">$204.00</span></span>
-                <span className="flex justify-between"><span>Dev → Ari</span><span className="mono font-bold">$16.00</span></span>
+              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-card-fill shadow-surface p-4 flex flex-col gap-2 text-sm">
+                <span className="font-display font-bold text-base text-ink">Tahoe trip, settled in 3 payments</span>
+                <span className="flex justify-between"><span>Maya pays Ari</span><span className="mono font-bold">$312.00</span></span>
+                <span className="flex justify-between"><span>Dev pays you</span><span className="mono font-bold text-owed">$204.00</span></span>
+                <span className="flex justify-between"><span>Dev pays Ari</span><span className="mono font-bold">$16.00</span></span>
                 <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
               <Button asChild variant="white" size="touch" className="self-start px-5"><Link to="/new-receipt">Split a bill</Link></Button>
             </article>
 
-            <article id="home-life" className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-5 scroll-mt-6">
+            <article id="home-life" className="pt-6 border-t-2 border-ink flex flex-col gap-5 scroll-mt-6">
               <div className="flex flex-col gap-2">
-                <span className="self-start text-xs font-bold tracking-[0.06em] uppercase text-ink-2">BillTap Home</span>
-                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">Roommates, couples and the bills that repeat.</h3>
+                <h3 className="m-0 font-display font-bold text-2xl tracking-[-0.02em] text-ink">BillTap Home</h3>
+                <p className="m-0 font-semibold text-lg text-ink">Roommates, couples and the bills that repeat.</p>
                 <p className="m-0 text-base leading-relaxed text-ink-2">For rent, the electric bill and the grocery run you do every week. One tab that carries forward, so nobody keeps score in their head.</p>
               </div>
               <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[15px] leading-snug text-ink">
@@ -394,10 +360,10 @@ export default function FrontPage() {
                 <li className="flex gap-2.5"><Tick />Weekly email reminders for members who opt in.</li>
               </ul>
               <div className="flex-1" />
-              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-background p-4 flex flex-col gap-2 text-sm">
-                <span className="font-display font-bold text-base text-ink">Apartment 4B · usual split 60/40</span>
-                <span className="flex justify-between"><span>Rent · monthly</span><span className="mono font-bold">$2,400.00</span></span>
-                <span className="flex justify-between"><span>Internet · monthly</span><span className="mono font-bold">$70.00</span></span>
+              <div aria-hidden="true" className="rounded-xl border border-card-edge bg-card-fill shadow-surface p-4 flex flex-col gap-2 text-sm">
+                <span className="font-display font-bold text-base text-ink">Apartment 4B, usually split 60/40</span>
+                <span className="flex justify-between"><span>Rent, monthly</span><span className="mono font-bold">$2,400.00</span></span>
+                <span className="flex justify-between"><span>Internet, monthly</span><span className="mono font-bold">$70.00</span></span>
                 <span className="flex justify-between"><span>You owe Sam</span><span className="mono font-bold text-owe">$988.00</span></span>
                 <span className="text-xs text-ink-2">Sample numbers</span>
               </div>
@@ -405,66 +371,70 @@ export default function FrontPage() {
             </article>
           </div>
         </section>
-        </BlurFade>
 
         {/* Free at the table */}
-        <BlurFade>
         <section className="bg-card-fill border-y border-card-edge">
-          <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="m-0 font-display font-bold text-[clamp(24px,2.6vw,32px)] tracking-[-0.02em] text-ink">Splitting at the table is free.</h2>
-              <p className="m-0 mt-1 text-base text-ink-2">No account needed to scan a check, claim items or pay your share.</p>
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-12 flex flex-wrap items-center gap-x-12 gap-y-4">
+            <div className="flex-[1_1_320px]">
+              <h2 className="m-0 font-display font-bold text-[clamp(24px,2.6vw,32px)] tracking-[-0.02em] text-ink">Friends join free.</h2>
+              <p className="m-0 mt-1 text-base text-ink-2">Nobody you split with pays or needs an account to scan a check, claim items or pay their share.</p>
             </div>
-            <span className="mono text-sm font-bold px-4 py-2 rounded-full bg-secondary border border-card-edge text-ink">$0 at the table</span>
           </div>
         </section>
-        </BlurFade>
 
         {/* Restaurants */}
-        <BlurFade>
         <section className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-10">
           <div className="rounded-2xl p-6 bg-secondary border border-card-edge flex flex-wrap items-center justify-between gap-4">
             <div className="flex-[1_1_360px]">
               <h2 className="m-0 font-display font-bold text-xl text-ink">Own a restaurant?</h2>
               <p className="m-0 mt-1 text-base text-ink-2">BillTap&apos;s Guest Recovery System alerts the owner the moment a table rates you low, and sends every guest the same one-tap Google review link.</p>
             </div>
-            <Link to="/restaurants" className="inline-flex items-center min-h-11 font-semibold text-link underline-offset-4 hover:underline">For restaurants <span aria-hidden="true" className="ml-1">→</span></Link>
+            <Button asChild variant="white" size="cta"><Link to="/restaurants">For restaurants</Link></Button>
           </div>
         </section>
-        </BlurFade>
 
         {/* Everything in one app */}
-        <BlurFade>
         <section aria-labelledby="lifecycle" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="lifecycle" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">The whole life of a shared expense.</h2>
             <p className="m-0 max-w-[400px] text-base leading-relaxed text-ink-2">Every line here is something BillTap does today, for Social and Home alike.</p>
           </div>
-          <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="m-0 p-0 list-none grid gap-x-12 sm:grid-cols-2 border-t border-card-edge">
             {lifecycle.map((step, i) => (
-              <li key={step.title} className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-2">
-                <span aria-hidden="true" className="w-7 h-7 rounded-full bg-secondary border border-card-edge text-ink text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
-                <h3 className="m-0 font-display font-bold text-lg text-ink">{step.title}</h3>
-                <p className="m-0 text-[15px] leading-relaxed text-ink-2">{step.desc}</p>
+              <li key={step.title} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 py-5 border-b border-card-edge">
+                <span aria-hidden="true" className="font-display font-bold text-notice-ink pt-0.5">{i + 1}</span>
+                <div className="min-w-0">
+                  <h3 className="m-0 font-display font-bold text-lg text-ink">{step.title}</h3>
+                  <p className="m-0 mt-1 text-base leading-relaxed text-ink-2">{step.desc}</p>
+                </div>
               </li>
             ))}
           </ol>
         </section>
-        </BlurFade>
 
         {/* Comparison, sourced */}
-        <BlurFade>
         <section aria-labelledby="compare" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20">
-          <div className="rounded-2xl p-6 md:p-10 bg-card-fill border border-card-edge shadow-surface flex flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 id="compare" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">What Splitwise charges for, free</h2>
-              <p className="m-0 max-w-[380px] text-base leading-relaxed text-ink-2">The free plans side by side. No ads and no countdown before you save.</p>
+              <h2 id="compare" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">What Splitwise charges extra for, included</h2>
+              <p className="m-0 max-w-[380px] text-base leading-relaxed text-ink-2">Splitwise&apos;s free plan beside BillTap at $3.99 a month. No ads and no countdown before you save.</p>
             </div>
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Splitwise free plan compared with BillTap free (scrolls sideways)">
-              <table className="w-full text-[15px] min-w-[520px]">
-                <caption className="sr-only">Splitwise free plan compared with BillTap free</caption>
+            <dl className="sm:hidden m-0 border-t border-card-edge">
+              {comparison.map((row) => (
+                <div key={row.what} className="py-3 border-b border-card-edge">
+                  <dt className="font-semibold text-ink">{row.what}</dt>
+                  <dd className="m-0 mt-1 grid grid-cols-2 gap-3 text-base">
+                    <span className="text-ink-2">Splitwise: {row.them}</span>
+                    <span className="font-semibold text-ink">BillTap: {row.us}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="hidden sm:block overflow-x-auto" tabIndex={0} role="region" aria-label="Splitwise free plan compared with BillTap (scrolls sideways)">
+              <table className="w-full text-base min-w-[520px] bg-card-fill">
+                <caption className="sr-only">Splitwise free plan compared with BillTap</caption>
                 <thead>
-                  <tr className="text-xs font-bold tracking-[0.06em] uppercase text-ink-2 text-left bg-secondary">
+                  <tr className="text-sm font-semibold text-ink-2 text-left border-b-2 border-ink">
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Feature</span></th>
                     <th scope="col" className="px-4 py-3">Splitwise</th>
                     <th scope="col" className="px-4 py-3">BillTap</th>
@@ -488,83 +458,52 @@ export default function FrontPage() {
             </p>
           </div>
         </section>
-        </BlurFade>
 
         {/* Pricing */}
-        <BlurFade>
         <section id="pricing" aria-labelledby="pricing-title" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-8 scroll-mt-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 id="pricing-title" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">Start free. Upgrade when you need more.</h2>
-            <p className="m-0 max-w-[400px] text-base leading-relaxed text-ink-2">Free covers most dinners, trips and households. Pro is for the people who keep the books.</p>
+            <h2 id="pricing-title" className="m-0 max-w-[620px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(30px,3.4vw,44px)]">One plan. $3.99 a month.</h2>
+            <p className="m-0 max-w-[400px] text-base leading-relaxed text-ink-2">Everything BillTap does, after a 14-day free trial.</p>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2 items-stretch">
-            <div className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-col">
-              <h3 className="m-0 font-display font-bold text-2xl text-ink">Free</h3>
-              <p className="m-0 mt-1 text-sm text-ink-2">For most dinners, trips and households.</p>
-              <p className="m-0 mt-5 flex items-baseline gap-1.5"><span className="mono font-bold text-5xl tabular-nums text-ink">$0</span><span className="text-ink-2">/ forever</span></p>
-              <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
-                {freeFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
-              </ul>
-              <Button asChild variant="white" size="cta" className="w-full"><Link to="/login">Start free</Link></Button>
-              <p className="m-0 mt-3 text-center text-xs text-ink-2">Guests joining a split never need an account. To keep your own history, sign in with email or Google — the account is created on first use. No password, no credit card.</p>
-            </div>
-
-            <div className="rounded-2xl p-6 md:p-8 bg-card-fill border-2 border-primary shadow-surface flex flex-col relative">
-              <BorderBeam size={140} duration={10} borderWidth={2} colorFrom="#1E2430" colorTo="#F0B429" />
-              <span className="absolute -top-3 left-6 bg-primary text-ink text-xs font-bold rounded-full px-3 py-1">Most popular</span>
-              <h3 className="m-0 font-display font-bold text-2xl text-ink">Pro</h3>
-              <p className="m-0 mt-1 text-sm text-ink-2">Never lose track of who&apos;s paid you back.</p>
-              {annualAvailable && (
-                <div role="group" aria-label="Billing interval" className="mt-5 self-start inline-flex rounded-xl p-1 text-sm font-semibold bg-secondary border border-card-edge">
-                  <button type="button" onClick={() => setBillingInterval("monthly")} aria-pressed={billingInterval === "monthly"} className={`px-3 min-h-10 rounded-lg ${billingInterval === "monthly" ? "bg-card-fill text-ink shadow-surface" : "text-ink-2"}`}>Monthly</button>
-                  <button type="button" onClick={() => setBillingInterval("annual")} aria-pressed={billingInterval === "annual"} className={`px-3 min-h-10 rounded-lg ${billingInterval === "annual" ? "bg-card-fill text-ink shadow-surface" : "text-ink-2"}`}>
-                    Yearly <span className="ml-1 text-[10px] font-bold">SAVE 37%</span>
-                  </button>
-                </div>
-              )}
-              <p className="m-0 mt-5 flex items-baseline gap-1.5">
-                {billingInterval === "annual"
-                  ? (<><span className="mono font-bold text-5xl tabular-nums text-ink">$29.99</span><span className="text-ink-2">/ year</span></>)
-                  : (<><span className="mono font-bold text-5xl tabular-nums text-ink">$3.99</span><span className="text-ink-2">/ month</span></>)}
-              </p>
-              {billingInterval === "annual" && <p className="m-0 mt-1.5 text-xs text-notice-ink">Just $2.50/mo, billed yearly · vs $3.99/mo</p>}
-              <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 flex-1 text-[15px] leading-snug text-ink">
-                {proFeatures.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
-              </ul>
-              <Button type="button" variant="ink" size="cta" onClick={startProCheckout} disabled={proBusy} className="w-full disabled:opacity-60">
-                {proBusy ? "Opening checkout…" : "Start Pro free trial"}
-              </Button>
-              {proError && <p role="alert" className="m-0 mt-3 text-center text-xs text-error-ink">{proError}</p>}
-              <p className="m-0 mt-3 text-center text-xs text-ink-2">14-day free trial · Then {billingInterval === "annual" ? "$29.99/yr" : "$3.99/mo"} · Payments by Stripe</p>
-            </div>
+          <div className="max-w-[640px] rounded-2xl p-6 md:p-8 bg-card-fill border-2 border-ink shadow-surface flex flex-col">
+            <h3 className="m-0 font-display font-bold text-2xl text-ink">BillTap Pro</h3>
+            <p className="m-0 mt-1 text-sm text-ink-2">Never lose track of who&apos;s paid you back.</p>
+            <p className="m-0 mt-5 flex items-baseline gap-1.5"><span className="font-display font-extrabold text-5xl tabular-nums tracking-[-0.03em] text-ink">$3.99</span><span className="text-ink-2">/ month</span></p>
+            <ul className="m-0 p-0 list-none flex flex-col gap-2.5 mt-6 mb-8 text-[15px] leading-snug text-ink">
+              {features.map((f) => <li key={f} className="flex gap-2.5"><Tick />{f}</li>)}
+            </ul>
+            <Button type="button" variant="ink" size="cta" onClick={startProCheckout} disabled={proBusy} className="w-full disabled:opacity-60">
+              {proBusy ? "Opening checkout…" : "Start your 14-day free trial"}
+            </Button>
+            {proError && <p role="alert" className="m-0 mt-3 text-center text-xs text-error-ink">{proError}</p>}
+            <p className="m-0 mt-3 text-center text-xs text-ink-2">14-day free trial, then $3.99 a month. Payments by Stripe. Friends you split with never pay.</p>
           </div>
         </section>
-        </BlurFade>
 
         {/* FAQ */}
-        <BlurFade>
         <section aria-labelledby="faq" className="max-w-[900px] mx-auto px-5 sm:px-6 pt-20 flex flex-col gap-5">
           <h2 id="faq" className="m-0 font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(28px,3vw,40px)]">Questions</h2>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col border-t border-card-edge">
             {faqs.map((f) => (
-              <details key={f.q} className="group rounded-2xl px-5 py-4 bg-card-fill border border-card-edge shadow-surface">
+              <details key={f.q} className="group py-3 border-b border-card-edge">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-base text-ink min-h-11">
                   {f.q}
-                  <span aria-hidden="true" className="text-ink-2 text-xl transition-transform group-open:rotate-45">+</span>
+                  <Plus aria-hidden="true" className="w-5 h-5 shrink-0 text-ink-2 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" />
                 </summary>
-                <p className="m-0 mt-2 text-[15px] leading-relaxed text-ink-2">{f.a}</p>
+                <p className="m-0 mt-1 pb-2 max-w-[68ch] text-base leading-relaxed text-ink-2">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
-        </BlurFade>
 
-        {/* Product updates */}
-        <BlurFade>
-        <section aria-labelledby="updates" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-20 pb-16">
-          <div className="rounded-2xl p-6 md:p-8 bg-card-fill border border-card-edge shadow-surface flex flex-wrap items-center justify-between gap-6">
+      </main>
+
+      <footer className="mt-20 border-t border-card-edge">
+        {/* Product updates: in the footer, so the page ends on the FAQ. */}
+        <section aria-labelledby="updates" className="max-w-[1200px] mx-auto px-5 sm:px-6 pt-10 pb-8 border-b border-card-edge">
+          <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="flex-[1_1_320px] flex flex-col gap-1.5">
-              <h2 id="updates" className="m-0 font-display font-bold text-2xl text-ink">What shipped this week</h2>
+              <h2 id="updates" className="m-0 font-display font-bold text-xl text-ink">What shipped this week</h2>
               <p className="m-0 text-[15px] text-ink-2">Built in public. One short email when something real changes, nothing else.</p>
             </div>
             {updatesStatus === "done" ? (
@@ -579,12 +518,8 @@ export default function FrontPage() {
             )}
           </div>
         </section>
-        </BlurFade>
-      </main>
-
-      <footer className="border-t border-card-edge">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-ink-2">
-          <span className="flex items-center gap-2.5"><Logo size={24} alt="" />© 2026 BillTap · C&amp;H Consulting Services, LLC</span>
+          <span className="flex items-center gap-2.5"><Logo size={24} alt="" />© 2026 BillTap, a C&amp;H Consulting Services, LLC product</span>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
             <Link to="/about" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">About</Link>
             <Link to="/blog" className="inline-flex items-center min-h-11 text-ink-2 underline-offset-4 hover:underline">Blog</Link>

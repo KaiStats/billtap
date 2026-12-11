@@ -162,11 +162,10 @@ Sentry.setTag(
 const rootEl = document.getElementById('root');
 const mount = (el) => ReactDOM.createRoot(el).render(
   <Sentry.ErrorBoundary fallback={({ error }) => (
-    <div style={{ minHeight: '100vh', background: '#0a0e1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem', color: '#f2f2f4', fontFamily: 'Inter, sans-serif', padding: '2rem', textAlign: 'center' }}>
-      <div style={{ fontSize: '48px' }}>⚠️</div>
-      <h2 style={{ color: '#00c896', fontSize: '24px', fontWeight: 700 }}>Something went wrong</h2>
-      <p style={{ color: '#8b90a8', maxWidth: '400px' }}>We've been notified and are looking into it. Please refresh the page.</p>
-      <button onClick={() => window.location.reload()} style={{ background: '#00c896', color: '#0a0e1a', border: 'none', padding: '0.75rem 1.5rem', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}>
+    <div style={{ minHeight: '100vh', background: 'hsl(var(--background))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', padding: '2rem', textAlign: 'center' }}>
+      <h2 style={{ color: 'var(--text-primary)', fontSize: '24px', fontWeight: 700 }}>Something went wrong</h2>
+      <p style={{ color: 'var(--text-secondary)', maxWidth: '400px' }}>We've been notified and are looking into it. Please refresh the page.</p>
+      <button onClick={() => window.location.reload()} style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))', border: 'none', minHeight: '48px', padding: '0 1.5rem', borderRadius: '12px', fontWeight: 600, cursor: 'pointer' }}>
         Refresh Page
       </button>
       <p style={{ color: '#4a5068', fontSize: '12px' }}>Error: {/** @type {any} */ (error)?.message}</p>

@@ -4,7 +4,7 @@
  * Free: this month and last month by category, and each person's share; for a
  * trip, the whole trip's cost and cost per person; and a spreadsheet (CSV)
  * export of every entry, because your own records are yours. Pro ($3.99/mo or
- * $29.99/yr) adds every month side by side and all-time totals. When the group's creator is on Pro, everybody in the group gets it:
+ * no yearly plan) adds every month side by side and all-time totals. When the group's creator is on Pro, everybody in the group gets it:
  * the bookkeeper pays once and nobody else has to subscribe.
  *
  * Balances, every split mode, repeating expenses and settling up are free
@@ -141,7 +141,7 @@ function ProCard({ onUpgrade }) {
   return (
     <div className="rounded-2xl p-5 space-y-3 bg-linear-135 from-primary/14 to-primary/2 border border-primary/30">
       <p className="font-bold text-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />{" "}{t("All-time insights are part of Pro")}</p>
-      <p className="text-sm text-muted-foreground">{t("Every month's trend and all-time totals by category and person. $3.99/month or $29.99/year, and one subscription covers everyone in the groups you make.")}</p>
+      <p className="text-sm text-muted-foreground">{t("Every month's trend and all-time totals by category and person. $3.99/month, and one subscription covers everyone in the groups you make.")}</p>
       <button type="button" onClick={onUpgrade} className="press w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold">{t("See Pro")}</button>
     </div>
   );
