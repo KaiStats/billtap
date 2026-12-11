@@ -496,6 +496,61 @@ test('an expense remembers: the scanned photo, every change, and the conversatio
   }
 });
 
+test('a locked expense: the bookkeeper locks it, nobody can edit it, the history says who, and unlocking brings Edit back', async () => {
+  // World-class spec, "locks first" (Kai, 11 Dec 2026). Migration 0043.
+  const { context, page, errors } = await phone();
+  try {
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Lake house', kind: 'trip', members: ['Ana', 'Ben'] } });
+    const { group, edit_key } = await created.json();
+    const [ana, ben] = group.members.map((m) => m.id);
+    await HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: group.id, edit_key, entry: { description: 'Boat rental', amount: '240', paid_by: ana, split: { mode: 'equal', members: [ana, ben] } } } });
+
+    await page.goto(`${base}/g/${group.id}#k=${edit_key}`);
+    await page.getByRole('button', { name: 'Ana' }).click();
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Boat rental').first().click();
+
+    await page.getByRole('button', { name: 'Lock', exact: true }).click();
+    await page.getByText(/^Locked\. Nobody can change or delete it/).waitFor();
+    await page.getByText('Ana locked it').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).isDisabled(), true, 'Edit is off while locked');
+    assert.equal(await page.getByRole('button', { name: 'Unlock', exact: true }).getAttribute('aria-pressed'), 'true');
+    await shot(page, '40-locked');
+
+    // The server agrees: an edit sent anyway is refused.
+    const refused = await page.evaluate(async ({ id, key, entryId, a, b }) => {
+      const res = await fetch('/api/fn/updateGroupEntry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ group_id: id, edit_key: key, entry_id: entryId, entry: { description: 'Boat rental', amount: '999', paid_by: a, split: { mode: 'equal', members: [a, b] } } }) });
+      return res.status;
+    }, { id: group.id, key: edit_key, entryId: [...(await (await HANDLERS.getGroup({ env: ENV, request: new Request(`${base}/api/fn/getGroup`, { method: 'POST' }), body: { group_id: group.id } })).json()).entries].find((e) => e.description === 'Boat rental').id, a: ana, b: ben });
+    assert.equal(refused, 409);
+
+    await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+    await page.getByText('Ana unlocked it').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).isDisabled(), false, 'Edit is back');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the view-only link cannot lock: no Lock button without the edit key', async () => {
+  const { context, page } = await phone();
+  try {
+    const created = await HANDLERS.createGroup({ env: ENV, request: new Request(`${base}/api/fn/createGroup`, { method: 'POST' }), body: { name: 'Camping', kind: 'trip', members: ['Ana', 'Ben'] } });
+    const { group, edit_key } = await created.json();
+    const [ana, ben] = group.members.map((m) => m.id);
+    await HANDLERS.addGroupEntry({ env: ENV, request: new Request(`${base}/api/fn/addGroupEntry`, { method: 'POST' }), body: { group_id: group.id, edit_key, entry: { description: 'Firewood', amount: '30', paid_by: ana, split: { mode: 'equal', members: [ana, ben] } } } });
+    await page.goto(`${base}/g/${group.id}`);
+    await page.getByRole('button', { name: 'Ben' }).click();
+    await page.getByRole('tab', { name: 'Activity' }).click();
+    await page.getByText('Firewood').first().click();
+    await page.getByText('Who paid and who owes', { exact: false }).or(page.getByRole('region', { name: 'Who paid and who owes' })).first().waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Lock', exact: true }).count(), 0);
+  } finally {
+    await context.close();
+  }
+});
+
 test('People: one Sam across two groups, separated on request, and a one-to-one expense', async () => {
   const { context, page, errors } = await phone();
   try {

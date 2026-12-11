@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import {
-  Car, Home as HomeIcon, Plane, Receipt, Repeat, Search, ShoppingCart, Ticket, Tv, Utensils, Wallet, Zap,
+  Car, Home as HomeIcon, Lock, Plane, Receipt, Repeat, Search, ShoppingCart, Ticket, Tv, Utensils, Wallet, Zap,
 } from "lucide-react";
 import { formatCents, localDate, nextDate } from "../../../shared/group-ledger.js";
 import { matchesQuery } from "../../../shared/search.js";
@@ -84,6 +84,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                       <p className="text-[15px] font-medium text-ink truncate flex items-center gap-1.5">
                         <span className="truncate">{e.description}</span>
                         {e.recurring_id && <Repeat className="w-3 h-3 text-muted-foreground shrink-0" aria-label={t("repeating")} />}
+                        {e.locked && <Lock className="w-3 h-3 text-muted-foreground shrink-0" aria-label={t("locked")} />}
                       </p>
                       <p className="mt-0.5 text-[13px] text-ink-2 truncate">
                         {dayLabel(e.occurred_on)} · {e.type === "payment"
@@ -104,7 +105,7 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                     ) : (
                       <p className="amount text-[15px] font-medium text-ink">{money(e.amount_cents)}</p>
                     )}
-                    {canEdit && e.type === "payment" && (
+                    {canEdit && e.type === "payment" && !e.locked && (
                       <button type="button" onClick={() => onDelete(e)} className="text-[11px] text-muted-foreground underline">{t("remove")}</button>
                     )}
                   </div>

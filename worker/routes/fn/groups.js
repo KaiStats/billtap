@@ -124,6 +124,14 @@ export async function requireEditor(env, request, group, editKey) {
   }
 }
 
+/**
+ * A locked expense (0043) refuses edits and deletes from everyone, the people
+ * who keep the books included, until one of them unlocks it (lockGroupEntry).
+ */
+function refuseIfLocked(entry) {
+  if (entry?.locked) throw new AppError('entry_locked', 'This expense is locked. Unlock it first to change it.', 409);
+}
+
 /** The group as a client sees it: everything but the edit key's hash. */
 export function publicGroup(group) {
   const { edit_key_hash, ...rest } = group || {};
@@ -520,6 +528,7 @@ export const GROUP_HANDLERS = {
 
     const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
     if (!rows[0]) return json({ error: 'That entry was not found.' }, 404);
+    refuseIfLocked(rows[0]);
     const result = normalizeEntry(body?.entry || {}, memberIds(group), { currency: currencyOf(group) });
     if ('error' in result) return json({ error: result.error }, 400);
     const row = await svc.entity('GroupEntry').update(body.entry_id, { ...result.entry, updated_date: new Date().toISOString() });
@@ -539,11 +548,35 @@ export const GROUP_HANDLERS = {
     await requireEditor(env, request, group, body?.edit_key);
     const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
     if (!rows[0]) return json({ error: 'That entry was not found.' }, 404);
+    refuseIfLocked(rows[0]);
     const row = await svc.entity('GroupEntry').update(body.entry_id, {
       deleted_at: body?.undo ? null : new Date().toISOString(),
       updated_date: new Date().toISOString(),
     });
     await recordEvent(svc, { group, entryId: row.id, kind: body?.undo ? 'restored' : 'deleted', actor: body?.actor });
+    await touch(svc, group.id);
+    return json({ entry: row });
+  },
+
+  /**
+   * Locks or unlocks an expense or payment (world-class spec; Kai chose locks
+   * first, 11 Dec). Only whoever keeps the books: the same requireEditor as
+   * every other change. Every lock and unlock goes in the entry's history.
+   * Asking for the state it is already in changes nothing and logs nothing.
+   */
+  async lockGroupEntry({ env, request, body }) {
+    requireSupabase(env);
+    requireGroupId(body?.group_id);
+    if (!ENTRY_ID_RE.test(String(body?.entry_id || ''))) return json({ error: 'Invalid entry_id' }, 400);
+    if (typeof body?.locked !== 'boolean') return json({ error: 'Say whether to lock it or unlock it.' }, 400);
+    const svc = serviceRole(env);
+    const group = await loadGroup(svc, body.group_id);
+    await requireEditor(env, request, group, body?.edit_key);
+    const rows = await svc.entity('GroupEntry').filter({ id: body.entry_id, group_id: group.id });
+    if (!rows[0] || rows[0].deleted_at) return json({ error: 'That entry was not found.' }, 404);
+    if (Boolean(rows[0].locked) === body.locked) return json({ entry: rows[0] });
+    const row = await svc.entity('GroupEntry').update(body.entry_id, { locked: body.locked, updated_date: new Date().toISOString() });
+    await recordEvent(svc, { group, entryId: row.id, kind: body.locked ? 'locked' : 'unlocked', actor: body?.actor });
     await touch(svc, group.id);
     return json({ entry: row });
   },

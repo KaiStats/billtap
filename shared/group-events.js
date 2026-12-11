@@ -10,6 +10,8 @@ export const EVENT_KINDS = /** @type {const} */ ([
   'created', 'edited', 'deleted', 'restored',
   'payment_reported', 'payment_confirmed', 'payment_rejected',
   'receipt_added', 'receipt_removed', 'comment',
+  // Locked expenses (0043): who locked or unlocked it, in its history.
+  'locked', 'unlocked',
 ]);
 
 export const MAX_COMMENT = 500;
@@ -72,6 +74,8 @@ export function describeEvent(ev, { nameOf, currency = 'USD', actorName = null }
     case 'receipt_added': return `${who} attached the receipt`;
     case 'receipt_removed': return `${who} removed the receipt`;
     case 'comment': return ev.body || '';
+    case 'locked': return `${who} locked it`;
+    case 'unlocked': return `${who} unlocked it`;
     case 'edited': {
       const d = ev.diff || {};
       const parts = [];

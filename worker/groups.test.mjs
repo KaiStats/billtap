@@ -349,3 +349,49 @@ test('exchange rates come from the reference source, and a missing one asks for 
     assert.equal(bad.status, 400);
   } finally { globalThis.fetch = original; }
 });
+
+test('a locked expense refuses edits and deletes from everyone until whoever keeps the books unlocks it, and the history says who', async () => {
+  // World-class spec, "locks first" (Kai, 11 Dec 2026): migration 0043.
+  const db = fakeDb();
+  try {
+    const { group, edit_key } = await newGroup();
+    const [ana, ben, cy] = group.members.map((m) => m.id);
+    const entry = { description: 'Cabin', amount: '300', paid_by: ana, split: { mode: 'equal', members: [ana, ben, cy] } };
+    const made = (await call('addGroupEntry', { group_id: group.id, edit_key, entry })).data.entry;
+    const lock = (locked, extra = {}) => HANDLERS.lockGroupEntry({ env: ENV, request: req('lockGroupEntry'), body: { group_id: group.id, entry_id: made.id, locked, ...extra } });
+
+    // Only the edit key (or the signed-in creator) may lock.
+    await assert.rejects(lock(true), (e) => e.status === 403, 'a view link cannot lock');
+    assert.equal((await lock('yes', { edit_key })).status, 400, 'locked must be true or false');
+
+    const res = await lock(true, { edit_key, actor: ana });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).entry.locked, true);
+
+    // Locked: the bookkeeper's own edit key cannot change or delete it.
+    await assert.rejects(
+      HANDLERS.updateGroupEntry({ env: ENV, request: req('updateGroupEntry'), body: { group_id: group.id, entry_id: made.id, edit_key, entry: { ...entry, amount: '999' } } }),
+      (e) => e.status === 409 && /locked/i.test(e.message),
+    );
+    await assert.rejects(
+      HANDLERS.deleteGroupEntry({ env: ENV, request: req('deleteGroupEntry'), body: { group_id: group.id, entry_id: made.id, edit_key } }),
+      (e) => e.status === 409,
+    );
+    assert.equal(db.tables.group_entries.get(made.id).amount_cents, 30000, 'the amount did not move');
+    assert.equal(db.tables.group_entries.get(made.id).deleted_at ?? null, null, 'it was not deleted');
+
+    // Locking again is a no-op: no second history line.
+    await lock(true, { edit_key, actor: ana });
+
+    // Unlocked: editable again.
+    await lock(false, { edit_key, actor: ana });
+    const edited = await call('updateGroupEntry', { group_id: group.id, entry_id: made.id, edit_key, entry: { ...entry, amount: '360' } });
+    assert.equal(edited.status, 200);
+    assert.equal(edited.data.entry.amount_cents, 36000);
+
+    const kinds = [...db.tables.group_entry_events.values()].filter((ev) => ev.entry_id === made.id).map((ev) => ev.kind);
+    assert.deepEqual(kinds.filter((k) => k === 'locked' || k === 'unlocked'), ['locked', 'unlocked'], 'each change logged once');
+    const lockEvent = [...db.tables.group_entry_events.values()].find((ev) => ev.kind === 'locked');
+    assert.equal(lockEvent.actor_member_id, ana, 'the history says who locked it');
+  } finally { db.restore(); }
+});

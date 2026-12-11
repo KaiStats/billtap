@@ -9,7 +9,7 @@
  * shown here is what happened, not what this phone remembers.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, ImageOff, Loader2, Pencil, Send, Trash2 } from "lucide-react";
+import { Camera, ImageOff, Loader2, Lock, LockOpen, Pencil, Send, Trash2 } from "lucide-react";
 import { invoke } from "@/api/functions";
 import { compressImage } from "@/lib/compressImage";
 import { getEditKey } from "@/lib/groupStore";
@@ -41,6 +41,10 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
   const [error, setError] = useState("");
   const fileRef = useRef(null);
   const editKey = getEditKey(groupId) || undefined;
+  // Locked expenses (migration 0043): nobody edits or deletes one until it is unlocked.
+  const [locked, setLocked] = useState(Boolean(entry?.locked));
+  const [lockBusy, setLockBusy] = useState(false);
+  useEffect(() => { setLocked(Boolean(entry?.locked)); }, [entry]);
 
   const loadHistory = useCallback(async () => {
     if (!entry) return;
@@ -86,6 +90,20 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
     }
   };
 
+  const toggleLock = async () => {
+    setLockBusy(true); setError("");
+    try {
+      const res = await invoke("lockGroupEntry", { group_id: groupId, edit_key: editKey, entry_id: entry.id, locked: !locked, actor: me || undefined });
+      setLocked(Boolean(res.data.entry?.locked));
+      await loadHistory();
+      onChanged?.();
+    } catch (err) {
+      setError(err?.message || t("Couldn't change the lock."));
+    } finally {
+      setLockBusy(false);
+    }
+  };
+
   const removeComment = async (ev) => {
     try {
       await invoke("deleteGroupComment", { group_id: groupId, edit_key: editKey, event_id: ev.id });
@@ -124,8 +142,15 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
       open={open}
       onClose={onClose}
       title={isPayment ? t("Payment") : entry.description}
-      footer={canEdit && !isPayment ? (
-        <button type="button" onClick={onEdit} className="press w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2"><Pencil className="w-4 h-4" aria-hidden="true" />{" "}{t("Edit")}</button>
+      footer={canEdit ? (
+        <div className="flex gap-2">
+          {!isPayment && (
+            <button type="button" onClick={onEdit} disabled={locked} className="press flex-1 h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 disabled:opacity-40"><Pencil className="w-4 h-4" aria-hidden="true" />{" "}{t("Edit")}</button>
+          )}
+          <button type="button" onClick={toggleLock} disabled={lockBusy} aria-pressed={locked} className={`press h-12 rounded-xl border border-border font-semibold flex items-center justify-center gap-2 px-4 disabled:opacity-50 ${isPayment ? "flex-1" : ""}`}>
+            {locked ? <LockOpen className="w-4 h-4" aria-hidden="true" /> : <Lock className="w-4 h-4" aria-hidden="true" />}{" "}{locked ? t("Unlock") : t("Lock")}
+          </button>
+        </div>
       ) : null}
     >
       <div className="space-y-5">
@@ -138,6 +163,12 @@ export default function EntrySheet({ open, onClose, groupId, group, entry, me, c
             {isPayment && entry.status === "rejected" ? t(" · marked as not received") : ""}
           </p>
           {entry.note && <p className="text-sm text-foreground mt-2">{entry.note}</p>}
+          {locked && (
+            <p className="mt-2 flex items-start gap-1.5 text-sm text-muted-foreground" role="status">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {t("Locked. Nobody can change or delete it until someone who keeps the books unlocks it.")}
+            </p>
+          )}
         </div>
 
         <section aria-label={t("Who paid and who owes")} className="rounded-xl divide-y divide-foreground/5 bg-panel-fill border border-panel-edge">
