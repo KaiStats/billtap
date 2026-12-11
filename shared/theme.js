@@ -34,6 +34,7 @@ const BRIGHT_EXACT = new Set([
   '/groups',
   '/add',
   '/people',
+  '/activity',
   '/spending',
   '/claim',
   '/new-receipt',
@@ -104,7 +105,7 @@ export function themeForPath(pathname) {
  * anything printed (/flyer, /tent). A guest who never chose sees what they
  * always saw.
  */
-const NIGHT_EXACT = new Set(['/home', '/groups', '/add', '/people', '/spending', '/dashboard', '/profile', '/reminders', '/design-system']);
+const NIGHT_EXACT = new Set(['/home', '/groups', '/add', '/activity', '/people', '/spending', '/dashboard', '/profile', '/reminders', '/design-system']);
 // /concepts/: the internal design concepts, reviewed in both themes.
 const NIGHT_PREFIXES = ['/g/', '/concepts/'];
 

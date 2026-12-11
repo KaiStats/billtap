@@ -96,6 +96,7 @@ const Profile     = lazy(() => import('@/pages/Profile'));
 const NewDemo     = lazy(() => import('@/pages/NewDemo'));
 const AddExpense  = lazy(() => import('@/pages/AddExpense'));
 const People      = lazy(() => import('@/pages/People'));
+const ActivityPage = lazy(() => import('@/pages/Activity'));
 const Spending    = lazy(() => import('@/pages/Spending'));
 const Group       = lazy(() => import('@/pages/Group'));
 const Reminders   = lazy(() => import('@/pages/Reminders'));
@@ -385,6 +386,7 @@ const AuthenticatedApp = () => {
             <Route path="/home" element={<AnimatedPage direction={direction}><Home /></AnimatedPage>} />
             <Route path="/add" element={<AnimatedPage direction={direction}><AddExpense /></AnimatedPage>} />
             <Route path="/people" element={<AnimatedPage direction={direction}><People /></AnimatedPage>} />
+            <Route path="/activity" element={<AnimatedPage direction={direction}><ActivityPage /></AnimatedPage>} />
             <Route path="/spending" element={<AnimatedPage direction={direction}><Spending /></AnimatedPage>} />
             <Route path="/g/:id" element={<AnimatedPage direction={direction}><Group /></AnimatedPage>} />
             {/* Confirm or stop group reminder emails. Open: the token in the link is the authority. */}

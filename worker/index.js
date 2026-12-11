@@ -178,6 +178,7 @@ const SPA_ROUTES = new Set([
   '/add',
   // Everyone you share groups with (src/pages/People.jsx).
   '/people',
+  '/activity',
   // Your share of everything, over time (src/pages/Spending.jsx).
   '/spending',
 ]);

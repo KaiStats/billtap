@@ -29,7 +29,7 @@ export const CONSUMER_FILES = [
   ...readdirSync(new URL('src/components/groups/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/groups/${f}`),
   "src/components/LanguageSwitch.jsx",
   ...readdirSync(new URL('src/components/diner/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/diner/${f}`),
-  ...['AddExpense', 'Claim', 'Dashboard', 'Group', 'Home', 'NewReceipt', 'People', 'Profile', 'ReceiptDetail', 'Reminders', 'SessionHost', 'Spending'].map((n) => `src/pages/${n}.jsx`),
+  ...['Activity', 'AddExpense', 'Claim', 'Dashboard', 'Group', 'Home', 'NewReceipt', 'People', 'Profile', 'ReceiptDetail', 'Reminders', 'SessionHost', 'Spending'].map((n) => `src/pages/${n}.jsx`),
 ];
 /** Shared modules whose words reach the screen. */
 const SHARED_FILES = ['src/lib/appNav.js', 'shared/group-ledger.js', 'shared/group-ask.js', 'shared/standing.js', 'shared/people.js', 'shared/spending.js', 'shared/search.js', 'shared/payment-apps.js', 'src/lib/tx.jsx'];

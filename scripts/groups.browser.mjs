@@ -232,7 +232,8 @@ test('a family trip: one bookkeeper, two newborns at zero, a scanned photo, sett
     await page.goto(`${base}/groups`);
     await page.waitForURL(/\/home$/);
     await page.getByRole('heading', { name: 'Your groups' }).waitFor();
-    await page.getByRole('button', { name: 'Scan', exact: true }).click();
+    // The centre tab is Add since Kai's 11 Dec tab bar; it opens the same menu.
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('button', { name: /Add an expense/ }).click();
     await page.waitForURL(/\/g\/g_/);
     await page.getByLabel('What for').waitFor();
@@ -661,7 +662,7 @@ test('En español: a phone set to Spanish sees Spanish everywhere, asks in Spani
       await noEnglish(path);
       await shot(page, `43-es${path.replace('/', '-')}`);
     }
-    for (const label of ['Inicio', 'Cuentas', 'Escanear', 'Saldar cuentas', 'Perfil']) await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: label, exact: true }).waitFor();
+    for (const label of ['Grupos', 'Actividad', 'Agregar', 'Saldos', 'Perfil']) await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: label, exact: true }).waitFor();
     // The skip link sits on every page; it was hard-coded English until 1 Dec 2026.
     assert.equal(await page.locator('a[href="#main-content"]').innerText(), 'Saltar al contenido principal');
 

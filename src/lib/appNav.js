@@ -5,7 +5,7 @@
  * same routes, same tab stacks, so a saved link or the installed app keeps
  * working whichever one drew the click.
  */
-import { House, ReceiptText, ScanLine, UserCircle, Users, Wallet, PieChart } from "lucide-react";
+import { Activity, Plus, ReceiptText, Scale, ScanLine, UserCircle, Users, PieChart } from "lucide-react";
 import { t } from "../../shared/i18n.js";
 
 /**
@@ -27,15 +27,19 @@ export function showsAppNav({ pathname, search = "" }) {
 }
 
 /**
- * The phone's five tabs, in the master brief's words (Kai, 1 Dec 2026), with
- * the one change he chose: "Activity" is "Settle up", because that is the
- * screen it opens. Built at render, after the language has loaded.
+ * The phone's five tabs (Kai, 11 Dec 2026, from the world-class spec):
+ * Groups | Activity | Add | Balances | Profile. Same routes as before, so no
+ * saved link breaks: Groups is /home (your groups and where you stand), Balances
+ * is /people (who owes whom, and settling up), Add opens "What are you adding?"
+ * (scan a bill, add an expense, new group). Bills (/dashboard) and Spending
+ * keep their routes and are one tap away from Home and the sidebar.
+ * Built at render, after the language has loaded.
  */
 export const mobileTabs = () => [
-  { label: t("Home"), icon: House, path: "/home" },
-  { label: t("Bills"), icon: ReceiptText, path: "/dashboard", also: ["Spending"] },
-  { label: t("Scan"), icon: ScanLine, path: "#add", highlight: true },
-  { label: t("Settle up"), icon: Wallet, path: "/people" },
+  { label: t("Groups"), icon: Users, path: "/home" },
+  { label: t("Activity"), icon: Activity, path: "/activity" },
+  { label: t("Add"), icon: Plus, path: "#add", highlight: true },
+  { label: t("Balances"), icon: Scale, path: "/people" },
   { label: t("Profile"), icon: UserCircle, path: "/profile" },
 ];
 
@@ -46,9 +50,10 @@ export const mobileTabs = () => [
  * (each one its own link) and activity lives on Home and in each group.
  */
 export const sideItems = () => [
-  { label: t("Home"), icon: House, path: "/home", match: (p) => p === "/home" || p === "/groups" || p === "/add" },
+  { label: t("Groups"), icon: Users, path: "/home", match: (p) => p === "/home" || p === "/groups" || p === "/add" },
+  { label: t("Activity"), icon: Activity, path: "/activity", match: (p) => p === "/activity" },
+  { label: t("Balances"), icon: Scale, path: "/people", match: (p) => p === "/people" },
   { label: t("Bills"), icon: ReceiptText, path: "/dashboard", match: (p) => p === "/dashboard" },
-  { label: t("Settle up"), icon: Wallet, path: "/people", match: (p) => p === "/people" },
   { label: t("Spending"), icon: PieChart, path: "/spending", match: (p) => p === "/spending" },
   { label: t("Profile"), icon: UserCircle, path: "/profile", match: (p) => p === "/profile" || p === "/reminders" },
 ];
