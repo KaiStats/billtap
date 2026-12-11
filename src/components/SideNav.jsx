@@ -45,7 +45,7 @@ const SideNav = memo(/** @param {{ collapsed: boolean, onToggle: () => void }} p
     <nav
       aria-label={t("Main navigation")}
       className={cn(
-        "hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-hairline bg-canvas-2",
+        "frost hidden md:flex fixed inset-y-0 left-0 z-40 flex-col",
         "w-[76px] transition-[width] duration-200 ease-out-expo motion-reduce:transition-none",
         wide && "lg:w-[248px]",
       )}
@@ -62,7 +62,7 @@ const SideNav = memo(/** @param {{ collapsed: boolean, onToggle: () => void }} p
         </button>
       </div>
 
-      {/* The one gold action: add or scan. */}
+      {/* The one primary action, in ink: add or scan. */}
       <div className={cn("px-3 pb-3", wide && "lg:px-4")}>
         <button
           type="button"
@@ -70,7 +70,7 @@ const SideNav = memo(/** @param {{ collapsed: boolean, onToggle: () => void }} p
           aria-haspopup="dialog"
           aria-label={t("Add or scan")}
           className={cn(
-            "press w-full h-11 rounded-[10px] border border-hairline bg-card-fill text-ink font-medium shadow-sm flex items-center justify-center gap-2 hover:bg-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            "press w-full h-11 rounded-full bg-ink-fill text-on-ink font-medium shadow-sm flex items-center justify-center gap-2 hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
           )}
         >
           <Plus className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
@@ -89,14 +89,12 @@ const SideNav = memo(/** @param {{ collapsed: boolean, onToggle: () => void }} p
               aria-current={active ? "page" : undefined}
               title={label}
               className={cn(
-                "press group relative w-full rounded-[10px] flex flex-col items-center justify-center gap-1 min-h-[56px] px-0.5 py-1.5 text-[10.5px] font-medium transition-colors",
+                "press group relative w-full rounded-[14px] flex flex-col items-center justify-center gap-1 min-h-[56px] px-0.5 py-1.5 text-[10.5px] font-medium transition-colors",
                 "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                 wide && "lg:flex-row lg:justify-start lg:gap-3 lg:min-h-10 lg:px-3 lg:text-[14px]",
-                active ? "bg-card-fill text-ink shadow-sm" : "text-ink-2 hover:text-ink hover:bg-card-fill/60",
+                active ? "bg-ink-fill text-on-ink shadow-sm" : "text-ink-2 hover:text-ink hover:bg-card-fill/60",
               )}
             >
-              {/* Active indicator: a gold bar on the leading edge. */}
-              <span aria-hidden="true" className={cn("absolute -left-2 top-1/2 -translate-y-1/2 w-[2px] rounded-r-full bg-gold transition-[height,opacity] duration-200", active ? "h-5 opacity-100" : "h-0 opacity-0")} />
               <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={active ? 2 : 1.6} aria-hidden="true" />
               {/* Rail: a short label under the icon, allowed two lines. Sidebar: one line beside it. */}
               <span className={cn("max-w-full text-center leading-tight break-words", wide && "lg:truncate lg:text-left")}>{label}</span>
@@ -117,7 +115,7 @@ const SideNav = memo(/** @param {{ collapsed: boolean, onToggle: () => void }} p
                       type="button"
                       onClick={() => navigate(`/g/${g.id}`)}
                       aria-current={active ? "page" : undefined}
-                      className={cn("press w-full min-h-9 rounded-lg px-3 flex items-center gap-2.5 text-[14px] text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", active ? "bg-card-fill text-ink font-medium shadow-sm" : "text-ink-2 hover:text-ink hover:bg-card-fill/60")}
+                      className={cn("press w-full min-h-9 rounded-[12px] px-3 flex items-center gap-2.5 text-[14px] text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", active ? "bg-card-fill text-ink font-medium shadow-sm" : "text-ink-2 hover:text-ink hover:bg-card-fill/60")}
                     >
                       <Icon className="w-4 h-4 shrink-0 text-ink-3" strokeWidth={1.6} aria-hidden="true" />
                       <span className="truncate">{g.name || t("Group")}</span>

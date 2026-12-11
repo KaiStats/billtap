@@ -29,15 +29,17 @@ const BottomNav = memo(function BottomNav() {
   return (
     <nav
       aria-label={t("Main navigation")}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-hairline bg-background/92 backdrop-blur-xl"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3"
+      style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}
     >
+      {/* A frosted bar floating over the page (BillTap Premium, .frost). */}
+      <div className="frost frost-solid flex items-center justify-around rounded-[26px] px-1 py-1">
       {mobileTabs().map(({ label, icon: Icon, path, highlight, also = [] }) => {
         const tabKey = getTabForPath(path);
         const isActive = activeTab === tabKey || also.includes(activeTab);
         if (highlight) {
           return (
-            <button key={path} onClick={() => setAdding(true)} aria-label={label} aria-haspopup="dialog" className="press flex flex-col items-center justify-center flex-1 py-2 min-h-[44px] focus-visible:outline-hidden">
+            <button key={path} onClick={() => setAdding(true)} aria-label={label} aria-haspopup="dialog" className="press flex flex-col items-center justify-center flex-1 py-1.5 min-h-[44px] focus-visible:outline-hidden">
               {/* The one primary action: an ink disc, not a gold slab. */}
               <div className="w-11 h-11 bg-ink-fill rounded-full flex items-center justify-center shadow-md">
                 <Icon className="w-5 h-5 text-on-ink" strokeWidth={1.75} aria-hidden="true" />
@@ -54,13 +56,15 @@ const BottomNav = memo(function BottomNav() {
             aria-current={isActive ? "page" : undefined}
             className={`press relative flex flex-col items-center justify-center flex-1 py-2 gap-0.5 min-h-[44px] transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xl ${isActive ? "text-ink" : "text-ink-3 hover:text-ink"}`}
           >
-            {/* The active tab: a short gold bar above the icon, plus ink weight. Never colour alone: aria-current says it too. */}
-            <span aria-hidden="true" className={`absolute top-0 h-[2px] w-5 rounded-full bg-gold transition-[opacity,transform] duration-200 ${isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-50"}`} />
-            <Icon className="w-[22px] h-[22px]" strokeWidth={isActive ? 2 : 1.6} aria-hidden="true" />
+            {/* The active tab: its icon in an ink disc, plus weight. Never colour alone: aria-current says it too. */}
+            <span aria-hidden="true" className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-200 ${isActive ? "bg-ink-fill text-on-ink" : ""}`}>
+              <Icon className="w-[19px] h-[19px]" strokeWidth={isActive ? 2 : 1.6} />
+            </span>
             <span className={`text-[11px] ${isActive ? "font-semibold" : "font-medium"}`}>{label}</span>
           </button>
         );
       })}
+      </div>
       <AddMenu open={adding} onClose={() => setAdding(false)} />
     </nav>
   );
