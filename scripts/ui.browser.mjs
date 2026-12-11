@@ -3908,6 +3908,33 @@ test('/profile shows the profile to a signed-in user, and the old /Profile link 
   } finally { await context.close(); }
 });
 
+test('Download my data: a signed-in person gets one JSON file of their account, named for today', async () => {
+  // World-class spec, privacy: export as well as delete. The server side
+  // (what goes in, and that no secret does) is worker/my-data.test.mjs; this
+  // is the button, the call and the file the phone saves.
+  const { context, page, errors } = await owner();
+  try {
+    const sent = [];
+    await page.route('**/api/fn/exportMyData', async (route) => {
+      sent.push(route.request().headers().authorization || '');
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ format: 'billtap-data-export/1', account: { email: 'owner@example.com' }, groups: [] }) });
+    });
+    await page.goto(`${base}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Your data' }).waitFor({ timeout: 15000 });
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download my data' }).click(),
+    ]);
+    assert.match(download.suggestedFilename(), /^billtap-my-data-\d{4}-\d{2}-\d{2}\.json$/);
+    const file = JSON.parse(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));
+    assert.equal(file.format, 'billtap-data-export/1');
+    assert.equal(file.account.email, 'owner@example.com');
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /^Bearer /, 'asked as the signed-in person');
+    assert.deepEqual(errors.filter((e) => !IGNORED_CONSOLE.test(e)), []);
+  } finally { await context.close(); }
+});
+
 test('/profile sends a signed-out visitor to sign in, not to a blank page', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();

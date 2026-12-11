@@ -28,6 +28,7 @@ import { GROUP_PUSH_HANDLERS } from './fn/group-push.js';
 import { GROUP_REMINDER_HANDLERS } from './fn/group-reminders.js';
 import { GROUP_HANDLERS } from './fn/groups.js';
 import { HISTORY_HANDLERS } from './fn/history.js';
+import { MY_DATA_HANDLERS } from './fn/my-data.js';
 import { findOrAdoptRestaurant, ownerView } from './fn/restaurant-model.js';
 import { RESTAURANT_HANDLERS } from './fn/restaurants.js';
 import { ROOM_HANDLERS } from './fn/rooms.js';
@@ -43,6 +44,7 @@ const HANDLERS = {
   ...GROUP_HISTORY_HANDLERS,
   ...GROUP_PUSH_HANDLERS,
   ...HISTORY_HANDLERS,
+  ...MY_DATA_HANDLERS,
   ...FUNNEL_HANDLERS,
 };
 

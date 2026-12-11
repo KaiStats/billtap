@@ -9,7 +9,7 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight, CreditCard } from "lucide-react";
+import { Trash2, LogOut, User, AlertTriangle, Store, ChevronRight, CreditCard, Download } from "lucide-react";
 import ErrorNotice from "@/components/ErrorNotice";
 import { t } from "../../shared/i18n.js";
 import LanguageSwitch from "@/components/LanguageSwitch";
@@ -80,6 +80,25 @@ export default function Profile() {
     }
   };
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // "Download my data" (world-class spec): everything this account is tied to, as one JSON file.
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const downloadMyData = async () => {
+    setExporting(true); setExportError("");
+    try {
+      const res = await invoke("exportMyData", {});
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `billtap-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (err) {
+      setExportError(err?.message || t("Couldn't prepare your data. Try again."));
+    } finally {
+      setExporting(false);
+    }
+  };
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [activeSessionWarning, setActiveSessionWarning] = useState(false);
   const [activeSessions, setActiveSessions] = useState([]);
@@ -264,6 +283,24 @@ export default function Profile() {
           <LogOut className="w-5 h-5 text-ink-2" aria-hidden="true" />
         </button>
         </div>
+
+        {/* Your data: a copy of everything this account is tied to (privacy law: export as well as delete). */}
+        {user && (
+          <div className="rounded-2xl p-5 space-y-3 bg-card-fill border border-card-edge shadow-surface">
+            <SectionLabel as="h2">{t("Your data")}</SectionLabel>
+            <p className="text-sm text-ink-2">{t("Download a copy of everything your account holds: your profile, your groups and every expense in them, and the bills you split.")}</p>
+            <button
+              type="button"
+              onClick={downloadMyData}
+              disabled={exporting}
+              className="press w-full flex items-center justify-center gap-2 px-4 h-12 rounded-xl bg-card-fill border border-card-edge text-ink font-semibold hover:bg-canvas-2 disabled:opacity-60"
+            >
+              <Download className="w-5 h-5" aria-hidden="true" />
+              {exporting ? t("Preparing your data…") : t("Download my data")}
+            </button>
+            {exportError && <p className="text-sm text-error-ink" role="alert">{exportError}</p>}
+          </div>
+        )}
 
         {/* Danger Zone */}
         <div className="rounded-2xl p-5 space-y-4 bg-card-fill border border-card-edge shadow-surface">
