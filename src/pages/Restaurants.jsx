@@ -1,13 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useScroll, useTransform, useReducedMotion } from "framer-motion";
 
 import { turnstileHeaders } from "@/lib/turnstile";
-import { EMAIL_RE } from "./restaurants/content";
+import { EMAIL_RE, INK } from "./restaurants/content";
 import PageHead from "./restaurants/PageHead";
 import HeroSection from "./restaurants/HeroSection";
-import PlanSection from "./restaurants/PlanSection";
 import StorySection from "./restaurants/StorySection";
-import PreviewSection from "./restaurants/PreviewSection";
 import SignupSection from "./restaurants/SignupSection";
 import TrustSection from "./restaurants/TrustSection";
 import DetailSection from "./restaurants/DetailSection";
@@ -15,8 +13,13 @@ import MoreSection from "./restaurants/MoreSection";
 import ClosingSection from "./restaurants/ClosingSection";
 
 export default function Restaurants() {
+  const heroRef = useRef(null);
   const formRef = useRef(null);
   const reduced = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const heroY = useTransform(scrollYProgress, [0, 1], ["0%", reduced ? "0%" : "18%"]);
+  const heroFade = useTransform(scrollYProgress, [0, 0.9], [1, reduced ? 1 : 0.15]);
 
   const [form, setForm] = useState({
     restaurant_name: "", contact_name: "", email: "", phone: "",
@@ -119,12 +122,10 @@ export default function Restaurants() {
   };
 
   return (
-    <div data-fluid-type className="min-h-screen font-body" style={{ background: "hsl(var(--background))", color: "var(--text-primary)" }}>
+    <div className="min-h-screen font-body" style={{ background: INK, color: "#f5f5f4" }}>
       <PageHead />
-      <HeroSection chooseIntent={chooseIntent} />
-      <PlanSection />
+      <HeroSection heroRef={heroRef} heroY={heroY} heroFade={heroFade} chooseIntent={chooseIntent} />
       <StorySection />
-      <PreviewSection />
       <SignupSection formRef={formRef} form={form} set={set} status={status} errorMsg={errorMsg} intent={intent} setIntent={setIntent} chooseIntent={chooseIntent} handleSubmit={handleSubmit} />
       <TrustSection chooseIntent={chooseIntent} />
       <DetailSection />

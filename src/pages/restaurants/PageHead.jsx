@@ -7,7 +7,7 @@
  */
 
 import Seo from "@/components/Seo";
-import { FAQ, PLANS } from "./content";
+import { GOLD, FAQ, PLANS } from "./content";
 
 export default function PageHead() {
   return (
@@ -110,10 +110,7 @@ export default function PageHead() {
       />
       <style>{`
 
-        /* BillTap 2.0 (Figma 28/30): headings in the app's display face, bold,
-           where they were Instrument Serif. One type system across the diner
-           app, the owner dashboard and this page. */
-        .font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.025em; }
+        .font-display { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
         .font-body    { font-family: 'Inter Tight', system-ui, sans-serif; }
         .font-mono    { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
@@ -131,27 +128,6 @@ export default function PageHead() {
           Tracking eases slightly with it. At 12px, .2em is enough to break a
           short phrase into something you read letter by letter.
         */
-        /*
-          BillTap 2.0: the page is paper white like the rest of the app. A part
-          that is a photograph — the hero, the image band, the "Perfect for"
-          card — keeps the black surface it was designed on, and this is the
-          one switch for it: the same tokens every colour on the page reads,
-          given their light-on-dark values. Text that sits on a photo never
-          has to know which surface it is on.
-        */
-        .rst-ink {
-          background-color: #0b0b0d; color: #f5f5f4;
-          --text-primary: #f5f5f4;
-          --text-secondary: rgba(245,245,244,.72);
-          --text-tertiary: rgba(245,245,244,.62);
-          --text-placeholder: rgba(245,245,244,.45);
-          --card-fill: rgba(255,255,255,.04);
-          --card-edge: rgba(255,255,255,.1);
-          --notice-text: #f0b429;
-          --error-text: #ff6b6f;
-          --money-owed: #3dd68c;
-          --info-muted-foreground: 213 94% 72%;
-        }
         .rst-eyebrow {
           font-family: 'JetBrains Mono', ui-monospace, monospace;
           font-size: 12px; text-transform: uppercase; letter-spacing: .14em;
@@ -173,8 +149,8 @@ export default function PageHead() {
         .rst-img.is-loaded { opacity: var(--to, 1); }
 
         .rst-card {
-          background: linear-gradient(168deg, var(--card-fill), var(--card-fill));
-          border: 1px solid var(--card-edge);
+          background: linear-gradient(168deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+          border: 1px solid rgba(255,255,255,.09);
           border-radius: 14px;
           transition: border-color .4s ease, transform .5s cubic-bezier(.16,1,.3,1);
         }
@@ -186,11 +162,11 @@ export default function PageHead() {
         .rst-rule { height:1px; border:0; background:linear-gradient(90deg,transparent,rgba(240,180,41,.4),transparent); }
 
         .rst-field {
-          width:100%; background-color:var(--card-fill); border:1px solid var(--card-edge);
-          border-radius:12px; padding:13px 15px; color:var(--text-primary); font-size:15px;
+          width:100%; background-color:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.11);
+          border-radius:12px; padding:13px 15px; color:#f5f5f4; font-size:15px;
           transition:border-color .18s ease, background-color .18s ease;
         }
-        .rst-field::placeholder { color:var(--text-tertiary); }
+        .rst-field::placeholder { color:rgba(245,245,244,.3); }
         .rst-field:focus { outline:none; border-color:rgba(240,180,41,.6); background-color:rgba(240,180,41,.06); }
         .rst-field:focus-visible { outline:2px solid rgba(240,180,41,.35); outline-offset:2px; }
         select.rst-field {
@@ -228,13 +204,13 @@ export default function PageHead() {
           property, so removing one without the other leaves a stray triangle
           on exactly the browser most of these owners are holding.
         */
-        .rst-faq { border-bottom: 1px solid var(--card-edge); padding-bottom: 14px; }
+        .rst-faq { border-bottom: 1px solid rgba(255,255,255,.08); padding-bottom: 14px; }
         .rst-faq > summary {
           cursor: pointer; list-style: none; padding: 12px 0;
           transition: color .2s ease;
         }
         .rst-faq > summary::-webkit-details-marker { display: none; }
-        .rst-faq > summary:hover { color: var(--notice-text); }
+        .rst-faq > summary:hover { color: ${GOLD}; }
         .rst-faq > summary:focus-visible { outline: 2px solid rgba(240,180,41,.45); outline-offset: 4px; border-radius: 6px; }
         .rst-faq-mark {
           width: 9px; height: 9px; border-right: 2px solid rgba(240,180,41,.75);

@@ -1,114 +1,150 @@
 /**
  * Navigation bar and hero.
  *
- * BillTap 2.0 (Figma "28 · /restaurants (desktop)" and "30 · … (phone)"): a
- * paper hero, the promise in one line, and the alert the manager actually
- * gets beside it. It used to be a full-bleed photograph on the ink surface;
- * the photographs further down (the image band, "Perfect for") keep theirs.
- *
- * The card on the right is the real dashboard IssueCard with a sample guest,
- * labelled as one, and "I'm handling it" works on it, as it does on the
- * preview further down. Copy guards in src/csp.test.mjs read every file in
- * this folder.
+ * Part of the /restaurants page (src/pages/Restaurants.jsx), moved here
+ * verbatim when that file was split by section. Copy guards in
+ * src/csp.test.mjs read every file in this folder.
  */
-import { useState } from "react";
 import { Link } from "react-router";
-import { Phone } from "lucide-react";
-import { Logo } from "@/components/MarketingChrome";
-import IssueCard from "@/components/owner/IssueCard";
-import { SelfServeLink } from "./widgets";
-import { DotPattern } from "@/components/magicui/dot-pattern";
-import { Highlighter } from "@/components/magicui/highlighter";
-import { Button } from "@/components/ui/button";
-import { SectionLabel } from "@/components/ui/section-label";
+import { motion } from "framer-motion";
+import {
+  ArrowRight, Check, Phone,
+} from "lucide-react";
+import { GOLD, INK } from "./content";
+import { Img, Reveal, SelfServeLink } from "./widgets";
 
-/** The same table and words as the preview below, so the page tells one story. */
-const HERO_ISSUE = {
-  id: "hero-sample",
-  stars: 2,
-  issue: "slow_service",
-  comment: "Waited 25 minutes for mains.",
-  // Fixed, not "now": a sample that printed today's date would read as live.
-  created_at: "2026-11-21T19:42:00",
-  recovery_status: null,
-};
-const HERO_TICKET = { table: "12" };
-
-export default function HeroSection({ chooseIntent }) {
-  const [issue, setIssue] = useState(HERO_ISSUE);
-  const setStatus = (_id, status) => setIssue((r) => ({
-    ...r,
-    recovery_status: status,
-    recovery_claimed_at: r.recovery_claimed_at || "2026-11-21T19:45:00",
-  }));
-
+export default function HeroSection({ heroRef, heroY, heroFade, chooseIntent }) {
   return (
     <>
       {/* ── Nav ─────────────────────────────────────────────── */}
-      <nav aria-label="Main" className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-card-edge">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
-          <Link to="/" aria-label="BillTap home" className="flex items-center gap-2.5 min-h-11 text-ink no-underline">
-            <Logo size={32} alt="" />
-            <span className="font-display font-bold text-xl tracking-[-0.02em]">BillTap</span>
+      <nav className="fixed top-0 inset-x-0 z-50 backdrop-blur-xl"
+        style={{ background: "rgba(11,11,13,.8)", borderBottom: "1px solid rgba(255,255,255,.07)" }}>
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: GOLD }}>
+              <span className="font-black text-sm" style={{ color: INK }}>B</span>
+            </div>
+            <span className="font-display text-xl tracking-tight" style={{ color: "#f5f5f4" }}>BillTap</span>
+            <span className="hidden sm:inline rst-eyebrow px-2 py-1 rounded-full"
+              style={{ background: "rgba(240,180,41,.1)", color: GOLD, border: "1px solid rgba(240,180,41,.25)" }}>
+              For Restaurants
+            </span>
           </Link>
-          <div className="flex items-center gap-1">
-            <Link to="/" className="inline-flex items-center min-h-11 px-3 rounded-xl text-[15px] font-medium text-ink hover:bg-secondary">For diners</Link>
-            <Link to="/login?next=/restaurant-dashboard" className="inline-flex items-center min-h-11 px-3 rounded-xl text-[15px] font-medium text-ink hover:bg-secondary">Sign in</Link>
-            {/* Every "Start free trial" opens the two-field form, before any
-                login wall. Ink, not gold: the hero's button is the gold one. */}
-            <Button type="button" variant="ink" size="touch" onClick={() => chooseIntent("trial")} className="hidden sm:inline-flex min-h-11 ml-1 text-[15px]">
-              Start free trial
-            </Button>
-          </div>
+          {/* Every "Start free trial" button opens the two-field form: a name
+              and an email, before any login wall. The instant path (sign in,
+              add the restaurant, the 30 days start) stays one link away as
+              SelfServeLink, beside the hero, the form and the final call. */}
+          <button type="button" onClick={() => chooseIntent("trial")}
+            className="inline-flex items-center text-sm font-semibold px-4 py-2 rounded-full transition-transform hover:scale-[1.03]"
+            style={{ background: GOLD, color: INK }}>
+            Start free trial
+          </button>
         </div>
       </nav>
 
       {/* ── Hero ────────────────────────────────────────────── */}
-      <header className="relative isolate overflow-hidden border-b border-card-edge">
-        {/* Magic UI DotPattern, faded toward the edges. The alert card beside
-            the headline carries its own beam while it waits (IssueCard). */}
-        <DotPattern className="-z-10 text-ink/[0.12] [mask-image:radial-gradient(ellipse_70%_70%_at_30%_40%,#000_30%,transparent_75%)]" />
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-14 lg:pt-16 lg:pb-20 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
-          <div className="min-w-0">
-            <SectionLabel>BillTap for restaurants</SectionLabel>
-            {/*
-              One sentence now, where it was two lines in two faces. Still the
-              same promise: the problem this solves that nothing else in the
-              room does is the unhappy guest who leaves without a word, at the
-              table or at the counter.
-            */}
-            <h1 className="mt-3 font-display font-bold tracking-[-0.035em] leading-[1.04] text-ink text-[clamp(2.2rem,4.6vw,3.6rem)]">
-              Find out when a guest is unhappy, while they&apos;re still <Highlighter>at the table.</Highlighter>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
-              BillTap emails your manager the moment a guest rates a visit low, with the table and what went wrong. It works at the counter too. Every guest can still leave an honest Google review.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button type="button" variant="gold" size="cta" onClick={() => chooseIntent("trial")}>
-                Start 30-day free trial
-              </Button>
-              <Button asChild variant="white" size="cta">
-                <a href="#how-it-works">See how it works</a>
-              </Button>
-            </div>
-            <p className="mt-4 text-sm text-ink-2">Takes 20 seconds. No credit card required. Cancel anytime.</p>
-            <button type="button" onClick={() => chooseIntent("demo")}
-              className="mt-2 inline-flex items-center min-h-11 text-sm font-semibold text-link underline underline-offset-4">
-              Or see it with your name on it
-            </button>
-            <a href="tel:+17028440938" className="flex items-center gap-2 min-h-11 text-sm font-medium text-ink">
-              <Phone className="w-3.5 h-3.5 text-ink-2" aria-hidden="true" />
-              Rather talk to a person? Call the founder: (702) 844-0938
-            </a>
-            <SelfServeLink />
+      <header ref={heroRef} className="relative overflow-hidden rst-grain"
+        style={{ minHeight: "clamp(660px, 98vh, 940px)" }}>
+        <motion.div className="absolute inset-0" style={{ y: heroY, opacity: heroFade }}>
+          <div className="absolute inset-0 overflow-hidden">
+            <Img name="hero" alt="" eager to={1} position="62% 40%"
+              className="rst-kb absolute inset-0 w-full h-full object-cover" />
           </div>
+          <div className="absolute inset-0" aria-hidden="true"
+            style={{
+              background:
+                "radial-gradient(120% 85% at 74% 26%, rgba(240,180,41,.16) 0%, transparent 56%), linear-gradient(180deg, rgba(11,11,13,.62) 0%, rgba(11,11,13,.82) 44%, " + INK + " 96%)",
+            }} />
+        </motion.div>
 
-          <div className="min-w-0 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <SectionLabel>What your manager sees</SectionLabel>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-secondary border border-card-edge text-ink">Sample alert</span>
-            </div>
-            <IssueCard rating={issue} ticket={HERO_TICKET} onSetStatus={setStatus} />
+        <div className="relative max-w-6xl mx-auto px-5 sm:px-8 flex flex-col justify-center"
+          style={{ minHeight: "clamp(660px, 98vh, 940px)" }}>
+          <div className="pt-24 pb-16 max-w-3xl">
+            <Reveal>
+              <div className="inline-flex items-center gap-2 rst-eyebrow px-3 py-1.5 rounded-full mb-8"
+                style={{ background: "rgba(240,180,41,.1)", color: GOLD, border: "1px solid rgba(240,180,41,.3)" }}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: GOLD }} />
+                At the table or at the counter
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.06}>
+              {/*
+                Sans for the problem, serif italic for the promise — the mix is
+                the signature.
+
+                Was "Turn every split check into more 5-star reviews." Two things
+                wrong with it. It spoke only to table service, which RESTAURANTS_PAGE.md
+                calls a minority of the rooms this is for — an owner behind a
+                counter read "split check" and left. And "more 5-star reviews" is
+                the line every review tool leads with, which makes $149 a price
+                comparison. The problem this product solves that nothing else in
+                the room does is the unhappy guest who leaves without a word.
+              */}
+              <h1 className="leading-[0.94]" style={{ fontSize: "clamp(2.4rem, 6.2vw, 4.6rem)" }}>
+                <span className="font-body font-semibold tracking-[-0.04em] block">
+                  Find out when a guest is unhappy.
+                </span>
+                <span className="font-display italic block mt-2" style={{
+                  fontSize: "1.12em",
+                  background: "linear-gradient(100deg, #f0b429 0%, #ffd97a 45%, #e0952a 100%)",
+                  WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
+                }}>
+                  While you can still make it right.
+                </span>
+              </h1>
+            </Reveal>
+
+            <Reveal delay={0.12}>
+              <p className="mt-8 text-lg sm:text-xl leading-relaxed max-w-xl font-light"
+                style={{ color: "rgba(245,245,244,.74)" }}>
+                BillTap emails your manager the moment a guest rates a visit low —{" "}
+                <em className="font-display not-italic" style={{ color: "#fff", fontSize: "1.12em" }}>often while they&apos;re still in the room</em>.
+                Every guest can still leave an honest Google review.
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.15}>
+              <ul className="mt-7 grid sm:grid-cols-3 gap-3 max-w-2xl">
+                {[
+                  ["Instant alerts", "The table, the rating and what went wrong."],
+                  ["A chance to make it right", "Your manager can reach the guest, often before they leave."],
+                  ["Honest public reviews", "Every guest gets the same Google link."],
+                ].map(([t, d]) => (
+                  <li key={t} className="text-sm leading-snug">
+                    <span className="flex items-center gap-1.5 font-semibold" style={{ color: "#f5f5f4" }}>
+                      <Check className="w-4 h-4 shrink-0" style={{ color: GOLD }} aria-hidden="true" />{t}
+                    </span>
+                    <span className="block mt-1 font-light" style={{ color: "rgba(245,245,244,.6)" }}>{d}</span>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+
+            <Reveal delay={0.18}>
+              <div className="mt-10 flex flex-col sm:flex-row gap-3 sm:items-center">
+                <button type="button" onClick={() => chooseIntent("trial")}
+                  className="group inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-transform hover:scale-[1.02]"
+                  style={{ background: GOLD, color: INK, boxShadow: "0 18px 50px -18px rgba(240,180,41,.8)" }}>
+                  Start free trial
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </button>
+                <button onClick={() => chooseIntent("demo")}
+                  className="inline-flex items-center justify-center gap-2 font-semibold px-7 py-4 rounded-full transition-colors"
+                  style={{ color: "#f5f5f4", border: "1px solid rgba(245,245,244,.28)", background: "rgba(255,255,255,.04)" }}>
+                  See it with your name on it
+                </button>
+              </div>
+              <a href="tel:+17028440938" className="mt-4 inline-flex items-center gap-2 text-sm font-medium"
+                style={{ color: "rgba(245,245,244,.82)" }}>
+                <Phone className="w-3.5 h-3.5" style={{ color: GOLD }} aria-hidden="true" />
+                Rather talk to a person? Call the founder: (702) 844-0938
+              </a>
+              <p className="mt-3 text-sm" style={{ color: "rgba(245,245,244,.6)" }}>
+                Takes 20 seconds. No credit card required. 30-day free trial, cancel anytime.
+              </p>
+              <SelfServeLink className="mt-2" />
+            </Reveal>
           </div>
         </div>
       </header>

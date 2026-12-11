@@ -3367,7 +3367,10 @@ test('the host can nudge everyone who has not paid, with the link back to the bi
 
 // ── BillTap 2.0 phase 5: the marketing pages ─────────────────────────────────
 
-test('/restaurants is paper white, its photographs keep the ink surface, and every preview says "Sample numbers"', async () => {
+test('/restaurants is the 20 Nov 2026 restaurant website: dark, its own page, no sideways scroll', async () => {
+  // 11 Dec 2026 (Kai): billtap.app/restaurants is the restaurant website, a
+  // separate product from the billtap.app diner app, and it went back to how
+  // it was three weeks earlier (f3903b5): the dark navy page.
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await context.newPage();
@@ -3375,31 +3378,9 @@ test('/restaurants is paper white, its photographs keep the ink surface, and eve
     page.on('pageerror', (e) => errors.push(String(e)));
     try {
       await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-      await page.locator('#screens').scrollIntoViewIfNeeded({ timeout: 15000 });
-      assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
-      // BillTap 2.0 (Figma 28/30): the hero is paper now, ink words on it;
-      // the photographs further down keep the ink surface.
-      assert.equal(await page.locator('header.rst-ink').count(), 0);
-      assert.equal(await page.locator('h1').evaluate((h) => getComputedStyle(h).color), 'rgb(30, 36, 48)');
-      assert.ok(await page.locator('.rst-ink').count() >= 1, 'the photographs keep the ink surface');
-      // The sample alert beside the hero is the real card, and says it is a sample.
-      assert.ok(await page.getByText('Sample alert', { exact: true }).isVisible());
-      assert.equal(await page.locator('[data-plan]').count(), 3, 'three plans, straight after how it works');
-      // Past the hero, the page itself is paper.
-      const paper = await page.evaluate(() => getComputedStyle(document.querySelector('#screens').parentElement).backgroundColor);
-      assert.ok(paper.match(/\d+/g).slice(0, 3).every((c) => Number(c) >= 235), `page background ${paper} is paper, not ink`);
-
-      const panels = page.locator('[data-sample-panel]');
-      await panels.first().waitFor();
-      assert.equal(await panels.count(), 2, 'Overview and Financial Intelligence');
-      for (const panel of await panels.all()) {
-        const label = panel.getByText('Sample numbers', { exact: true });
-        assert.ok(await label.isVisible(), 'every panel of sample numbers says so where you can see it');
-      }
-      // The issue card is the real one, and it works on the page.
-      const card = page.locator('#rating-sample-issue');
-      await card.getByRole('button', { name: "I'm handling it" }).click();
-      assert.equal(await card.locator('[data-status]').getAttribute('data-status'), 'handling');
+      await page.getByRole('heading', { level: 1, name: /Find out when a guest is unhappy/ }).waitFor({ timeout: 15000 });
+      assert.equal(await page.evaluate(() => document.documentElement.className), 'dark');
+      assert.equal(await page.locator('[data-plan]').count(), 0, 'no three-plan section: that came later');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no sideways scroll at ${width}`);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
@@ -3481,7 +3462,8 @@ test('the scan overlay sits above the bottom tabs', async () => {
 });
 
 test('Magic UI: the hero highlight sweeps under "at the table." without changing the headline', async () => {
-  for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.'], ['/restaurants', "Find out when a guest is unhappy, while they're still at the table."]]) {
+  // /restaurants left this test on 11 Dec 2026: it is back to its 20 Nov look.
+  for (const [path, text] of [['/', 'Split the bill at the table. Settle up later.']]) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion });
       const page = await context.newPage();
@@ -3502,7 +3484,7 @@ test('Magic UI: the hero highlight sweeps under "at the table." without changing
     }
   }
   // The shipped snapshots already carry the finished stroke.
-  for (const file of ['index-prerendered.html', 'restaurants.html']) {
+  for (const file of ['index-prerendered.html']) {
     const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
     assert.match(html, /data-highlighter[^>]*background-size: 100%/, `${file} ships the stroke drawn`);
   }
@@ -3545,44 +3527,9 @@ test('Magic UI: home sections below the fold fade in once, nothing on screen at 
   assert.ok(!/opacity:\s*0(?![.\d])/.test(html), 'prerendered home has no hidden sections');
 });
 
-test('Magic UI: the beam runs only while a guest waits, honours reduced motion, and never reaches the guest screens', async () => {
-  // BillTap 2.0 rule: Magic UI on marketing and owner screens only.
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
-  try {
-    await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    const card = page.locator('#rating-hero-sample');
-    await card.waitFor({ timeout: 15000 });
-    assert.equal(await card.locator('[data-border-beam]').count(), 1, 'a waiting guest carries the beam');
-    assert.equal(await card.locator('[data-border-beam]').getAttribute('aria-hidden'), 'true');
-    await card.getByRole('button', { name: "I'm handling it" }).click();
-    assert.equal(await card.locator('[data-border-beam]').count(), 0, 'picked up: the beam stops');
-  } finally { await context.close(); }
-
-  const calm = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-  const still = await calm.newPage();
-  try {
-    await still.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    await still.locator('#rating-hero-sample').waitFor({ timeout: 15000 });
-    assert.equal(await still.locator('[data-border-beam]').count(), 0, 'reduced motion: no beam anywhere');
-  } finally { await calm.close(); }
-
-  // The beam never widens the page: on a phone the sample card sits near the
-  // edge, and a masked-but-unclipped beam once let the page scroll sideways.
-  const narrow = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const small = await narrow.newPage();
-  try {
-    await small.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await small.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    await small.locator('#rating-hero-sample [data-border-beam]').waitFor({ timeout: 15000 });
-    let worst = 0;
-    for (let i = 0; i < 40; i++) {
-      worst = Math.max(worst, await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
-      await small.waitForTimeout(100);
-    }
-    assert.equal(worst, 0, `the page grew ${worst}px wider while the beam moved`);
-  } finally { await narrow.close(); }
-
+test('Magic UI never reaches the guest screens', async () => {
+  // BillTap 2.0 rule: Magic UI on marketing and owner screens only. (The
+  // /restaurants hero card and its beam went with the 20 Nov revert, 11 Dec 2026.)
   const { context: guest, page: diner } = await phone({ hostSession: HOST_SESSION });
   try {
     await diner.goto(`${base}/claim?id=sess_test_1`, { waitUntil: 'domcontentloaded' });
@@ -3692,11 +3639,11 @@ test('consumer screens use a 16px base on a phone; the restaurant side is unchan
     await page.waitForFunction(() => document.documentElement.classList.contains('bright'));
     assert.equal(await rootPx(), 16);
 
-    // /restaurants is on the light theme since BillTap 2.0 phase 5, for its
-    // colours only: its type stays on the fluid base it was designed on.
+    // /restaurants is back on its 20 Nov 2026 dark page (11 Dec 2026), and its
+    // type stays on the fluid base it was designed on.
     await page.goto(`${base}/restaurants`, { waitUntil: 'domcontentloaded' });
-    await page.locator('[data-fluid-type]').waitFor({ timeout: 15000 });
-    assert.equal(await page.evaluate(() => document.documentElement.className), 'bright');
+    await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => document.documentElement.className === 'dark');
     assert.equal(await rootPx(), 14, 'the restaurant pages keep their own sizing');
   } finally { await context.close(); }
 });

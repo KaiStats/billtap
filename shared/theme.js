@@ -59,9 +59,8 @@ const BRIGHT_EXACT = new Set([
   '/restaurant-dashboard',
   '/new',
   // BillTap 2.0 phase 5 (26 Nov 2026): the restaurant marketing pages and the
-  // printable flyer. The table tent is a prefix (/tent/<slug>), below. Photo
-  // bands on /restaurants keep a black surface of their own (.rst-ink).
-  '/restaurants',
+  // printable flyer. The table tent is a prefix (/tent/<slug>), below.
+  // /restaurants left this list on 11 Dec 2026: see DARK_EXACT.
   '/new-restaurants',
   '/guest-recovery-audit',
   '/flyer',
@@ -76,7 +75,13 @@ const BRIGHT_PREFIXES = ['/g/', '/r/', '/blog/', '/restaurant-dashboard/', '/ten
  * bright — and those are bright too ("light only", Kai, 20 Nov). The one page
  * left dark is the internal icon generator, which nobody outside sees.
  */
-const DARK_EXACT = new Set(['/icon-generator']);
+const DARK_EXACT = new Set([
+  '/icon-generator',
+  // 11 Dec 2026 (Kai): billtap.app/restaurants is the restaurant website, a
+  // separate product from the billtap.app diner app, and it goes back to how
+  // it was three weeks earlier (20 Nov 2026, f3903b5): the dark navy page.
+  '/restaurants',
+]);
 
 /** @returns {'bright' | 'dark'} */
 export function themeForPath(pathname) {
