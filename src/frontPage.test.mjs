@@ -44,9 +44,11 @@ test('BillTap Social and BillTap Home are both on the page, and both open real s
   assert.match(page, /BillTap Social/);
   assert.match(page, /BillTap Home/);
   assert.match(page, /to="\/new-receipt"/);
-  // "Start a group" opens the New group sheet that BottomNav's Add menu uses.
+  // "Start a group" opens the New group sheet that the Add menu uses. The menu's
+  // options moved from BottomNav to src/lib/appNav.js (Dec 2026), shared by the
+  // phone's tab bar and the desktop sidebar.
   assert.match(page, /to="\/home\?new=1"/);
-  assert.match(read('./components/BottomNav.jsx'), /path: "\/home\?new=1"/);
+  assert.match(read('./lib/appNav.js'), /path: "\/home\?new=1"/);
 });
 
 test('Pro checkout is wired: the real route, and sign-in comes back to #pricing', () => {

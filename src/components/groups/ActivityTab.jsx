@@ -42,22 +42,22 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
     <div className="space-y-5">
       {rules.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{t("Repeating")}</h2>
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{t("Repeating")}</h2>
           {rules.map((r) => (
-            <div key={r.id} className="rounded-2xl p-4 flex items-center gap-3 bg-card-fill border border-card-edge shadow-surface">
-              <Repeat className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+            <div key={r.id} className="flex items-center gap-3.5 border-b border-hairline py-3 first-of-type:border-t">
+              <Repeat className="w-4 h-4 text-ink-2 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-foreground truncate">{r.template?.description}</p>
-                <p className="text-xs text-muted-foreground">{t("{amount} · next {value}", { amount: money(r.template?.amount_cents), value: nextDate(r, today) ? dayLabel(nextDate(r, today)) : "—" })}</p>
+                <p className="text-[15px] font-medium text-ink truncate">{r.template?.description}</p>
+                <p className="text-[13px] text-ink-2">{t("{amount} · next {value}", { amount: money(r.template?.amount_cents), value: nextDate(r, today) ? dayLabel(nextDate(r, today)) : "—" })}</p>
               </div>
-              {canEdit && <button type="button" onClick={() => onStopRule(r.id)} className="press h-9 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-foreground/5">{t("Stop")}</button>}
+              {canEdit && <button type="button" onClick={() => onStopRule(r.id)} className="press h-9 px-3 rounded-[10px] border border-hairline text-[13px] font-medium text-ink hover:bg-canvas-2">{t("Stop")}</button>}
             </div>
           ))}
         </section>
       )}
       {entries.length > 0 && (
         <div className="relative">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+          <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input type="search" aria-label={t("Search this group")} placeholder={t("Search: tacos, Ana, $45, October…")} className={`${inputBase} w-full pl-9`} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
       )}
@@ -65,8 +65,8 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
       {entries.length > 0 && !shown.length && <p className="text-sm text-muted-foreground text-center py-6">{t("Nothing matches “{query}”.", { query: query })}</p>}
       {byMonth.map(([month, list]) => (
         <section key={month} className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{monthLabel(month)}</h2>
-          <div className="rounded-2xl divide-y divide-foreground/5 bg-card-fill border border-card-edge shadow-surface">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{monthLabel(month)}</h2>
+          <div className="divide-y divide-hairline border-y border-hairline">
             {list.map((e) => {
               const Icon = e.type === "payment" ? Wallet : (CATEGORY_ICON[e.category] || Receipt);
               const payers = Object.keys(e.paid || {});
@@ -75,17 +75,17 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
               const net = myPaid - myShare;
               const status = e.type === "payment" && e.status && e.status !== "confirmed" ? e.status : null;
               return (
-                <div key={e.id} className={`flex items-center gap-3 px-4 py-3 ${status === "rejected" ? "opacity-50" : ""}`}>
-                  <button type="button" onClick={() => onOpen(e)} className="flex items-center gap-3 flex-1 min-w-0 text-left" aria-label={`${e.description}, ${money(e.amount_cents)}`}>
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5 text-primary" aria-hidden="true" />
+                <div key={e.id} className={`flex items-center gap-3.5 py-3 ${status === "rejected" ? "opacity-50" : ""}`}>
+                  <button type="button" data-no-constraint onClick={() => onOpen(e)} className="press flex items-center gap-3.5 flex-1 min-w-0 text-left rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${e.description}, ${money(e.amount_cents)}`}>
+                    <div className="w-9 h-9 rounded-full bg-canvas-2 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-ink-2" strokeWidth={1.75} aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-foreground truncate flex items-center gap-1.5">
+                      <p className="text-[15px] font-medium text-ink truncate flex items-center gap-1.5">
                         <span className="truncate">{e.description}</span>
                         {e.recurring_id && <Repeat className="w-3 h-3 text-muted-foreground shrink-0" aria-label={t("repeating")} />}
                       </p>
-                      <p className="text-xs text-muted-foreground truncate">
+                      <p className="mt-0.5 text-[13px] text-ink-2 truncate">
                         {dayLabel(e.occurred_on)} · {e.type === "payment"
                           ? `${METHOD_LABEL[e.method] || t("Payment")}${status === "reported" ? t(" · waiting to be confirmed") : status === "rejected" ? t(" · not received") : ""}`
                           : t("{name} paid {amount}", { name: payers.map(nameOf).join(" + "), amount: money(e.amount_cents) })}
@@ -95,14 +95,14 @@ export default function ActivityTab({ entries, group, me, nameOf, canEdit, onOpe
                   </button>
                   <div className="text-right shrink-0">
                     {e.type === "expense" && me ? (
-                      net === 0 && !myShare ? <span className="text-xs text-muted-foreground">{t("not involved")}</span> : (
+                      net === 0 && !myShare ? <span className="text-[13px] text-ink-3">{t("not involved")}</span> : (
                         <>
-                          <p className="text-[11px] text-muted-foreground">{net >= 0 ? t("you lent") : t("you owe")}</p>
-                          <p className={`mono tabular-nums text-sm font-semibold ${net >= 0 ? "text-owed" : "text-owe"}`}>{money(Math.abs(net))}</p>
+                          <p className={`amount text-[15px] font-medium ${net >= 0 ? "text-owed" : "text-owe"}`}>{money(Math.abs(net))}</p>
+                          <p className="text-[12px] text-ink-3">{net >= 0 ? t("you lent") : t("you owe")}</p>
                         </>
                       )
                     ) : (
-                      <p className="mono tabular-nums text-sm font-semibold text-foreground">{money(e.amount_cents)}</p>
+                      <p className="amount text-[15px] font-medium text-ink">{money(e.amount_cents)}</p>
                     )}
                     {canEdit && e.type === "payment" && (
                       <button type="button" onClick={() => onDelete(e)} className="text-[11px] text-muted-foreground underline">{t("remove")}</button>

@@ -14,7 +14,7 @@
  * on its own, which broke every import here and registered Cloudflare handlers
  * as Base44 Deno functions. Keep Cloudflare code under worker/.
  */
-import { THEME_COLOR, themeForPath } from '../shared/theme.js';
+import { THEME_COLOR, nightCapable, prefersNight, themeForPath } from '../shared/theme.js';
 import { onRequestPost as restaurantLead } from './routes/restaurant-lead.js';
 import { onRequestPost as waitlist } from './routes/waitlist.js';
 import { onRequestPost as ratingAlert } from './routes/rating-alert.js';
@@ -347,15 +347,20 @@ const HTML_SECURITY_HEADERS = {
  * because one asset now has two bodies; a 304 against the wrong one would
  * bring the flash back.
  */
-export async function withPageTheme(response, route) {
+export async function withPageTheme(response, route, request = null) {
   if (themeForPath(route) !== 'bright' || response.status !== 200) return response;
+  // The person's dark-theme choice, on the pages that have one (shared/theme.js).
+  const night = nightCapable(route) && prefersNight(request?.headers?.get('cookie'));
   const html = await response.text();
   const body = html
-    .replace('<html lang="en" class="dark">', '<html lang="en" class="bright">')
-    .replace(`<meta name="theme-color" content="${THEME_COLOR.dark}" />`, `<meta name="theme-color" content="${THEME_COLOR.bright}" />`);
+    .replace('<html lang="en" class="dark">', `<html lang="en" class="${night ? 'bright night' : 'bright'}">`)
+    .replace(`<meta name="theme-color" content="${THEME_COLOR.dark}" />`, `<meta name="theme-color" content="${night ? THEME_COLOR.night : THEME_COLOR.bright}" />`);
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   headers.delete('etag');
+  // Two bodies for one URL on these pages, by cookie: never let anything in
+  // between hand one person's theme to another.
+  if (nightCapable(route)) headers.append('Vary', 'Cookie');
   return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }
 
@@ -818,5 +823,5 @@ async function serve(request, env, ctx, outerId) {
     // Same body, honest status.
     if (!known && response.status === 200) return withSecurityHeaders(response, 404);
 
-    return withSecurityHeaders(await withPageTheme(response, route));
+    return withSecurityHeaders(await withPageTheme(response, route, request));
 }

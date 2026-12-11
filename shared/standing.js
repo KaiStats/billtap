@@ -36,8 +36,12 @@ export function groupStanding({ group, entries, me, canEdit = false }) {
   };
 }
 
-/** Sums standings into `{ [currency]: { owe, owed } }`, in cents. Unknown-me groups are skipped. */
+/**
+ * Sums standings into `{ [currency]: { owe, owed } }`, in cents. Unknown-me groups are skipped.
+ * @returns {Record<string, { owe: number, owed: number }>}
+ */
 export function totalsByCurrency(standings) {
+  /** @type {Record<string, { owe: number, owed: number }>} */
   const totals = {};
   for (const s of standings) {
     if (!s || s.unknownMe) continue;
@@ -46,6 +50,18 @@ export function totalsByCurrency(standings) {
     totals[s.currency].owed += s.owed.reduce((n, p) => n + p.cents, 0);
   }
   return totals;
+}
+
+/**
+ * Net position per currency, in cents: what comes back to you minus what you
+ * owe. Positive means you are owed overall. Takes totalsByCurrency's output, so
+ * the hero number on Home is the same two totals shown beneath it.
+ *
+ * @param {Record<string, { owe: number, owed: number }>} totals
+ * @returns {Record<string, number>}
+ */
+export function netByCurrency(totals) {
+  return Object.fromEntries(Object.entries(totals || {}).map(([currency, t]) => [currency, (t.owed || 0) - (t.owe || 0)]));
 }
 
 /** Every "you owe X" / "X owes you" line, largest first. */

@@ -1,8 +1,8 @@
 # BillTap 2.0 design system
 
-One look across the product: **white, gold and black, light only** (Kai, 20 Nov 2026; reconfirmed 30 Nov against the master brief's navy/lime proposal). Gold `#f0b429` is the brand and the action colour — it is also on every printed flyer and table tent, so the app and the paper match.
+> **Premium redesign (Dec 2026, branch `feature/billtap-premium-redesign`).** The consumer app moves to refined ivory (`#faf9f6`) and charcoal ink (`#17181b`), with a dark theme (`.bright.night`, charcoal `#0e1013`) the person chooses (`src/lib/themePreference.js`; which pages honour it: `nightCapable` in `shared/theme.js`). Hierarchy comes from type, space and hairlines (`border-hairline`), not card stacks. The one primary action per screen is ink (`Button variant="ink"`, `bg-ink-fill text-on-ink`); champagne gold (`text-gold`, `text-gold-ink`) is an accent only. Figures use Inter Tight with tabular numerals (`figure`, `amount` utilities). Gold `#f0b429` stays the fill on screens not yet redesigned and on print. Audit and gate status: `docs/PREMIUM-REDESIGN-AUDIT.md`. The table below describes the pre-redesign values where they differ.
 
-Dark mode is a later phase of its own. Everything below is built on tokens so that phase is a second token block, not a hunt through files.
+One look across the product: **white, gold and black, light only** (Kai, 20 Nov 2026; reconfirmed 30 Nov against the master brief's navy/lime proposal). Gold `#f0b429` is the brand and the action colour — it is also on every printed flyer and table tent, so the app and the paper match.
 
 See it all rendered: **`/design-system`** (internal, noindex).
 

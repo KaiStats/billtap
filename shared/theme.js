@@ -93,5 +93,34 @@ export function themeForPath(pathname) {
   return 'bright';
 }
 
+/**
+ * Pages that follow the person's light/dark choice (premium redesign, Dec 2026).
+ *
+ * The consumer app only: Home, a group, adding an expense, Bills, Settle up,
+ * Spending, Profile, reminders, and the internal design-system page. Everything
+ * else stays light whatever was chosen: the diner flow from a restaurant's
+ * table code (/r/, /claim, /new-receipt, /receipt-detail, /session-host) until
+ * its own redesign phase, marketing and legal pages, the owner app, and
+ * anything printed (/flyer, /tent). A guest who never chose sees what they
+ * always saw.
+ */
+const NIGHT_EXACT = new Set(['/home', '/groups', '/add', '/people', '/spending', '/dashboard', '/profile', '/reminders', '/design-system']);
+const NIGHT_PREFIXES = ['/g/'];
+
+/** @returns {boolean} whether this page is drawn in the dark theme when the person chose dark */
+export function nightCapable(pathname) {
+  const raw = String(pathname || '/');
+  const path = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw;
+  return NIGHT_EXACT.has(path) || NIGHT_PREFIXES.some((p) => path.startsWith(p));
+}
+
+/** The cookie that carries the choice to the Worker, so the first paint is right. */
+export const THEME_COOKIE = 'bt_theme';
+
+/** Reads `bt_theme=dark` out of a Cookie header. Anything else is light. */
+export function prefersNight(cookieHeader) {
+  return /(?:^|;\s*)bt_theme=dark(?:;|$)/.test(String(cookieHeader || ''));
+}
+
 /** The browser chrome colour (address bar, PWA status bar) for each theme. */
-export const THEME_COLOR = { bright: '#fff9ee', dark: '#0b0b0d' };
+export const THEME_COLOR = { bright: '#f7f8fa', dark: '#0b0b0d', night: '#090d18' };

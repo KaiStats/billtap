@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { THEME_COLOR, themeForPath } from '../shared/theme.js';
+import { THEME_COLOR, nightCapable, prefersNight, themeForPath } from '../shared/theme.js';
 import { withPageTheme } from '../worker/index.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -89,4 +89,51 @@ test('every restaurant section is light, not only the Overview', () => {
     '/restaurant-dashboard/reports', '/restaurant-dashboard/locations', '/restaurant-dashboard/settings/']) {
     assert.equal(themeForPath(p), 'bright', p);
   }
+});
+
+// ── Premium redesign (Dec 2026): the consumer app's dark theme ──────────────
+
+test('the dark consumer theme sets every token the light one does', () => {
+  const css = read('src/index.css');
+  const bright = tokens(css, '.bright');
+  const night = tokens(css, '.bright.night');
+  const missing = [...bright].filter((t) => !night.has(t));
+  assert.deepEqual(missing, [], 'these keep their light value on a dark page');
+});
+
+test('dark is only for the consumer app: never a guest at a restaurant, an owner, or paper', () => {
+  for (const p of ['/home', '/home/', '/groups', '/add', '/people', '/spending', '/dashboard', '/profile', '/reminders', '/g/g_abc123']) {
+    assert.equal(nightCapable(p), true, p);
+  }
+  for (const p of ['/', '/r/tk-1d8nyz', '/r/tk-1d8nyz/rate', '/claim', '/new-receipt', '/receipt-detail', '/session-host',
+    '/restaurants', '/restaurant-dashboard', '/restaurant-dashboard/recovery', '/new', '/flyer', '/tent/x', '/login', '/privacy']) {
+    assert.equal(nightCapable(p), false, p);
+  }
+});
+
+test('the dark choice is read from its own cookie and nothing else', () => {
+  assert.equal(prefersNight('bt_theme=dark'), true);
+  assert.equal(prefersNight('a=1; bt_theme=dark; b=2'), true);
+  assert.equal(prefersNight('bt_theme=light'), false);
+  assert.equal(prefersNight('xbt_theme=dark'), false);
+  assert.equal(prefersNight('bt_theme=darker'), false);
+  assert.equal(prefersNight(''), false);
+  assert.equal(prefersNight(null), false);
+});
+
+test('first paint: dark when chosen on an app page, light on a guest page whatever was chosen', async () => {
+  const html = read('index.html');
+  const req = (cookie) => new Request('https://billtap.app/x', { headers: cookie ? { cookie } : {} });
+  const page = async (route, cookie) => withPageTheme(new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }), route, req(cookie));
+
+  const dark = await page('/home', 'bt_theme=dark');
+  const body = await dark.text();
+  assert.ok(body.includes('<html lang="en" class="bright night">'));
+  assert.ok(body.includes(`<meta name="theme-color" content="${THEME_COLOR.night}" />`));
+  assert.match(dark.headers.get('vary') || '', /Cookie/i, 'one URL, two bodies: caches must key on the cookie');
+
+  assert.ok((await (await page('/home', 'bt_theme=light')).text()).includes('<html lang="en" class="bright">'));
+  assert.ok((await (await page('/g/g_abc', null)).text()).includes('<html lang="en" class="bright">'));
+  // A guest who once chose dark in the app still gets the light split at a restaurant.
+  assert.ok((await (await page('/claim', 'bt_theme=dark')).text()).includes('<html lang="en" class="bright">'));
 });

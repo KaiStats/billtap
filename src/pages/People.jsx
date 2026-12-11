@@ -183,7 +183,7 @@ function PersonSheet({ person, people, loaded, onClose, overrides, onOverrides, 
                   <span className="block text-xs text-ink-2">{l.group.name}</span>
                 </span>
                 <span className="mono tabular-nums text-sm font-semibold" style={{ color: l.dir === "owe" ? "var(--money-owe)" : "var(--money-owed)" }}>{formatCents(l.cents, { currency: l.currency })}</span>
-                <span className={`shrink-0 px-3 h-9 inline-flex items-center rounded-xl text-sm font-semibold ${l.dir === "owe" ? "bg-ink text-white" : "bg-card-fill border border-card-edge text-ink"}`}>{l.dir === "owe" ? t("Pay") : t("Remind")}</span>
+                <span className={`shrink-0 px-3 h-9 inline-flex items-center rounded-xl text-sm font-semibold ${l.dir === "owe" ? "bg-ink-fill text-on-ink" : "bg-card-fill border border-card-edge text-ink"}`}>{l.dir === "owe" ? t("Pay") : t("Remind")}</span>
               </button>
             ))}
           </section>

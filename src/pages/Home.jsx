@@ -10,12 +10,11 @@
  * phone's split index (src/lib/splitHistory.js), which knows totals and counts
  * but not per-person shares, so they are never added into "you owe" totals.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
 import {
-  ArrowRightLeft, ChevronRight, Plus, Receipt, Repeat, ScanLine, Search, Shuffle, Sparkles, Users, Wallet,
-  ReceiptText,
+  ArrowRightLeft, ChevronRight, Plus, Receipt, Repeat, ScanLine, Shuffle, UserCircle, Users, Wallet,
 } from "lucide-react";
 import { listSplits } from "@/lib/splitHistory";
 import { computeTab, stillOwing } from "@/lib/runningTab";
@@ -27,20 +26,50 @@ import { useGroupsOverview } from "@/lib/useGroupsOverview";
 import { sessionPath } from "@/lib/sessionLinks";
 import ListLayout from "@/components/ListLayout";
 import Seo from "@/components/Seo";
-import SettlementCenter from "@/components/groups/SettlementCenter";
-import CreateGroupSheet, { KIND_ICON } from "@/components/groups/CreateGroupSheet";
-import { formatCents } from "../../shared/group-ledger.js";
-import { recentActivity } from "../../shared/standing.js";
+import GroupRow, { whenLabel } from "@/components/groups/GroupRow";
+import CreateGroupSheet from "@/components/groups/CreateGroupSheet";
+import { dayLabel } from "@/components/groups/ActivityTab";
+import { formatCents, localDate, nextDate } from "../../shared/group-ledger.js";
+import { netByCurrency, recentActivity, totalsByCurrency } from "../../shared/standing.js";
+import { monthRange, yourSpending } from "../../shared/spending.js";
 import { searchGroups } from "../../shared/search.js";
-import { t } from "../../shared/i18n.js";
+import { dateLocale, t } from "../../shared/i18n.js";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import { tx } from "@/lib/tx";
-import Money from "@/components/ui/money";
+import { formatMoney } from "@/components/ui/money";
 import { firstName as firstNameOf } from "@/lib/userName";
 import SplitStatusBadge from "@/components/diner/SplitStatusBadge";
-import { SectionLabel } from "@/components/ui/section-label";
 import { Button } from "@/components/ui/button";
-import { Pill } from "@/components/ui/pill";
+import { FinancialMetric } from "@/components/ui/financial-metric";
+import { SearchInput } from "@/components/ui/search-input";
+import { TransactionRow } from "@/components/ui/transaction-row";
+import ThemeSwitcher from "@/components/ui/theme-switcher";
+import { Avatar } from "@/components/groups/ui";
+
+/**
+ * A section's heading: one size, sentence case, with an optional action on the right.
+ * @param {{ id: string, title: string, action?: any }} props
+ */
+function SectionHead({ id, title, action = null }) {
+  return (
+    <div className="flex min-h-11 items-end justify-between gap-3 pb-2">
+      <h2 id={id} className="font-display text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
+/**
+ * A quiet text link in the accent colour, at least 44px tall.
+ * @param {{ onClick: () => void, children: any }} props
+ */
+function TextLink({ onClick, children }) {
+  return (
+    <button type="button" onClick={onClick} className="press -mr-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-[14px] font-medium text-gold-ink hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+      {children}
+    </button>
+  );
+}
 
 const PERKS = [
   { icon: Users, text: t("Add anyone by name. Nobody has to sign up") },
@@ -53,7 +82,7 @@ const PERKS = [
 export default function Home() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { groups, refresh } = useMyGroups();
   const overview = useGroupsOverview(groups);
   const [creating, setCreating] = useState(false);
@@ -84,202 +113,324 @@ export default function Home() {
     queryFn: async () => (await invoke("getMyPlan", {}))?.data ?? { pro: false },
     staleTime: 60_000,
   });
+  // Meals split at the table with an account, for this month's spending: the
+  // same query the Spending page makes, so the two show one number.
+  const { data: mySplits = [] } = useQuery({
+    queryKey: ["my-splits", isAuthenticated],
+    queryFn: async () => (isAuthenticated ? (await invoke("listMySplits", {}))?.data?.splits || [] : []),
+    staleTime: 60_000,
+  });
   const isPro = Boolean(plan?.pro);
   const tab = computeTab(listSplits());
   const activity = recentActivity(overview.loaded, 8);
   const results = query.trim() ? searchGroups(overview.loaded, query, 30) : null;
   const firstName = firstNameOf(user);
   const empty = groups.length === 0 && splits.length === 0;
+  const today = localDate();
+
+  // Where you stand, once: shared/standing.js, per currency, never converted.
+  const totals = totalsByCurrency(overview.standings);
+  const currencies = Object.keys(totals);
+  const cur = currencies[0] || "USD";
+  const net = netByCurrency(totals)[cur] || 0;
+  const counted = overview.standings.filter((r) => !r.unknownMe).length;
+  const toConfirm = overview.standings.filter((r) => !r.unknownMe && r.toConfirm > 0);
+  const unknown = overview.standings.filter((r) => r.unknownMe);
+
+  // This month, as on /spending (shared/spending.js yourSpending).
+  const month = useMemo(() => {
+    const { currencies: by } = yourSpending({ loaded: overview.loaded, splits: mySplits, ...monthRange(today, 0) });
+    return by[cur] || null;
+  }, [overview.loaded, mySplits, today, cur]);
+
+  // Repeating expenses coming up next, across groups (nextDate is the rule
+  // the group screen and the Worker use).
+  const upcoming = useMemo(() => overview.loaded
+    .flatMap(({ group }) => (group.recurring || []).map((r) => ({ r, group, on: nextDate(r, today) })))
+    .filter((u) => u.on)
+    .sort((a, b) => a.on.localeCompare(b.on))
+    .slice(0, 3), [overview.loaded, today]);
+
+  // Recent activity, in runs of the same day ("Today", "Yesterday", "3 days ago").
+  const days = useMemo(() => {
+    const out = [];
+    for (const a of activity) {
+      const label = whenLabel(a.at);
+      if (out.length && out[out.length - 1].label === label) out[out.length - 1].items.push(a);
+      else out.push({ label, items: [a] });
+    }
+    return out;
+  }, [activity]);
+
+  const byGroup = useMemo(() => new Map(overview.loaded.map((l) => [l.group.id, l])), [overview.loaded]);
+  const lastByGroup = useMemo(() => new Map(overview.loaded.map((l) => [l.group.id, recentActivity([l], 1)[0]?.at || ""])), [overview.loaded]);
+  const dateLine = new Date().toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric" });
+
+  const actions = (
+    <>
+      <Button type="button" variant="quiet" size="action" onClick={() => navigate("/new-receipt")} className="gap-2">
+        <ScanLine aria-hidden="true" />{t("Scan receipt")}
+      </Button>
+      <Button type="button" variant="ink" size="action" onClick={() => navigate("/add")} className="gap-2">
+        <Plus aria-hidden="true" />{t("Add expense")}
+      </Button>
+    </>
+  );
 
   return (
     <ListLayout onRefresh={refetch} className="bg-background">
       <Seo title={t("Home · BillTap")} description="Split, track and settle shared expenses with roommates, partners, trips and dinners." path="/home" noindex />
-      <div className="max-w-2xl mx-auto px-5 pt-8 pb-32 space-y-6">
-        <header>
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-2" aria-hidden="true">BillTap</p>
-          <h1 className="font-display text-3xl font-bold text-ink tracking-tight leading-tight">
-            {firstName ? t("Hi, {name}", { name: firstName }) : t("Hi there")}
-          </h1>
-          <p className="text-ink-2 text-sm mt-1">{t("Split, track and settle shared expenses.")}</p>
+      <div className="mx-auto w-full max-w-[1120px] px-5 pb-32 pt-6 sm:px-8 sm:pt-8 lg:px-12 lg:pb-20 lg:pt-12">
+
+        {/* Greeting and the page's actions */}
+        <header className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-ink-3 first-letter:uppercase">{dateLine}</p>
+            <h1 className="mt-1 font-display text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-[32px]">
+              {firstName ? t("Hi, {name}", { name: firstName }) : t("Hi there")}
+            </h1>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden items-center gap-2 md:flex">{actions}</div>
+            {/* The sidebar has its own from 768px. */}
+            <ThemeSwitcher compact className="md:hidden" />
+            <button
+              type="button"
+              onClick={() => navigate("/profile")}
+              aria-label={t("Profile")}
+              className="press inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-canvas-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {user ? <Avatar id={user.id || user.email || "me"} name={firstName || user.email || "?"} size={36} /> : <UserCircle className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />}
+            </button>
+          </div>
         </header>
 
-        <div className="grid grid-cols-3 gap-3" role="group" aria-label={t("Start something")}>
-          <QuickAction icon={ScanLine} label={t("Scan a bill")} onClick={() => navigate("/new-receipt")} primary />
-          <QuickAction icon={Plus} label={t("Add expense")} onClick={() => navigate("/add")} />
-          <QuickAction icon={Users} label={t("New group")} onClick={() => setCreating(true)} />
-        </div>
-
-        {groups.length > 0 && <SettlementCenter standings={overview.standings} loading={overview.loading} />}
-
         {empty ? (
-          // BillTap 2.0 (Figma "18 · Empty home"): a dashed, tinted card that
-          // reads as "this is where things will go", a round icon, the
-          // promise, and the two ways in. Scan a bill is already the gold
-          // button above, so here Start a group is ink and Split a bill white.
-          <section className="rounded-2xl p-6 space-y-5 bg-secondary border border-dashed border-ink/20 text-center">
-            <span className="w-14 h-14 mx-auto rounded-full bg-card-fill border border-card-edge flex items-center justify-center" aria-hidden="true">
-              <ReceiptText className="w-7 h-7 text-ink" />
-            </span>
-            <div>
-              <h2 className="font-display text-xl font-bold text-ink">{t("Keep shared money simple")}</h2>
-              <p className="text-sm text-ink-2 mt-1 max-w-xs mx-auto">{t("Scan a bill at dinner, or keep one running tab with the people you share costs with. Everything below is free.")}</p>
-            </div>
-            <ul className="space-y-2.5 text-left">
+          // Nothing yet: what BillTap does, in words, and the two ways in.
+          <section className="mt-12 max-w-xl sm:mt-16">
+            <h2 className="font-display text-[26px] font-semibold tracking-tight text-ink">{t("Keep shared money simple")}</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{t("Scan a bill at dinner, or keep one running tab with the people you share costs with. Everything below is free.")}</p>
+            <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
               {PERKS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-3 text-sm text-ink">
-                  <span className="w-8 h-8 rounded-full bg-card-fill border border-card-edge flex items-center justify-center shrink-0"><Icon className="w-4 h-4 text-ink-2" aria-hidden="true" /></span>
+                <li key={text} className="flex items-center gap-3 py-3 text-[15px] text-ink">
+                  <Icon className="h-[18px] w-[18px] shrink-0 text-gold" strokeWidth={1.75} aria-hidden="true" />
                   {text}
                 </li>
               ))}
             </ul>
-            <div className="grid grid-cols-2 gap-3">
-              <Button type="button" variant="ink" size="cta" onClick={() => setCreating(true)} className="px-2">{t("Start a group")}</Button>
-              <Button type="button" variant="white" size="cta" onClick={() => navigate("/new-receipt")} className="px-2 shadow-surface">{t("Split a bill")}</Button>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button type="button" variant="ink" size="action" onClick={() => setCreating(true)}>{t("Start a group")}</Button>
+              <Button type="button" variant="quiet" size="action" onClick={() => navigate("/new-receipt")}>{t("Split a bill")}</Button>
             </div>
           </section>
         ) : (
           <>
-            {groups.length > 0 && (
-              <section aria-labelledby="home-groups">
-                <div className="flex items-center justify-between mb-3">
-                  <SectionLabel as="h2" id="home-groups">{t("Your groups")}</SectionLabel>
-                  <button type="button" onClick={() => setCreating(true)} className="press min-h-11 text-sm font-semibold text-link flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />{" "}{t("New group")}</button>
+            {/* Where you stand: set as type, no box. Labelled for the browser suite. */}
+            <section aria-label={t("Settlement center")} className="mt-10 sm:mt-12">
+              {groups.length > 0 && (overview.loading ? (
+                <div className="space-y-3" aria-busy="true">
+                  <span className="sr-only">{t("Loading your balances")}</span>
+                  <div className="h-4 w-24 rounded bg-canvas-2" />
+                  <div className="h-12 w-64 rounded-lg bg-canvas-2" />
                 </div>
-                <div className="space-y-2">
-                  {groups.map((g) => {
-                    const Icon = KIND_ICON[g.kind] || Users;
-                    const s = overview.standings.find((x) => x.group.id === g.id);
-                    const net = s && !s.unknownMe ? s.owed.reduce((n, p) => n + p.cents, 0) - s.owe.reduce((n, p) => n + p.cents, 0) : null;
-                    return (
-                      <button key={g.id} type="button" onClick={() => navigate(`/g/${g.id}`)} className="press w-full text-left rounded-2xl p-4 flex items-center gap-4 hover:border-ink/25 transition-colors bg-card-fill border border-card-edge shadow-surface">
-                        <div className={`kind-tile kind-${g.kind || "other"} w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center shrink-0`}><Icon className="kind-icon w-5 h-5 text-primary" aria-hidden="true" /></div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-ink truncate">{g.name || t("Group")}</p>
-                          <p className="text-sm text-ink-2">
-                            {g.members ? (g.members === 1 ? t("1 person") : t("{n} people", { n: g.members })) : t("Shared group")}
-                            {g.edit_key || g.creator ? "" : t(" · view only on this phone")}
-                          </p>
-                        </div>
-                        {net === 0 && (
-                          <Pill tone="success" dot className="font-bold">{t("settled")}</Pill>
-                        )}
-                        {net !== null && net !== 0 && (
-                          <span className="text-right">
-                            <span className="block text-xs font-bold uppercase tracking-[0.04em] text-ink-2">{net > 0 ? t("you're owed") : t("you owe")}</span>
-                            <span className={`mono tabular-nums text-base font-bold ${net > 0 ? "text-owed" : "text-owe"}`}>{formatCents(Math.abs(net), { currency: s.currency })}</span>
-                          </span>
-                        )}
-                        <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" aria-hidden="true" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+              ) : (
+                <>
+                  <p className="text-[13px] font-medium text-ink-2">{t("Net balance")}</p>
+                  <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span key={`${cur}:${net}`} className="figure inline-block animate-value-tick text-[44px] font-medium leading-none text-ink sm:text-[56px]">
+                      {formatCents(net, { sign: true, currency: cur })}
+                    </span>
+                    <span className={`text-[14px] font-medium ${net > 0 ? "text-owed" : net < 0 ? "text-owe" : "text-ink-2"}`}>
+                      {net > 0 ? t("You're owed overall") : net < 0 ? t("You owe overall") : t("You're all settled")}
+                    </span>
+                  </p>
 
-            {isPro && tab.count > 0 && (
-              <section aria-labelledby="home-tab">
-                <div className="flex items-center gap-2 mb-3">
-                  <Receipt className="w-4 h-4 text-ink-2" aria-hidden="true" />
-                  <SectionLabel as="h2" id="home-tab">{t("Bills still settling")}</SectionLabel>
-                  <span className="ml-auto text-xs font-bold px-2 py-0.5 rounded-full bg-secondary text-ink">{t("PRO")}</span>
-                </div>
-                <p className="text-sm text-ink-2 mb-2">
-                  {tx(tab.count === 1 ? "1 bill · {total} in all" : "{n} bills · {total} across them", { n: tab.count, total: <Money key="t" value={tab.billsTotal} size="sm" /> })}{tab.asHost > 0 && <>{" "}{t("· you hosted {asHost}", { asHost: tab.asHost })}</>}
-                </p>
-                <div className="space-y-2">
-                  {tab.unsettled.slice(0, 6).map((e) => {
-                    const owing = stillOwing(e);
-                    return (
-                      <SplitRow key={e.id} title={e.title || t("Split")} onClick={() => navigate(sessionPath("/receipt-detail", e.id, { host: e.role === "host" ? 1 : 0 }))}
-                        detail={(e.participants || 0) > 0 ? (owing > 0 ? t("{paid} of {total} paid · {owing} still owing", { paid: e.paid || 0, total: e.participants, owing }) : t("{paid} of {total} paid", { paid: e.paid || 0, total: e.participants })) : t("not shared yet")}
-                        total={e.total} />
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {!isPro && tab.count > 1 && (
-              <button type="button" onClick={() => navigate("/#pricing")} className="press w-full rounded-2xl p-4 text-left flex items-center gap-3 bg-secondary border border-card-edge">
-                <div className="w-10 h-10 rounded-xl bg-card-fill border border-card-edge flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5 stroke-primary" aria-hidden="true" /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-ink text-sm">{t("You have {count} bills still settling", { count: tab.count })}</p>
-                  <p className="text-xs text-ink-2 mt-0.5">{t("Keep them all in one running tab with Pro. See what's outstanding at a glance.")}</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" aria-hidden="true" />
-              </button>
-            )}
-
-            {activity.length > 0 && (
-              <div className="relative">
-                <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input type="search" aria-label={t("Search all your expenses")} placeholder={t("Search every group: tacos, Ana, $45…")} className="w-full h-11 rounded-xl pl-9 pr-3 text-base sm:text-sm text-ink placeholder:text-ink-placeholder focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring bg-card-fill border border-card-edge shadow-surface" value={query} onChange={(e) => setQuery(e.target.value)} />
-              </div>
-            )}
-
-            {results && (
-              <section aria-label={t("Search results")}>
-                <p className="text-sm text-ink-2 mb-2">{results.length ? t("{length}{value} found", { length: results.length, value: results.length === 30 ? "+" : "" }) : t("Nothing matches “{query}”.", { query })}</p>
-                {results.length > 0 && (
-                  <div className="rounded-2xl divide-y divide-card-edge overflow-hidden bg-card-fill border border-card-edge shadow-surface">
-                    {results.map(({ group, entry }) => (
-                      <button key={`${group.id}:${entry.id}`} type="button" onClick={() => navigate(`/g/${group.id}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-secondary">
-                        <span className="flex-1 min-w-0">
-                          <span className="block text-sm font-semibold text-ink truncate">{entry.type === "payment" ? t("Payment") : entry.description}</span>
-                          <span className="block text-xs text-ink-2 truncate">{group.name} · {entry.occurred_on}</span>
-                        </span>
-                        <span className="mono tabular-nums text-sm font-bold text-ink">{formatCents(entry.amount_cents, { currency: group.currency || "USD" })}</span>
-                      </button>
-                    ))}
+                  <div className="mt-8 grid grid-cols-2 gap-y-6 border-t border-hairline pt-6 sm:grid-cols-3 sm:divide-x sm:divide-hairline">
+                    <FinancialMetric className="pr-4" label={t("Owed to you")} figure={formatCents(totals[cur]?.owed || 0, { currency: cur })} tone={totals[cur]?.owed ? "owed" : "muted"} />
+                    <FinancialMetric className="pl-4 sm:px-6 border-l border-hairline sm:border-l-0" label={t("You owe")} figure={formatCents(totals[cur]?.owe || 0, { currency: cur })} tone={totals[cur]?.owe ? "owe" : "muted"} />
+                    <FinancialMetric className="col-span-2 sm:col-span-1 sm:pl-6" label={t("Spent this month")} figure={formatCents(month?.total || 0, { currency: cur })} hint={<button type="button" onClick={() => navigate("/spending")} className="press inline-flex min-h-6 items-center gap-0.5 rounded font-medium text-gold-ink hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{t("Your share · details")}<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></button>} />
                   </div>
+
+                  {currencies.length > 1 && (
+                    <p className="mt-4 text-[13px] text-ink-2">
+                      {currencies.slice(1).map((c) => t("{currency}: owed {owed}, owe {owe}", { currency: c, owed: formatCents(totals[c].owed, { currency: c }), owe: formatCents(totals[c].owe, { currency: c }) })).join(" · ")}
+                    </p>
+                  )}
+                </>
+              ))}
+
+              {/* The phone's primary action sits under the numbers; desktops have it in the header. */}
+              <div className="mt-8 grid grid-cols-2 gap-3 md:hidden">{actions}</div>
+
+              {/* What needs you, in one compact line each. */}
+              {(toConfirm.length > 0 || unknown.length > 0) && (
+                <ul className="mt-8 divide-y divide-hairline border-y border-hairline" aria-label={t("Needs your attention")}>
+                  {toConfirm.map((r) => (
+                    <li key={r.group.id}>
+                      <button type="button" data-no-constraint onClick={() => navigate(`/g/${r.group.id}`)} className="press flex w-full items-center gap-3 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 text-[14px] text-ink">
+                          <span className="font-semibold">{r.toConfirm === 1 ? t("1 payment") : t("{n} payments", { n: r.toConfirm })}</span>{" "}{t("to confirm in {group}", { group: r.group.name })}
+                        </span>
+                        <span className="text-[14px] font-medium text-gold-ink">{t("Review")}</span>
+                        <ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                  {unknown.length > 0 && (
+                    <li className="flex items-center gap-3 py-3 text-[14px] text-ink-2">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-ink-3" aria-hidden="true" />
+                      {unknown.length === 1
+                        ? t("Not counted yet: {groups}. Open it and tap your name.", { groups: unknown[0].group.name || t("a group") })
+                        : t("Not counted yet: {groups}. Open each and tap your name.", { groups: unknown.map((r) => r.group.name || t("a group")).join(", ") })}
+                    </li>
+                  )}
+                </ul>
+              )}
+            </section>
+
+            <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
+              {/* Activity: the newest money, by day */}
+              <section aria-labelledby="home-activity" className="min-w-0">
+                <SectionHead id="home-activity" title={t("Recent activity")} />
+                {activity.length > 0 && (
+                  <SearchInput className="mb-2" value={query} onChange={setQuery} label={t("Search all your expenses")} placeholder={t("Search every group: tacos, Ana, $45…")} />
+                )}
+
+                {results ? (
+                  <section aria-label={t("Search results")}>
+                    <p className="py-2 text-[13px] text-ink-2" role="status">{results.length ? t("{length}{value} found", { length: results.length, value: results.length === 30 ? "+" : "" }) : t("Nothing matches “{query}”.", { query })}</p>
+                    <ul className="divide-y divide-hairline">
+                      {results.map(({ group, entry }) => (
+                        <li key={`${group.id}:${entry.id}`}>
+                          <TransactionRow
+                            onClick={() => navigate(`/g/${group.id}`)}
+                            icon={entry.type === "payment" ? <ArrowRightLeft className="h-4 w-4" aria-hidden="true" /> : <Receipt className="h-4 w-4" aria-hidden="true" />}
+                            title={entry.type === "payment" ? t("Payment") : entry.description}
+                            meta={`${group.name} · ${entry.occurred_on}`}
+                            amount={formatCents(entry.amount_cents, { currency: group.currency || "USD" })}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : activity.length > 0 ? (
+                  days.map(({ label, items }) => (
+                    <div key={label} className="mt-3">
+                      <p className="pb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3 first-letter:uppercase">{label}</p>
+                      <ul className="divide-y divide-hairline border-t border-hairline">
+                        {items.map((a) => (
+                          <li key={a.key}>
+                            <TransactionRow
+                              onClick={() => navigate(`/g/${a.groupId}`)}
+                              icon={a.type === "payment" ? <ArrowRightLeft className="h-4 w-4" aria-hidden="true" /> : <Receipt className="h-4 w-4" aria-hidden="true" />}
+                              title={a.type === "payment" ? t("{from} paid {to}", { from: a.who || t("Someone"), to: a.to || t("someone") }) : a.description}
+                              meta={<>{a.type === "payment" ? (a.status === "reported" ? t("on its way · ") : "") : a.who ? t("{who} paid ·", { who: a.who }) + " " : ""}{a.groupName}</>}
+                              amount={formatCents(a.cents, { currency: a.currency })}
+                              amountClassName={a.type === "payment" ? "text-ink-2" : ""}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))
+                ) : (
+                  <p className="border-t border-hairline py-4 text-[14px] text-ink-2">{t("Nothing here yet")}</p>
                 )}
               </section>
-            )}
 
-            {!results && activity.length > 0 && (
-              <section aria-labelledby="home-activity">
-                <SectionLabel as="h2" id="home-activity" className="mb-3">{t("Recent activity")}</SectionLabel>
-                <div className="rounded-2xl divide-y divide-card-edge overflow-hidden bg-card-fill border border-card-edge shadow-surface">
-                  {activity.map((a) => (
-                    <button key={a.key} type="button" onClick={() => navigate(`/g/${a.groupId}`)} className="press w-full text-left flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-secondary">
-                      <span className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                        {a.type === "payment" ? <ArrowRightLeft className="w-4 h-4 text-ink-2" aria-hidden="true" /> : <Receipt className="w-4 h-4 text-ink-2" aria-hidden="true" />}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-semibold text-ink truncate">
-                          {a.type === "payment" ? t("{from} paid {to}", { from: a.who || t("Someone"), to: a.to || t("someone") }) : a.description}
-                        </span>
-                        <span className="block text-xs text-ink-2 truncate">
-                          {a.type === "payment" ? (a.status === "reported" ? t("on its way · ") : "") : a.who ? t("{who} paid ·", { who: a.who }) + " " : ""}{a.groupName}
-                        </span>
-                      </span>
-                      <span className="mono tabular-nums text-sm font-bold text-ink">{formatCents(a.cents, { currency: a.currency })}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
+              {/* Beside it on a desktop, below it on a phone */}
+              <div className="min-w-0 space-y-12">
+                {groups.length > 0 && (
+                  <section aria-labelledby="home-groups">
+                    <SectionHead id="home-groups" title={t("Your groups")} action={<TextLink onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" />{t("New group")}</TextLink>} />
+                    <ul className="divide-y divide-hairline border-t border-hairline">
+                      {groups.map((g) => (
+                        <li key={g.id}>
+                          <GroupRow
+                            group={g}
+                            detail={byGroup.get(g.id) || null}
+                            standing={overview.standings.find((x) => x.group.id === g.id) || null}
+                            lastAt={lastByGroup.get(g.id) || ""}
+                            onOpen={() => navigate(`/g/${g.id}`)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-            {splits.length > 0 && (
-              <section aria-labelledby="home-splits">
-                <div className="flex items-center justify-between mb-3">
-                  <SectionLabel as="h2" id="home-splits">{t("Recent bills")}</SectionLabel>
-                  <button type="button" onClick={() => navigate("/dashboard")} className="press min-h-11 text-sm font-semibold text-link">{t("All bills")}</button>
-                </div>
-                <div className="space-y-2">
-                  {splits.slice(0, 3).map((e) => (
-                    <SplitRow key={e.id} title={e.title || t("Split")} status={e.status || "claiming"}
-                      onClick={() => navigate(sessionPath("/receipt-detail", e.id, { host: e.role === "host" ? 1 : 0 }))}
-                      detail={e.participants === 1 ? t("1 person") : t("{n} people", { n: e.participants || 0 })} total={e.total} />
-                  ))}
-                </div>
-              </section>
-            )}
+                {upcoming.length > 0 && (
+                  <section aria-labelledby="home-upcoming">
+                    <SectionHead id="home-upcoming" title={t("Coming up")} />
+                    <ul className="divide-y divide-hairline border-t border-hairline">
+                      {upcoming.map(({ r, group, on }) => (
+                        <li key={`${group.id}:${r.id}`}>
+                          <TransactionRow
+                            onClick={() => navigate(`/g/${group.id}`)}
+                            icon={<Repeat className="h-4 w-4" aria-hidden="true" />}
+                            title={r.template?.description}
+                            meta={`${group.name} · ${dayLabel(on)}`}
+                            amount={formatCents(r.template?.amount_cents, { currency: group.currency || "USD" })}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {isPro && tab.count > 0 && (
+                  <section aria-labelledby="home-tab">
+                    <SectionHead id="home-tab" title={t("Bills still settling")} action={<span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-gold-ink">{t("PRO")}</span>} />
+                    <p className="pb-2 text-[13px] text-ink-2">
+                      {tx(tab.count === 1 ? "1 bill · {total} in all" : "{n} bills · {total} across them", { n: tab.count, total: <span key="t" className="amount font-medium text-ink">{formatMoney(tab.billsTotal)}</span> })}{tab.asHost > 0 && <>{" "}{t("· you hosted {asHost}", { asHost: tab.asHost })}</>}
+                    </p>
+                    <ul className="divide-y divide-hairline border-t border-hairline">
+                      {tab.unsettled.slice(0, 5).map((e) => {
+                        const owing = stillOwing(e);
+                        return (
+                          <li key={e.id}>
+                            <SplitRow title={e.title || t("Split")} onClick={() => navigate(sessionPath("/receipt-detail", e.id, { host: e.role === "host" ? 1 : 0 }))}
+                              detail={(e.participants || 0) > 0 ? (owing > 0 ? t("{paid} of {total} paid · {owing} still owing", { paid: e.paid || 0, total: e.participants, owing }) : t("{paid} of {total} paid", { paid: e.paid || 0, total: e.participants })) : t("not shared yet")}
+                              total={e.total} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                )}
+
+                {!isPro && tab.count > 1 && (
+                  <button type="button" data-no-constraint onClick={() => navigate("/#pricing")} className="press block w-full border-y border-hairline py-4 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="block text-[14px] font-semibold text-ink">{t("You have {count} bills still settling", { count: tab.count })}</span>
+                    <span className="mt-0.5 block text-[13px] text-ink-2">{t("Keep them all in one running tab with Pro. See what's outstanding at a glance.")}</span>
+                  </button>
+                )}
+
+                {splits.length > 0 && (
+                  <section aria-labelledby="home-splits">
+                    <SectionHead id="home-splits" title={t("Recent bills")} action={<TextLink onClick={() => navigate("/dashboard")}>{t("All bills")}</TextLink>} />
+                    <ul className="divide-y divide-hairline border-t border-hairline">
+                      {splits.slice(0, 3).map((e) => (
+                        <li key={e.id}>
+                          <SplitRow title={e.title || t("Split")} status={e.status || "claiming"}
+                            onClick={() => navigate(sessionPath("/receipt-detail", e.id, { host: e.role === "host" ? 1 : 0 }))}
+                            detail={e.participants === 1 ? t("1 person") : t("{n} people", { n: e.participants || 0 })} total={e.total} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {groups.length > 0 && counted > 0 && (
+                  <TextLink onClick={() => navigate("/people")}><Wallet className="h-4 w-4" aria-hidden="true" />{t("Who owes whom, person by person")}</TextLink>
+                )}
+              </div>
+            </div>
           </>
         )}
 
-        <div className="flex justify-center pt-2">
+        <div className="mt-16 flex justify-center">
           <LanguageSwitch />
         </div>
       </div>
@@ -297,28 +448,15 @@ export default function Home() {
   );
 }
 
-function QuickAction({ icon: Icon, label, onClick, primary = false }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`press h-20 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${primary ? "bg-primary text-primary-foreground shadow-surface" : "text-ink bg-card-fill border border-card-edge shadow-surface"}`}
-    >
-      <Icon className="w-5 h-5" aria-hidden="true" />
-      {label}
-    </button>
-  );
-}
-
 function SplitRow({ title, detail, total, status = null, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="press w-full rounded-2xl p-4 text-left flex items-center justify-between hover:border-ink/25 transition-colors bg-card-fill border border-card-edge shadow-surface">
+    <button type="button" data-no-constraint onClick={onClick} className="press flex w-full items-center gap-3 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-ink truncate">{title}</span>
-        <span className="block text-sm text-ink-2 mt-0.5">{detail} · <Money value={Number(total) || 0} size="sm" /></span>
+        <span className="block truncate text-[15px] font-medium text-ink">{title}</span>
+        <span className="mt-0.5 block text-[13px] text-ink-2">{detail} · <span className="amount">{formatMoney(Number(total) || 0)}</span></span>
       </span>
-      {status && <SplitStatusBadge status={status} className="ml-3 shrink-0" />}
-      <ChevronRight className="w-4 h-4 text-ink-3 ml-2 shrink-0" aria-hidden="true" />
+      {status && <SplitStatusBadge status={status} className="shrink-0" />}
+      <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
     </button>
   );
 }

@@ -23,6 +23,12 @@ import ErrorNotice from "@/components/ErrorNotice";
 import AvatarStack from "@/components/diner/AvatarStack";
 import WhoIsJoining from "@/components/diner/WhoIsJoining";
 import StatusChip from "@/components/owner/StatusChip";
+import { FinancialMetric } from "@/components/ui/financial-metric";
+import { TransactionRow } from "@/components/ui/transaction-row";
+import { PageHeader } from "@/components/ui/page-header";
+import { SearchInput } from "@/components/ui/search-input";
+import ThemeSwitcher from "@/components/ui/theme-switcher";
+import { ArrowUpRight, Receipt, Repeat } from "lucide-react";
 
 /**
  * /design-system — the BillTap 2.0 kit on one page (internal, noindex,
@@ -42,6 +48,7 @@ const SWATCHES = [
   ["Secondary", "bg-secondary", "--secondary"],
   ["Gold (action)", "bg-primary", "--primary"],
   ["Ink", "bg-ink", "--text-primary"],
+  ["Ink fill", "bg-ink-fill", "--ink-fill"],
   ["Owed", "bg-owed", "--money-owed"],
   ["Owe", "bg-owe", "--money-owe"],
   ["Notice ink", "bg-notice-ink", "--notice-text"],
@@ -76,6 +83,7 @@ export default function DesignSystem() {
   const [lastResult, setLastResult] = useState("");
   const [interval, setInterval_] = useState("monthly");
   const [amount, setAmount] = useState("");
+  const [search, setSearch] = useState("");
 
   // Stands in for a server call so the dialog's waiting and failure states can
   // be seen. Nothing is sent anywhere.
@@ -91,10 +99,16 @@ export default function DesignSystem() {
       <Seo title="Design system — BillTap" description="Internal component reference." path="/design-system" noindex />
       <main className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
         <header>
-          <p className="text-xs font-semibold uppercase tracking-wider text-notice-ink">BillTap 2.0 · internal</p>
-          <h1 className="mt-1 text-3xl font-black text-ink sm:text-4xl">Design system</h1>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-notice-ink">BillTap premium · internal</p>
+              <h1 className="mt-1 text-3xl font-black text-ink sm:text-4xl">Design system</h1>
+            </div>
+            <ThemeSwitcher className="w-56" />
+          </div>
           <p className="mt-2 max-w-2xl text-ink-2">
-            White, gold and black. Every swatch and component below is the real one, in the live theme.
+            Luxury fintech: porcelain and ink by day, midnight navy by night, gold for the one action on a screen.
+            Every swatch and component below is the real one, in the live theme: switch it above.
             Names and amounts are samples. Rules and contrast figures: docs/THEME.md.
           </p>
         </header>
@@ -159,6 +173,26 @@ export default function DesignSystem() {
             <Button size="xl">Extra large</Button>
             <Button size="icon" variant="outline" aria-label="Copy"><Copy aria-hidden="true" /></Button>
           </div>
+        </Section>
+
+        <Section id="ds-premium" title="Premium components" note="Type, space and hairlines carry the hierarchy; figures in Inter Tight with tabular numerals. One ink action per screen, champagne gold as an accent only. They format numbers handed to them; every sum comes from shared/.">
+          <FinancialMetric size="hero" label="Net balance (sample)" figure="+$1,548.07" />
+          <div className="grid grid-cols-3 divide-x divide-hairline border-t border-hairline pt-5">
+            <FinancialMetric className="pr-4" label="Owed to you" figure="$1,610.88" tone="owed" />
+            <FinancialMetric className="px-4" label="You owe" figure="$62.81" tone="owe" />
+            <FinancialMetric className="pl-4" label="Spent this month" figure="$1,591.41" hint="Sample figures" />
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="ink" size="action">Add expense</Button>
+            <Button variant="quiet" size="action">Scan receipt</Button>
+          </div>
+          <div className="divide-y divide-hairline border-y border-hairline">
+            <TransactionRow onClick={() => {}} icon={<Receipt className="h-4 w-4" aria-hidden="true" />} title="Dinner at Lone Eagle" meta="Daniela paid · Tahoe cabin weekend" amount="$212.75" />
+            <TransactionRow onClick={() => {}} icon={<Repeat className="h-4 w-4" aria-hidden="true" />} title="Rent, December" meta="Apt 4B · Jan 1" amount="$2,400.00" />
+            <TransactionRow icon={<ArrowUpRight className="h-4 w-4 text-owe" aria-hidden="true" />} title="You owe Jordan" meta="Kai & Jordan" amount="$62.81" amountClassName="text-owe" />
+          </div>
+          <PageHeader size="compact" title="Tahoe cabin weekend" subtitle="4 people · sample" actions={<ThemeSwitcher compact />} />
+          <SearchInput value={search} onChange={setSearch} label="Search, sample" placeholder="Search every group: tacos, Ana, $45…" />
         </Section>
 
         <Section id="ds-2" title="2.0 screen components" note="What the redesigned screens use. One gold action per screen; the rest are ink or white. Every control is at least 44px.">

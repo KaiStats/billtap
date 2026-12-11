@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { balances, normalizeEntry, simplifyDebts } from '../shared/group-ledger.js';
-import { groupStanding, recentActivity, standingLines, totalsByCurrency } from '../shared/standing.js';
+import { groupStanding, netByCurrency, recentActivity, standingLines, totalsByCurrency } from '../shared/standing.js';
 
 const [ANA, BEN, CY] = ['m_ana', 'm_ben', 'm_cy'];
 const members = [{ id: ANA, name: 'Ana' }, { id: BEN, name: 'Ben' }, { id: CY, name: 'Cy' }];
@@ -82,4 +82,17 @@ test('recent activity merges groups newest first, skips deleted, names payers', 
   ]);
   assert.equal(out[2].to, 'Ana');
   assert.equal(recentActivity([{ group: flat, entries: [a, b] }], 1).length, 1);
+});
+
+test('net position is owed minus owe, per currency, and never mixes currencies', () => {
+  // Ben owes Ana in the flat (USD); Ana owes Cy in the trip (EUR).
+  const flatS = groupStanding({ group: flat, entries: [expense('90', ANA)], me: ANA });
+  const tripS = groupStanding({ group: trip, entries: [expense('60', CY)], me: ANA });
+  const totals = totalsByCurrency([flatS, tripS]);
+  const net = netByCurrency(totals);
+  assert.equal(net.USD, totals.USD.owed - totals.USD.owe);
+  assert.equal(net.USD, 6000);
+  assert.equal(net.EUR, -2000);
+  assert.deepEqual(Object.keys(net).sort(), ['EUR', 'USD']);
+  assert.deepEqual(netByCurrency({}), {});
 });

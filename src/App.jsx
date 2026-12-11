@@ -1,4 +1,4 @@
-import { useEffect, useRef, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
 import { BrowserRouter as Router, Route, Routes, useLocation, Navigate, useParams } from 'react-router';
@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import BottomNav from '@/components/BottomNav';
+import { readNavCollapsed, showsAppNav, writeNavCollapsed } from '@/lib/appNav';
 import ThemeProvider from '@/components/ThemeProvider';
 import RouteTheme from '@/components/RouteTheme';
 import { TabNavigationProvider, useTabNav } from '@/lib/TabNavigationContext';
@@ -53,6 +54,9 @@ const PWAInstallPrompt = lazy(() => import('@/components/PWAInstallPrompt'));
 const Home        = lazy(() => import('@/pages/Home'));
 // The consumer front door (Home + Social). Replaced the owner landing at / and
 // the old /split-bills page on 20 Nov 2026; owners arrive at /restaurants.
+// Tablet and desktop navigation. Lazy: a guest scanning a table code on a
+// phone never draws it, so never downloads it.
+const SideNav = lazy(() => import('@/components/SideNav'));
 const FrontPage   = lazyPage(() => import('@/pages/FrontPage'));
 const Restaurants = lazyPage(() => import('@/pages/Restaurants'));
 const TableEntry  = lazyPage(() => import('@/pages/TableEntry'));
@@ -214,6 +218,7 @@ const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
   const location = useLocation();
   const { directionRef } = useTabNav();
+  const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
 
   useScrollBehavior();
   useNetworkStatus();
@@ -264,6 +269,10 @@ const AuthenticatedApp = () => {
   }
 
   const direction = directionRef.current;
+  const hasNav = showsAppNav(location);
+  // From 768px the app's navigation is a rail or sidebar (SideNav), so <main>
+  // is padded by its width: 76px, or 248px for the open sidebar from 1024px.
+  const navPad = hasNav ? (navCollapsed ? 'md:pl-[76px]' : 'md:pl-[76px] lg:pl-[248px]') : '';
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -294,7 +303,7 @@ const AuthenticatedApp = () => {
         {/* Was hard-coded English in the pre-2.0 mint-on-navy colours. */}
         {t("Skip to main content")}
       </a>
-      <main id="main-content" tabIndex={-1} className="w-full">
+      <main id="main-content" tabIndex={-1} className={`w-full transition-[padding] duration-200 motion-reduce:transition-none ${navPad}`}>
       <Suspense fallback={<PageLoader />}>
           <Routes location={location} key={location.pathname}>
             {/* Public routes */}
@@ -473,6 +482,11 @@ const AuthenticatedApp = () => {
       </Suspense>
       </main>
       <BottomNav />
+      {hasNav && (
+        <Suspense fallback={null}>
+          <SideNav collapsed={navCollapsed} onToggle={() => setNavCollapsed((c) => { writeNavCollapsed(!c); return !c; })} />
+        </Suspense>
+      )}
       <Suspense fallback={null}>
         <PWAInstallPrompt />
       </Suspense>

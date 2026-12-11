@@ -152,6 +152,17 @@
   --color-panel-fill: var(--panel-fill);
   --color-panel-edge: var(--panel-edge);
   --shadow-surface: var(--card-shadow);
+  /* Premium redesign (Dec 2026): the one primary action's ink fill and the
+     words on it (they swap in the dark theme), the dimming behind a sheet,
+     champagne gold as an accent and as words, the hairline rule, and the
+     second canvas tone (sidebar). */
+  --color-ink-fill: var(--ink-fill);
+  --color-on-ink: var(--on-ink);
+  --color-scrim: hsl(var(--scrim));
+  --color-gold: var(--accent-gold);
+  --color-gold-ink: var(--accent-gold-text);
+  --color-hairline: var(--hairline);
+  --color-canvas-2: var(--canvas-2);
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -505,11 +516,27 @@
   }
 }
 
+/* Money set as type (premium redesign): Inter Tight with tabular figures, so
+   columns of amounts align without monospace. `figure` for headline numbers,
+   `amount` for numbers in lists and rows. */
+@utility figure {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.03em;
+}
+@utility amount {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.005em;
+}
+
 @utility press {
   /* Press feedback the whole app can opt into (Emil: buttons must feel heard). */
-  transition: transform 0.16s var(--ease-out);
+  /* Premium redesign: 0.98 for 140ms, a press that is felt and not seen. */
+  transition: transform 0.14s var(--ease-out);
   &:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
 }
 
@@ -890,102 +917,222 @@
    */
   .bright {
     color-scheme: light;
-    --link-color: #8a5a00;
-    --link-hover: #6e4800;
-    --background: 39 100% 97%;         /* #fff9ee warm paper */
-    --foreground: 220 23% 15%;         /* #1e2430 ink */
+    --link-color: #7a5e2c;
+    --link-hover: #5f4920;
+    --background: 45 23% 97%;          /* #faf9f6 ivory */
+    --foreground: 225 8% 10%;          /* #17181b charcoal ink */
     --card: 0 0% 100%;
-    --card-foreground: 220 23% 15%;
+    --card-foreground: 225 8% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 23% 15%;
-    --primary: 42 87% 55%;             /* #f0b429 BillTap gold — the action colour */
-    --primary-foreground: 220 23% 15%; /* ink on gold, 8.3:1 */
-    --secondary: 42 59% 91%;           /* #f6eedc */
-    --secondary-foreground: 220 23% 15%;
-    --muted: 41 58% 93%;               /* #f7f0e1 */
-    --muted-foreground: 219 12% 41%;   /* #5b6475, 5.7:1 on paper */
-    --accent: 42 59% 91%;
-    --accent-foreground: 220 23% 15%;
-    --destructive: 4 61% 49%;          /* #c93b30 coral, white text 5.1:1 */
+    --popover-foreground: 225 8% 10%;
+    --primary: 42 87% 55%;             /* #f0b429 brand gold: fills on screens not yet redesigned, and print */
+    --primary-foreground: 225 8% 10%;
+    --secondary: 40 18% 94%;           /* #f3f1ec warm stone */
+    --secondary-foreground: 225 8% 10%;
+    --muted: 40 18% 94%;
+    --muted-foreground: 223 5% 38%;    /* #5c5f66, 6.1:1 */
+    --accent: 40 18% 94%;
+    --accent-foreground: 225 8% 10%;
+    --destructive: 5 50% 46%;          /* #b0443a muted red */
     --destructive-foreground: 0 0% 100%;
-    --border: 41 44% 86%;              /* #ebe1cc */
-    --input: 41 35% 79%;               /* #ddd1b8 */
-    --ring: 41 84% 43%;                /* #c98e12 darker gold focus ring */
-    --chart-1: 42 87% 55%;             /* gold */
-    --chart-2: 218 100% 65%;           /* sky */
-    --chart-3: 253 88% 69%;            /* violet */
-    --chart-4: 29 100% 63%;            /* tangerine */
-    --chart-5: 334 100% 75%;           /* pink */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 221 18% 28%;
-    --sidebar-primary: 42 87% 55%;
-    --sidebar-primary-foreground: 220 23% 15%;
-    --sidebar-accent: 42 59% 91%;
-    --sidebar-accent-foreground: 220 23% 15%;
-    --sidebar-border: 41 44% 86%;
-    --sidebar-ring: 41 84% 43%;
+    --border: 40 13% 89%;              /* #e7e4de hairline */
+    --input: 40 10% 82%;
+    --ring: 37 35% 52%;                /* champagne focus ring */
+    --chart-1: 37 35% 52%;
+    --chart-2: 218 45% 55%;
+    --chart-3: 253 35% 60%;
+    --chart-4: 25 55% 58%;
+    --chart-5: 334 40% 62%;
+    --sidebar-background: 40 18% 95%;
+    --sidebar-foreground: 223 5% 38%;
+    --sidebar-primary: 225 8% 10%;
+    --sidebar-primary-foreground: 45 23% 97%;
+    --sidebar-accent: 40 14% 90%;
+    --sidebar-accent-foreground: 225 8% 10%;
+    --sidebar-border: 40 13% 89%;
+    --sidebar-ring: 37 35% 52%;
 
-    --text-primary: #1e2430;
-    --text-secondary: #3a4253;
-    --text-tertiary: #5b6475;
-    --text-placeholder: #6b7385;       /* 4.8:1 on white */
-    --text-disabled: #a3a9b5;
+    --text-primary: #17181b;
+    --text-secondary: #5c5f66;         /* 6.1:1 on ivory */
+    --text-tertiary: #6b6e75;          /* 4.9:1 on ivory */
+    --text-placeholder: #6b6e75;
+    --text-disabled: #a8aaaf;
 
-    /* Brand is gold. Success is the "you are owed" green; danger the "you
-       owe" coral. Muted versions are tints for chips and banners. */
+    /* The one primary action per screen: an ink fill and the words on it. */
+    --ink-fill: #17181b;
+    --on-ink: #faf9f6;
+    --scrim: 225 8% 10%;
+    /* Champagne gold: an accent (active nav, the mark, a rule), never a big fill. */
+    --accent-gold: #b08d57;
+    --accent-gold-text: #7a5e2c;       /* 5.8:1 when gold must be words */
+    --hairline: #e7e4de;
+    --canvas-2: #f3f1ec;
+
     --brand: 42 87% 55%;
-    --brand-foreground: 220 23% 15%;
-    --brand-muted: 43 90% 90%;
-    --brand-muted-foreground: 39 100% 27%;
-    --success: 148 70% 30%;            /* #178449 */
-    --success-muted: 148 50% 92%;
-    --success-muted-foreground: 148 70% 24%;
-    --warning: 29 100% 63%;            /* tangerine */
-    --warning-muted: 30 100% 93%;
-    --warning-muted-foreground: 25 80% 32%;
-    --info: 218 100% 65%;              /* sky */
-    --info-muted: 218 100% 95%;
-    --info-muted-foreground: 218 70% 38%;
-    --danger-muted: 4 80% 95%;
-    --danger-muted-foreground: 4 61% 40%;
-    --surface: 39 70% 95%;
+    --brand-foreground: 225 8% 10%;
+    --brand-muted: 40 40% 93%;
+    --brand-muted-foreground: 37 47% 32%;
+    --success: 155 60% 28%;            /* #1d7350 emerald */
+    --success-muted: 150 25% 93%;
+    --success-muted-foreground: 155 60% 24%;
+    --warning: 35 70% 55%;
+    --warning-muted: 40 45% 94%;
+    --warning-muted-foreground: 35 60% 28%;
+    --info: 218 45% 50%;
+    --info-muted: 218 40% 95%;
+    --info-muted-foreground: 218 50% 35%;
+    --danger-muted: 6 45% 95%;
+    --danger-muted-foreground: 5 50% 38%;
+    --surface: 40 18% 94%;
     --surface-raised: 0 0% 100%;
 
-    /* Money and notices (see .dark for why these are by meaning). Owed and
-       owe are the AA text versions of leaf green and coral. */
-    --money-owed: #178449;
-    --money-owe: #c93b30;
-    --notice: 42 87% 55%;
-    --notice-text: #8a5a00;
-    --error-text: #c93b30;
-    --avatar-1: #f0b429; --avatar-2: #4c8dff; --avatar-3: #8b6cf6; --avatar-4: #ff7eb6;
-    --avatar-5: #ff9f43; --avatar-6: #5fae3a; --avatar-7: #22a6b3; --avatar-8: #e8574a;
+    /* Money: owed is emerald, owe is muted red, both AA as text on ivory and white. */
+    --money-owed: #1d7350;
+    --money-owe: #b0443a;
+    --notice: 37 35% 52%;
+    --notice-text: #7a5e2c;
+    --error-text: #b0443a;
+    --avatar-1: #c9a96b; --avatar-2: #7f9cc9; --avatar-3: #9d8ec9; --avatar-4: #d39bb4;
+    --avatar-5: #d6a275; --avatar-6: #8fb08a; --avatar-7: #7fb2b4; --avatar-8: #cf8a80;
     --rating-sheet: #ffffff;
     --card-fill: #ffffff;
-    --card-edge: hsl(41 44% 89%);
+    --card-edge: #e7e4de;
     --panel-fill: #ffffff;
-    --panel-edge: hsl(41 44% 86%);
-    --card-shadow: 0 1px 2px hsl(35 40% 40% / 0.06), 0 8px 20px -14px hsl(35 45% 30% / 0.25);
+    --panel-edge: #ded9d1;
+    --card-shadow: 0 1px 2px hsl(30 10% 20% / 0.05);
     --avatar-fill: 100%;
     --avatar-ink: 100%;
     --avatar-edge: 0%;
 
-    /* Category colours: groups, people's avatars, charts. */
-    --cat-gold: 42 87% 55%;
-    --cat-sky: 218 100% 65%;
-    --cat-violet: 253 88% 69%;
-    --cat-pink: 334 100% 75%;
-    --cat-tangerine: 29 100% 63%;
-    --cat-lime: 99 53% 55%;
+    /* Category colours: quiet, for small marks only. */
+    --cat-gold: 37 35% 52%;
+    --cat-sky: 218 45% 55%;
+    --cat-violet: 253 35% 60%;
+    --cat-pink: 334 40% 62%;
+    --cat-tangerine: 25 55% 58%;
+    --cat-lime: 99 30% 50%;
 
-    /* Soft, warm elevation; a gold glow on the primary action. */
-    --shadow-sm: 0 1px 2px hsl(35 40% 40% / 0.08);
-    --shadow-md: 0 10px 28px -14px hsl(35 45% 30% / 0.22), 0 2px 6px -2px hsl(35 40% 40% / 0.08);
-    --shadow-lg: 0 28px 60px -20px hsl(35 45% 25% / 0.28), 0 8px 20px -10px hsl(35 40% 35% / 0.12);
-    --glow-teal: 0 10px 28px -8px hsl(42 87% 50% / 0.45), 0 2px 8px -2px hsl(42 87% 45% / 0.3);
-    --aurora-a: 42 87% 55%;
-    --aurora-b: 334 100% 75%;
-    --aurora-c: 218 100% 65%;
+    /* Realistic, quiet depth. */
+    --shadow-sm: 0 1px 2px hsl(30 10% 20% / 0.06);
+    --shadow-md: 0 1px 2px hsl(30 10% 20% / 0.05), 0 8px 24px -12px hsl(30 15% 20% / 0.14);
+    --shadow-lg: 0 2px 4px hsl(30 10% 20% / 0.05), 0 24px 48px -20px hsl(30 15% 15% / 0.22);
+    --glow-teal: 0 1px 2px hsl(30 10% 20% / 0.12);
+    --aurora-a: 37 35% 52%;
+    --aurora-b: 334 40% 62%;
+    --aurora-c: 218 45% 55%;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  /*
+   * ── Night: the consumer app's dark theme (premium redesign, Dec 2026) ─────
+   * Deep charcoal with a midnight cast. Only on pages shared/theme.js marks
+   * night-capable, and only when the person chose it (src/lib/themePreference.js).
+   * Every token .bright sets is set here too (src/theme.test.mjs). .dark above
+   * is a different, older theme for /restaurants: untouched.
+   */
+  .bright.night {
+    color-scheme: dark;
+    --link-color: #d2b47c;
+    --link-hover: #e2c995;
+    --background: 220 15% 7%;          /* #0e1013 */
+    --foreground: 220 6% 93%;          /* #ecedef */
+    --card: 220 12% 10%;
+    --card-foreground: 220 6% 93%;
+    --popover: 220 12% 12%;
+    --popover-foreground: 220 6% 93%;
+    --primary: 42 87% 55%;
+    --primary-foreground: 220 15% 7%;
+    --secondary: 220 10% 13%;          /* #1f2125 */
+    --secondary-foreground: 220 6% 93%;
+    --muted: 220 10% 13%;
+    --muted-foreground: 222 6% 66%;
+    --accent: 220 10% 13%;
+    --accent-foreground: 220 6% 93%;
+    --destructive: 6 55% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 10% 16%;             /* #24272d */
+    --input: 220 9% 22%;
+    --ring: 39 48% 66%;
+    --chart-1: 39 48% 66%;
+    --chart-2: 218 45% 65%;
+    --chart-3: 253 35% 70%;
+    --chart-4: 25 55% 65%;
+    --chart-5: 334 40% 70%;
+    --sidebar-background: 220 14% 8%;
+    --sidebar-foreground: 222 6% 66%;
+    --sidebar-primary: 220 6% 93%;
+    --sidebar-primary-foreground: 220 15% 7%;
+    --sidebar-accent: 220 10% 14%;
+    --sidebar-accent-foreground: 220 6% 93%;
+    --sidebar-border: 220 10% 16%;
+    --sidebar-ring: 39 48% 66%;
+
+    --text-primary: #ecedef;           /* 16.3:1 */
+    --text-secondary: #a3a7af;         /* 7.4:1 on surfaces */
+    --text-tertiary: #898d95;          /* 5.0:1 on raised */
+    --text-placeholder: #898d95;
+    --text-disabled: #4a4e55;
+
+    --ink-fill: #ecedef;
+    --on-ink: #0e1013;
+    --scrim: 220 20% 3%;
+    --accent-gold: #d2b47c;
+    --accent-gold-text: #d2b47c;
+    --hairline: #24272d;
+    --canvas-2: #121418;
+
+    --brand: 42 87% 55%;
+    --brand-foreground: 220 15% 7%;
+    --brand-muted: 39 25% 14%;
+    --brand-muted-foreground: 39 48% 70%;
+    --success: 153 37% 48%;
+    --success-muted: 153 25% 13%;
+    --success-muted-foreground: 153 37% 62%;
+    --warning: 38 60% 58%;
+    --warning-muted: 38 30% 13%;
+    --warning-muted-foreground: 39 48% 70%;
+    --info: 218 45% 65%;
+    --info-muted: 218 25% 14%;
+    --info-muted-foreground: 218 50% 78%;
+    --danger-muted: 6 30% 14%;
+    --danger-muted-foreground: 6 62% 74%;
+    --surface: 220 12% 10%;
+    --surface-raised: 220 12% 12%;
+
+    --money-owed: #5db38c;             /* 7.1:1, muted emerald */
+    --money-owe: #e0857a;              /* 6.7:1, muted red */
+    --notice: 39 48% 66%;
+    --notice-text: #d2b47c;
+    --error-text: #e0857a;
+    --avatar-1: #c9a96b; --avatar-2: #7f9cc9; --avatar-3: #9d8ec9; --avatar-4: #d39bb4;
+    --avatar-5: #d6a275; --avatar-6: #8fb08a; --avatar-7: #7fb2b4; --avatar-8: #cf8a80;
+    --rating-sheet: #15171b;
+    --card-fill: #15171b;
+    --card-edge: #24272d;
+    --panel-fill: #1b1e23;
+    --panel-edge: #2b2e35;
+    --card-shadow: 0 1px 2px hsl(220 30% 2% / 0.5);
+    --avatar-fill: 100%;
+    --avatar-ink: 100%;
+    --avatar-edge: 0%;
+
+    --cat-gold: 39 48% 66%;
+    --cat-sky: 218 45% 65%;
+    --cat-violet: 253 35% 70%;
+    --cat-pink: 334 40% 70%;
+    --cat-tangerine: 25 55% 65%;
+    --cat-lime: 99 30% 58%;
+
+    --shadow-sm: 0 1px 2px hsl(220 30% 2% / 0.5);
+    --shadow-md: 0 8px 24px -12px hsl(220 30% 2% / 0.8);
+    --shadow-lg: 0 24px 48px -20px hsl(220 30% 2% / 0.9);
+    --glow-teal: 0 1px 2px hsl(220 30% 2% / 0.5);
+    --aurora-a: 39 48% 66%;
+    --aurora-b: 253 35% 70%;
+    --aurora-c: 218 45% 65%;
 
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -1493,13 +1640,10 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
 .bright .text-emerald-400\/70 { color: color-mix(in srgb, var(--money-owed) 75%, transparent); }
 .bright :is(.text-red-300, .text-red-400, .text-rose-400) { color: var(--error-text); }
 .bright :is(.text-blue-300, .text-blue-400, .text-sky-400) { color: #245fc4; }
+.bright.night :is(.text-blue-300, .text-blue-400, .text-sky-400) { color: #8ab4ff; }
 
 /* Group-kind tiles: one colour per kind of group on paper (home sky, trip
    tangerine, couple pink, other violet), white icon. Dark keeps its gold tint. */
-.bright .kind-tile { color: #fff; }
-.bright .kind-tile .kind-icon { color: #fff; }
-.bright .kind-home { background: #4c8dff; }
-.bright .kind-trip { background: #ff9f43; }
-.bright .kind-couple { background: #ff7eb6; }
-.bright .kind-other { background: #8b6cf6; }
+.bright .kind-tile { color: var(--text-primary); background: var(--canvas-2); box-shadow: inset 0 0 0 1px var(--hairline); }
+.bright .kind-tile .kind-icon { color: var(--text-secondary); }
 

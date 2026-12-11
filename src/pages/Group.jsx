@@ -11,8 +11,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Eye, Plus, Settings, Share2, Wallet } from "lucide-react";
+import { KIND_ICON } from "@/components/groups/CreateGroupSheet";
+import AvatarStack from "@/components/diner/AvatarStack";
+import { PageHeader } from "@/components/ui/page-header";
+import { FinancialMetric } from "@/components/ui/financial-metric";
+import MembersTab from "@/components/groups/MembersTab";
 import {
-  balances, categoryLabel, formatCents, localDate, pendingPayments, reminderText, simplifyDebts,
+  balances, categoryLabel, formatCents, localDate, pendingPayments, reminderText, simplifyDebts, spendingSummary,
 } from "../../shared/group-ledger.js";
 import { methodName } from "../../shared/payment-apps.js";
 import { sanitizePolicy } from "../../shared/group-reminders.js";
@@ -37,7 +42,6 @@ import RemindersCard from "@/components/groups/RemindersCard";
 import { Avatar, inputBase, shareOrCopy } from "@/components/groups/ui";
 import Seo from "@/components/Seo";
 import { t } from "../../shared/i18n.js";
-import { SectionLabel } from "@/components/ui/section-label";
 import { Button } from "@/components/ui/button";
 
 /** One-tap starting points, so the usual bills take two fields instead of six. */
@@ -237,6 +241,8 @@ export default function Group() {
   const bal = useMemo(() => balances(ids, entries), [ids, entries]);
   const plan = useMemo(() => simplifyDebts(bal, ids), [bal, ids]);
   const pending = useMemo(() => pendingPayments(entries), [entries]);
+  // Group spending, and what each person paid and owed: the Insights tab's own sums.
+  const summary = useMemo(() => spendingSummary(ids, entries), [ids, entries]);
   const meValid = me && ids.includes(me) ? me : null;
   const currency = group?.currency || "USD";
   const money = useCallback((c) => formatCents(c, { currency }), [currency]);
@@ -375,199 +381,261 @@ export default function Group() {
   const quickAdds = canEdit ? QUICK_ADDS[group.kind] || [] : [];
   const handoffValid = handoff && ids.includes(handoff.from) && ids.includes(handoff.to);
 
+  const Kind = KIND_ICON[group.kind] || KIND_ICON.other;
+  const mine = meValid ? summary.byMember[meValid] || { paid: 0, share: 0 } : null;
+  const TABS = [["balances", t("Balances")], ["activity", t("Activity")], ["members", t("Members")], ["insights", t("Insights")], ["ask", t("Ask")]];
+  // Arrow keys move between tabs, as a tablist should (WAI-ARIA tabs pattern).
+  const onTabKey = (e) => {
+    const i = TABS.findIndex(([k]) => k === tab);
+    const next = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(TABS[next][0]);
+    document.getElementById(`group-tab-${TABS[next][0]}`)?.focus();
+  };
+  const iconButton = "press w-11 h-11 rounded-full flex items-center justify-center text-ink-2 hover:text-ink hover:bg-canvas-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
   return (
-    <div className="max-w-2xl mx-auto px-5 pb-32 pt-4 space-y-5">
+    <div className="mx-auto w-full max-w-[880px] px-5 pb-32 pt-4 sm:px-8 sm:pt-8 lg:pb-20 lg:pt-12">
       <Seo title={`${group.name} · BillTap`} description="A shared expense group on BillTap." path={`/g/${id}`} noindex />
       {(offline || queued > 0) && (
-        <p role="status" className="rounded-xl px-4 py-2 text-sm bg-warning-muted border border-warning/25 text-notice-ink">
+        <p role="status" className="mb-4 rounded-xl px-4 py-2 text-sm bg-warning-muted border border-warning/25 text-notice-ink">
           {offline ? t("No connection. Showing what this phone last saw. ") : ""}
           {queued > 0 ? (queued === 1 ? t("1 change waiting to send.") : t("{n} changes waiting to send.", { n: queued })) : ""}
         </p>
       )}
 
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => navigate("/home")} aria-label={t("All groups")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
-          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="font-display text-xl font-bold text-ink tracking-tight truncate">{group.name}</h1>
-          <SectionLabel>
-            {active.length === 1 ? t("1 person") : t("{n} people", { n: active.length })}{currency !== "USD" && ` · ${currency}`}
-            {!canEdit && <span className="inline-flex items-center gap-1 ml-2"><Eye className="w-3 h-3" aria-hidden="true" />{" "}{t("View only")}</span>}
-          </SectionLabel>
-        </div>
-        <button type="button" onClick={() => setSheet("share")} aria-label={t("Invite people")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
-          <Share2 className="w-5 h-5" aria-hidden="true" />
-        </button>
-        {canEdit && (
-          <button type="button" onClick={() => setSheet("people")} aria-label={t("People and settings")} className="press w-11 h-11 rounded-full flex items-center justify-center text-ink bg-card-fill border border-card-edge shadow-surface hover:bg-secondary">
-            <Settings className="w-5 h-5" aria-hidden="true" />
+      <PageHeader
+        wrap
+        className="items-start"
+        leading={(
+          <button type="button" onClick={() => navigate("/home")} aria-label={t("All groups")} className={`${iconButton} -ml-2.5 -mt-0.5`}>
+            <ArrowLeft className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
         )}
-      </div>
+        title={group.name}
+        subtitle={(
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+            <Kind className="h-4 w-4 text-ink-3" strokeWidth={1.75} aria-hidden="true" />
+            <span>{active.length === 1 ? t("1 person") : t("{n} people", { n: active.length })}{currency !== "USD" && ` · ${currency}`}</span>
+            <AvatarStack people={active} max={5} size={20} className="ml-1" />
+            {!canEdit && <span className="inline-flex items-center gap-1 text-ink-2"><Eye className="w-3.5 h-3.5" aria-hidden="true" />{" · "}{t("View only")}</span>}
+          </span>
+        )}
+        actions={(
+          <>
+            <button type="button" onClick={() => setSheet("share")} aria-label={t("Invite people")} className={iconButton}>
+              <Share2 className="w-5 h-5" aria-hidden="true" />
+            </button>
+            {canEdit && (
+              <button type="button" onClick={() => setSheet("people")} aria-label={t("People and settings")} className={iconButton}>
+                <Settings className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
+          </>
+        )}
+      />
 
-      {/* Back from a payment app: did it go through? */}
+      {/* Back from a payment app: did it go through? Above everything, on every width. */}
       {handoffValid && (
-        <div className="rounded-2xl p-4 space-y-3 bg-warning-muted border border-warning/25" role="status">
-          <p className="font-semibold text-ink">
+        <div className="mt-6 space-y-3 border-y border-hairline py-4" role="status">
+          <p className="flex items-center gap-3 font-medium text-ink"><span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden="true" />
             {t("Did your {name} payment of {amount} to {name2} go through?", { name: methodName(handoff.method), amount: money(handoff.cents), name2: nameOf(handoff.to) })}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            <Button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} variant="gold" size="touch" className="px-0 shadow-none">{t("Yes, it did")}</Button>
-            <Button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} variant="white" size="touch" className="px-0">{t("No")}</Button>
-            <Button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} variant="white" size="touch" className="px-0">{t("Open again")}</Button>
+            <Button type="button" onClick={() => savePayment({ type: "payment", from: handoff.from, to: handoff.to, amount_cents: handoff.cents, method: handoff.method })} variant="ink" size="action" className="px-0">{t("Yes, it did")}</Button>
+            <Button type="button" onClick={() => { clearHandoff(); setHandoff(null); }} variant="quiet" size="action" className="px-0">{t("No")}</Button>
+            <Button type="button" onClick={() => { setSuggestion({ from: handoff.from, to: handoff.to, cents: handoff.cents }); setSheet("settle"); }} variant="quiet" size="action" className="px-0">{t("Open again")}</Button>
           </div>
         </div>
       )}
 
-      {/* Who are you? */}
-      {!meValid ? (
-        <div className="rounded-2xl p-4 space-y-3 bg-card-fill border border-card-edge shadow-surface">
-          <p className="font-semibold text-ink">{t("Which one are you?")}</p>
-          <p className="text-sm text-ink-2 -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
-          <div className="flex flex-wrap gap-2">
-            {active.map((m) => (
-              <button key={m.id} type="button" onClick={() => pickMe(m.id)} className="press flex items-center gap-2 pl-1 pr-3 h-11 rounded-full bg-card-fill border border-card-edge hover:border-ink/30">
-                <Avatar id={m.id} name={m.name} size={30} /> <span className="text-sm font-semibold text-ink">{m.name}</span>
-              </button>
-            ))}
-          </div>
-          {/* An invitee who isn't listed adds themselves, without the edit key. */}
-          <form
-            className="flex gap-2 pt-1"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const name = joinName.trim();
-              if (!name) return;
-              try {
-                const res = await invoke("joinGroup", { group_id: id, name, edit_key: getEditKey(id) || undefined });
-                pickMe(res.data.me);
-                setJoinName("");
-                await load();
-                flash(t("Welcome, {name}", { name }));
-              } catch (err) {
-                flash(err?.message || t("Couldn't add you. Try again."));
-              }
-            }}
-          >
-            <input
-              aria-label={t("Not on the list? Your name")}
-              className={`${inputBase} h-11 flex-1 min-w-0`}
-              value={joinName}
-              maxLength={40}
-              placeholder={t("Not on the list? Your name")}
-              onChange={(e) => setJoinName(e.target.value)}
-            />
-            <Button type="submit" variant="white" size="touch" className="shrink-0">{t("Add me")}</Button>
-          </form>
-        </div>
-      ) : (
-        <div className="rounded-2xl p-5 bg-card-fill border border-card-edge shadow-surface">
-          <p className="text-sm text-ink-2">
-            {nameOf(meValid)} · <button type="button" className="underline underline-offset-2" onClick={() => setMeState(null)}>{t("not you?")}</button>
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold tracking-tight">
-            {myBal === 0 && <span className="text-ink">{t("You're all settled up")}</span>}
-            {myBal > 0 && <span className="text-owed">{t("You're owed")}{" "}<span className="mono">{money(myBal)}</span></span>}
-            {myBal < 0 && <span className="text-owe">{t("You owe")}{" "}<span className="mono">{money(-myBal)}</span></span>}
-          </p>
-          {myBal < 0 && !canEdit && (
-            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }} className="press mt-3 h-11 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">{t("Pay now")}</button>
+      {/* One column at every width: where you stand, the actions, then the tabs. */}
+      <div className="mt-8 flex flex-col gap-8">
+        <div className="space-y-6 min-w-0">
+          {/* Who are you? */}
+          {!meValid ? (
+            <div className="space-y-3 border-y border-hairline py-5">
+              <p className="font-display text-lg font-semibold tracking-tight text-ink">{t("Which one are you?")}</p>
+              <p className="text-sm text-ink-2 -mt-2">{t("So this phone can tell you what you owe. You can change it later.")}</p>
+              <div className="flex flex-wrap gap-2">
+                {active.map((m) => (
+                  <button key={m.id} type="button" onClick={() => pickMe(m.id)} className="press flex items-center gap-2 pl-1 pr-3.5 h-11 rounded-full bg-card-fill border border-hairline hover:border-ink/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                    <Avatar id={m.id} name={m.name} size={30} /> <span className="text-sm font-semibold text-ink">{m.name}</span>
+                  </button>
+                ))}
+              </div>
+              {/* An invitee who isn't listed adds themselves, without the edit key. */}
+              <form
+                className="flex gap-2 pt-1"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const name = joinName.trim();
+                  if (!name) return;
+                  try {
+                    const res = await invoke("joinGroup", { group_id: id, name, edit_key: getEditKey(id) || undefined });
+                    pickMe(res.data.me);
+                    setJoinName("");
+                    await load();
+                    flash(t("Welcome, {name}", { name }));
+                  } catch (err) {
+                    flash(err?.message || t("Couldn't add you. Try again."));
+                  }
+                }}
+              >
+                <input
+                  aria-label={t("Not on the list? Your name")}
+                  className={`${inputBase} h-11 flex-1 min-w-0`}
+                  value={joinName}
+                  maxLength={40}
+                  placeholder={t("Not on the list? Your name")}
+                  onChange={(e) => setJoinName(e.target.value)}
+                />
+                <Button type="submit" variant="quiet" size="action" className="shrink-0">{t("Add me")}</Button>
+              </form>
+            </div>
+          ) : (
+            // Where you stand in this group, set as type like Home's overview.
+            // Every figure is the ledger's (bal, spendingSummary).
+            <section aria-labelledby="group-position">
+              <p className="text-[13px] font-medium text-ink-2">
+                <span id="group-position">{t("Your position")}</span>
+                {" · "}{nameOf(meValid)} · <button type="button" className="underline decoration-hairline underline-offset-4 hover:text-ink hover:decoration-current focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded" onClick={() => setMeState(null)}>{t("not you?")}</button>
+              </p>
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span key={myBal} className={`figure inline-block animate-value-tick text-[40px] font-medium leading-none sm:text-[48px] ${myBal > 0 ? "text-owed" : myBal < 0 ? "text-owe" : "text-ink"}`}>{money(Math.abs(myBal))}</span>
+                <span className="text-[14px] font-medium text-ink-2">
+                  {myBal === 0 && t("You're all settled up")}
+                  {myBal > 0 && t("You're owed")}
+                  {myBal < 0 && t("You owe")}
+                </span>
+              </p>
+              <div className="mt-6 grid grid-cols-3 divide-x divide-hairline border-t border-hairline pt-5">
+                <FinancialMetric size="sm" className="pr-3" label={t("Group total")} figure={money(summary.spent)} />
+                <FinancialMetric size="sm" className="px-3 sm:px-5" label={t("You paid")} figure={money(mine.paid)} />
+                <FinancialMetric size="sm" className="pl-3 sm:pl-5" label={t("Your share")} figure={money(mine.share)} />
+              </div>
+              {(canEdit || myBal < 0) && (
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {canEdit && (
+                    <Button type="button" variant="ink" size="action" className="flex-1 gap-2 sm:flex-none" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }}>
+                      <Plus aria-hidden="true" />{t("Add expense")}
+                    </Button>
+                  )}
+                  {canEdit ? (
+                    <Button type="button" variant="quiet" size="action" className="flex-1 gap-2 sm:flex-none" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }}>
+                      <Wallet aria-hidden="true" />{t("Settle up")}
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="ink" size="action" className="flex-1 sm:flex-none" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || null); setSheet("settle"); }}>{t("Pay now")}</Button>
+                  )}
+                </div>
+              )}
+            </section>
           )}
-        </div>
-      )}
 
-      {meValid && <NotifyCard groupId={id} me={meValid} />}
+          {/* Before you say who you are, the bookkeeper still needs the actions. */}
+          {canEdit && !meValid && (
+            <div className="flex flex-wrap gap-3">
+              <Button type="button" variant="ink" size="action" className="flex-1 gap-2 sm:flex-none" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }}>
+                <Plus aria-hidden="true" />{t("Add expense")}
+              </Button>
+              <Button type="button" variant="quiet" size="action" className="flex-1 gap-2 sm:flex-none" onClick={() => { setSuggestion(plan[0] || null); setSheet("settle"); }}>
+                <Wallet aria-hidden="true" />{t("Settle up")}
+              </Button>
+            </div>
+          )}
 
-      {meValid && (
-        <RemindersCard
-          groupId={id} me={meValid} policy={policy} currency={currency}
-          state={reminders} onChange={setReminders}
-        />
-      )}
-
-      {/* Actions */}
-      {canEdit && (
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => { setEditing(null); setPreset(null); setSheet("expense"); }} className="press h-12 rounded-xl bg-primary text-primary-foreground font-semibold shadow-surface flex items-center justify-center gap-2">
-              <Plus className="w-5 h-5" aria-hidden="true" />{" "}{t("Add expense")}
-            </button>
-            <button type="button" onClick={() => { setSuggestion(plan.find((p) => p.from === meValid) || plan[0] || null); setSheet("settle"); }} className="press h-12 rounded-xl bg-card-fill border border-card-edge font-semibold text-ink flex items-center justify-center gap-2 hover:bg-secondary">
-              <Wallet className="w-5 h-5" aria-hidden="true" />{" "}{t("Settle up")}
-            </button>
-          </div>
           {quickAdds.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1" aria-label={t("Quick add")}>
+            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1 sm:mx-0 sm:px-0 sm:flex-wrap" aria-label={t("Quick add")}>
               {quickAdds.map((q) => (
                 <button
                   key={q.label}
                   type="button"
                   onClick={() => { setEditing(null); setPreset(q.preset); setSheet("expense"); }}
-                  className="press shrink-0 px-3 h-10 rounded-full text-sm font-semibold bg-card-fill border border-card-edge text-ink-2 hover:text-ink hover:border-ink/30"
+                  className="press shrink-0 px-3.5 h-9 rounded-full text-[13px] font-medium border border-hairline text-ink-2 hover:text-ink hover:border-ink/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   + {q.label}
                 </button>
               ))}
             </div>
           )}
+
+          {meValid && (
+            <>
+              <NotifyCard groupId={id} me={meValid} />
+              <RemindersCard
+                groupId={id} me={meValid} policy={policy} currency={currency}
+                state={reminders} onChange={setReminders}
+              />
+            </>
+          )}
         </div>
-      )}
 
-      {/* Tabs */}
-      {/* BillTap 2.0 (Figma "12 · Group"): a segmented control. The picked
-          tab is a white card on the tinted track, not a gold fill. */}
-      <div className="flex gap-1 p-1 rounded-xl bg-secondary border border-card-edge" role="tablist">
-        {[["balances", t("Balances")], ["activity", t("Activity")], ["insights", t("Insights")], ["ask", t("Ask")]].map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press relative flex-1 min-w-0 h-10 px-1 rounded-lg text-sm font-semibold whitespace-nowrap transition ${tab === key ? "bg-card-fill text-ink shadow-surface" : "text-ink-2 hover:text-ink"}`}>
-            {label}
-            {/* The dot is for the eye; the count is for a screen reader, which never
-                read the old aria-label on a plain span. */}
-            {key === "balances" && pending.length > 0 && (
-              <>
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-notice" aria-hidden="true" />
-                <span className="sr-only">{" "}({t("{length} waiting", { length: pending.length })})</span>
-              </>
+        <div className="min-w-0">
+          {/* Tabs: words on a hairline, the picked one underlined in ink. */}
+          <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+            <div className="flex min-w-max gap-6 border-b border-hairline sm:min-w-0" role="tablist" aria-label={t("Group sections")} onKeyDown={onTabKey}>
+              {TABS.map(([key, label]) => (
+                <button key={key} id={`group-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls="group-tabpanel" tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)} className={`press relative -mb-px h-11 border-b-2 px-0.5 text-[14px] font-medium whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-t ${tab === key ? "border-ink text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}>
+                  {label}
+                  {/* The dot is for the eye; the count is for a screen reader. */}
+                  {key === "balances" && pending.length > 0 && (
+                    <>
+                      <span className="absolute top-2 -right-2 w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
+                      <span className="sr-only">{" "}({t("{length} waiting", { length: pending.length })})</span>
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div id="group-tabpanel" role="tabpanel" aria-labelledby={`group-tab-${tab}`} className="pt-6">
+            {tab === "balances" && (
+              <BalancesTab
+                plan={plan} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
+                pending={pending}
+                onDecide={async (p, decision) => { await write("confirmGroupPayment", { entry_id: p.id, decision }); flash(decision === "confirm" ? t("Confirmed") : t("Marked as not received")); }}
+                onPay={(s) => { setSuggestion(s); setSheet("settle"); }}
+                onRemind={remind}
+                empty={!entries.length}
+                onAdd={() => { setEditing(null); setPreset(null); setSheet("expense"); }}
+              />
             )}
-          </button>
-        ))}
+
+            {tab === "activity" && (
+              <ActivityTab
+                entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
+                onOpen={(e) => { setViewing(e); setSheet("entry"); }}
+                onDelete={deleteEntry}
+                onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash(t("Stopped repeating")); }}
+              />
+            )}
+
+            {tab === "members" && (
+              <MembersTab
+                members={members} bal={bal} byMember={summary.byMember} me={meValid} money={money} canEdit={canEdit}
+                onInvite={() => setSheet("share")} onManage={() => setSheet("people")}
+              />
+            )}
+
+            {tab === "insights" && (
+              <InsightsTab group={group} entries={entries} members={members} pro={pro} groupPro={groupPro} money={money} onExport={exportCsv} onUpgrade={() => navigate("/#pricing")} />
+            )}
+
+            {tab === "ask" && <AskTab group={group} entries={entries} me={meValid} />}
+          </div>
+        </div>
       </div>
-
-      {tab === "balances" && (
-        <BalancesTab
-          plan={plan} bal={bal} members={members} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
-          pending={pending}
-          onDecide={async (p, decision) => { await write("confirmGroupPayment", { entry_id: p.id, decision }); flash(decision === "confirm" ? t("Confirmed") : t("Marked as not received")); }}
-          onPay={(s) => { setSuggestion(s); setSheet("settle"); }}
-          onRemind={remind}
-          empty={!entries.length}
-          onAdd={() => { setEditing(null); setPreset(null); setSheet("expense"); }}
-        />
-      )}
-
-      {tab === "activity" && (
-        <ActivityTab
-          entries={entries} group={group} me={meValid} nameOf={nameOf} canEdit={canEdit} money={money}
-          onOpen={(e) => { setViewing(e); setSheet("entry"); }}
-          onDelete={deleteEntry}
-          onStopRule={async (ruleId) => { await write("stopRecurring", { rule_id: ruleId }); flash(t("Stopped repeating")); }}
-        />
-      )}
-
-      {tab === "insights" && (
-        <InsightsTab group={group} entries={entries} members={members} pro={pro} groupPro={groupPro} money={money} onExport={exportCsv} onUpgrade={() => navigate("/#pricing")} />
-      )}
-
-      {tab === "ask" && <AskTab group={group} entries={entries} me={meValid} />}
 
       {/* Toasts */}
       {(undo || notice) && (
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 px-4 py-3 rounded-xl flex items-center gap-4 text-sm text-white bg-ink shadow-surface" role="status">
+        <div className="animate-rise-sm fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-50 px-4 py-3 rounded-xl flex items-center gap-4 text-sm text-on-ink bg-ink-fill shadow-lg" role="status">
           {undo ? (
             <>
               <span>{t("Deleted “{description}”", { description: undo.description })}</span>
-              <button type="button" className="font-bold text-primary underline underline-offset-2" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>{t("Undo")}</button>
+              <button type="button" className="press h-9 rounded-lg bg-primary px-3 font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" onClick={async () => { const e = undo; setUndo(null); await write("deleteGroupEntry", { entry_id: e.id, undo: true }); }}>{t("Undo")}</button>
             </>
           ) : <span>{notice}</span>}
         </div>

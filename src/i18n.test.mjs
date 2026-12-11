@@ -23,14 +23,16 @@ export const CONSUMER_FILES = [
   'src/components/AppHeader.jsx', 'src/components/BottomNav.jsx', 'src/components/CustomSplitConfig.jsx',
   'src/components/DesktopWarningModal.jsx', 'src/components/ErrorNotice.jsx', 'src/components/Illustration.jsx',
   'src/components/ListLayout.jsx', 'src/components/PullToRefresh.jsx', 'src/components/SplitModeSelector.jsx',
-  'src/components/TipSelector.jsx', 'src/components/HistorySegments.jsx', 'src/App.jsx', 'src/pages/TableEntry.jsx', 'src/components/RatingCapture.jsx',
+  'src/components/TipSelector.jsx', 'src/components/HistorySegments.jsx', 'src/App.jsx',
+  // Premium redesign (Dec 2026): the adaptive navigation and the new shared pieces.
+  'src/components/SideNav.jsx', 'src/components/AddMenu.jsx', 'src/components/ui/theme-switcher.jsx', 'src/components/ui/search-input.jsx', 'src/pages/TableEntry.jsx', 'src/components/RatingCapture.jsx',
   ...readdirSync(new URL('src/components/groups/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/groups/${f}`),
   "src/components/LanguageSwitch.jsx",
   ...readdirSync(new URL('src/components/diner/', root)).filter((f) => f.endsWith('.jsx')).map((f) => `src/components/diner/${f}`),
   ...['AddExpense', 'Claim', 'Dashboard', 'Group', 'Home', 'NewReceipt', 'People', 'Profile', 'ReceiptDetail', 'Reminders', 'SessionHost', 'Spending'].map((n) => `src/pages/${n}.jsx`),
 ];
 /** Shared modules whose words reach the screen. */
-const SHARED_FILES = ['shared/group-ledger.js', 'shared/group-ask.js', 'shared/standing.js', 'shared/people.js', 'shared/spending.js', 'shared/search.js', 'shared/payment-apps.js', 'src/lib/tx.jsx'];
+const SHARED_FILES = ['src/lib/appNav.js', 'shared/group-ledger.js', 'shared/group-ask.js', 'shared/standing.js', 'shared/people.js', 'shared/spending.js', 'shared/search.js', 'shared/payment-apps.js', 'src/lib/tx.jsx'];
 
 const parseFile = (p) => parse(read(p), { sourceType: 'module', plugins: ['jsx'] });
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

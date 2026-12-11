@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { THEME_COLOR, themeForPath } from "../../shared/theme.js";
+import { THEME_COLOR, nightCapable, themeForPath } from "../../shared/theme.js";
+import { getThemePreference } from "@/lib/themePreference";
 
 /**
  * Puts each page in its theme: "bright" for the consumer app, "dark" for
@@ -23,10 +24,14 @@ import { THEME_COLOR, themeForPath } from "../../shared/theme.js";
  * correct before React mounts; this keeps it correct afterwards, and
  * RouteTheme keeps it correct on navigation.
  */
-export function applyTheme(theme) {
+export function applyTheme(theme, night = false) {
   const root = document.documentElement;
+  const isNight = theme === "bright" && night;
   root.classList.toggle("bright", theme === "bright");
   root.classList.toggle("dark", theme !== "bright");
+  // The consumer app's dark theme (premium redesign): .bright.night in
+  // src/index.css, only where shared/theme.js says the page has one.
+  root.classList.toggle("night", isNight);
 
   // iOS status bar: dark text on the light pages, the page's own colour
   // showing through on the dark ones.
@@ -36,16 +41,17 @@ export function applyTheme(theme) {
     meta.name = "apple-mobile-web-app-status-bar-style";
     document.head.appendChild(meta);
   }
-  meta.content = theme === "bright" ? "default" : "black-translucent";
+  meta.content = theme === "bright" && !isNight ? "default" : "black-translucent";
 
   const color = /** @type {HTMLMetaElement|null} */ (document.querySelector('meta[name="theme-color"]'));
-  if (color) color.content = THEME_COLOR[theme === "bright" ? "bright" : "dark"];
+  if (color) color.content = isNight ? THEME_COLOR.night : THEME_COLOR[theme === "bright" ? "bright" : "dark"];
 }
 
 export default /** @param {{ children?: any, [key: string]: any }} props */
 function ThemeProvider({ children }) {
   useEffect(() => {
-    applyTheme(themeForPath(window.location.pathname));
+    const path = window.location.pathname;
+    applyTheme(themeForPath(path), nightCapable(path) && getThemePreference() === "dark");
   }, []);
 
   return children;

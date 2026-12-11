@@ -89,7 +89,7 @@ export function Chip({ active, onClick, children, label }) {
       aria-label={label}
       className={`press px-4 h-10 rounded-full text-sm font-semibold transition border ${
         active
-          ? "bg-ink text-white border-ink"
+          ? "bg-ink-fill text-on-ink border-ink-fill"
           : "bg-card-fill text-ink-2 border-card-edge hover:text-ink hover:border-ink/30"
       }`}
     >
