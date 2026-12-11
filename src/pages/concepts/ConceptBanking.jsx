@@ -40,7 +40,7 @@ function Tile({ category, size = 40 }) {
   const tint = CAT_TINT[category];
   return (
     <span className="flex shrink-0 items-center justify-center rounded-[12px]" style={{ width: size, height: size, background: tint ? `hsl(var(${tint}) / 0.16)` : "var(--canvas-2)", color: tint ? `hsl(var(${tint}))` : "var(--text-secondary)" }}>
-      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
     </span>
   );
 }
@@ -62,7 +62,7 @@ export default function ConceptBanking() {
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => navigate("/profile")} aria-label="Profile" className="press rounded-full"><Avatar id={d.user?.id || "me"} name={d.firstName || "You"} size={36} /></button>
             <div className="min-w-0 flex-1"><p className="text-[12px] text-ink-3">BillTap</p><p className="truncate text-[15px] font-semibold">{d.firstName ? `Hi, ${d.firstName}` : "Hi there"}</p></div>
-            <button type="button" aria-label="Search" className="press flex h-11 w-11 items-center justify-center rounded-full bg-canvas-2 text-ink-2"><Search className="h-[18px] w-[18px]" strokeWidth={1.75} /></button>
+            <button type="button" aria-label="Search" className="press flex h-11 w-11 items-center justify-center rounded-full bg-canvas-2 text-ink-2"><Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" /></button>
             <ThemeSwitcher compact />
           </div>
 
@@ -82,7 +82,7 @@ export default function ConceptBanking() {
           <div className="mx-auto mt-8 grid max-w-sm grid-cols-4 gap-2" role="group" aria-label="Actions">
             {/** @type {any[]} */ ([[ScanLine, "Scan", "/new-receipt", true], [Plus, "Add", "/add"], [Users, "Group", "/home?new=1"], [Wallet, "Settle", "/people"]]).map(([Icon, label, to, lead]) => (
               <button key={label} type="button" onClick={() => navigate(to)} className="press flex flex-col items-center gap-2 text-[12px] font-medium text-ink-2" data-no-constraint>
-                <span className={`flex h-14 w-14 items-center justify-center rounded-full transition-colors ${lead ? "bg-ink-fill text-on-ink shadow-md" : "bg-canvas-2 text-ink hover:bg-hairline"}`}><Icon className="h-[22px] w-[22px]" strokeWidth={1.75} /></span>
+                <span className={`flex h-14 w-14 items-center justify-center rounded-full transition-colors ${lead ? "bg-ink-fill text-on-ink shadow-md" : "bg-canvas-2 text-ink hover:bg-hairline"}`}><Icon className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" /></span>
                 {label}
               </button>
             ))}
@@ -144,7 +144,7 @@ export default function ConceptBanking() {
                           </span>
                           <span className="shrink-0 text-right">
                             <span className="amount block text-[15px] font-semibold">{money(x.cents, x.currency)}</span>
-                            {x.status === "reported" ? <span className="inline-flex items-center gap-1 rounded-full bg-brand-muted px-1.5 text-[11px] font-medium text-gold-ink">Pending</span>
+                            {x.status === "reported" ? <span className="inline-flex items-center gap-1 rounded-full bg-brand-muted px-1.5 text-[12px] font-medium text-gold-ink">Pending</span>
                               : x.myShare ? <span className="amount block text-[12px] text-ink-3">you {money(x.myShare, x.currency)}</span> : null}
                           </span>
                         </button>
@@ -159,7 +159,7 @@ export default function ConceptBanking() {
           {tab === "spaces" && (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {d.spaces.map((s) => <Space key={s.id} s={s} onOpen={() => navigate(`/g/${s.id}`)} />)}
-              <button type="button" data-no-constraint onClick={() => navigate("/home?new=1")} className="press flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[20px] border border-dashed border-hairline text-[14px] font-medium text-ink-2 hover:text-ink"><Plus className="h-5 w-5" />New space</button>
+              <button type="button" data-no-constraint onClick={() => navigate("/home?new=1")} className="press flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[20px] border border-dashed border-hairline text-[14px] font-medium text-ink-2 hover:text-ink"><Plus className="h-5 w-5" aria-hidden="true" />New space</button>
             </div>
           )}
 
@@ -182,8 +182,8 @@ export default function ConceptBanking() {
       <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 lg:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
         <div className="flex w-full max-w-md items-center justify-around rounded-[22px] bg-card-fill/92 px-2 py-2 shadow-lg ring-1 ring-hairline backdrop-blur-xl">
           {/** @type {any[]} */ ([[HomeIcon, "Home", "/concepts/c"], [ReceiptText, "Bills", "/dashboard"], [PieChart, "Spending", "/spending"], [Wallet, "Settle", "/people"]]).map(([Icon, label, to], i) => (
-            <button key={label} type="button" onClick={() => navigate(to)} aria-current={i === 0 ? "page" : undefined} className={`press flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-[10.5px] font-medium ${i === 0 ? "bg-canvas-2 text-ink" : "text-ink-3"}`}>
-              <Icon className="h-[19px] w-[19px]" strokeWidth={1.75} />{label}
+            <button key={label} type="button" onClick={() => navigate(to)} aria-current={i === 0 ? "page" : undefined} className={`press flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-[12px] font-medium ${i === 0 ? "bg-canvas-2 text-ink" : "text-ink-3"}`}>
+              <Icon className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />{label}
             </button>
           ))}
         </div>
@@ -199,10 +199,10 @@ function Space({ s, onOpen, compact = false }) {
     <button type="button" data-no-constraint onClick={onOpen}
       className={`press group flex shrink-0 snap-start flex-col rounded-[20px] bg-card-fill text-left shadow-sm ring-1 ring-hairline transition-shadow hover:shadow-md ${compact ? "w-[250px] p-4" : "min-h-[220px] p-5"}`}>
       <span className="flex items-center justify-between">
-        <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-canvas-2 text-ink"><Icon className="h-[18px] w-[18px]" strokeWidth={1.75} /></span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-canvas-2 text-ink"><Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" /></span>
         <span className="flex -space-x-1.5">{s.members.slice(0, 4).map((m) => <span key={m.id} className="rounded-full ring-2 ring-card"><Avatar id={m.id} name={m.name} size={24} /></span>)}</span>
       </span>
-      <span className="mt-4 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3">{KIND_LABEL[s.kind]}{s.recentlyActive && <span className="h-1.5 w-1.5 rounded-full bg-gold" />}</span>
+      <span className="mt-4 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.1em] text-ink-3">{KIND_LABEL[s.kind]}{s.recentlyActive && <span className="inline-flex items-center gap-1 normal-case tracking-normal text-gold-ink"><span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />active</span>}</span>
       <span className="mt-1 truncate text-[17px] font-semibold">{s.name}</span>
       <span className={`figure mt-3 text-[24px] font-semibold ${s.myNet > 0 ? "text-owed" : s.myNet < 0 ? "text-owe" : "text-ink"}`}>{s.myNet === null ? "—" : s.myNet === 0 ? "Settled" : money(s.myNet, s.currency, true)}</span>
       <span className="text-[12px] text-ink-3">{s.myNet > 0 ? "coming back to you" : s.myNet < 0 ? "you owe here" : "your position"}</span>
@@ -212,7 +212,7 @@ function Space({ s, onOpen, compact = false }) {
           <span><span className="block text-ink-3">Outstanding</span><span className="amount text-[14px] text-ink">{money(s.outstanding, s.currency)}</span></span>
         </span>
       )}
-      {compact && <span className="mt-3 flex items-center justify-between text-[12px] text-ink-3"><span>Outstanding <span className="amount text-ink">{money(s.outstanding, s.currency)}</span></span><ChevronRight className="h-4 w-4" /></span>}
+      {compact && <span className="mt-3 flex items-center justify-between text-[12px] text-ink-3"><span>Outstanding <span className="amount text-ink">{money(s.outstanding, s.currency)}</span></span><ChevronRight className="h-4 w-4" aria-hidden="true" /></span>}
     </button>
   );
 }

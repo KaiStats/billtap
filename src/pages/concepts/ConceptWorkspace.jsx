@@ -23,7 +23,7 @@ import { CAT_ICON, KIND_ICON, money, shortDate, useConceptData } from "./kit";
 function Kpi({ label, value, tone = "text-ink", note = "", icon: Icon = null }) {
   return (
     <div className="min-w-[150px] px-5 py-4 first:pl-0">
-      <p className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2">{Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2} />}{label}</p>
+      <p className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2">{Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />}{label}</p>
       <p className={`figure mt-1.5 text-[24px] font-semibold ${tone}`}>{value}</p>
       {note && <p className="mt-0.5 text-[12px] text-ink-3">{note}</p>}
     </div>
@@ -51,22 +51,22 @@ export default function ConceptWorkspace() {
         </div>
         <nav aria-label="Main navigation" className="flex-1 space-y-6 overflow-y-auto px-3 pt-3">
           <div className="space-y-0.5">
-            <p className="hidden px-2 pb-1 text-[11px] font-medium text-ink-3 lg:block">Money</p>
+            <p className="hidden px-2 pb-1 text-[12px] font-medium text-ink-3 lg:block">Money</p>
             {/** @type {any[]} */ ([[LayoutGrid, "Overview", "/concepts/b", true], [ReceiptText, "Bills", "/dashboard"], [Wallet, "Settle up", "/people"], [PieChart, "Spending", "/spending"]]).map(([Icon, label, to, on]) => (
               <button key={label} type="button" onClick={() => navigate(to)} aria-current={on ? "page" : undefined} title={label}
                 className={`press flex h-9 w-full items-center justify-center gap-2.5 rounded-[8px] px-2 text-[13.5px] lg:justify-start ${on ? "bg-card-fill font-medium text-ink shadow-sm" : "text-ink-2 hover:bg-card-fill/60 hover:text-ink"}`}>
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} /><span className="hidden lg:inline">{label}</span>
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="hidden lg:inline">{label}</span>
               </button>
             ))}
           </div>
           <div className="space-y-0.5">
-            <p className="hidden px-2 pb-1 text-[11px] font-medium text-ink-3 lg:block">Spaces</p>
+            <p className="hidden px-2 pb-1 text-[12px] font-medium text-ink-3 lg:block">Spaces</p>
             {d.spaces.map((s) => {
               const Icon = KIND_ICON[s.kind] || KIND_ICON.other;
               return (
                 <button key={s.id} type="button" onClick={() => navigate(`/g/${s.id}`)} title={s.name}
                   className="press flex h-9 w-full items-center justify-center gap-2.5 rounded-[8px] px-2 text-[13.5px] text-ink-2 hover:bg-card-fill/60 hover:text-ink lg:justify-start">
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span className="hidden min-w-0 flex-1 truncate text-left lg:inline">{s.name}</span>
                   {s.myNet !== null && s.myNet !== 0 && <span className={`amount hidden text-[12px] lg:inline ${s.myNet > 0 ? "text-owed" : "text-owe"}`}>{money(Math.abs(s.myNet), s.currency)}</span>}
                 </button>
@@ -85,17 +85,17 @@ export default function ConceptWorkspace() {
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 sm:px-6">
           <span className="font-display text-[16px] font-semibold md:hidden">BillTap</span>
           <button type="button" className="press flex h-9 flex-1 items-center gap-2 rounded-[8px] border border-hairline bg-card-fill px-3 text-left text-[13.5px] text-ink-3 sm:max-w-md">
-            <Search className="h-4 w-4" strokeWidth={1.75} /><span className="flex-1 truncate">Search expenses, people, groups</span>
-            <span className="hidden items-center gap-0.5 rounded border border-hairline px-1.5 text-[11px] sm:inline-flex"><Command className="h-3 w-3" />K</span>
+            <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /><span className="flex-1 truncate">Search expenses, people, groups</span>
+            <span className="hidden items-center gap-0.5 rounded border border-hairline px-1.5 text-[12px] sm:inline-flex"><Command className="h-3 w-3" aria-hidden="true" />K</span>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={() => navigate("/new-receipt")} className="press hidden h-9 items-center gap-2 rounded-[8px] bg-ink-fill px-3.5 text-[13.5px] font-medium text-on-ink sm:inline-flex"><ScanLine className="h-4 w-4" strokeWidth={1.75} />Scan receipt</button>
+            <button type="button" onClick={() => navigate("/new-receipt")} className="press hidden h-9 items-center gap-2 rounded-[8px] bg-ink-fill px-3.5 text-[13.5px] font-medium text-on-ink sm:inline-flex"><ScanLine className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />Scan receipt</button>
             <div className="relative">
-              <button type="button" onClick={() => setNewOpen((o) => !o)} aria-expanded={newOpen} className="press inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-hairline bg-card-fill px-3 text-[13.5px] font-medium text-ink"><Plus className="h-4 w-4" strokeWidth={1.75} />New<ChevronDown className="h-3.5 w-3.5 text-ink-3" /></button>
+              <button type="button" onClick={() => setNewOpen((o) => !o)} aria-expanded={newOpen} className="press inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-hairline bg-card-fill px-3 text-[13.5px] font-medium text-ink"><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />New<ChevronDown className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" /></button>
               {newOpen && (
                 <div className="absolute right-0 top-11 z-40 w-60 rounded-[10px] border border-hairline bg-card-fill p-1 shadow-lg">
                   {/** @type {any[]} */ ([[ScanLine, "Scan a receipt", "/new-receipt"], [Plus, "Add an expense", "/add"], [Users, "Start a group", "/home?new=1"], [Wallet, "Record a payment", "/people"]]).map(([Icon, label, to]) => (
-                    <button key={label} type="button" onClick={() => navigate(to)} className="press flex h-10 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-[13.5px] text-ink hover:bg-canvas-2"><Icon className="h-4 w-4 text-ink-2" strokeWidth={1.75} />{label}</button>
+                    <button key={label} type="button" onClick={() => navigate(to)} className="press flex h-10 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-[13.5px] text-ink hover:bg-canvas-2"><Icon className="h-4 w-4 text-ink-2" strokeWidth={1.75} aria-hidden="true" />{label}</button>
                   ))}
                 </div>
               )}
@@ -126,15 +126,16 @@ export default function ConceptWorkspace() {
                   <h2 className="text-[14px] font-semibold">Spending, your share</h2>
                   <span className="text-[12px] text-ink-3">Last 6 months</span>
                 </div>
-                <div className="mt-4 grid h-44 grid-cols-6 items-end gap-3 border-b border-hairline" role="img" aria-label="Spending by month">
+                <ul className="sr-only">{d.months.map((m) => <li key={m.month}>{m.long}: {money(m.total, d.cur)}</li>)}</ul>
+                <div className="mt-4 grid h-44 grid-cols-6 items-end gap-3 border-b border-hairline" aria-hidden="true">
                   {d.months.map((m, i) => (
                     <div key={m.month} className="group relative flex h-full flex-col justify-end">
-                      <span className="amount mb-1 text-center text-[11px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{money(m.total, d.cur)}</span>
+                      <span className="amount mb-1 text-center text-[12px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{money(m.total, d.cur)}</span>
                       <div className={`rounded-t-[4px] transition-colors ${i === 5 ? "bg-ink-fill" : "bg-ink-3/25 group-hover:bg-ink-3/45"}`} style={{ height: `${Math.max(2, (m.total / max) * 140)}px` }} />
                     </div>
                   ))}
                 </div>
-                <div className="mt-2 grid grid-cols-6 gap-3 text-center text-[11px] text-ink-3">{d.months.map((m, i) => <span key={m.month} className={i === 5 ? "font-semibold text-ink" : ""}>{m.label}</span>)}</div>
+                <div className="mt-2 grid grid-cols-6 gap-3 text-center text-[12px] text-ink-3">{d.months.map((m, i) => <span key={m.month} className={i === 5 ? "font-semibold text-ink" : ""}>{m.label}</span>)}</div>
               </div>
               <div>
                 <h2 className="text-[14px] font-semibold">{d.thisMonth.long} by category</h2>
@@ -165,15 +166,15 @@ export default function ConceptWorkspace() {
                       const Icon = CAT_ICON[x.category] || CAT_ICON.other;
                       const on = sel === x.id;
                       return (
-                        <tr key={x.id} onClick={() => setSel(on ? null : x.id)} aria-selected={on} tabIndex={0}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(on ? null : x.id); } }}
-                          className={`cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${on ? "bg-canvas-2" : "bg-card-fill hover:bg-canvas-2/60"}`}>
+                        <tr key={x.id} onClick={() => setSel(on ? null : x.id)}
+                          className={`cursor-pointer transition-colors ${on ? "bg-canvas-2" : "bg-card-fill hover:bg-canvas-2/60"}`}>
                           <td className="hidden whitespace-nowrap py-3 pl-4 text-ink-3 sm:table-cell">{shortDate(x.day)}</td>
                           <td className="py-3 pl-4 sm:pl-0">
-                            <span className="flex items-center gap-3">
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-canvas-2 text-ink-2"><Icon className="h-4 w-4" strokeWidth={1.75} /></span>
+                            {/* The row's keyboard and screen-reader control: a real button with a pressed state. */}
+                            <button type="button" aria-pressed={on} onClick={(e) => { e.stopPropagation(); setSel(on ? null : x.id); }} className="flex w-full items-center gap-3 rounded-[8px] text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-canvas-2 text-ink-2"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></span>
                               <span className="min-w-0"><span className="block truncate font-medium text-ink">{x.title}</span><span className="block truncate text-[12px] text-ink-3">{x.groupName}<span className="sm:hidden"> · {shortDate(x.day)}</span></span></span>
-                            </span>
+                            </button>
                           </td>
                           <td className="hidden text-ink-2 lg:table-cell">{x.type === "payment" ? "—" : x.payer}</td>
                           <td className="hidden md:table-cell">
@@ -197,7 +198,7 @@ export default function ConceptWorkspace() {
               <section aria-label="Selected transaction" className="rounded-[12px] border border-hairline bg-card-fill p-5 shadow-md">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><p className="text-[12px] text-ink-3">{picked.groupName} · {shortDate(picked.day)}</p><p className="mt-1 truncate text-[16px] font-semibold">{picked.title}</p></div>
-                  <button type="button" onClick={() => setSel(null)} aria-label="Close" className="press -mr-2 -mt-2 flex h-9 w-9 items-center justify-center rounded-full text-ink-3 hover:bg-canvas-2"><X className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setSel(null)} aria-label="Close" className="press -mr-2 -mt-2 flex h-9 w-9 items-center justify-center rounded-full text-ink-3 hover:bg-canvas-2"><X className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
                 <p className="figure mt-4 text-[32px] font-semibold">{money(picked.cents, picked.currency)}</p>
                 <p className="text-[13px] text-ink-2">{picked.type === "payment" ? (picked.status === "reported" ? "Reported, waiting to be confirmed" : "Payment, confirmed") : `Paid by ${picked.payer} · ${picked.categoryLabel}`}</p>
@@ -206,7 +207,7 @@ export default function ConceptWorkspace() {
                     <li key={s.id} className="flex items-center gap-3 py-2.5 text-[13.5px]"><Avatar id={s.id} name={s.name} size={24} /><span className="flex-1">{s.name}</span><span className="amount text-ink">{money(s.cents, picked.currency)}</span></li>
                   ))}
                 </ul>
-                <button type="button" onClick={() => navigate(`/g/${picked.groupId}`)} className="press mt-4 inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-hairline px-3 text-[13px] font-medium">Open in {picked.groupName}<ArrowUpRight className="h-3.5 w-3.5" /></button>
+                <button type="button" onClick={() => navigate(`/g/${picked.groupId}`)} className="press mt-4 inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-hairline px-3 text-[13px] font-medium">Open in {picked.groupName}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
               </section>
             )}
 
@@ -240,9 +241,9 @@ export default function ConceptWorkspace() {
                     <li key={s.id}>
                       <button type="button" data-no-constraint onClick={() => navigate(`/g/${s.id}`)} className="press w-full text-left">
                         <span className="flex items-center gap-2.5">
-                          <Icon className="h-4 w-4 text-ink-3" strokeWidth={1.75} />
+                          <Icon className="h-4 w-4 text-ink-3" strokeWidth={1.75} aria-hidden="true" />
                           <span className="flex-1 truncate text-[14px] font-medium">{s.name}</span>
-                          {s.recentlyActive && <span className="h-1.5 w-1.5 rounded-full bg-gold" title="Active in the last two days" />}
+                          {s.recentlyActive && <span className="inline-flex items-center gap-1 text-[12px] text-gold-ink"><span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />active</span>}
                           <span className="flex -space-x-1">{s.members.slice(0, 4).map((m) => <span key={m.id} className="rounded-full ring-2 ring-background"><Avatar id={m.id} name={m.name} size={20} /></span>)}</span>
                         </span>
                         <span className="mt-2 grid grid-cols-3 gap-2 text-[12px]">
@@ -263,8 +264,8 @@ export default function ConceptWorkspace() {
       {/* Phone tab bar: solid, and the page pads for it */}
       <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-hairline bg-background md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         {/** @type {any[]} */ ([[HomeIcon, "Overview", "/concepts/b"], [ReceiptText, "Bills", "/dashboard"], [ScanLine, "Scan", "/new-receipt"], [Wallet, "Settle", "/people"], [PieChart, "Spending", "/spending"]]).map(([Icon, label, to], i) => (
-          <button key={label} type="button" onClick={() => navigate(to)} aria-current={i === 0 ? "page" : undefined} className={`press flex h-14 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium ${i === 0 ? "text-ink" : "text-ink-3"}`}>
-            {i === 2 ? <span className="flex h-8 w-12 items-center justify-center rounded-full bg-ink-fill text-on-ink"><Icon className="h-4 w-4" strokeWidth={1.75} /></span> : <Icon className="h-5 w-5" strokeWidth={1.75} />}{label}
+          <button key={label} type="button" onClick={() => navigate(to)} aria-current={i === 0 ? "page" : undefined} className={`press flex h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-medium ${i === 0 ? "text-ink" : "text-ink-3"}`}>
+            {i === 2 ? <span className="flex h-8 w-12 items-center justify-center rounded-full bg-ink-fill text-on-ink"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></span> : <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}{label}
           </button>
         ))}
       </nav>

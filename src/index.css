@@ -1660,4 +1660,9 @@ html[data-boot="snapshot"] .lp-img { opacity: var(--to, 1) !important; transitio
   min-height: 0;
   min-width: 0;
   max-height: none;
+  cursor: pointer;
+}
+/* Dense with a mouse; 44px wherever the pointer is a finger (UI UX Pro Max §2). */
+@media (pointer: coarse) {
+  [data-concept] :is(button, [role="button"], [role="tab"]) { min-height: 44px; }
 }

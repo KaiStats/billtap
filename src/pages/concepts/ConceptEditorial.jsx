@@ -46,9 +46,9 @@ export default function ConceptEditorial() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <button type="button" aria-label="Search" className="press hidden h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-canvas-2 hover:text-ink sm:flex"><Search className="h-[18px] w-[18px]" strokeWidth={1.75} /></button>
+            <button type="button" aria-label="Search" className="press hidden h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-canvas-2 hover:text-ink sm:flex"><Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" /></button>
             <ThemeSwitcher compact />
-            <button type="button" onClick={() => navigate("/profile")} aria-label="Profile" className="press flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-canvas-2"><UserCircle className="h-6 w-6" strokeWidth={1.5} /></button>
+            <button type="button" onClick={() => navigate("/profile")} aria-label="Profile" className="press flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-canvas-2"><UserCircle className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" /></button>
           </div>
         </div>
       </header>
@@ -92,12 +92,13 @@ export default function ConceptEditorial() {
                 <span className={d.change > 0 ? "text-ink" : "text-owed"}>{d.change > 0 ? "▲" : "▼"} {Math.abs(Math.round(d.change * 100))}%</span> {d.change > 0 ? "more" : "less"} than {d.lastMonth.long}
               </>}
             </p>
-            <div className="mt-8 flex h-28 items-end gap-3" role="img" aria-label="Your spending, last six months">
+            <ul className="sr-only">{d.months.map((m) => <li key={m.month}>{m.long}: {money(m.total, d.cur)}</li>)}</ul>
+            <div className="mt-8 flex h-28 items-end gap-3" aria-hidden="true">
               {d.months.map((m, i) => (
                 <div key={m.month} className="flex flex-1 flex-col items-center gap-2">
                   <div className="w-full rounded-[3px]" title={`${m.long}: ${money(m.total, d.cur)}`}
                     style={{ height: `${Math.max(2, (m.total / max) * 88)}px`, background: i === 5 ? "var(--accent-gold)" : "color-mix(in srgb, var(--text-tertiary) 28%, transparent)" }} />
-                  <span className={`text-[11px] ${i === 5 ? "font-semibold text-ink" : "text-ink-3"}`}>{m.label}</span>
+                  <span className={`text-[12px] ${i === 5 ? "font-semibold text-ink" : "text-ink-3"}`}>{m.label}</span>
                 </div>
               ))}
             </div>
@@ -120,7 +121,7 @@ export default function ConceptEditorial() {
             <button key={label} type="button" data-no-constraint onClick={() => navigate(to)}
               className={`press group flex items-center gap-4 px-1 py-5 text-left transition-colors sm:px-5 ${i % 2 ? "border-l border-hairline pl-4" : ""} ${i > 0 ? "sm:border-l sm:border-hairline" : ""} ${i > 1 ? "border-t border-hairline sm:border-t-0" : ""} hover:bg-canvas-2/50`}>
               <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${lead ? "bg-ink-fill text-on-ink" : "border border-hairline text-ink"}`}>
-                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <span className="min-w-0">
                 <span className="block text-[15px] font-medium text-ink">{label}</span>
@@ -141,7 +142,7 @@ export default function ConceptEditorial() {
                 {d.attention.map((a) => (
                   <li key={a.id} className="text-[14px] leading-relaxed text-ink-2">
                     <span className="text-ink">{a.from}</span> says they sent you <span className="amount font-medium text-ink">{money(a.cents, a.currency)}</span>{a.method ? ` by ${a.method[0].toUpperCase()}${a.method.slice(1)}` : ""}, {shortDate(a.day)}, in {a.groupName}.
-                    <button type="button" onClick={() => navigate(`/g/${a.groupId}`)} className="press ml-1 inline-flex items-center gap-0.5 font-medium text-gold-ink hover:text-ink">Confirm it arrived<ChevronRight className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => navigate(`/g/${a.groupId}`)} className="press ml-1 inline-flex items-center gap-0.5 font-medium text-gold-ink hover:text-ink">Confirm it arrived<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
                   </li>
                 ))}
                 {d.unknown.length > 0 && <li className="text-[14px] text-ink-2">Tell us which one you are in {d.unknown.join(", ")} to count it.</li>}
@@ -168,7 +169,7 @@ export default function ConceptEditorial() {
                           <button type="button" data-no-constraint onClick={() => setSelected(on ? null : x.id)} onDoubleClick={() => navigate(`/g/${x.groupId}`)} aria-pressed={on}
                             className={`press relative -ml-px flex w-full items-start gap-4 border-l-2 py-4 pl-5 pr-2 text-left transition-colors ${on ? "border-gold bg-canvas-2/70" : "border-transparent hover:bg-canvas-2/50"}`}>
                             <span className="absolute -left-[17px] top-4 flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-background text-ink-2">
-                              <Icon className="h-[15px] w-[15px]" strokeWidth={1.75} />
+                              <Icon className="h-[15px] w-[15px]" strokeWidth={1.75} aria-hidden="true" />
                             </span>
                             <span className="min-w-0 flex-1 pl-3">
                               <span className="block truncate text-[15px] font-medium text-ink">{x.title}</span>
@@ -179,7 +180,7 @@ export default function ConceptEditorial() {
                               {on && (
                                 <span className="mt-3 block text-[13px] text-ink-2">
                                   {x.split.map((s) => `${s.name} ${money(s.cents, x.currency)}`).join(" · ")}
-                                  <span onClick={(e) => { e.stopPropagation(); navigate(`/g/${x.groupId}`); }} className="ml-2 inline-flex items-center gap-0.5 font-medium text-gold-ink">Open<ArrowUpRight className="h-3.5 w-3.5" /></span>
+                                  <span onClick={(e) => { e.stopPropagation(); navigate(`/g/${x.groupId}`); }} className="ml-2 inline-flex items-center gap-0.5 font-medium text-gold-ink">Open<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
                                 </span>
                               )}
                             </span>
@@ -201,7 +202,7 @@ export default function ConceptEditorial() {
           <section aria-labelledby="spaces" className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-2">
             <div className="flex items-baseline justify-between">
               <h2 id="spaces" className="font-serif text-[32px] leading-none text-ink">Spaces</h2>
-              <button type="button" onClick={() => navigate("/home?new=1")} className="press inline-flex items-center gap-1 text-[14px] font-medium text-gold-ink hover:text-ink"><Plus className="h-4 w-4" />New</button>
+              <button type="button" onClick={() => navigate("/home?new=1")} className="press inline-flex items-center gap-1 text-[14px] font-medium text-gold-ink hover:text-ink"><Plus className="h-4 w-4" aria-hidden="true" />New</button>
             </div>
             <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
               {d.spaces.map((s) => {
@@ -209,8 +210,8 @@ export default function ConceptEditorial() {
                 return (
                   <li key={s.id}>
                     <button type="button" data-no-constraint onClick={() => navigate(`/g/${s.id}`)} className="press group block w-full py-6 text-left">
-                      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">
-                        <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />{KIND_LABEL[s.kind]}
+                      <span className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-3">
+                        <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />{KIND_LABEL[s.kind]}
                         {s.recentlyActive && <span className="ml-1 inline-flex items-center gap-1 normal-case tracking-normal text-gold-ink"><span className="h-1.5 w-1.5 rounded-full bg-gold" />active</span>}
                       </span>
                       <span className="mt-2 flex items-baseline justify-between gap-4">
@@ -242,8 +243,8 @@ export default function ConceptEditorial() {
         <div className="flex w-full max-w-sm items-center justify-between rounded-full border border-hairline bg-card-fill/90 px-2 py-1.5 shadow-lg backdrop-blur-xl">
           {/** @type {any[]} */ ([[HomeIcon, "Overview", "/concepts/a"], [ReceiptText, "Bills", "/dashboard"], [ScanLine, "Scan", "/new-receipt"], [Wallet, "Settle", "/people"], [PieChart, "Spending", "/spending"]]).map(([Icon, label, to], i) => (
             <button key={label} type="button" onClick={() => navigate(to)} aria-label={label} aria-current={i === 0 ? "page" : undefined}
-              className={`press flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium ${i === 2 ? "mx-1 bg-ink-fill text-on-ink" : i === 0 ? "text-ink" : "text-ink-3"}`}>
-              <Icon className="h-[19px] w-[19px]" strokeWidth={1.75} />{label}
+              className={`press flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-medium ${i === 2 ? "mx-1 bg-ink-fill text-on-ink" : i === 0 ? "text-ink" : "text-ink-3"}`}>
+              <Icon className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />{label}
             </button>
           ))}
         </div>
