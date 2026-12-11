@@ -110,3 +110,18 @@ export function overBudget(month, budgets) {
     .map((c) => ({ ...c, budget: budgets[c.id], over: c.cents - budgets[c.id] }))
     .sort((a, b) => b.over - a.over);
 }
+
+/**
+ * Change from one period to the next as a ratio (0.12 is 12% more), for a
+ * trend label. Null when there is nothing to compare with, so no screen ever
+ * shows "+Infinity%" or invents a trend from an empty month.
+ * @param {number} now cents this period
+ * @param {number} before cents the period before
+ * @returns {number|null}
+ */
+export function periodChange(now, before) {
+  const a = Number(now) || 0;
+  const b = Number(before) || 0;
+  if (b <= 0) return null;
+  return (a - b) / b;
+}

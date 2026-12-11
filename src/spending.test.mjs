@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeEntry } from '../shared/group-ledger.js';
-import { monthRange, overBudget, yourSpending } from '../shared/spending.js';
+import { monthRange, overBudget, yourSpending, periodChange } from '../shared/spending.js';
 
 const ids = ['m_me', 'm_b', 'm_c', 'm_d'];
 function exp(amount, payer, { on = '2026-11-05', category = 'dining', status = 'confirmed', members = ids } = {}) {
@@ -84,4 +84,11 @@ test('a split id that is not one is never stored on an entry', () => {
     const r = normalizeEntry({ description: 'x', amount: '10', paid_by: 'm_me', split: { mode: 'equal', members: ids }, split_id: bad }, ids);
     assert.ok(!('split_id' in r.entry), `split_id ${JSON.stringify(bad)}`);
   }
+});
+
+test('a period change is a ratio, and nothing at all when there is no earlier period', () => {
+  assert.equal(periodChange(11200, 10000), 0.12);
+  assert.equal(periodChange(5000, 10000), -0.5);
+  assert.equal(periodChange(5000, 0), null);
+  assert.equal(periodChange(0, 0), null);
 });

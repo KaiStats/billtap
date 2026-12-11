@@ -15,6 +15,7 @@ Disallow: /login
 Disallow: /register
 Disallow: /icon-generator
 Disallow: /design-system
+Disallow: /concepts/
 
 # The demo provisioning tool. Listed for the same reason as the rest, and with
 # more cause than any of them: it publishes pages carrying real businesses'

@@ -64,6 +64,16 @@ export function netByCurrency(totals) {
   return Object.fromEntries(Object.entries(totals || {}).map(([currency, t]) => [currency, (t.owed || 0) - (t.owe || 0)]));
 }
 
+/**
+ * What is still to be paid inside one group, in cents: the sum of the fewest
+ * payments that would settle everyone (the same plan the Balances tab shows).
+ * Zero when everyone is square.
+ */
+export function groupOutstanding(group, entries) {
+  const ids = (group?.members || []).map((m) => m.id);
+  return simplifyDebts(balances(ids, entries || []), ids).reduce((n, p) => n + p.cents, 0);
+}
+
 /** Every "you owe X" / "X owes you" line, largest first. */
 export function standingLines(standings) {
   return standings.filter((s) => s && !s.unknownMe).flatMap((s) => [

@@ -136,6 +136,10 @@ const SPA_ROUTES = new Set([
   // Internal component reference (src/pages/DesignSystem.jsx); noindex and
   // disallowed in robots.txt like the icon generator.
   '/design-system',
+  // Internal design concepts (Dec 2026 review), noindex and disallowed in robots.txt.
+  '/concepts/a',
+  '/concepts/b',
+  '/concepts/c',
   '/login',
   '/register',
   // Both redirect to /login now — there is no password to reset. They stay

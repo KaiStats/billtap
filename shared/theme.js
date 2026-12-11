@@ -105,7 +105,8 @@ export function themeForPath(pathname) {
  * always saw.
  */
 const NIGHT_EXACT = new Set(['/home', '/groups', '/add', '/people', '/spending', '/dashboard', '/profile', '/reminders', '/design-system']);
-const NIGHT_PREFIXES = ['/g/'];
+// /concepts/: the internal design concepts, reviewed in both themes.
+const NIGHT_PREFIXES = ['/g/', '/concepts/'];
 
 /** @returns {boolean} whether this page is drawn in the dark theme when the person chose dark */
 export function nightCapable(pathname) {

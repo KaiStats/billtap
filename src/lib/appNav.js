@@ -13,7 +13,7 @@ import { t } from "../../shared/i18n.js";
  * the marketing, legal and sign-in pages, the owner app (it has its own), and
  * anything printed. Moved here unchanged from BottomNav.
  */
-const HIDDEN_PREFIXES = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/design-system", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard"];
+const HIDDEN_PREFIXES = ["/claim", "/Claim", "/session-host", "/SessionHost", "/privacy", "/terms", "/login", "/register", "/about", "/blog", "/changelog", "/icon-generator", "/design-system", "/restaurants", "/Restaurants", "/new-restaurants", "/guest-recovery-audit", "/flyer", "/tent/", "/r/", "/restaurant-dashboard", "/concepts/"];
 
 /** @param {{ pathname: string, search?: string }} location */
 export function showsAppNav({ pathname, search = "" }) {

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { balances, normalizeEntry, simplifyDebts } from '../shared/group-ledger.js';
-import { groupStanding, netByCurrency, recentActivity, standingLines, totalsByCurrency } from '../shared/standing.js';
+import { groupOutstanding, groupStanding, netByCurrency, recentActivity, standingLines, totalsByCurrency } from '../shared/standing.js';
 
 const [ANA, BEN, CY] = ['m_ana', 'm_ben', 'm_cy'];
 const members = [{ id: ANA, name: 'Ana' }, { id: BEN, name: 'Ben' }, { id: CY, name: 'Cy' }];
@@ -95,4 +95,12 @@ test('net position is owed minus owe, per currency, and never mixes currencies',
   assert.equal(net.EUR, -2000);
   assert.deepEqual(Object.keys(net).sort(), ['EUR', 'USD']);
   assert.deepEqual(netByCurrency({}), {});
+});
+
+test('outstanding in a group is the settle-up plan added up, and zero when square', () => {
+  const entries = [expense('90', ANA)]; // Ben and Cy each owe Ana 30
+  assert.equal(groupOutstanding(flat, entries), 6000);
+  const plan = simplifyDebts(balances(ids, entries), ids);
+  assert.equal(groupOutstanding(flat, entries), plan.reduce((n, p) => n + p.cents, 0));
+  assert.equal(groupOutstanding(flat, []), 0);
 });
