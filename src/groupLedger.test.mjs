@@ -168,6 +168,13 @@ test('guessCategory reads ordinary descriptions', () => {
   assert.equal(guessCategory('Groceries'), 'groceries');
   assert.equal(guessCategory('Gas station'), 'transport');
   assert.equal(guessCategory('Parenting book'), 'other', 'no match inside another word');
+  // A rental is not rent (seen 11 Dec: "Boat rental" was filed as Rent & mortgage).
+  assert.equal(guessCategory('Boat rental'), 'other');
+  assert.equal(guessCategory('Bike rentals'), 'other');
+  assert.equal(guessCategory('Car rental'), 'transport');
+  assert.equal(guessCategory('Rental house in Tahoe'), 'travel');
+  assert.equal(guessCategory('Rent for March'), 'rent');
+  assert.equal(guessCategory('Rent and boat rental'), 'rent', 'real rent still wins when both are there');
 });
 
 test('spendingSummary counts spending, not repayments', () => {

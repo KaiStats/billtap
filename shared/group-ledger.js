@@ -434,7 +434,11 @@ export function guessCategory(description) {
   // A whole-word hit anywhere beats a prefix hit earlier in the list, so
   // "Cabin rental" is travel (cabin) and not rent (rent…).
   for (const c of CATEGORY_RES) if (c.exact?.test(text)) return c.id;
-  for (const c of CATEGORY_RES) if (c.re?.test(text)) return c.id;
+  // A rental (boat, bike, skis) is not rent: "rent" may start "renting" or
+  // "rented", but not "rental(s)". Car rentals and rental houses have their
+  // own whole phrases above.
+  const prefixText = text.replace(/(^|[^a-z])rentals?(?=$|[^a-z])/g, '$1');
+  for (const c of CATEGORY_RES) if (c.re?.test(prefixText)) return c.id;
   return 'other';
 }
 
