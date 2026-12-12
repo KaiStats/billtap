@@ -395,3 +395,52 @@ test('a locked expense refuses edits and deletes from everyone until whoever kee
     assert.equal(lockEvent.actor_member_id, ana, 'the history says who locked it');
   } finally { db.restore(); }
 });
+
+test('a group past the read limit says so: never a silent partial read, and removing people refuses rather than guesses', async () => {
+  // "No caps, ever" (world-class spec, 11 Dec 2026): the limit went from 5,000
+  // to 20,000, and a read that reaches it reports complete: false instead of
+  // letting balances or member removal work from part of the group.
+  const { MAX_ENTRIES_READ } = await import('./routes/fn/groups.js');
+  const db = fakeDb();
+  try {
+    const { group, edit_key } = await newGroup();
+    const [ana, ben] = group.members.map((m) => m.id);
+    const fill = (n, from = 0) => {
+      for (let i = from; i < from + n; i += 1) {
+        const id = `ge_bulk${String(i).padStart(7, '0')}`;
+        db.tables.group_entries.set(id, {
+          id, group_id: group.id, type: 'expense', status: 'confirmed', description: `Thing ${i}`,
+          amount_cents: 100, paid: { [ana]: 100 }, owed: { [ana]: 50, [ben]: 50 },
+          occurred_on: '2026-01-01', created_date: new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString(), deleted_at: null,
+        });
+      }
+    };
+
+    // Exactly at the limit: everything is there, and it says so.
+    fill(MAX_ENTRIES_READ);
+    let res = await call('getGroup', { group_id: group.id });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.entries.length, MAX_ENTRIES_READ);
+    assert.equal(res.data.complete, true);
+
+    // One past it: the newest MAX_ENTRIES_READ, and complete: false.
+    fill(1, MAX_ENTRIES_READ);
+    res = await call('getGroup', { group_id: group.id });
+    assert.equal(res.data.entries.length, MAX_ENTRIES_READ);
+    assert.equal(res.data.complete, false);
+
+    // Removing a person needs every expense checked: refused, not guessed.
+    const removed = await call('updateGroup', { group_id: group.id, edit_key, members: group.members.filter((m) => m.id !== ben).map((m) => ({ id: m.id, name: m.name })) });
+    assert.equal(removed.status, 409);
+    assert.equal(removed.data.code, 'too_many_entries');
+  } finally { db.restore(); }
+});
+
+test('an ordinary group reads as complete', async () => {
+  const db = fakeDb();
+  try {
+    const { group } = await newGroup();
+    const res = await call('getGroup', { group_id: group.id });
+    assert.equal(res.data.complete, true);
+  } finally { db.restore(); }
+});

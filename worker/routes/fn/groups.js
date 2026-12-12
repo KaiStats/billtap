@@ -85,8 +85,14 @@ const FX_TTL_MS = 6 * 60 * 60 * 1000;
 /** A rate is a suggestion; the form works without one, so it is not worth a long wait. */
 const FX_TIMEOUT_MS = 4000;
 
-/** How many entries one read returns at most. A decade of daily groceries. */
-const MAX_ENTRIES_READ = 5000;
+/**
+ * How many live entries one read returns at most: twenty pages of a thousand,
+ * five decades of daily groceries, and still well inside a Worker's subrequest
+ * budget. Was 5,000 until 11 Dec 2026 ("no caps, ever"). A read that hits it
+ * says so (complete: false) rather than letting balances, member removal or a
+ * reminder silently work from part of the group.
+ */
+export const MAX_ENTRIES_READ = 20000;
 const PAGE = 1000;
 
 export function requireSupabase(env) {
@@ -189,19 +195,36 @@ async function patchGroup(svc, groupId, mutate, attempts = 6) {
   throw new AppError('group_busy', 'Several people are changing this group right now. Please try again.', 503, { retry: true });
 }
 
-/** Every live entry of a group, newest first. */
+/**
+ * Every live entry of a group, newest first, and whether that is all of them.
+ * `complete` is false only when the group has more than MAX_ENTRIES_READ live
+ * entries; callers that add money up or decide who is "in" the group must not
+ * act as if a partial list were the whole one.
+ *
+ * @returns {Promise<{ entries: any[], complete: boolean }>}
+ */
 export async function readEntries(svc, groupId) {
   const out = [];
+  let complete = false;
   for (let offset = 0; offset < MAX_ENTRIES_READ; offset += PAGE) {
     const rows = await svc.entity('GroupEntry').filter(
       { group_id: groupId, deleted_at: { is: 'null' } },
       { order: '-created_date', limit: PAGE, offset },
     );
     out.push(...rows);
-    if (rows.length < PAGE) break;
+    if (rows.length < PAGE) { complete = true; break; }
   }
-  return out.sort((a, b) => String(b.occurred_on).localeCompare(String(a.occurred_on))
+  if (!complete) {
+    // Exactly at the cap: one more row decides whether anything was left out.
+    const more = await svc.entity('GroupEntry').filter(
+      { group_id: groupId, deleted_at: { is: 'null' } },
+      { select: 'id', order: '-created_date', limit: 1, offset: MAX_ENTRIES_READ },
+    );
+    complete = more.length === 0;
+  }
+  const entries = out.sort((a, b) => String(b.occurred_on).localeCompare(String(a.occurred_on))
     || String(b.created_date).localeCompare(String(a.created_date)));
+  return { entries, complete };
 }
 
 /** The first entry of a recurring rule and every one after it get the same, predictable id. */
@@ -312,12 +335,12 @@ export const GROUP_HANDLERS = {
     const svc = serviceRole(env);
     let group = await loadGroup(svc, body.group_id);
     group = await materializeRecurring(svc, group, todayUtc());
-    const [entries, can_edit, pro] = await Promise.all([
+    const [{ entries, complete }, can_edit, pro] = await Promise.all([
       readEntries(svc, group.id),
       canEditGroup(env, request, group, body?.edit_key),
       creatorIsPro(svc, group),
     ]);
-    return etagJson(request, { group: publicGroup(group), entries, can_edit, pro });
+    return etagJson(request, { group: publicGroup(group), entries, complete, can_edit, pro });
   },
 
   /**
@@ -404,7 +427,10 @@ export const GROUP_HANDLERS = {
 
     let referenced = null;
     if (Array.isArray(body?.members)) {
-      const entries = await readEntries(svc, group.id);
+      const { entries, complete } = await readEntries(svc, group.id);
+      // Who appears in an expense decides who can be removed; a partial read
+      // could miss someone and orphan their old expenses. Refuse rather than guess.
+      if (!complete) return json({ error: 'This group has too many expenses to check who is in them, so people cannot be removed from it right now.', code: 'too_many_entries' }, 409);
       referenced = new Set();
       for (const e of entries) {
         for (const id of [...Object.keys(e.paid || {}), ...Object.keys(e.owed || {})]) referenced.add(id);

@@ -105,6 +105,9 @@ export default function Group() {
   const [group, setGroup] = useState(null);
   const [entries, setEntries] = useState([]);
   const [canEdit, setCanEdit] = useState(false);
+  // false only for a group past the server's read limit (20,000 live expenses):
+  // then the newest ones are shown and the balances leave out the oldest. Said, never hidden.
+  const [complete, setComplete] = useState(true);
   const [groupPro, setGroupPro] = useState(false);
   const [loadError, setLoadError] = useState("");
   // Shown from the last copy this phone saw, because there is no connection.
@@ -141,9 +144,10 @@ export default function Group() {
       const res = await invoke("getGroup", { group_id: id, edit_key: getEditKey(id) || undefined }, { ifNoneMatch: quiet ? etag.current : null });
       if (res.notModified) return;
       etag.current = res.etag;
-      const { group: g, entries: list, can_edit, pro: gp } = res.data;
+      const { group: g, entries: list, can_edit, pro: gp, complete: all } = res.data;
       setGroup(g);
       setEntries(list || []);
+      setComplete(all !== false);
       setCanEdit(Boolean(can_edit));
       setGroupPro(Boolean(gp));
       setLoadError("");
@@ -499,6 +503,12 @@ export default function Group() {
           ) : (
             // Where you stand in this group, set as type like Home's overview.
             // Every figure is the ledger's (bal, spendingSummary).
+            <>
+            {!complete && (
+              <p role="status" className="frost mb-4 rounded-[22px] px-4 py-3 text-[14px] text-ink">
+                {t("This group has more than 20,000 expenses. BillTap shows the newest 20,000, so the balances here leave out the oldest ones. Export them from Insights, or start a new group to carry on.")}
+              </p>
+            )}
             <section aria-labelledby="group-position" className="frost relative overflow-hidden rounded-[30px] p-6 sm:p-8">
               <GlassRibbon id={`group-ribbon-${id}`} className="pointer-events-none absolute -bottom-6 -right-10 h-[230px] w-[330px] sm:h-[260px] sm:w-[380px]" />
               <div className="relative">
@@ -536,6 +546,7 @@ export default function Group() {
                 </div>
               )}
             </section>
+            </>
           )}
 
           {/* Before you say who you are, the bookkeeper still needs the actions. */}

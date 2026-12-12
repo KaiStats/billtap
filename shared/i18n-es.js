@@ -546,6 +546,7 @@ export const ES = {
   "Flights": "Vuelos",
   "Gas": "Gasolina",
   "Activity": "Actividad",
+  "This group has more than 20,000 expenses. BillTap shows the newest 20,000, so the balances here leave out the oldest ones. Export them from Insights, or start a new group to carry on.": "Este grupo tiene más de 20.000 gastos. BillTap muestra los 20.000 más recientes, así que los saldos de aquí dejan fuera los más antiguos. Expórtalos desde Resumen o empieza un grupo nuevo para seguir.",
   "Your data": "Tus datos",
   "Download my data": "Descargar mis datos",
   "Preparing your data…": "Preparando tus datos…",

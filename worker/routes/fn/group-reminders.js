@@ -362,7 +362,12 @@ export async function sendGroupReminders(env, { now = new Date() } = {}) {
     // Rent that came due since anyone last opened the group is added now, as
     // opening it would, so the reminder does not undercount.
     group = await materializeRecurring(svc, group, today);
-    const entries = await readEntries(svc, group.id);
+    const { entries, complete } = await readEntries(svc, group.id);
+    // Never email an amount worked out from part of the group.
+    if (!complete) {
+      summary.skipped.too_many_entries = (summary.skipped.too_many_entries || 0) + groupSubs.length;
+      continue;
+    }
 
     for (const sub of groupSubs) {
       summary.considered += 1;
