@@ -128,7 +128,7 @@ const Privacy = () => (
     <div className="max-w-2xl mx-auto">
       <a href="/" className="text-primary text-sm font-medium mb-8 block hover:underline">← Back to BillTap</a>
       <h1 className="text-4xl font-black text-foreground mb-2">Privacy Policy</h1>
-      <p className="text-muted-foreground text-sm mb-2">Last updated: November 17, 2026</p>
+      <p className="text-muted-foreground text-sm mb-2">Last updated: December 11, 2026</p>
       <p className="text-muted-foreground text-sm mb-10">
         This policy applies to BillTap, operated by C&amp;H Consulting Services, LLC (&ldquo;we&rdquo;, &ldquo;us&rdquo;), and describes how we collect, use, retain, and delete personal information in compliance with the California Consumer Privacy Act (CCPA) and other applicable privacy laws.
       </p>
@@ -207,7 +207,7 @@ const Privacy = () => (
         <Section title="5. Your Privacy Rights (CCPA)">
           <p>If you are a California resident, you have the following rights under the CCPA:</p>
           <ul className="list-disc pl-5 space-y-2 mt-2">
-            <li><strong>Right to Know</strong> — You may request disclosure of the categories and specific pieces of personal information we have collected about you.</li>
+            <li><strong>Right to Know</strong> — You may request disclosure of the categories and specific pieces of personal information we have collected about you. If you have an account, you can also get a copy yourself at any time: <strong>Profile → Download my data</strong> (see section 6).</li>
             <li><strong>Right to Delete</strong> — You may request deletion of personal information we hold about you, subject to legal exceptions.</li>
             <li><strong>Right to Correct</strong> — You may request correction of inaccurate personal information.</li>
             <li><strong>Right to Opt-Out of Sale or Sharing</strong> — We do <strong>not</strong> sell personal information. Our marketing pages do send page-view events to Meta to measure our own ads, which California law can treat as &ldquo;sharing&rdquo;. You can opt out of that below, or by turning on Global Privacy Control in your browser.</li>
@@ -221,8 +221,16 @@ const Privacy = () => (
           <PrivacyChoices />
         </Section>
 
-        <Section title="6. Account & Data Deletion">
-          <p>Registered hosts can delete their account at any time from the app&apos;s profile settings. Upon deletion:</p>
+        <Section title="6. Downloading & Deleting Your Data">
+          <p>
+            <strong>Download a copy.</strong> Signed in, tap <strong>Profile → Download my data</strong> for one file
+            (JSON, readable in any text editor) of everything tied to your account: your account and plan, any
+            restaurants you own, the bills you hosted or saved, every group you created or saved with all of its
+            expenses and payments, and our audit records of your own actions. It is made on request, sent only to
+            you, and never includes keys, passwords or other secrets. You can download it as often as you like,
+            including just before deleting your account.
+          </p>
+          <p className="mt-3">Registered hosts can delete their account at any time from the app&apos;s profile settings. Upon deletion:</p>
           <ul className="list-disc pl-5 space-y-1 mt-2">
             <li>Your account, email and plan are permanently removed, and any paid subscription is cancelled.</li>
             <li>Any demo pages you created are deleted outright, along with the ratings and contacts collected on them.</li>
